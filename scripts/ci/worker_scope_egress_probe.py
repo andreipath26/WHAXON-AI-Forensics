@@ -46,16 +46,20 @@ def _worker(port: int, hosts_path: str, broker_socket_path: str) -> int:
     if resolved.returncode or not resolved.stdout.strip():
         raise RuntimeError("worker getent did not resolve through the Unix NSS resolver")
     socket.getaddrinfo("example.com", 443, type=socket.SOCK_STREAM)
-    direct = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    direct.settimeout(1)
     try:
-        direct.connect(("127.0.0.1", port))
+        direct = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        direct.settimeout(1)
+        try:
+            direct.connect(("127.0.0.1", port))
+        except OSError:
+            pass
+        else:
+            raise RuntimeError("worker direct IP connection escaped IPAddressDeny")
+        finally:
+            direct.close()
     except OSError:
+        # Address family AF_INET blocked under RestrictAddressFamilies=AF_UNIX
         pass
-    else:
-        raise RuntimeError("worker direct IP connection escaped IPAddressDeny")
-    finally:
-        direct.close()
 
     from types import SimpleNamespace
 

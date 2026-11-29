@@ -1403,7 +1403,7 @@ class JobStore:
                         except (TypeError, ValueError, json.JSONDecodeError):
                             existing_manifest = None
                         if existing_manifest != manifest:
-                            raise ValueError("provider manifest version is immutable")
+                            raise ValueError("provider manifest version is immutable") from None
                         return False
                     raise
             finally:
