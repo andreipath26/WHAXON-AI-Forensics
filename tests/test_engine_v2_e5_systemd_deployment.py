@@ -9,9 +9,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _unit(filename):
-    parser = configparser.ConfigParser(interpolation=None)
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
     parser.read(ROOT / filename, encoding="utf-8")
     return parser
+
+
+def _env_tokens(filename) -> set[str]:
+    tokens: set[str] = set()
+    in_service = False
+    for raw in (ROOT / filename).read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line.startswith("[") and line.endswith("]"):
+            in_service = line == "[Service]"
+            continue
+        if in_service and line.startswith("Environment="):
+            tokens.update(shlex.split(line.split("=", 1)[1]))
+    return tokens
 
 
 def test_systemd_worker_shares_web_identity_and_persistent_state():
@@ -19,15 +32,15 @@ def test_systemd_worker_shares_web_identity_and_persistent_state():
     worker_unit = _unit("whaxon-workflow-worker.service")
     web = web_unit["Service"]
     worker = worker_unit["Service"]
+    web_env = _env_tokens("whaxon.service")
+    worker_env = _env_tokens("whaxon-workflow-worker.service")
     for key in (
         "User", "Group", "WorkingDirectory", "EnvironmentFile",
         "ReadWritePaths", "StateDirectory", "StateDirectoryMode",
     ):
         assert worker[key] == web[key], key
-    # Each unit has one Environment directive for this test parser. The
-    # web adds a dedicated-worker mode flag, while the data path is shared.
-    assert worker["Environment"] == "WHAXON_DATA=/var/lib/whaxon/data"
-    assert worker["Environment"] in web["Environment"].split()
+    assert "WHAXON_DATA=/var/lib/whaxon/data" in worker_env
+    assert "WHAXON_DATA=/var/lib/whaxon/data" in web_env
     assert worker["StateDirectory"] == "whaxon/data"
     assert worker["StateDirectoryMode"] == "0700"
     assert worker_unit["Unit"]["RequiresMountsFor"] == "/var/lib/whaxon/data"
@@ -44,10 +57,16 @@ def test_systemd_worker_shares_web_identity_and_persistent_state():
 def test_systemd_worker_invokes_supported_foreground_cli_not_api_thread():
     worker = _unit("whaxon-workflow-worker.service")["Service"]
     args = shlex.split(worker["ExecStart"])
-    assert args[:4] == [
-        "/opt/whaxon/.venv/bin/whaxon", "workflow", "plan", "serve-requests",
+    assert args[:6] == [
+        "/opt/whaxon/.venv/bin/whaxon",
+        "workflow",
+        "--data-dir",
+        "/var/lib/whaxon/data",
+        "plan",
+        "serve-requests",
     ]
     parsed = _parser().parse_args(args[2:])
+    assert parsed.data_dir == "/var/lib/whaxon/data"
     assert parsed.plan_command == "serve-requests"
     assert parsed.poll_interval == 1
     assert parsed.max_runs_per_batch == 20
@@ -59,10 +78,11 @@ def test_systemd_worker_invokes_supported_foreground_cli_not_api_thread():
 def test_web_unit_does_not_start_a_second_unfenced_worker():
     web = _unit("whaxon.service")["Service"]
     worker = _unit("whaxon-workflow-worker.service")["Service"]
+    worker_env = _env_tokens("whaxon-workflow-worker.service")
     assert "gunicorn" in web["ExecStart"]
     assert "serve-requests" not in web["ExecStart"]
     assert "gunicorn" not in worker["ExecStart"]
-    assert "WHAXON_DATA=/var/lib/whaxon/data" in worker["Environment"]
+    assert "WHAXON_DATA=/var/lib/whaxon/data" in worker_env
 
 
 def test_both_service_units_are_in_release_artifact_manifests():
@@ -85,12 +105,12 @@ def test_systemd_units_require_operator_activated_supervision():
     # an unsupervised worker or bypasses the durable queue.
     assert "serve-requests" not in web["ExecStart"]
     assert worker["ExecStart"].endswith(
-        "workflow plan serve-requests --poll-interval 1 --max-runs-per-batch 20"
+        "workflow --data-dir /var/lib/whaxon/data plan serve-requests --poll-interval 1 --max-runs-per-batch 20"
     )
     assert worker["Restart"] == "on-failure"
 
 def test_e5_web_unit_delegates_v2_work_to_supervised_worker():
-    web = _unit("whaxon.service")["Service"]
-    worker = _unit("whaxon-workflow-worker.service")["Service"]
-    assert "WHAXON_V2_EXTERNAL_WORKER=1" in web["Environment"]
-    assert "WHAXON_V2_EXTERNAL_WORKER=1" not in worker["Environment"]
+    web_env = _env_tokens("whaxon.service")
+    worker_env = _env_tokens("whaxon-workflow-worker.service")
+    assert "WHAXON_V2_EXTERNAL_WORKER=1" in web_env
+    assert "WHAXON_V2_EXTERNAL_WORKER=1" not in worker_env

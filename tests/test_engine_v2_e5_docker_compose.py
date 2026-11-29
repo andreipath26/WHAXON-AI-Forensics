@@ -69,7 +69,10 @@ def test_e5_image_prepares_separate_nonroot_offline_backup_mount():
 def test_e5_container_build_contains_all_hatch_forced_systemd_resources():
     image = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     metadata = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert "COPY whaxon.service whaxon-workflow-worker.service ./" in image
+    assert (
+        "COPY whaxon.service whaxon-workflow-worker.service "
+        "whaxon-provider-egress.service whaxon-provider-egress.conf ./"
+    ) in image
     assert '"whaxon.service" = "whaxon/data/systemd/whaxon.service"' in metadata
     assert ('"whaxon-workflow-worker.service" = '
             '"whaxon/data/systemd/whaxon-workflow-worker.service"') in metadata

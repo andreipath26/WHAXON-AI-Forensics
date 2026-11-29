@@ -280,6 +280,7 @@ def test_scheduler_cancellation_kills_runner_and_keeps_attempt_uncertain(tmp_pat
         ),
     }
     runner = ToolRunner(bus, catalog=catalog, scope=_LoopbackScope())
+    runner._sandbox_tool_argv = lambda argv, _target: list(argv)
 
     async def dispatch(task):
         return await runner.run_tool(

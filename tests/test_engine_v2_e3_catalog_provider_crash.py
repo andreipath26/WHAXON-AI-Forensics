@@ -33,6 +33,7 @@ sealed_marker = Path(sys.argv[2])
 async def main():
     core = Core(data_dir)
     await core.initialize(drain=False)
+    core.runner._sandbox_tool_argv = lambda argv, _target: list(argv)
     seal_result = core.store.seal_engine_v2_provider_result
 
     def seal_then_pause(job_id):

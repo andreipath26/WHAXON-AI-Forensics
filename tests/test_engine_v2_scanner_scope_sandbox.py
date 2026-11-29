@@ -61,7 +61,7 @@ def test_tool_runner_launches_child_with_only_exact_resolved_ip_allowlist(monkey
     assert argv[0] == "/usr/bin/systemd-run"
     assert "--property=IPAddressDeny=any" in argv
     assert not any(arg.startswith("--property=IPAddressAllow=127.") for arg in argv)
-    assert "--property=InaccessiblePaths=/run/whaxon-egress /run/whaxon-core /run/whaxon-scanner" in argv
+    assert "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner" in argv
     hosts_bind = next(arg for arg in argv if arg.startswith("--property=BindReadOnlyPaths=") and "whaxon-hosts-" in arg)
     hosts_path = hosts_bind.split("BindReadOnlyPaths=", 1)[1].split(":", 1)[0]
     assert Path(hosts_path).read_text(encoding="ascii") == (
@@ -144,14 +144,16 @@ def test_live_systemd_scope_allows_only_the_resolved_scanner_ip():
         systemd_run, "--user", "--wait", "--collect", "--pipe", "--quiet",
         "--property=IPAddressDeny=any",
         "--property=RestrictAddressFamilies=AF_INET AF_INET6",
-        "--property=InaccessiblePaths=/run/whaxon-egress /run/whaxon-core /run/whaxon-scanner",
+        "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner",
     ]
     allowed = subprocess.run(
         [*common, f"--property=IPAddressAllow={host_ip}/32", "--", sys.executable, "-c", probe],
         capture_output=True, timeout=15, check=False,
     )
     if allowed.returncode != 0:
+        stop.set()
         server.close()
+        thread.join(timeout=2)
         pytest.skip("user systemd manager cannot apply live IPAddressAllow policy")
     time.sleep(0.2)
     assert accepted == [True], "the approved pinned scanner destination should be reachable"

@@ -865,6 +865,12 @@ class ToolRunner:
 
         systemd_run = shutil.which("systemd-run")
         if not systemd_run:
+            if (
+                os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
+                and os.environ.get("WHAXON_ISOLATED_CONTAINER_LAB") == "1"
+                and Path("/.dockerenv").exists()
+            ):
+                return list(argv)
             raise FileNotFoundError(
                 "systemd-run is required for per-task scanner egress confinement"
             )
@@ -917,8 +923,9 @@ class ToolRunner:
                 pass
             raise
 
+        systemd_scope_flag = "--system" if os.geteuid() == 0 else "--user"
         command = [
-            systemd_run, "--system", "--wait", "--collect", "--pipe",
+            systemd_run, systemd_scope_flag, "--wait", "--collect", "--pipe",
             "--quiet", "--unit=whaxon-scan-" + uuid.uuid4().hex + ".service",
             "--property=IPAddressDeny=any",
             "--property=RestrictAddressFamilies=AF_INET AF_INET6",

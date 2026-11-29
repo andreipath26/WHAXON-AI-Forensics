@@ -449,6 +449,19 @@ test family remain authoritative for side effects and access-control limits.
 | `GET` | `/api/v2/workflows/<plan_id>/resources` | `workflow_v2_resources` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/workflows/<plan_id>/run` | `workflow_v2_run` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/workflows/attempts/<attempt_id>/cost` | `workflow_v2_attempt_cost` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/approval-history` | `workflow_v2_approval_history` | Read-only persisted approval decision history for the V2 Approvals UI |
+| `GET` | `/api/v2/approval-stats` | `workflow_v2_approval_stats` | Read-only pending/approved/revoked approval counts for the V2 Approvals UI |
+| `GET` | `/api/v2/dashboard/summary` | `workflow_v2_dashboard_summary` | Read-only Engine V2 dashboard telemetry aggregate |
+| `GET` | `/api/v2/findings/<job_id>/<int:seq>/export` | `api_v2_finding_export` | Read-only finding evidence bundle export |
+| `GET` | `/api/v2/scope/authorization` | `get_scope_authorization` | Read-only scope authorization contract and epoch metadata |
+| `POST` | `/api/v2/findings/<job_id>/<int:seq>/triage` | `api_v2_finding_triage` | Authenticated finding triage status mutation with server-derived actor audit |
+| `POST` | `/api/v2/findings/<job_id>/<int:seq>/verify-evidence` | `api_v2_finding_verify_evidence` | Compare finding evidence digest against caller-supplied expected seal |
+| `POST` | `/api/v2/jobs/<job_id>/requeue` | `api_v2_job_requeue` | Scope-checked job requeue submitting a durable execution request |
+| `POST` | `/api/v2/jobs/<job_id>/verify-integrity` | `api_v2_job_verify_integrity` | Compare job record digest against caller-supplied expected seal |
+| `POST` | `/api/v2/reports/generate` | `api_v2_reports_generate` | Engagement/job-filtered persisted report generation |
+| `POST` | `/api/v2/reports/verify-manifest` | `api_v2_reports_verify_manifest` | Compare report manifest digest against caller-supplied expected seal |
+| `POST` | `/api/v2/scope/authorization/epoch/advance` | `advance_scope_authorization_epoch` | Explicit operator scope authorization epoch advancement |
+| `POST` | `/api/v2/scope/canonicalize` | `canonicalize_scope_target` | Pure target canonicalization helper for V2 Scope UI |
 | `POST` | `/api/validate/<job_id>/<int:seq>` | `api_validate` | Retired static HTTP 410; no replay, approval, Validator call, or finding mutation; points to `/api/v2/workflow-proposals` |
 
 | Route group | Paths and owner | Authorization/effect boundary | V2 ownership and evidence |
