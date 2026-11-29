@@ -841,6 +841,11 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     def workflow_v2_run_queue_summary():
         return jsonify(core.workflow_run_queue_summary())
 
+    @app.get("/api/v2/dashboard/summary")
+    def workflow_v2_dashboard_summary():
+        """Consolidated real-time operational summary for Engine V2 Dashboard."""
+        return jsonify(core.dashboard_summary())
+
     @app.get("/api/v2/workflow-runs/<request_id>")
     def workflow_v2_run_request_status(request_id):
         row = core.workflow_run_request(request_id)
