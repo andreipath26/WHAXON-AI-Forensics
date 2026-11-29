@@ -225,8 +225,9 @@ def _orchestrate() -> int:
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=90)
         if result.returncode:
+            unit_name = next((arg.split("=", 1)[1] for arg in command if arg.startswith("--unit=")), "whaxon-worker-egress-probe")
             journal_proc = subprocess.run(
-                ["journalctl", "-u", command[3].split("=")[1], "--no-pager", "-n", "80"],
+                ["journalctl", "-u", unit_name, "--no-pager", "-n", "80"],
                 capture_output=True, text=True,
             )
             raise SystemExit(
