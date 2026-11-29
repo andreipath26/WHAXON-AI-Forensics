@@ -923,11 +923,7 @@ class ToolRunner:
                 pass
             raise
 
-        systemd_scope_flag = (
-            "--system"
-            if os.geteuid() == 0 or os.environ.get("WHAXON_SYSTEMD_MANAGER") == "system"
-            else "--user"
-        )
+        systemd_scope_flag = "--system" if os.geteuid() == 0 else "--user"
         command = [
             systemd_run, systemd_scope_flag, "--wait", "--collect", "--pipe",
             "--quiet", "--unit=whaxon-scan-" + uuid.uuid4().hex + ".service",
