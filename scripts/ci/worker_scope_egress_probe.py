@@ -19,8 +19,13 @@ def _scanner_command(
     host: str, port: int, hosts_path: str, broker_socket_path: str, *,
     allow_loopback: bool,
 ) -> list[str]:
+    scope_flag = (
+        "--system"
+        if os.geteuid() == 0 or os.environ.get("WHAXON_SYSTEMD_MANAGER") == "system"
+        else "--user"
+    )
     command = [
-        "systemd-run", "--user", "--wait", "--collect", "--pipe",
+        "systemd-run", scope_flag, "--wait", "--collect", "--pipe",
         "--unit=whaxon-egress-probe-" + uuid.uuid4().hex + ".service",
         "--property=IPAddressDeny=any",
         "--property=RestrictAddressFamilies=AF_INET AF_INET6",
@@ -234,6 +239,7 @@ def _orchestrate() -> int:
         f"--property=Environment=XDG_RUNTIME_DIR=/run/user/{uid}",
         "--property=Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/whaxon-core/bus",
         "--property=Environment=WHAXON_SCANNER_RUNTIME_DIR=/run/whaxon-scanner",
+        "--property=Environment=WHAXON_SYSTEMD_MANAGER=system",
         "--", sys.executable, __file__, "--worker",
         str(port), hosts_path, broker_path,
     ]
