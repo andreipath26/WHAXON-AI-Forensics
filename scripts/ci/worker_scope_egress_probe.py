@@ -219,7 +219,7 @@ def _orchestrate() -> int:
         "--property=ProtectHome=true",
         f"--property=ReadWritePaths=/run/whaxon-core /run/whaxon-scanner /run/user/{uid}",
         "--property=ProtectControlGroups=true",
-        "--property=RestrictNamespaces=true",
+        "--property=RestrictNamespaces=no",
         f"--property=Environment=XDG_RUNTIME_DIR=/run/user/{uid}",
         "--property=Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/whaxon-core/bus",
         "--property=Environment=WHAXON_SCANNER_RUNTIME_DIR=/run/whaxon-scanner",
