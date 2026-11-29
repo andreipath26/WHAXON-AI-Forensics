@@ -1541,7 +1541,7 @@ jobs:
           sudo systemctl start "user@$uid.service"
           sudo -u whaxon env XDG_RUNTIME_DIR="/run/user/$uid" \
             DBUS_SESSION_BUS_ADDRESS=unix:path=/run/whaxon-core/bus \
-            systemctl --user --no-pager status dbus.socket || true
+            systemctl --user start dbus.socket || true
           sudo find /run/whaxon-core "/run/user/$uid" -maxdepth 2 -type s -ls 2>&1 || true
           for attempt in $(seq 1 40); do
             if sudo test -S /run/whaxon-core/bus; then

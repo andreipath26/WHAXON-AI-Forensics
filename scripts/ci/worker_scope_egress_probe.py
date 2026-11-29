@@ -98,7 +98,7 @@ def _worker(port: int, hosts_path: str, broker_socket_path: str) -> int:
             pinned_argv, capture_output=True, text=True, timeout=30,
         )
         if pinned.returncode:
-            raise RuntimeError("ToolRunner pinned child service failed: " + pinned.stderr)
+            raise RuntimeError(f"ToolRunner pinned child service failed (rc={pinned.returncode}): stdout={pinned.stdout!r} stderr={pinned.stderr!r}")
     finally:
         ToolRunner._cleanup_sandbox_hosts(pinned_argv)
 
@@ -217,10 +217,10 @@ def _orchestrate() -> int:
         "--property=PrivateTmp=true",
         "--property=ProtectSystem=strict",
         "--property=ProtectHome=true",
-        "--property=ReadWritePaths=/run/whaxon-core /run/whaxon-scanner",
+        f"--property=ReadWritePaths=/run/whaxon-core /run/whaxon-scanner /run/user/{uid}",
         "--property=ProtectControlGroups=true",
         "--property=RestrictNamespaces=true",
-        "--property=Environment=XDG_RUNTIME_DIR=/run/whaxon-core",
+        f"--property=Environment=XDG_RUNTIME_DIR=/run/user/{uid}",
         "--property=Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/whaxon-core/bus",
         "--property=Environment=WHAXON_SCANNER_RUNTIME_DIR=/run/whaxon-scanner",
         "--", sys.executable, __file__, "--worker",
