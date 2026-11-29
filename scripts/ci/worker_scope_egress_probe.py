@@ -129,8 +129,15 @@ def _connect(host: str, port: int, broker_socket_path: str, hosts_path: str) -> 
         pass
     else:
         raise RuntimeError("scanner child can read the worker pinned-host source file")
-    if Path("/run/whaxon-scanner").exists():
+    scanner_dir = Path("/run/whaxon-scanner")
+    try:
+        list(scanner_dir.iterdir())
+    except OSError:
+        pass
+    else:
         raise RuntimeError("scanner child can access the worker pinned-host directory")
+    if scanner_dir.exists() and (scanner_dir.stat().st_mode & 0o777) != 0:
+        raise RuntimeError("scanner child sees non-inaccessible mode on pinned-host directory")
     resolved = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     if not resolved or not any(item[4][0].startswith("127.") for item in resolved):
         raise RuntimeError("scanner child did not use the exact pinned hosts mapping")
