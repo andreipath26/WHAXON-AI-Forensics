@@ -78,10 +78,10 @@ def _worker(port: int, hosts_path: str, broker_socket_path: str) -> int:
     runner = ToolRunner(EventBus(), scope=PinnedScope())
     pinned_argv = runner._sandbox_tool_argv(
         [
-            sys.executable, __file__, "--connect", "pinned.test", str(port),
+            sys.executable, __file__, "-p", "1", "--connect", "pinned.test", str(port),
             broker_socket_path,
         ],
-        "pinned.test",
+        "pinned.test:1",
     )
     try:
         tool_hosts_bind = next(
@@ -258,6 +258,7 @@ def _orchestrate() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("-p", "--port", type=int, default=None)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--worker", nargs=3, metavar=("PORT", "HOSTS", "BROKER"))
     modes.add_argument("--connect", nargs=4, metavar=("HOST", "PORT", "BUS", "HOSTS"))
