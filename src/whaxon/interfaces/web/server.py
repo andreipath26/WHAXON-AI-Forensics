@@ -3562,6 +3562,23 @@ def create_app_factory(host: str | None = None, port: int | None = None):
             "Refusing to expose WHAXON on a non-loopback host without "
             "explicit non-default authentication credentials."
         )
+    if not loopback:
+        allow_insecure = os.environ.get("WHAXON_ALLOW_INSECURE_HTTP", "").strip().lower() in {"1", "true", "yes"}
+        has_tls = bool(os.environ.get("WHAXON_TLS_CERT") and os.environ.get("WHAXON_TLS_KEY"))
+        if not has_tls and not allow_insecure:
+            raise RuntimeError(
+                f"Refusing to expose WHAXON on non-loopback host '{host}' with unencrypted HTTP Basic Auth. "
+                "Terminate TLS with a reverse proxy, configure TLS, or pass --allow-insecure-http "
+                "(set WHAXON_ALLOW_INSECURE_HTTP=1) to explicitly allow plaintext HTTP."
+            )
+        if not has_tls and allow_insecure:
+            import sys
+            print(
+                f"  [!] SECURITY WARNING: Binding Basic Auth to non-loopback host '{host}' without TLS encryption.\n"
+                f"      Credentials and forensic evidence will be transmitted in plaintext across the network.\n"
+                f"      Use a TLS reverse proxy or configure certificates before production deployment.",
+                file=sys.stderr,
+            )
 
     os.environ["WHAXON_HOST"] = host
     os.environ["WHAXON_PORT"] = str(port)
