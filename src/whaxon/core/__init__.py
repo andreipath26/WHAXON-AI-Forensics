@@ -2168,13 +2168,11 @@ class Core:
         except Exception:
             pass
 
-        findings_summary = {
-            "total": 0,
-            "verified": 0,
-            "false_positives": 0,
-            "severity_counts": {
-                "critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0,
-            },
+        total_findings = 0
+        verified_findings = 0
+        false_positives = 0
+        severity_counts: dict[str, int] = {
+            "critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0,
         }
         try:
             conn = self.store._conn()
@@ -2186,11 +2184,11 @@ class Core:
                 for r in status_rows:
                     st = r["status"]
                     cnt = int(r["cnt"])
-                    findings_summary["total"] += cnt
+                    total_findings += cnt
                     if st == "verified":
-                        findings_summary["verified"] += cnt
+                        verified_findings += cnt
                     elif st in ("refuted", "false_positive"):
-                        findings_summary["false_positives"] += cnt
+                        false_positives += cnt
 
                 sev_rows = conn.execute(
                     "SELECT LOWER(severity) AS sev, COUNT(*) AS cnt "
@@ -2198,12 +2196,20 @@ class Core:
                 ).fetchall()
                 for r in sev_rows:
                     sev = r["sev"]
-                    if sev in findings_summary["severity_counts"]:
-                        findings_summary["severity_counts"][sev] = int(r["cnt"])
+                    if sev in severity_counts:
+                        severity_counts[sev] = int(r["cnt"])
             finally:
                 conn.close()
         except Exception:
             pass
+
+        findings_summary = {
+            "total": total_findings,
+            "verified": verified_findings,
+            "false_positives": false_positives,
+            "severity_counts": severity_counts,
+        }
+
 
         try:
             active_jobs = self.store.active_jobs()
