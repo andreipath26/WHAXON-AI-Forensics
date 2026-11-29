@@ -15,6 +15,7 @@ Every test that drives a page uses both fixtures.
 """
 from __future__ import annotations
 
+import faulthandler
 import os
 import signal
 import socket
@@ -267,3 +268,8 @@ def make_report_dict(data_dir, seed_fn):
     core = Core(data_dir=Path(data_dir))
     seed_fn(core.store)
     return _load(core.store, "default")
+
+
+def pytest_sessionfinish(session, exitstatus):
+    del session, exitstatus
+    faulthandler.dump_traceback_later(60, exit=True)
