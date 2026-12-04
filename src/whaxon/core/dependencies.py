@@ -218,9 +218,18 @@ def _architecture() -> str:
 
 
 def _environment() -> dict[str, Any]:
+    # Avoid platform.uname() and its lazy external processor lookup on POSIX.
+    if hasattr(os, "uname"):
+        try:
+            host = os.uname()
+            system, release = host.sysname, host.release
+        except OSError:
+            system, release = sys.platform, "unknown"
+    else:
+        system, release = platform.system(), platform.release()
     return {
-        "os": platform.system(),
-        "os_release": platform.release(),
+        "os": system,
+        "os_release": release,
         "platform": sys.platform,
         "architecture": _architecture(),
         "python": platform.python_version(),
