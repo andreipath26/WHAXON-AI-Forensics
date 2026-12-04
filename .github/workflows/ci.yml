@@ -229,8 +229,8 @@ jobs:
                       data = json.load(response)
                   if data.get("core_ready") is True:
                       break
-              except (OSError, ValueError, urllib.error.HTTPError):
-                  pass
+              except (OSError, ValueError, urllib.error.HTTPError) as exc:
+                  print("Health probe failed", type(exc).__name__, getattr(exc, "code", None), flush=True)
               time.sleep(2)
           else:
               raise SystemExit("paired E5 web service did not become Core-ready")
@@ -462,9 +462,9 @@ jobs:
           WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set +e
-          python -m pytest tests/test_engine_v2_g02_*.py tests/test_engine_v2_provider_proxy_isolation.py -vv -ra --durations=0 --junitxml=g02-focused-junit.xml
+          python -m pytest tests/test_engine_v2_g02_*.py tests/test_engine_v2_provider_proxy_isolation.py -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-focused-junit.xml
           focused_status=$?
-          python -m pytest tests/ -vv -ra --durations=0 --junitxml=g02-full-junit.xml --cov=whaxon.core --cov-report=term-missing --cov-report=json:g02-coverage.json
+          python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-full-junit.xml --cov=whaxon.core --cov-report=term-missing --cov-report=json:g02-coverage.json
           full_status=$?
           echo "focused_exit=$focused_status" >> "$GITHUB_OUTPUT"
           echo "full_exit=$full_status" >> "$GITHUB_OUTPUT"
@@ -474,7 +474,7 @@ jobs:
 
       - name: Pytest (Python 3.12 and 3.13 lanes)
         if: matrix.python-version != '3.11'
-        run: python -m pytest tests/ -vv -ra --durations=0
+        run: python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
 
       - name: Write machine-readable G02 verification summary
         if: always() && matrix.python-version == '3.11'
@@ -1405,7 +1405,7 @@ jobs:
       - name: Install WHAXON test dependencies
         run: |
           set -euo pipefail
-          python -m pip install ".[dev]"
+          python -m pip install ".[dev]" pytest-timeout==2.4.0
       - name: Install genuine offline Exploit-DB and SearchSploit
         run: |
           set -euo pipefail
