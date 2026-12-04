@@ -432,7 +432,7 @@ jobs:
       - name: Install (core + dev)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[tui,web,dev]"
+          python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
 
       - name: Install Playwright Chromium
         run: python -m playwright install --with-deps chromium
@@ -1405,7 +1405,7 @@ jobs:
       - name: Install WHAXON test dependencies
         run: |
           set -euo pipefail
-          python -m pip install ".[dev]" pytest-timeout==2.4.0
+          python -m pip install ".[dev]"
       - name: Install genuine offline Exploit-DB and SearchSploit
         run: |
           set -euo pipefail
