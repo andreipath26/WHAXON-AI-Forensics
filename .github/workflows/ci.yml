@@ -167,6 +167,17 @@ jobs:
       WHAXON_AUTH_PASS: ci-only-example-long-unique-secret-not-for-deployment
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Provision ephemeral HTTPS identity for Docker loopback
+        run: |
+          set -eu
+          umask 077
+          tls_dir=$(mktemp -d "$RUNNER_TEMP/e5-tls.XXXXXX")
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
+            -addext "subjectAltName=IP:127.0.0.1,DNS:localhost" \
+            -keyout "$tls_dir/key.pem" -out "$tls_dir/cert.pem"
+          chmod 644 "$tls_dir/cert.pem"
+          sudo chown 1000 "$tls_dir/key.pem"
+          echo "WHAXON_E5_TLS_DIR=$tls_dir" >> "$GITHUB_ENV"
       - name: Validate isolated E5 Compose configuration
         run: docker compose -f docker-compose.e5.yml config --quiet
       - name: Build and start both supervised E5 services
@@ -218,19 +229,21 @@ jobs:
           import urllib.error
           import urllib.request
 
+          import ssl
+          tls = ssl.create_default_context(cafile=os.path.join(os.environ["WHAXON_E5_TLS_DIR"], "cert.pem"))
           credentials = f"{os.environ['WHAXON_AUTH_USER']}:{os.environ['WHAXON_AUTH_PASS']}"
           value = base64.b64encode(credentials.encode()).decode()
-          url = "http://127.0.0.1:5001/api/health"
+          url = "https://127.0.0.1:5001/api/health"
           deadline = time.monotonic() + 90
           while time.monotonic() < deadline:
               try:
                   request = urllib.request.Request(url, headers={"Authorization": f"Basic {value}"})
-                  with urllib.request.urlopen(request, timeout=3) as response:
+                  with urllib.request.urlopen(request, context=tls, timeout=3) as response:
                       data = json.load(response)
                   if data.get("core_ready") is True:
                       break
-              except (OSError, ValueError, urllib.error.HTTPError):
-                  pass
+              except (OSError, ValueError, urllib.error.HTTPError) as exc:
+                  print("Health probe failed", type(exc).__name__, getattr(exc, "code", None), flush=True)
               time.sleep(2)
           else:
               raise SystemExit("paired E5 web service did not become Core-ready")
@@ -286,14 +299,16 @@ jobs:
           import os
           import time
           import urllib.request
+          import ssl
+          tls = ssl.create_default_context(cafile=os.path.join(os.environ["WHAXON_E5_TLS_DIR"], "cert.pem"))
           credentials = f"{os.environ['WHAXON_AUTH_USER']}:{os.environ['WHAXON_AUTH_PASS']}"
           auth = base64.b64encode(credentials.encode()).decode()
-          url = "http://127.0.0.1:5001/api/v2/workflows/e5-ci-no-external-effects-plan/run"
+          url = "https://127.0.0.1:5001/api/v2/workflows/e5-ci-no-external-effects-plan/run"
           req = urllib.request.Request(
               url, data=b"{}", method="POST",
               headers={"Authorization": f"Basic {auth}", "Content-Type": "application/json"},
           )
-          with urllib.request.urlopen(req, timeout=10) as response:
+          with urllib.request.urlopen(req, context=tls, timeout=10) as response:
               assert response.status == 202
               accepted = json.load(response)
           assert accepted["execution_completed"] is False
@@ -302,10 +317,10 @@ jobs:
           # Prove no process-local web drainer picks up the request.
           time.sleep(1)
           req = urllib.request.Request(
-              "http://127.0.0.1:5001" + accepted["run_request_url"],
+              "https://127.0.0.1:5001" + accepted["run_request_url"],
               headers={"Authorization": f"Basic {auth}"},
           )
-          with urllib.request.urlopen(req, timeout=10) as response:
+          with urllib.request.urlopen(req, context=tls, timeout=10) as response:
               state = json.load(response)
           assert state["id"] == accepted["run_request_id"]
           assert state["status"] == "queued", state
@@ -432,7 +447,7 @@ jobs:
       - name: Install (core + dev)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[tui,web,dev]"
+          python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
 
       - name: Install Playwright Chromium
         run: python -m playwright install --with-deps chromium
@@ -462,9 +477,9 @@ jobs:
           WORKFLOW_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set +e
-          python -m pytest tests/test_engine_v2_g02_*.py tests/test_engine_v2_provider_proxy_isolation.py -q -ra --junitxml=g02-focused-junit.xml
+          python -m pytest tests/test_engine_v2_g02_*.py tests/test_engine_v2_provider_proxy_isolation.py -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-focused-junit.xml
           focused_status=$?
-          python -m pytest tests/ -q -ra --junitxml=g02-full-junit.xml --cov=whaxon.core --cov-report=term-missing --cov-report=json:g02-coverage.json
+          python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-full-junit.xml --cov=whaxon.core --cov-report=term-missing --cov-report=json:g02-coverage.json
           full_status=$?
           echo "focused_exit=$focused_status" >> "$GITHUB_OUTPUT"
           echo "full_exit=$full_status" >> "$GITHUB_OUTPUT"
@@ -474,7 +489,7 @@ jobs:
 
       - name: Pytest (Python 3.12 and 3.13 lanes)
         if: matrix.python-version != '3.11'
-        run: python -m pytest tests/ -q -ra
+        run: python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
 
       - name: Write machine-readable G02 verification summary
         if: always() && matrix.python-version == '3.11'
@@ -1431,7 +1446,7 @@ jobs:
       - name: Run all real SearchSploit integration tests
         run: |
           set -euo pipefail
-          python -m pytest -q -ra --junitxml=searchsploit-results.xml tests/test_lookup_cmd.py
+          python -m pytest -vv -ra --durations=0 --junitxml=searchsploit-results.xml tests/test_lookup_cmd.py
       - name: Reject unexecuted or skipped tests
         if: always()
         run: |
