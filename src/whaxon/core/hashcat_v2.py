@@ -39,6 +39,14 @@ _MAX_WORDLIST_BYTES = 4 * 1024 * 1024 * 1024
 _MAX_RUNTIME_S = 1800
 
 
+def _safe_identity_text(value: Any, limit: int) -> str:
+    text = str(value or "")
+    return "".join(
+        character for character in text
+        if ord(character) >= 32 and ord(character) != 127
+    )[:limit]
+
+
 def _wordlist_mapping() -> dict[str, str]:
     raw = os.environ.get(_WORDLISTS_ENV, "")
     if not raw:
@@ -216,8 +224,8 @@ class HashcatCapabilityProvider:
             key = nt_hash.lower()
             selected.setdefault(key, {
                 "nt_hash": key,
-                "user": str(data.get("user") or "")[:128],
-                "uid": str(data.get("uid") or "")[:32],
+                "user": _safe_identity_text(data.get("user"), 128),
+                "uid": _safe_identity_text(data.get("uid"), 32),
             })
         if not selected:
             raise ValueError("selected source job contains no usable NTLM hash findings")
