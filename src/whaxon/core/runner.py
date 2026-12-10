@@ -831,6 +831,7 @@ class ToolRunner:
                 "job_id": job_id,
                 "target": target_label,
                 "session_id": str(session_id),
+                "command": command,
             }
             try:
                 findings = adapter.parse(
