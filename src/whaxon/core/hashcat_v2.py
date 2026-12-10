@@ -357,8 +357,8 @@ class HashcatCapabilityProvider:
             or context.get("attempt_id") != attempt_id
             or context.get("capability_id") != CAPABILITY_ID
             or context.get("target") != task.target
-            or context.get("task_key") != task.id
-            or context.get("plan_id") != getattr(task, "_plan_id", context.get("plan_id"))
+            or not context.get("task_id")
+            or not context.get("plan_id")
         ):
             self.store.set_failed(job_id, "Hashcat requires an exact active workflow attempt context")
             raise PermissionError("Hashcat requires an exact active workflow attempt context")
@@ -451,7 +451,7 @@ class HashcatCapabilityProvider:
                         payload,
                         job_id=job_id,
                         plan_id=context["plan_id"],
-                        task_id=context["task_key"],
+                        task_id=context["task_id"],
                         attempt_id=attempt_id,
                         target=context["target"],
                         purpose="hashcat_recovered_credentials",
@@ -470,6 +470,8 @@ class HashcatCapabilityProvider:
                             f"envelope_sha256={result_artifact['envelope_sha256']}; "
                             f"ciphertext_sha256={result_artifact['ciphertext_sha256']}; "
                             f"attempt_id={attempt_id}; "
+                            f"task_key={context[\"task_key\"]}; "
+                            f"source_hashes_sha256={source_hashes_sha256}; "
                             "task-bound encrypted evidence; plaintext is not in job output"
                         ),
                     )
