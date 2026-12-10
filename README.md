@@ -128,7 +128,7 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-WHAXON's current codebase spans **64 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
+WHAXON's current codebase spans **66 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
 
 ### 1. Engine V2 durable orchestration and governance
 
@@ -139,11 +139,11 @@ WHAXON's current codebase spans **64 registered Engine V2 capabilities**, **25 c
 - **Tightening-only execution budgets:** Monotonic micro-USD cost caps, cumulative runtime limits, absolute deadlines, and claim rate-limit spacing.
 - **Transactional outbox and tamper-evident audit trail:** Event inbox/outbox with durable acknowledgements (`event-inbox`, `event-ack`) and verifiable append-only audit snapshots (`audit`, `audit-snapshot`, `audit-verify`).
 
-### 2. Registered Engine V2 capabilities (60 total)
+### 2. Registered Engine V2 capabilities (62 currently enumerated below)
 
 Every capability is registered in the V2 provider registry (`whaxon workflow capabilities`) with explicit target types, input schemas, impact levels, and scope policies. **WHAXON does not bundle or guarantee every external tool listed in its catalog**—external CLI scanners require separate installation and explicit approval.
 
-#### Admitted CLI scanner providers (15 tools · 30 capability IDs)
+#### Admitted CLI providers (16 tools · 32 capability IDs)
 
 Each admitted CLI scanner is registered under both its `tool.<id>` identifier and its semantic operation ID:
 
@@ -164,6 +164,7 @@ Each admitted CLI scanner is registered under both its `tool.<id>` identifier an
 | `dig` (`tool.dig`) | `dns.records.query` | `hostname` | Standard scoped network |
 | `dnsrecon` (`tool.dnsrecon`) | `dns.records.enumerate` | `hostname` | Standard scoped network |
 | `theharvester` (`tool.theharvester`) | `osint.domain.contacts.search` | `hostname` | Standard scoped network |
+| `hydra` (`tool.hydra`) | `credentials.authentication.audit` | `hostname`, `ip` | `pinned_network` supported |
 
 #### Native built-in V2 recon providers (11 capabilities — no external scanner binary required)
 
@@ -193,7 +194,7 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 - **TLS certificate observations:** `tool.verify_tls_observation`, `tool.retest_tls_observation` (IP literal or IP-literal URL)
 - **Execution model:** Runs in isolated, killable child processes with per-request parent IPC scope/authorization checks, curated reference payloads (`sql_injection`, `xss`, `command_injection`, `lfi_rfi`, `ssrf`, `crlf`), request-context replay, and explicit verdicts (`verified`, `still_vulnerable`, `fixed`, `candidate` / `inconclusive`). A process exit code, scanner alert label, or AI confidence score alone is never treated as proof.
 
-#### Nemesis packet crafting and injection — integration gap
+#### Nemesis packet crafting and injection — full integration in progress
 
 - **Current V2 implementation:** `network.packet.inject` (`whaxon.nemesis`, `high`) currently dispatches one IPv4 TCP SYN, UDP datagram, or ICMP echo packet per approved task and records generator output without claiming target receipt.
 - **Required full integration:** Nemesis upstream supports ARP/RARP, DNS, Ethernet, ICMP, IGMP, IP, OSPF, RIP, TCP, UDP, DHCP, Layer 2/Layer 3 modes, payload files, IP/TCP option files, and repeated sends. Those capabilities are not authorized exclusions; they remain implementation work in the V2 plan/provider, task schemas, confinement, evidence, UI and tests.
@@ -211,9 +212,9 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 
 ### 3. Remaining catalog and transport integrations
 
-The packaged `src/whaxon/data/tools.json` contains 25 tool entries. The current provider registry admits only a subset; the remaining entries are implementation gaps, not user-approved exclusions:
+The packaged `src/whaxon/data/tools.json` contains 25 tool entries. Each registered provider must be separately installed and qualified before it can run; these requirements are not owner-approved exclusions:
 
-- `hydra`: add an approved, typed credential-audit provider with explicit service, credential-source, rate, attempt, scope, and evidence controls.
+- `hydra`: V2 capability `tool.hydra` and semantic operation `credentials.authentication.audit` are now registered with typed target/service/port/runtime inputs, pinned scope, critical impact, a one-worker/stop-after-success command, required local wordlist readiness, secret redaction, and wordlist digest evidence. Multi-user and alternate credential-source modes remain active implementation work.
 - `impacket`: expose supported modules through typed provider operations, including secretsdump, with credential references kept outside task inputs and full plan-bound audit.
 - `ssh_cmd` and `wmi_exec`: now route through `session.ssh.command` and `session.wmi.command`; remaining work is complete UI/API lifecycle parity and lab/end-to-end qualification.
 - `echo`: now admitted as `tool.echo` and `testing.fixture.echo`; its parser records a non-security local fixture result for execution-pipeline qualification.
