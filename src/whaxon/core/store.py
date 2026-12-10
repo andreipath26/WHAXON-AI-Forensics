@@ -62,6 +62,11 @@ CREATE TABLE IF NOT EXISTS engine_v2_execution_jobs (
     provider_version TEXT,
     manifest_fingerprint TEXT
 );
+CREATE TABLE IF NOT EXISTS v2_provider_preferences (
+    capability_id TEXT PRIMARY KEY NOT NULL,
+    provider_id TEXT NOT NULL,
+    updated_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS engine_v2_provider_result_seals (
     attempt_id TEXT PRIMARY KEY, job_id TEXT NOT NULL, digest TEXT NOT NULL,
     version INTEGER NOT NULL DEFAULT 1, sealed_at REAL NOT NULL
@@ -717,6 +722,26 @@ class JobStore:
         # scalar subqueries, CTE bodies, and derived-table projections. The
         # source PK is passed to the registered SQL function, so row binding
         # remains exact even when the outer query has no row identity.
+        aggregate_pattern = re.compile(
+            r"(?P<head>\bSELECT\s+)(?P<aggregate>MIN|MAX|SUM|AVG)"
+            r"\s*\(\s*(?P<qual>[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+            r"(?P<column>[A-Za-z_][A-Za-z0-9_]*)\s*\)"
+            r"(?:\s+(?:AS\s+)?(?P<out>[A-Za-z_][A-Za-z0-9_]*))?"
+            r"(?P<gap>\s+FROM\s+)"
+            r"(?P<table>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+(?:AS\s+)?(?P<alias>[A-Za-z_][A-Za-z0-9_]*))?",
+            re.IGNORECASE,
+        )
+        count_distinct_pattern = re.compile(
+            r"(?P<head>\bSELECT\s+)COUNT\s*\(\s*DISTINCT\s+"
+            r"(?P<qual>[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+            r"(?P<column>[A-Za-z_][A-Za-z0-9_]*)\s*\)"
+            r"(?:\s+(?:AS\s+)?(?P<out>[A-Za-z_][A-Za-z0-9_]*))?"
+            r"(?P<gap>\s+FROM\s+)"
+            r"(?P<table>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+(?:AS\s+)?(?P<alias>[A-Za-z_][A-Za-z0-9_]*))?",
+            re.IGNORECASE,
+        )
         select_pattern = re.compile(
             r"(?P<head>\bSELECT\s+(?:DISTINCT\s+)?)"
             r"(?P<qual>[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
@@ -732,6 +757,57 @@ class JobStore:
             "full", "order", "group", "limit", "offset", "on", "union",
             "intersect", "except", "having", "window", "returning",
         }
+
+        def replace_aggregate(match):
+            column = match.group("column").lower()
+            table = match.group("table").lower()
+            raw_alias = (match.group("alias") or "").lower()
+            has_alias = bool(raw_alias and raw_alias not in reserved)
+            alias = raw_alias if has_alias else table
+            if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+                return match.group(0)
+            qualifier = match.group("qual")
+            source = qualifier.rstrip().rstrip(".").strip() if qualifier else alias
+            tail = sql[match.end():]
+            next_select = re.search(r"\bSELECT\b", tail, re.IGNORECASE)
+            scope_tail = tail[:next_select.start()] if next_select else tail
+            if not qualifier and re.search(r"\bJOIN\b", scope_tail, re.IGNORECASE):
+                return match.group(0)
+            args = [repr(table), repr(column), source + "." + column]
+            args.extend(source + "." + key for key in _SENSITIVE_PRIMARY_KEYS[table])
+            expression = match.group("aggregate") + "(whaxon_decrypt(" + ", ".join(args) + "))"
+            output_name = match.group("out")
+            if output_name:
+                expression += " AS " + output_name
+            else:
+                expression += " AS \"" + match.group("aggregate") + "(" + column + ")\""
+            return match.group("head") + expression + match.group("gap") + match.group("table") + ((" " + match.group("alias")) if has_alias else "")
+
+        sql = aggregate_pattern.sub(replace_aggregate, sql)
+
+        def replace_count_distinct(match):
+            column = match.group("column").lower()
+            table = match.group("table").lower()
+            raw_alias = (match.group("alias") or "").lower()
+            has_alias = bool(raw_alias and raw_alias not in reserved)
+            alias = raw_alias if has_alias else table
+            if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+                return match.group(0)
+            qualifier = match.group("qual")
+            source = qualifier.rstrip().rstrip(".").strip() if qualifier else alias
+            tail = sql[match.end():]
+            next_select = re.search(r"\bSELECT\b", tail, re.IGNORECASE)
+            scope_tail = tail[:next_select.start()] if next_select else tail
+            if not qualifier and re.search(r"\bJOIN\b", scope_tail, re.IGNORECASE):
+                return match.group(0)
+            args = [repr(table), repr(column), source + "." + column]
+            args.extend(source + "." + key for key in _SENSITIVE_PRIMARY_KEYS[table])
+            expression = "COUNT(DISTINCT whaxon_decrypt(" + ", ".join(args) + "))"
+            output_name = match.group("out")
+            expression += (" AS " + output_name) if output_name else " AS \"COUNT(DISTINCT " + column + ")\""
+            return match.group("head") + expression + match.group("gap") + match.group("table") + ((" " + match.group("alias")) if has_alias else "")
+
+        sql = count_distinct_pattern.sub(replace_count_distinct, sql)
 
         def replace(match):
             column = match.group("column").lower()
@@ -6321,3 +6397,39 @@ class JobStore:
             rows = c.execute("SELECT seq, stream, text FROM lines WHERE job_id=? AND seq>=? ORDER BY seq", (job_id, since_seq)).fetchall()
             return [{"seq": r["seq"], "stream": r["stream"], "text": r["text"]} for r in rows]
         finally: c.close()
+
+    def get_provider_preferences(self):
+        c = self._conn()
+        try:
+            rows = c.execute(
+                "SELECT capability_id, provider_id FROM v2_provider_preferences ORDER BY capability_id"
+            ).fetchall()
+            return {row["capability_id"]: row["provider_id"] for row in rows}
+        finally:
+            c.close()
+
+    def set_provider_preference(self, capability_id, provider_id):
+        if not isinstance(capability_id, str) or not capability_id or len(capability_id) > 256:
+            raise ValueError("capability_id must be a non-empty string of at most 256 characters")
+        if not isinstance(provider_id, str) or not provider_id or len(provider_id) > 256:
+            raise ValueError("provider_id must be a non-empty string of at most 256 characters")
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute(
+                    "INSERT INTO v2_provider_preferences (capability_id, provider_id, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(capability_id) DO UPDATE SET provider_id=excluded.provider_id, updated_at=excluded.updated_at",
+                    (capability_id, provider_id, time.time()),
+                )
+            finally:
+                c.close()
+
+    def delete_provider_preference(self, capability_id):
+        if not isinstance(capability_id, str) or not capability_id or len(capability_id) > 256:
+            raise ValueError("capability_id must be a non-empty string of at most 256 characters")
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("DELETE FROM v2_provider_preferences WHERE capability_id=?", (capability_id,))
+            finally:
+                c.close()
