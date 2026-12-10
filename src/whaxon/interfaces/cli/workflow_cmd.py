@@ -216,7 +216,12 @@ def _parser() -> argparse.ArgumentParser:
     session_command_propose.add_argument("--transport", required=True, choices=("ssh", "wmi"))
     session_command_propose.add_argument("--username", required=True)
     session_command_propose.add_argument("--command", dest="command_text", required=True)
-    session_command_propose.add_argument("--port", type=int)
+    session_command_propose.add_argument("--port", type=int,
+                                        help="SSH port or WMI SMB transport port")
+    session_command_propose.add_argument("--rpc-port-min", type=int,
+                                        help="required for WMI: approved DCOM RPC port-range start")
+    session_command_propose.add_argument("--rpc-port-max", type=int,
+                                        help="required for WMI: approved DCOM RPC port-range end")
     session_command_propose.add_argument("--save", action="store_true",
                                          help="persist only; approval and execution remain separate")
 
@@ -649,7 +654,8 @@ def main(args: list[str] | None = None) -> int:
                 core, mission_id=options.mission_id, plan_id=options.id,
                 target=options.target, transport=options.transport,
                 username=options.username, command=options.command_text,
-                port=options.port,
+                port=options.port, rpc_port_min=options.rpc_port_min,
+                rpc_port_max=options.rpc_port_max,
             )
             created = False
             if options.save and proposal.get("status") == "proposed":
