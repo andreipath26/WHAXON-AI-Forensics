@@ -759,6 +759,7 @@
       password_source_id: "password_file",
       combo_source_id: "combo_file",
       ssh_key_source_id: "ssh_private_key",
+      url_source_id: "url_file",
     };
     for (const [name, property] of Object.entries(properties)) {
       if (property["x-whaxon-auto-pin"] === true) continue;
@@ -1025,6 +1026,11 @@
         });
       }
       const readyCount = [...v2Capabilities.values()].filter(item => item.ready).length;
+      const selectableCount = [...v2Capabilities.entries()].filter(([capabilityId, value]) =>
+        value.ready || (v2ProvidersByCapability.get(capabilityId) || []).some(provider =>
+          provider.provider_id !== value.provider.provider_id && provider.registered === true && provider.executable === true,
+        ),
+      ).length;
       v2CapabilitySelect.replaceChildren(new Option(
         readyCount ? "Choose executable capability…" : "No executable V2 provider",
         "",
@@ -1036,19 +1042,25 @@
           `${capabilityId} · ${value.provider.provider_id} · ${value.manifest.impact} · ${status}`,
           capabilityId,
         );
-        option.disabled = !value.ready;
+        const executableAlternate = (v2ProvidersByCapability.get(capabilityId) || []).some(provider =>
+          provider.provider_id !== value.provider.provider_id && provider.registered === true && provider.executable === true,
+        );
+        option.disabled = !value.ready && !executableAlternate;
         v2CapabilitySelect.add(option);
       }
-      v2CapabilitySelect.disabled = readyCount === 0;
+      v2CapabilitySelect.disabled = selectableCount === 0;
       if (previousCapability && v2Capabilities.has(previousCapability)) v2CapabilitySelect.value = previousCapability;
       v2RenderProviderOptions();
       v2RenderCapabilityInputs();
       if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || readyCount === 0;
+      const alternateReady = selectableCount > readyCount;
       v2AuthoringSay(readyCount
         ? `${readyCount} selected provider(s) are executable; the inventory above includes all registered providers and their readiness.`
-        : v2Capabilities.size
-          ? "Selected provider contracts are listed, but none is executable. See readiness reasons above; the server also validates availability."
-          : "No selected V2 provider contract is registered. Existing plans remain available above.");
+        : alternateReady
+          ? "No selected provider is executable; choose a registered executable alternate for the selected capability."
+          : v2Capabilities.size
+            ? "Selected provider contracts are listed, but none is executable. See readiness reasons above; the server also validates availability."
+            : "No selected V2 provider contract is registered. Existing plans remain available above.");
       v2SetControls();
     } catch (error) {
       v2CapabilitySelect.replaceChildren(new Option("Provider inventory unavailable", ""));
