@@ -9,7 +9,7 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 - **Engine V2 Status:** **HOLD LIFTED BY OPERATOR DIRECTIVE** for `solo-v1.0` following the resolution and merge of all 16 confinement, broker, evidence verification, and report scoping remediations at commit `3ce9906c`.
 - **Operator UI Delivery:** All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, Reports) are 100% wired directly to live V2 backend APIs. Zero mock data or fallback stubs remain active.
 - **Security & Confinement:** Fail-closed system-scoped transient unit confinement and network boundary port isolation are active.
-- **Enterprise Scope Guardrail:** Multi-tenant SaaS, PTaaS portals, BAS validation, and continuous external monitoring remain cleanly gated and deferred for post-v1.0.
+- **Enterprise implementation work:** Multi-tenant SaaS, PTaaS portals, BAS validation, and continuous external monitoring are active requirements. Current gates describe incomplete implementation and must be removed through implementation and verification.
 
 ---
 
