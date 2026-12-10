@@ -335,6 +335,13 @@ def nemesis_l2_policy(packet_spec: dict[str, Any], target: str, *, timeout_s: fl
         "source_mac": spec["source_mac"],
         "target_mac": spec["destination_mac"],
         "arp_target_ipv4": target if protocol in {"arp", "rarp"} else None,
+        # ARP opcodes: request=1, reply=2; RARP request=3.
+        "arp_operation": (
+            1 if protocol == "arp" and not spec.get("arp_reply") else
+            2 if protocol == "arp" else
+            3 if protocol == "rarp" else
+            None
+        ),
         "ether_type": (
             0x0806 if protocol == "arp" else
             0x8035 if protocol == "rarp" else
