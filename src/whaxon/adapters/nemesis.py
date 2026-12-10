@@ -166,11 +166,6 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         raise ValueError("packet_count and interval exceed the 20-second task ceiling")
     spec["packet_count"] = count
     spec["interval_s"] = float(interval)
-    # Nemesis reuses short options for mode-specific fields. Do not emit
-    # ambiguous repeated-send arguments for these modes until upstream's
-    # invocation semantics can represent both values without collision.
-    if count > 1 and protocol in {"dns", "icmp", "rip", "ospf"}:
-        raise ValueError(f"repeated sends are not currently representable safely for {protocol}")
 
     if "source_ipv4" in spec:
         spec["source_ipv4"] = _canonical_ipv4(spec["source_ipv4"], "source_ipv4")
