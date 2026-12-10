@@ -1,18 +1,18 @@
 [Unit]
 Description=WHAXON web interface
 After=network.target
-RequiresMountsFor=/var/lib/whaxon/data
+RequiresMountsFor=/var/lib/whaxon/data /var/lib/whaxon/keys
 
 [Service]
 Type=simple
 User=whaxon
 Group=whaxon-egress
 WorkingDirectory=/opt/whaxon
-StateDirectory=whaxon/data
+StateDirectory=whaxon/data whaxon/keys
 StateDirectoryMode=0700
 EnvironmentFile=-/etc/whaxon.env
 Environment=WHAXON_DATA=/var/lib/whaxon/data WHAXON_V2_EXTERNAL_WORKER=1
-Environment=WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/data/sensitive-vault.key
+Environment=WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key
 ExecStart=/opt/whaxon/.venv/bin/gunicorn \
     --bind 127.0.0.1:5001 \
     --workers 2 \
@@ -26,7 +26,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/whaxon/data
+ReadWritePaths=/var/lib/whaxon/data /var/lib/whaxon/keys
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
