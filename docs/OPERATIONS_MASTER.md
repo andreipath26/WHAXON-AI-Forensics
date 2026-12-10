@@ -1109,31 +1109,24 @@ To restore, restore the exact key file before restoring the encrypted evidence d
 
 ### Key rotation
 
-The database key can be rotated in place with a transactional re-encryption. Keep both keys available and stop the web service and workflow worker for the entire operation so no process writes with the old key while the database is being rekeyed.
+The database key and all referenced Hydra, secretsdump, and Hashcat evidence artifacts can be rotated in place. Keep both keys available and stop the web service and workflow worker for the entire operation so no process writes with the old key while the rotation runs.
 
 Create a new, versioned key file without replacing the old one:
 
-```sh
+\`\`\`sh
 sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key create /var/lib/whaxon/keys/sensitive-vault-2027.key
-```
+\`\`\`
 
-Stop both services, then re-encrypt classified columns and securely compact the database:
+Stop both services, then re-encrypt classified columns and evidence artifacts:
 
-```sh
+\`\`\`sh
 sudo systemctl stop whaxon.service whaxon-workflow-worker.service
-sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key rotate \
-  /var/lib/whaxon/data/whaxon.db \
-  /var/lib/whaxon/keys/sensitive-vault.key \
+sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key rotate \\
+  /var/lib/whaxon/data/whaxon.db \\
+  /var/lib/whaxon/keys/sensitive-vault.key \\
   /var/lib/whaxon/keys/sensitive-vault-2027.key
-```
+\`\`\`
 
-The command verifies the old key against the stored key ID, authenticates every row-bound envelope, re-encrypts all classified cells under the new key in one exclusive transaction, updates durable key state, and vacuums SQLite/WAL remnants. If re-encryption fails, the transaction rolls back. If compaction fails after commit, the migration marker remains pending and startup retries it; keep services stopped until compaction succeeds.
+The command verifies the old key against the stored key ID, authenticates every row-bound database envelope and artifact, and re-encrypts them under the new key. Database cells change in one exclusive transaction. Artifact replacement uses a durable journal and atomic file replacement; the original artifact ID and task/attempt AAD context are preserved. Evidence metadata, partial seals and provider-result seals are rebound to the new ciphertext digest, and a plan-scoped event records the old-to-new digest transition. The command can be rerun with the same arguments after interruption; it resumes from the journal. Keep the old key file until the command reports success.
 
-After successful rotation, update `WHAXON_SENSITIVE_VAULT_KEY_FILE` for both systemd units to `/var/lib/whaxon/keys/sensitive-vault-2027.key`, run `systemctl daemon-reload`, and restart both units. New evidence uses the new key. Existing encrypted evidence artifacts are not re-encrypted by the database command, so retain every prior key in restricted encrypted backup for as long as artifacts created with those keys must remain retrievable. Retrieve an older artifact by selecting its evidence row and supplying the matching key file explicitly:
-
-```sh
-/opt/whaxon/.venv/bin/whaxon evidence JOB_ID --decrypt SEQ --stdout --data /var/lib/whaxon/data \
-  --key-file /var/lib/whaxon/keys/sensitive-vault-2026.key
-```
-
-Decryption requires a local interactive terminal, OS account identity, typed artifact-ID confirmation, and successful writes to both the tamper-evident audit chain and the plan-scoped workflow event log before plaintext is written to the explicitly requested terminal. Never delete an old key while evidence encrypted under its key ID remains in retention.
+After successful rotation, update \`WHAXON_SENSITIVE_VAULT_KEY_FILE\` for both systemd units to \`/var/lib/whaxon/keys/sensitive-vault-2027.key\`, run \`systemctl daemon-reload\`, and restart both units. Keep the old key in restricted encrypted backup for as long as backups containing artifacts or database snapshots encrypted under that key remain in retention.
