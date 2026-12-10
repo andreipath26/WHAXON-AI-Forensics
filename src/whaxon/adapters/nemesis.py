@@ -312,7 +312,11 @@ def build_nemesis_argv(
     if layer == "l2":
         raise ValueError("Nemesis L2 injection is unavailable until kernel-level egress confinement is implemented")
     command_protocol = "arp" if protocol == "rarp" else protocol
-    argv = ["nemesis", command_protocol, "-D", target, "-c", str(spec["packet_count"])]
+    argv = ["nemesis", command_protocol, "-D", target]
+    # ICMP and RIP assign -c to protocol fields, so single-send mode uses
+    # Nemesis default count and repeated mode is rejected by normalization.
+    if protocol not in {"icmp", "rip"}:
+        argv.extend(["-c", str(spec["packet_count"])])
     if spec["packet_count"] > 1:
         argv.extend(["-i", str(spec["interval_s"])])
     if protocol == "rarp":
