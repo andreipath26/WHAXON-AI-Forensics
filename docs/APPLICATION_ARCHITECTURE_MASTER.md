@@ -22,6 +22,7 @@ Total output lines: 2565
 - Part 11: scope.md
 - Part 12: interfaces.md
 - Part 13: api.md
+- Part 14: Nemesis lab traffic fixtures
 
 ---
 
@@ -1787,3 +1788,29 @@ curl -u whaxon:whaxon "http://127.0.0.1:5001/api/jobs/$JID/findings"
 
 Use the default credentials only for a local loopback instance. Never copy these examples unchanged into a remote deployment.
 
+
+
+---
+
+## Part 14 — Nemesis lab traffic fixtures
+
+**Status: deferred; no executable integration is present.** [libnet/Nemesis](https://github.com/libnet/nemesis) is a command-line packet crafting and injection utility. It supports multiple link and network protocols, including Ethernet, ARP, IP, ICMP, TCP, UDP, DNS, DHCP, IGMP, OSPF and RIP. It generates or injects traffic; it does not capture or forensically analyze traffic. WHAXON may use it only as a controlled stimulus generator for validating future packet-capture, parser, provenance and evidence workflows.
+
+### Integration boundary
+
+Nemesis must not be added as an ordinary catalog command or exposed to the AI planner through free-form arguments. WHAXON's application-level target scope is not a sufficient boundary for packet injection: layer-2 frames, spoofed packet fields, broadcast destinations, pivots and interface selection can bypass ordinary host/port checks.
+
+Any future integration must:
+
+- Run only in a dedicated, disposable lab network namespace or container with no route to host interfaces, VPNs, pivots, or the public network. The required isolation must be checked at execution time and failure must block the run.
+- Accept a small, typed set of reviewed lab scenarios. Do not pass arbitrary command-line arguments, arbitrary packet bytes, or model-authored payloads through to Nemesis.
+- Bind every scenario to the lab interface and target identity; reject spoofed source identities, broadcast/multicast destinations, and traffic outside the approved scenario contract.
+- Enforce independent hard limits for packet count, size, rate, runtime, and concurrency. The AI may propose a scenario, but deterministic policy and explicit operator approval control execution.
+- Capture the resulting packets through a separate capture path. Store the capture, generator version, scenario, interface, lab identity, timestamps and SHA-256 digest as provenance. Generated traffic alone is not forensic evidence and must not be reported as observed target behavior.
+- Keep Nemesis an independently installed external utility unless packaging is separately approved. Its upstream repository declares BSD-3-Clause; verify the exact release and preserve its notices before any redistribution.
+
+### Acceptance gate
+
+Keep the capability deferred until code and retained CI evidence demonstrate: fail-closed behavior when the isolated lab boundary is missing; no route or packet egress outside the lab; rejection of invalid scenario fields and overrides; deterministic time, packet and resource bounds; capture-to-scenario provenance; evidence integrity; cancellation and cleanup; and an operator-visible audit record. No catalog entry, installer entry, AI capability manifest or production-facing control should advertise Nemesis as runnable before this gate passes.
+
+The master roadmap's candidate **A282** tracks this work. Existing authorization, scope, sandbox and evidence controls remain prerequisites; this section does not claim that they already contain Nemesis traffic.
