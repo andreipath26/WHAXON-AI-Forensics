@@ -655,7 +655,7 @@ def test_catalog_and_v2_operation_crosswalk_are_documented():
     inventory = inventory_path.read_text(encoding="utf-8")
     catalog_start = inventory.index("| Catalog IDs | V2 status | Transport and reason |")
     catalog_end = inventory.index(
-        "The non-admitted entries have these explicit solo-V1.0 dispositions:",
+        "Current session-provider coverage and remaining integration work:",
         catalog_start,
     )
     documented_catalog = {}
@@ -678,20 +678,20 @@ def test_catalog_and_v2_operation_crosswalk_are_documented():
     }
     expected_catalog.update({
         tool_id: (
-            "Not admitted",
-            "`cli`; no Engine V2 provider admission. Some have legacy adapters.",
+            "Current V2 integration gap",
+            "`cli`; providers require typed credential/service/module inputs, credential isolation, budgets and operation-specific evidence.",
         )
         for tool_id in not_admitted
     })
     transport_reasons = {
-        "msf_session": "`msf_session`; requires a separately accepted session provider.",
-        "smb": "`smb`; requires a separately accepted session provider.",
-        "ssh": "`ssh`; no registered adapter in the inspected runtime.",
-        "wmi": "`wmi`; requires a separately accepted session provider.",
+        "msf_session": "`msf_session`; remaining session workflow parity is active work.",
+        "smb": "`smb`; remaining session workflow parity is active work.",
+        "ssh": "`ssh`; plan-bound command provider and confined dispatch are active work.",
+        "wmi": "`wmi`; plan-bound command provider and confined dispatch are active work.",
     }
     expected_catalog.update({
         tool_id: (
-            "Unsupported in V2",
+            "Partially integrated; fixed V2 operations exist" if EXPECTED_CATALOG_TRANSPORTS[tool_id] in ("msf_session", "smb") else "Current V2 integration gap",
             transport_reasons[EXPECTED_CATALOG_TRANSPORTS[tool_id]],
         )
         for tool_id in unsupported
