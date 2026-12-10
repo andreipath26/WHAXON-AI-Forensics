@@ -138,6 +138,40 @@ class MsfSessionCapabilityProvider:
             registry.register(manifest)
             self._manifests[capability_id] = manifest
 
+        secrets_manifest = CapabilityManifest(
+            capability_id=self.SECRETS_DUMP,
+            provider_id=self.PROVIDER_ID,
+            provider_version=self.PROVIDER_VERSION,
+            transports=(self.TRANSPORT,),
+            target_types=("hostname", "ip"),
+            permissions=("session.credential_extract",),
+            side_effects=(
+                "network_traffic", "remote_credential_material_access",
+                "target_service_logs", "sensitive_evidence",
+            ),
+            impact="critical",
+            readiness="registered",
+            timeout_s=300.0,
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
+                    "mode": {"type": "string", "enum": ["sam_lsa", "ntds_ntlm"]},
+                },
+                "required": ["username", "mode"],
+                "additionalProperties": False,
+            },
+            output_schema=output_schema,
+            limitations=(
+                "Runs one fixed Impacket secretsdump mode against the approved SMB target on TCP/445.",
+                "Credentials are read from WHAXON_SMB_PASS and WHAXON_SMB_DOMAIN and supplied through stdin; neither is accepted in plan inputs or argv.",
+                "Extracted hashes and secrets are sensitive forensic evidence and are persisted with the approved task record.",
+                "Requires enabled scope, port 445 authorization, exact critical-impact plan approval, and manual reconciliation.",
+            ),
+        )
+        registry.register(secrets_manifest)
+        self._manifests[self.SECRETS_DUMP] = secrets_manifest
+
     def bindings(self) -> tuple[CapabilityManifest, ...]:
         return tuple(self._manifests[key] for key in sorted(self._manifests))
 
@@ -270,7 +304,7 @@ class MsfSessionCapabilityProvider:
             if not isinstance(persisted, list) or len(persisted) != len(parsed_findings):
                 raise RuntimeError("MSF session findings did not persist completely")
             duration_s = time.monotonic() - started
-            if not self.store.set_finished(job_id, 0, duration_s):
+            if not self.store.set_finished(job_id, exit_code, duration_s):
                 raise RuntimeError("could not finish MSF session evidence job")
             if not self.store.seal_engine_v2_provider_result(job_id):
                 raise RuntimeError("could not seal complete MSF session output")
@@ -291,7 +325,7 @@ class MsfSessionCapabilityProvider:
             "tool_id": task.capability_id,
             "session_id": session_id,
             "target": task.target,
-            "exit_code": 0,
+            "exit_code": exit_code,
             "duration_s": duration_s,
             "findings": persisted,
             "provider_id": expected.provider_id,
@@ -336,10 +370,12 @@ class SmbSessionCapabilityProvider:
 
     SHARES = "session.smb.shares"
     LIST = "session.smb.list"
+    SECRETS_DUMP = "session.smb.secretsdump"
     PROVIDER_ID = "whaxon.session.smb"
-    PROVIDER_VERSION = "v2-smb-session.1"
+    PROVIDER_VERSION = "v2-smb-session.2"
     TRANSPORT = "smb_session"
     BINARY = "impacket-smbclient"
+    SECRESDUMP_BINARY = "impacket-secretsdump"
 
     def __init__(self, *, store, registry: CapabilityRegistry, scope, runner) -> None:
         self.store = store
@@ -429,17 +465,23 @@ class SmbSessionCapabilityProvider:
         username = task.inputs.get("username")
         if not isinstance(username, str) or not _SMB_USERNAME_RE.fullmatch(username):
             raise ValueError("SMB session username is invalid")
-        port = task.inputs.get("port")
-        if port is not None and (type(port) is not int or not 1 <= port <= 65535):
-            raise ValueError("SMB session port must be an integer between 1 and 65535")
-        if task.capability_id == self.LIST:
-            share = task.inputs.get("share")
-            if not isinstance(share, str) or not _SMB_SHARE_RE.fullmatch(share):
-                raise ValueError("SMB share name is invalid")
-            if set(task.inputs) - {"username", "share", "port"}:
-                raise ValueError("unexpected inputs for SMB share list")
-        elif set(task.inputs) - {"username", "port"}:
-            raise ValueError("unexpected inputs for SMB share enumeration")
+        if task.capability_id == self.SECRETS_DUMP:
+            if set(task.inputs) != {"username", "mode"}:
+                raise ValueError("secretsdump accepts only username and a fixed mode")
+            if task.inputs.get("mode") not in {"sam_lsa", "ntds_ntlm"}:
+                raise ValueError("secretsdump mode must be sam_lsa or ntds_ntlm")
+        else:
+            port = task.inputs.get("port")
+            if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+                raise ValueError("SMB session port must be an integer between 1 and 65535")
+            if task.capability_id == self.LIST:
+                share = task.inputs.get("share")
+                if not isinstance(share, str) or not _SMB_SHARE_RE.fullmatch(share):
+                    raise ValueError("SMB share name is invalid")
+                if set(task.inputs) - {"username", "share", "port"}:
+                    raise ValueError("unexpected inputs for SMB share list")
+            elif set(task.inputs) - {"username", "port"}:
+                raise ValueError("unexpected inputs for SMB share enumeration")
         if task.impact != expected.impact or set(task.permissions) != set(expected.permissions):
             raise CapabilityUnavailable(
                 task.capability_id, ("task permissions/impact differ from SMB manifest",),
@@ -464,29 +506,41 @@ class SmbSessionCapabilityProvider:
                 allowed_side_effects=expected.side_effects,
             ),
         )
-        if require_installed and not self._binary_installed():
-            raise RuntimeError(f"required tool is not installed: {self.BINARY}")
+        if require_installed:
+            binary = (
+                self.SECRESDUMP_BINARY if task.capability_id == self.SECRETS_DUMP
+                else self.BINARY
+            )
+            if shutil.which(binary) is None:
+                raise RuntimeError(f"required tool is not installed: {binary}")
         return resolution
 
     async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
         resolution = self.resolve_task(task, require_installed=True)
         expected = resolution.manifest
         self.scope.load()
-        decision = self.scope.check_for_execution(task.target)
+        username = task.inputs["username"]
+        host = _canonical_host(task.target)
+        port = 445 if task.capability_id == self.SECRETS_DUMP else task.inputs.get("port")
+        scoped_target = (
+            f"[{host}]:{port}" if port is not None and ":" in host
+            else f"{host}:{port}" if port is not None else host
+        )
+        decision = self.scope.check_for_execution(scoped_target)
         if not decision.allowed:
             raise PermissionError(f"SMB session target is out of scope: {decision.reason}")
 
-        username = task.inputs["username"]
-        port = task.inputs.get("port")
-        host = _canonical_host(task.target)
         session_id = f"smb:{username}@{host}" + (f":{port}" if port is not None else "")
         if task.capability_id == self.SHARES:
             command = "shares"
             adapter_id = "smb_shares"
-        else:
+        elif task.capability_id == self.LIST:
             share = task.inputs["share"]
             command = f"use {share}\nls"
             adapter_id = "smb_ls"
+        else:
+            command = task.inputs["mode"]
+            adapter_id = "impacket"
 
         job_id = provider_execution_job_id(task)
         if self.store.get(job_id) is not None:
@@ -498,10 +552,18 @@ class SmbSessionCapabilityProvider:
         started = time.monotonic()
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
 
+        exit_code = 0
         try:
-            text = str(await self.runner._run_smb_session(session_id, command, timeout_s) or "")
-            if text.startswith("[error]"):
-                raise RuntimeError(text)
+            if task.capability_id == self.SECRETS_DUMP:
+                result = await self.runner._run_secretsdump_session(
+                    session_id, command, timeout_s,
+                )
+                text = str(result or "")
+                exit_code = int(getattr(result, "exit_code", 0))
+            else:
+                text = str(await self.runner._run_smb_session(session_id, command, timeout_s) or "")
+            if text.startswith("[error]") or exit_code != 0:
+                raise RuntimeError(text or f"SMB provider exited with status {exit_code}")
             from ..adapters import get_adapter
 
             adapter = get_adapter(adapter_id)
@@ -509,7 +571,15 @@ class SmbSessionCapabilityProvider:
             for _stream, line in lines:
                 self.store.append_line(job_id, "stdout", line)
             parsed_findings = (
-                adapter.parse(lines, ctx={"session_id": session_id, "target": task.target})
+                adapter.parse(
+                    lines,
+                    ctx={
+                        "session_id": session_id,
+                        "target": task.target,
+                        "argv": ["impacket-secretsdump", "secretsdump"]
+                            if task.capability_id == self.SECRETS_DUMP else [],
+                    },
+                )
                 if adapter is not None else []
             )
             for seq, finding in enumerate(parsed_findings):
