@@ -871,6 +871,7 @@ class ToolRunner:
         cancelled = False
         timed_out = False
         output_truncated = False
+        generic_error = ""
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
@@ -904,6 +905,15 @@ class ToolRunner:
                 stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
         except FileNotFoundError:
             return _SessionProcessResult("[error] impacket-secretsdump not found", 127)
+        except Exception as exc:
+            generic_error = f"[error] secretsdump transport failed ({type(exc).__name__})"
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            if stdout_task is not None and stderr_task is not None:
+                results = await _asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
+                stdout = results[0] if isinstance(results[0], bytes) else b""
+                stderr = results[1] if isinstance(results[1], bytes) else b""
         finally:
             if overflow_task is not None:
                 overflow_task.cancel()
@@ -923,6 +933,8 @@ class ToolRunner:
         err = stderr.decode(errors="replace")
         if err:
             text = (text + "\n" + err) if text else err
+        if generic_error:
+            text = generic_error + ("\n" + text if text else "")
         if output_truncated:
             text = "[error] secretsdump output limit exceeded\n" + text
         if timed_out:
