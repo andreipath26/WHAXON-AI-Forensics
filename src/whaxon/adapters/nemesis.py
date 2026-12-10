@@ -551,15 +551,33 @@ class NemesisAdapter(Adapter):
                 packet_count = int(command_argv[command_argv.index("-c") + 1])
             except (ValueError, IndexError):
                 packet_count = None
-        elif protocol in {"icmp", "rip"}:
+        elif protocol in _UPSTREAM_PROTOCOLS:
             packet_count = 1
         raw = "\n".join(output)[:2000]
+        packet_spec = ctx.get("nemesis_packet_spec")
+        requested_count = (
+            packet_spec.get("packet_count")
+            if isinstance(packet_spec, dict)
+            and isinstance(packet_spec.get("packet_count"), int)
+            and not isinstance(packet_spec.get("packet_count"), bool)
+            else None
+        )
+        invocation_count = ctx.get("nemesis_invocation_count")
+        if isinstance(invocation_count, bool) or not isinstance(invocation_count, int):
+            invocation_count = None
+        confinement_lease = ctx.get("network_confinement_lease")
+        policy_digest = ctx.get("network_policy_digest")
         return [Finding(
             kind="packet_probe_activity", severity="info", source="nemesis",
             data={
                 "protocol": protocol, "target": ctx.get("target", ""),
                 "destination_port": destination_port,
                 "generator_packet_count": packet_count,
+                "requested_packet_count": requested_count,
+                "completed_generator_invocations": invocation_count,
+                "local_exit_code": ctx.get("exit_code"),
+                "network_confinement_lease": confinement_lease,
+                "network_policy_digest": policy_digest,
                 "observation": "generator_output_only",
                 "target_receipt_verified": False,
             },
