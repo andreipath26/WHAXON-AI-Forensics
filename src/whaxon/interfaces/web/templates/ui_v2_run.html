@@ -1162,6 +1162,13 @@
     const title = document.createElement("strong");
     title.textContent = "Attempt recovery and reconciliation";
     v2RecoveryPanel.append(title);
+    const reconcileStale = document.createElement("button");
+    reconcileStale.type = "button";
+    reconcileStale.className = "ml-space-sm px-space-sm py-1 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm";
+    reconcileStale.textContent = "Mark stale attempts uncertain";
+    reconcileStale.title = "Uses the server's 60-second lease threshold; this never replays an attempt.";
+    reconcileStale.addEventListener("click", () => v2ReconcileStaleAttempts(planId));
+    v2RecoveryPanel.append(reconcileStale);
     try {
       const attempts = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/attempts?limit=1000");
       if (!Array.isArray(attempts)) throw new Error("The server returned an invalid attempt list.");
@@ -1198,6 +1205,24 @@
       problem.className = "mt-space-xs text-error";
       problem.textContent = "Recovery controls unavailable: " + error.message;
       v2RecoveryPanel.append(problem);
+    }
+  }
+  async function v2ReconcileStaleAttempts(planId) {
+    if (!window.confirm(
+      "Mark attempts with no worker heartbeat for at least 60 seconds as uncertain? " +
+      "This does not terminate a process or replay an attempt; inspect the outcome before retrying."
+    )) return;
+    try {
+      const result = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/reconcile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({stale_after_s: 60}),
+      });
+      v2Say("Stale-attempt reconciliation completed: " + JSON.stringify(result));
+      await v2LoadPlan();
+      if (v2RequestId) await v2Poll();
+    } catch (error) {
+      v2Say("Could not reconcile stale attempts: " + error.message, true);
     }
   }
   async function v2RecoverAttempt(planId, attemptId) {
