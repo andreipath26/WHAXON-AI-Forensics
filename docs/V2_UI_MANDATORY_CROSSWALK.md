@@ -143,7 +143,7 @@ The Dashboard is the **first** page in this UI-wide crosswalk, not a separate cr
 | D5 Accessibility | PARTIAL | Keyboard/focus, high zoom, non-color cues, contrast and assistive-technology manual sign-off |
 | D6 Deployment | OPEN | Exact candidate browser/desktop tests, packaged fonts/icons/CSS or explicitly approved connected-only asset policy and failover, target-environment rollout/rollback evidence |
 
-**Historical decision:** At the time, the Dashboard was recorded as not deployment-ready pending D1–D6 evidence. This dated checkpoint is not an active implementation freeze and does not establish that the operator approved each sign-off criterion. Current sequence: finish implementation and internal tests first; defer external qualification.
+**Historical decision:** At the time, the Dashboard was recorded as not deployment-ready pending D1–D6 evidence. This dated checkpoint is not an active implementation freeze and does not establish that the operator approved each sign-off criterion. Current sequence: continue implementation and internal checks, then complete each applicable external qualification gate against the exact candidate; these gates remain active throughout.
 
 ### Dashboard action safety update — 2026-11-05
 
@@ -160,7 +160,7 @@ The Dashboard browser suite includes adversarial browser checks that scope and j
 The Dashboard now serves a build-time compiled, pinned Tailwind stylesheet from `/static/dashboard-v2.css`, with the build recipe `scripts/build_dashboard_css.cjs` and isolated branch-only vendor workflow. The runtime Tailwind CDN script is removed; its checked-in theme configuration remains non-executable for reproducible asset builds. Browser regression coverage blocks remote Tailwind and Google Fonts and verifies canonical background styling and live page operation using the bundled CSS. D6 **remains OPEN** because font/icon/image availability, final source-distribution install checks, approved network/offline support policy, target rollout and rollback, and operator acceptance require independent proof.
 
 ### Dashboard WCAG audit remediation
-**Historical candidate result (mobile viewport scope superseded):** **Historical candidate result (mobile viewport scope superseded):** Automated axe-core WCAG 2 A/AA and 2.1 A/AA review on the integrated browser candidate found exactly one rule family failing at desktop and mobile: `document-title`. The production Dashboard now provides a descriptive HTML `<title>`, with a browser regression. The automated audit must be rerun on the exact post-fix SHA before its result is accepted. Automated success does not replace manual assistive-technology, contrast, zoom and keyboard review.
+**Historical candidate result (responsive/mobile viewport qualification remains active):** Automated axe-core WCAG 2 A/AA and 2.1 A/AA review on the integrated browser candidate found exactly one rule family failing at desktop and mobile: `document-title`. The production Dashboard now provides a descriptive HTML `<title>`, with a browser regression. The automated audit must be rerun on the exact post-fix SHA before its result is accepted. Automated success does not replace manual assistive-technology, contrast, zoom and keyboard review.
 
 ### Dashboard independently hosted static assets
 
@@ -180,7 +180,7 @@ At candidate `106c64f18e9762f4635043accee1338f513dd2f3`, [full CI run 4201089955
 
 ## Historical Dashboard UI-01 checkpoint — 2026-11-05
 
-PR [#126](https://github.com/andreipath26/WHAXON-AI-Forensics/pull/126) merged at `c9dea5b40e5150a0fa02dbd313365af9edaaca7d`. The repository added a Dashboard change guard and described the page as frozen at that time. This is retained as historical repository state; it is not an active instruction to stop UI implementation. Current delivery order is to complete the agreed UI and engine implementation, continue internal testing, and defer D1–D6 qualification until implementation is complete. Any remaining source-control guard must be reconciled with that active sequence before it can block authorized implementation work.
+PR [#126](https://github.com/andreipath26/WHAXON-AI-Forensics/pull/126) merged at `c9dea5b40e5150a0fa02dbd313365af9edaaca7d`. The repository added a Dashboard change guard and described the page as frozen at that time. This is retained as historical repository state; it is not an active instruction to stop UI implementation. Current delivery order is to continue full UI and engine implementation and internal testing, then complete every applicable D1–D6 qualification gate against the exact candidate. Qualification remains active and is not excluded. Any remaining source-control guard must be reconciled with that active sequence before it can block authorized implementation work.
 
 **Enforcement limitation:** the guard fails violating PR checks, but only repository branch protection or rulesets requiring that check (plus restricting direct pushes/admin bypass) can prevent an authorized maintainer from merging or pushing anyway. The active GitHub integration cannot administer those settings. Until repository administrators enable such controls, this is a documented contributor prohibition plus an automated PR check, not an absolute technical lock.
 
@@ -1616,4 +1616,4 @@ The design system enforces a sharp, engineered geometry (`roundedness: 1`):
 
 ### Scope & Targets — responsive and installed-wheel candidate evidence (2026-11-05)
 
-This historical Scope UI checkpoint records the 390px fix and automated candidate checks; its mobile details are outside current desktop scope, and the Dashboard-freeze reference is superseded. These automated checks remain implementation evidence. D1–D6 visual, manual accessibility/security, and rollout/rollback qualification is deferred until the full agreed V2 implementation and internal checks are complete.
+This historical Scope UI checkpoint records the 390px fix and automated candidate checks; it is implementation evidence, not complete responsive/mobile acceptance. The Dashboard-freeze reference is superseded. D1–D6 visual, manual accessibility/security, and rollout/rollback qualification remain active mandatory work to complete against the exact candidate.
