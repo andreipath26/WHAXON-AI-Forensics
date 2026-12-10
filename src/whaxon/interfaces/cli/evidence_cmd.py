@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import sys
+import uuid
 from pathlib import Path
 
 from whaxon.core import Core
@@ -81,6 +82,8 @@ def main(args: list[str] | None = None) -> None:
 
             def audit(event):
                 event.update({
+                    "event_type": "sensitive_evidence_decrypted",
+                    "access_id": uuid.uuid4().hex,
                     "plan_id": context["plan_id"],
                     "attempt_id": context["attempt_id"],
                     "task_id": context["task_id"],
@@ -88,9 +91,14 @@ def main(args: list[str] | None = None) -> None:
                     "provider_version": context["provider_version"],
                     "manifest_fingerprint": context["manifest_fingerprint"],
                 })
+                from whaxon.core.installer import record_sensitive_evidence_access_event
+
+                # The hash-linked local audit chain is authoritative. Record the
+                # mission-scoped workflow event too; fail closed if either write fails.
+                record_sensitive_evidence_access_event(event)
                 recorder = getattr(core.store, "record_workflow_event", None)
                 if not callable(recorder):
-                    raise RuntimeError("durable workflow audit event API is unavailable")
+                    raise RuntimeError("durable workflow event API is unavailable")
                 recorder(context["plan_id"], "sensitive_evidence_decrypted", event)
 
             plaintext = vault.decrypt(
