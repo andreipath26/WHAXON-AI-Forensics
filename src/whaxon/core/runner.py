@@ -885,7 +885,7 @@ class ToolRunner:
 
         from ..adapters.nemesis import validate_nemesis_argv
 
-        _, destination_port = validate_nemesis_argv(argv, target)
+        _, destination_port = validate_nemesis_argv(tuple(argv), target)
         if self._scope is None or getattr(self._scope, "enabled", False) is not True:
             raise RuntimeError("Nemesis requires enabled WHAXON scope enforcement")
         resolver = getattr(self._scope, "resolve_for_execution", None)
