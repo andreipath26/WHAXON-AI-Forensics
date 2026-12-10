@@ -252,6 +252,8 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
             not isinstance(spec[field], str) or not _MAC_RE.fullmatch(spec[field])
         ):
             raise ValueError(f"{field} must be a colon-separated MAC address")
+        if field in spec:
+            spec[field] = spec[field].lower()
     if "allow_broadcast" in spec and not isinstance(spec["allow_broadcast"], bool):
         raise ValueError("allow_broadcast must be boolean")
     for field in ("arp_reply", "arp_solaris_target_mac"):
@@ -291,6 +293,8 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
                 raise ValueError(f"{field} must be valid base64") from exc
             if len(raw) > max_bytes:
                 raise ValueError(f"{field} exceeds its {max_bytes}-byte limit")
+            if layer == "l2" and len(raw) > 1500:
+                raise ValueError(f"{field} exceeds the 1500-byte L2 frame payload limit")
     if protocol in {"arp", "rarp"} and "arp_sender_mac" not in spec and "source_mac" not in spec:
         raise ValueError(f"{protocol} requires arp_sender_mac or source_mac")
     if protocol == "ospf" and "ospf_type" not in spec:
