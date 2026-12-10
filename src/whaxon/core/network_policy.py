@@ -121,7 +121,16 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
             arp_target = str(ipaddress.IPv4Address(value.get("arp_target_ipv4")))
         except (ValueError, TypeError) as exc:
             raise NetworkPolicyError("L2 ARP target IPv4 is invalid") from exc
+        arp_operation = value.get("arp_operation")
+        if protocol == "arp" and type(arp_operation) is not int or protocol == "rarp" and type(arp_operation) is not int:
+            raise NetworkPolicyError("L2 ARP/RARP operation is required")
+        expected_operations = {"arp": {1, 2}, "rarp": {3}, "ethernet": {0}}
+        if arp_operation is None and protocol == "ethernet":
+            arp_operation = 0
+        if arp_operation not in expected_operations[protocol]:
+            raise NetworkPolicyError("L2 ARP/RARP operation is invalid")
         policy.update({
+            "arp_operation": arp_operation,
             "protocol": protocol,
             "interface": interface,
             "source_mac": source_mac,
