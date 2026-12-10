@@ -132,7 +132,7 @@ separate capability mapping and migration with rollback evidence is accepted.
 
 ## Adapter subprocess ownership
 
-`HashcatAdapter.run_module` and `ImpacketAdapter.run_module` contain direct subprocess hooks, but the inspected runtime has no authorized V2 dispatch for these operations. The Impacket catalog and SMB/WMI paths currently use `ToolRunner`; the adapter hooks must be replaced or wrapped by typed V2 providers with exact task authorization, scoped execution, bounded inputs, secret isolation, and attempt-linked evidence. Hashcat and every Impacket operation remain active integration work.
+`HashcatAdapter.run_module` and `ImpacketAdapter.run_module` still contain legacy direct subprocess hooks. V2 now exposes plan-bound SMB share/list operations, WMI/SSH command sessions, and a fixed-mode `session.smb.secretsdump` provider. Remaining Hashcat and Impacket operations still need typed V2 authorization, scope, secret isolation, and attempt-linked evidence; legacy hooks must not be used as a substitute.
 
 ### Direct process and network effect sinks
 
@@ -155,7 +155,7 @@ is supported or authorized.
 | Authorization, ingestion, and metadata network access: `core/scope.py`, `core/bounty_ingest.py`, `core/vulndb.py`, `interfaces/cli/cve_cmd.py`, `interfaces/tui/app.py`, `interfaces/tui/screens/main.py` | Scope DNS resolution is part of fail-closed authorization. Bounty ingestion is pinned HTTPS and creates an inert review draft. CVE/VulnDB/TUI requests are lookups or presentation data, not target execution. | Scope decisions, imported drafts, local vulnerability data, or UI state only; no V2 target attempt. | External-sink AST guard; scope fail-closed, bounty-ingest, lookup and TUI regressions. |
 | Approved host setup and service control: `core/dependencies.py`, `core/installer.py`, `core/setup_installers.py`, `interfaces/cli/init_cmd.py`, `install_cmd.py`, `up_cmd.py`, `down_cmd.py`, `interfaces/gui/embed.py` | Dependency changes require a current approved install plan and applicable OS elevation; service/container commands are explicit local operator actions. They are not target-scope approvals. | Dependency operation/history state and local process/container state; outside workflow task attempts. | External-sink AST guard; dependency/installer, CLI setup, GUI entrypoint, systemd and Docker tests. |
 | Reporting and helper processes: `core/report.py`, `interfaces/cli/lookup_cmd.py`, `report_cmd.py`, `tools/state.py` | SearchSploit lookup, PDF rendering, clipboard/open-file helpers and local state helpers do not authorize target execution. Report inputs remain evidence-bound by their originating stores. | Report bytes and local helper effects; no new target attempt. | External-sink AST guard; report/PDF, CLI helper and state tests. |
-| Adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | Current direct hooks lack a V2 plan/attempt owner. | Active integration gap: bind each operation through typed, scoped V2 providers and remove direct untracked dispatch. | External-sink guard; provider, scope, evidence and lifecycle coverage. |
+| Adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | Legacy direct hooks remain; several Impacket operations now have separate V2 paths. | Active integration gap: bind every remaining operation through typed, scoped V2 providers and prevent untracked dispatch. | External-sink guard; provider, scope, evidence and lifecycle coverage. |
 
 `core/recon.py` temporarily wraps socket connect/receive calls for its legacy
 recon context; its public caller and authorization boundary are classified in
@@ -181,6 +181,7 @@ verification.
 | `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
 | `echo` | Admitted | `cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding. |
 | `hydra` | Typed V2 credential-audit provider now bound; full credential-source and workflow parity remain active. | `cli`; exact approved target/service/port/runtime, fixed local wordlist, one worker, redaction, wordlist digest and execution deadline. |
+| `impacket` | `session.smb.secretsdump` is bound for fixed `sam_lsa` and `ntds_ntlm` modes; SMB share/list and WMI/SSH operations are separate V2 capabilities. Other Impacket modules remain active work. | Exact TCP/445 scope, critical plan approval, stdin-only password, operation-specific evidence and manual reconciliation. |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Partially integrated; fixed V2 operations exist | `msf_session`; remaining session workflow parity is active work. |
 | `smb_ls`, `smb_shares` | Partially integrated; fixed V2 operations exist | `smb`; remaining session workflow parity is active work. |
 | `ssh_cmd` | Partially integrated; plan-bound command provider exists | `ssh`; complete client parity and end-to-end qualification. |
@@ -251,7 +252,7 @@ callback before connecting. IP literals avoid DNS rebinding in the current
 transport; hostname verification remains unsupported until the transport pins
 the validated destination address.
 
-The built-in adapter registry and catalog relationships have since changed: `echo`, `ssh_cmd`, and `wmi_exec` have registered V2 adapter paths; `whatweb` remains cataloged; Nemesis remains separately registered through `NemesisProvider`. Treat the prior adapter-only list and provider counts below as a dated snapshot, not a current implementation inventory. `impacket` still requires typed, operation-specific V2 provider integration. Hydra now has a typed V2 credential-audit path; multi-user and alternate credential-source modes remain active work.
+The built-in adapter registry and catalog relationships have since changed: `echo`, `ssh_cmd`, and `wmi_exec` have registered V2 adapter paths; `whatweb` remains cataloged; Nemesis remains separately registered through `NemesisProvider`. Treat the prior adapter-only list and provider counts below as a dated snapshot, not a current implementation inventory. Impacket now has fixed-mode `session.smb.secretsdump`; full module parity remains active. Hydra now has a typed V2 credential-audit path; multi-user and alternate credential-source modes remain active work.
 
 ### Read-only live snapshot
 
