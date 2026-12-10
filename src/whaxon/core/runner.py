@@ -30,6 +30,16 @@ class _PinnedScopeDenied(RuntimeError):
         self.matched_rule = matched_rule
 
 
+
+
+class _SessionProcessResult(str):
+    """String-compatible output carrying the local transport process status."""
+
+    def __new__(cls, output: str, exit_code: int):
+        value = super().__new__(cls, output)
+        value.exit_code = int(exit_code)
+        return value
+
 class _NullVulnDB:
     """A vulndb that has no records. Used when no vulndb is configured,
     so resolve() still annotates every finding with severity_source."""
@@ -599,7 +609,7 @@ class ToolRunner:
         return text
 
     async def _run_wmi_session(self, session_id: str, command: str,
-                              timeout_s: float) -> tuple[str, int]:
+                              timeout_s: float) -> str:
         """Run a command over WMI via impacket-wmiexec.
 
         session_id format: wmi:user@host[:port]. Credentials come from
@@ -631,7 +641,7 @@ class ToolRunner:
             or (port is not None and not 1 <= int(port) <= 65535)
             or any(ch in str(session_id) for ch in "\r\n\0")
         ):
-            return "[error] invalid WMI session identity", 2
+            return _SessionProcessResult("[error] invalid WMI session identity", 2)
         target_port = int(port or 445)
         target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
         match = self._check_execution_scope(target_for_scope)
@@ -639,9 +649,9 @@ class ToolRunner:
             raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
         password = _os.environ.get("WHAXON_WMI_PASS") or _os.environ.get("WHAXON_SMB_PASS", "")
         if not password:
-            return "[error] WHAXON_WMI_PASS not set (and WHAXON_SMB_PASS empty)", 2
+            return _SessionProcessResult("[error] WHAXON_WMI_PASS not set (and WHAXON_SMB_PASS empty)", 2)
         if any(ch in password for ch in "\r\n\0"):
-            return "[error] WMI password must not contain newlines or NUL", 2
+            return _SessionProcessResult("[error] WMI password must not contain newlines or NUL", 2)
         argv = ["impacket-wmiexec"]
         prefix = (domain + "/") if domain else ""
         # Keep credentials out of argv; impacket prompts for a missing password.
@@ -667,19 +677,19 @@ class ToolRunner:
         except TimeoutError:
             await self._kill_process_tree(proc)
             await proc.wait()
-            return "[error] wmi timeout", 124
+            return _SessionProcessResult("[error] wmi timeout", 124)
         except FileNotFoundError:
-            return "[error] impacket-wmiexec not found", 127
+            return _SessionProcessResult("[error] impacket-wmiexec not found", 127)
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err and not text:
             text = err
         if not text and proc.returncode:
             text = "[error] wmi exit " + str(proc.returncode)
-        return text, int(proc.returncode or 0)
+        return _SessionProcessResult(text, int(proc.returncode or 0))
 
     async def _run_ssh_session(self, session_id: str, command: str,
-                              timeout_s: float) -> tuple[str, int]:
+                              timeout_s: float) -> str:
         """Run a command over SSH.
 
         session_id format: ssh:user@host[:port]. The host part is
@@ -727,16 +737,16 @@ class ToolRunner:
             )
         except TimeoutError:
             await self._kill_process_tree(proc)
-            return "[error] ssh timeout", 124
+            return _SessionProcessResult("[error] ssh timeout", 124)
         except FileNotFoundError:
-            return "[error] ssh binary not found", 127
+            return _SessionProcessResult("[error] ssh binary not found", 127)
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err and not text:
             text = err
         if not text and proc.returncode:
             text = "[error] ssh exit " + str(proc.returncode)
-        return text, int(proc.returncode or 0)
+        return _SessionProcessResult(text, int(proc.returncode or 0))
 
 
     async def run_in_session(
@@ -793,13 +803,11 @@ class ToolRunner:
             # exit status. Preserve it in durable evidence instead of
             # manufacturing a successful JobFinished event for an error string.
             if transport == "wmi":
-                output, execution_code = await self._run_wmi_session(
-                    session_id, command, timeout_s,
-                )
+                result = await self._run_wmi_session(session_id, command, timeout_s)
             else:
-                output, execution_code = await self._run_ssh_session(
-                    session_id, command, timeout_s,
-                )
+                result = await self._run_ssh_session(session_id, command, timeout_s)
+            output = str(result)
+            execution_code = int(getattr(result, "exit_code", 0))
         else:
             raise ValueError(f"unsupported session transport: {transport}")
 
