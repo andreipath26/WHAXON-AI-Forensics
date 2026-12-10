@@ -696,6 +696,7 @@
     const properties = schema.properties || {};
     const required = new Set(schema.required || []);
     for (const [name, property] of Object.entries(properties)) {
+      if (property["x-whaxon-auto-pin"] === true) continue;
       const wrapper = document.createElement("div");
       wrapper.className = "flex flex-col gap-1 min-w-0";
       const label = document.createElement("label");
@@ -1121,8 +1122,11 @@
         encodeURIComponent(approval.approval_id) + "/revoke",
         {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({})},
       );
+      const stopConfirmed = result.termination?.stopped === true;
       v2Say(result.revoked === true
-        ? "Approval " + approval.approval_id + " revoked. The server requested a durable plan stop and process termination if an attempt was active; external effects are not guaranteed stopped."
+        ? "Approval " + approval.approval_id + " revoked. Active-process stop " +
+          (stopConfirmed ? "was confirmed." : "was NOT confirmed; inspect the run snapshot for details.") +
+          " External effects are not guaranteed stopped."
         : "Approval " + approval.approval_id + " was already revoked or did not change.");
       await v2LoadPlan();
       if (v2RequestId) await v2Poll();
@@ -1137,7 +1141,11 @@
       const request = snapshot.request || {};
       const progress = snapshot.progress || {};
       const counts = progress.counts || {};
-      v2Say(`Run ${request.id}: ${request.status || "unknown"}. Persisted tasks: ${JSON.stringify(counts)}. Worker liveness is not verified by this snapshot.`);
+      const termination = snapshot.approval_revocation_termination?.termination;
+      const terminationNote = termination
+        ? ` Approval revocation process stop: ${termination.stopped === true ? "confirmed" : "NOT CONFIRMED"}.`
+        : "";
+      v2Say(`Run ${request.id}: ${request.status || "unknown"}. Persisted tasks: ${JSON.stringify(counts)}.${terminationNote} Worker liveness is not verified by this snapshot.`);
       const terminal = ["completed", "failed", "cancelled", "incomplete", "uncertain"].includes(request.status);
       if (terminal) {
         if (request.status !== "uncertain") {
