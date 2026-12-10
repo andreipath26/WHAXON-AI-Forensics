@@ -212,16 +212,48 @@ def _catalog_version(tool) -> str:
     return f"{_ADAPTER_SERIES}.{digest}"
 
 
+def _hydra_wordlist_info(tool) -> dict[str, Any]:
+    """Return stable evidence for the configured local Hydra wordlist."""
+    import hashlib
+    import os
+    import shlex
+    import stat
+
+    try:
+        tokens = shlex.split((getattr(tool, "args", "") or "").format(target="target"))
+        index = tokens.index("-P")
+        path = tokens[index + 1]
+        metadata = os.lstat(path)
+        if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISREG(metadata.st_mode):
+            return {}
+        digest = hashlib.sha256()
+        with open(path, "rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return {
+            "path": path,
+            "sha256": digest.hexdigest(),
+            "size_bytes": metadata.st_size,
+            "mtime_ns": metadata.st_mtime_ns,
+        }
+    except (ValueError, IndexError, OSError, TypeError):
+        return {}
+
+
 def _tool_available(tool) -> bool:
-    """Live binary presence is not equivalent to smoke/lab verification."""
+    """Check live binary and required local data; qualification remains separate."""
     if tool is None or not bool(getattr(tool, "available", False)):
         return False
     binary = getattr(tool, "binary", "")
-    return not binary or shutil.which(binary) is not None
+    if binary and shutil.which(binary) is None:
+        return False
+    if getattr(tool, "id", "") == "hydra" and not _hydra_wordlist_info(tool):
+        return False
+    return True
 
 
 _HYDRA_SERVICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
-_HYDRA_USERNAME_RE = re.compile(r"^[A-Za-z0-9._@\\\\-]{1,128}$")
+_HYDRA_USERNAME_RE = re.compile(r"^[A-Za-z0-9._@-]{1,128}$")
 _HYDRA_INPUT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -540,7 +572,11 @@ class CatalogAdapterProvider:
                     "installed_unverified" if bound and installed
                     else "manifest_binding_mismatch" if not bound
                     else "catalog_changed_requires_reload" if not current_catalog
-                    else "binary_not_installed"
+                    else "tool_or_required_data_not_installed"
+                ),
+                "required_data": (
+                    {key: value for key, value in _hydra_wordlist_info(tool).items()
+                     if key != "path"} if tool is not None and tool.id == "hydra" else {}
                 ),
                 "authorization_required": True,
                 "smoke_tested": False,
@@ -625,6 +661,12 @@ class CatalogAdapterProvider:
         # exit and output collection.
         import tempfile
 
+        wordlist_before = (
+            _hydra_wordlist_info(self.catalog.get(tool_id))
+            if tool_id == "hydra" else {}
+        )
+        if tool_id == "hydra" and not wordlist_before:
+            raise RuntimeError("Hydra's configured wordlist is missing or unsafe")
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
             extra_args = _hydra_extra_args(task.inputs) if tool_id == "hydra" else ""
             returned_id = await self.runner.run_tool(
@@ -638,6 +680,8 @@ class CatalogAdapterProvider:
             )
         if returned_id != job_id:
             raise RuntimeError("provider runner returned a mismatched execution identity")
+        if tool_id == "hydra" and _hydra_wordlist_info(self.catalog.get(tool_id)) != wordlist_before:
+            raise RuntimeError("Hydra wordlist changed during the credential audit")
         # EventBus persistence is scheduled onto the bound Core event loop.
         await asyncio.sleep(0)
         job = self.store.get(job_id)
@@ -672,6 +716,11 @@ class CatalogAdapterProvider:
             "manifest_fingerprint": expected.fingerprint,
             "registry_digest": resolution.registry_digest,
             "transport": "local_process",
+            **({
+                "credential_source": {
+                    key: value for key, value in wordlist_before.items() if key != "path"
+                }
+            } if tool_id == "hydra" else {}),
         }
 
 
