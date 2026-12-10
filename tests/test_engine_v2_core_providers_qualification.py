@@ -256,7 +256,8 @@ class _MockStore:
         return [{"kind": "open_port", "data": {"port": 80}}]
 
 
-def test_catalog_dispatch_seals_on_success():
+def test_catalog_dispatch_seals_on_success(monkeypatch):
+    monkeypatch.setattr("whaxon.core.providers.shutil.which", lambda _name: "/usr/bin/nmap")
     tool = SimpleNamespace(
         id="nmap",
         available=True,
@@ -288,7 +289,8 @@ def test_catalog_dispatch_seals_on_success():
     assert "findings" in res
 
 
-def test_catalog_dispatch_refuses_to_seal_on_nonzero_exit():
+def test_catalog_dispatch_refuses_to_seal_on_nonzero_exit(monkeypatch):
+    monkeypatch.setattr("whaxon.core.providers.shutil.which", lambda _name: "/usr/bin/nmap")
     tool = SimpleNamespace(
         id="nmap",
         available=True,
@@ -318,7 +320,8 @@ def test_catalog_dispatch_refuses_to_seal_on_nonzero_exit():
     assert store.sealed is False
 
 
-def test_catalog_dispatch_handles_timeout_conservatively():
+def test_catalog_dispatch_handles_timeout_conservatively(monkeypatch):
+    monkeypatch.setattr("whaxon.core.providers.shutil.which", lambda _name: "/usr/bin/nmap")
     tool = SimpleNamespace(
         id="nmap",
         available=True,
