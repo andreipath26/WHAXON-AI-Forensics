@@ -397,6 +397,11 @@ class _SensitiveRow:
         return self._names
 
 
+class _SensitiveBatch:
+    def __init__(self, statements):
+        self.statements = statements
+
+
 class _SensitiveCursor(sqlite3.Cursor):
     def execute(self, sql, parameters=()):
         store = self.connection._store
