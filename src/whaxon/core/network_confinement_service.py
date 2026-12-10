@@ -364,6 +364,13 @@ def _stop(lease: dict[str, Any]) -> None:
         _run(["systemctl", "daemon-reload"])
     except Exception:
         pass
+    try:
+        import shutil
+        pin_root = Path("/sys/fs/bpf/whaxon") / str(lease["lease_id"])
+        if pin_root.exists() and not pin_root.is_symlink():
+            shutil.rmtree(pin_root)
+    except Exception as exc:
+        raise RuntimeError("could not remove per-attempt BPF pins") from exc
 
 
 class ConfinementServer(HTTPServer):
@@ -517,6 +524,15 @@ def main() -> int:
     if RUNTIME_DIR.is_symlink():
         raise RuntimeError("network confinement runtime directory is a symlink")
     _reconcile_owned_kernel_state()
+    try:
+        import shutil
+        bpf_root = Path("/sys/fs/bpf/whaxon")
+        if bpf_root.exists() and not bpf_root.is_symlink():
+            for child in bpf_root.iterdir():
+                if re.fullmatch(r"[0-9a-f]{32}", child.name) and child.is_dir() and not child.is_symlink():
+                    shutil.rmtree(child)
+    except Exception as exc:
+        raise RuntimeError("could not reconcile stale WHAXON BPF pins") from exc
     try:
         os.unlink(SOCKET_PATH)
     except FileNotFoundError:
