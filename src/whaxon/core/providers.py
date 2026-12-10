@@ -8,6 +8,7 @@ import json
 import multiprocessing
 import os
 import re
+import shlex
 import shutil
 import threading
 from dataclasses import replace
@@ -257,7 +258,7 @@ def _tool_available(tool) -> bool:
 
 
 _HYDRA_SERVICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
-_HYDRA_USERNAME_RE = re.compile(r"^[A-Za-z0-9._@-]{1,128}$")
+_HYDRA_USERNAME_RE = re.compile(r"^[A-Za-z0-9._@][A-Za-z0-9._@-]{0,127}$")
 _HYDRA_SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _HYDRA_CREDENTIAL_SOURCE_ENV = "WHAXON_HYDRA_CREDENTIAL_SOURCES_JSON"
 _HYDRA_CREDENTIAL_SOURCE_LIMIT = 64 * 1024 * 1024
@@ -281,7 +282,11 @@ def _hydra_credential_sources_inventory() -> list[dict[str, Any]]:
     rows = []
     for source_id in sorted(registry):
         entry = registry[source_id]
-        row = {"source_id": source_id, "kind": entry.get("kind"), "available": False}
+        row = {
+            "source_id": source_id,
+            "kind": entry.get("kind") if isinstance(entry, dict) else None,
+            "available": False,
+        }
         try:
             evidence = _hydra_credential_source(source_id)
             row.update({"kind": evidence["kind"], "available": True,
@@ -332,7 +337,7 @@ def _hydra_credential_source(source_id: str) -> dict[str, Any]:
             or metadata.st_size <= 0
             or metadata.st_size > _HYDRA_CREDENTIAL_SOURCE_LIMIT
             or metadata.st_uid not in (os.getuid(), 0)
-            or metadata.st_mode & 0o022
+            or metadata.st_mode & 0o077
         ):
             raise ValueError("Hydra credential source file is unsafe or exceeds 64 MiB")
         digest = hashlib.sha256()
@@ -396,7 +401,8 @@ def _validate_hydra_credential_pins(inputs: dict[str, Any]) -> None:
         evidence = _hydra_credential_source(source_id)
         expected_kind = {"username_source_id": "username_file",
                          "password_source_id": "password_file",
-                         "combo_source_id": "combo_file"}[field]
+                         "combo_source_id": "combo_file",
+                         "ssh_key_source_id": "ssh_private_key"}[field]
         if evidence["kind"] != expected_kind:
             raise ValueError(f"configured Hydra source {field} has the wrong source type")
         current.append(evidence)
@@ -515,6 +521,9 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
 def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(inputs, dict):
         raise ValueError("Hydra inputs must be an object")
+    required = set(_HYDRA_INPUT_SCHEMA["required"])
+    if required - set(inputs):
+        raise ValueError("Hydra is missing required plan inputs")
     allowed = set(_HYDRA_INPUT_SCHEMA["properties"])
     if set(inputs) - allowed:
         raise ValueError("unexpected Hydra input")
@@ -531,6 +540,8 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     stop_after_first_success = inputs.get("stop_after_first_success", True)
     if any(type(value) is not bool for value in (force_tls, user_order, stop_after_first_success)):
         raise ValueError("Hydra boolean options must be booleans")
+    if user_order and mode != "user_list_password_list":
+        raise ValueError("Hydra user_order is supported only with a username list")
     if mode not in {"catalog_wordlist", "single_user_password_list",
                     "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key"}:
         raise ValueError("Hydra credential mode is unsupported")
@@ -575,6 +586,10 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Hydra generated mask requires bounded lengths and supported charset aliases")
     if (service == "sshkey") != (mode == "ssh_private_key"):
         raise ValueError("Hydra sshkey requires the typed ssh_private_key mode")
+    if mode == "ssh_private_key" and extra_tries != "none":
+        raise ValueError("Hydra SSH key checks do not support password extra-try modes")
+    if service == "http-proxy-urlenum":
+        raise ValueError("Hydra proxy URL enumeration requires a second, explicitly scoped target set and remains unsupported")
     if service not in _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]:
         raise ValueError("Hydra service module is unsupported")
     if type(port) is not int or not 1 <= port <= 65535:
@@ -720,7 +735,7 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
                     digest.update(line)
                     if len(rows) < max(1, budget - extra_count):
                         try:
-                            candidate = line.rstrip(b"\\r\\n").decode("utf-8")
+                            candidate = line.rstrip(bytes((13, 10))).decode("utf-8")
                         except UnicodeDecodeError as exc:
                             raise ValueError("Hydra catalog wordlist must be UTF-8") from exc
                         if not candidate or any(ord(ch) < 32 or ord(ch) == 127 for ch in candidate):
@@ -810,7 +825,7 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         args.append("-4")
     elif values["ip_family"] == "ipv6":
         args.append("-6")
-    if values["force_tls"] or values["service"].startswith("https-"):
+    if values["force_tls"] or values["service"].startswith("https-") or values["service"] in {"ftps", "imaps", "ldap2s", "ldap3s", "pop3s", "smtps", "telnets"}:
         args.append("-S")
     if values["user_order"]:
         args.append("-u")
