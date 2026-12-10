@@ -9,7 +9,7 @@ from .registry import register
 
 _SUCCESS_RE = re.compile(
     r"^\[(?P<port>\d+)\]\[(?P<module>[^\]]+)\]\s+host:\s*(?P<host>\S+)"
-    r"(?:\s+misc:\s*.*?)?\s+login:\s*(?P<login>\S+)\s+password:\s*(?P<password>\S+)"
+    r"(?:\s+misc:\s*.*?)?\s+login:\s*(?P<login>\S+)\s+password:\s*(?P<password>.*)$"
 )
 
 
