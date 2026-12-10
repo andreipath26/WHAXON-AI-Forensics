@@ -1668,8 +1668,8 @@ class Core:
             "selected": True,
             "selection_explicit": True,
             "manifest_fingerprint": match.get("manifest_fingerprint"),
-            "existing_plan_bindings_invalidated": binding_changed,
-            "existing_plans_reapproval_required": binding_changed,
+            "plans_pinned_to_previous_provider_invalidated": binding_changed,
+            "reproposal_and_reapproval_required_for_those_plans": binding_changed,
             "plan_binding_effect": (
                 "plans pinned to the previous provider fail provider-binding validation "
                 "and require a new proposal and approval"
