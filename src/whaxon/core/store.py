@@ -1145,7 +1145,26 @@ class JobStore:
         param_index = sum(expression.count("?") for expression in expressions[:detail_index])
         return param_index
     def _protect_sensitive_write(self, connection, sql, parameters):
-        write = re.match(r"\s*(INSERT|REPLACE|UPDATE)\s+(?:OR\s+\w+\s+)?(?:INTO\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
+        # Detect sensitive write targets even when callers use a CTE prefix,
+        # quoted identifiers, schema qualification, or leading comments. The
+        # row binder below supports only the canonical unqualified forms, so
+        # alternate syntax must fail closed instead of storing plaintext.
+        scrubbed = re.sub(r"/\\*.*?\\*/|--[^\\n]*", " ", sql, flags=re.DOTALL)
+        scrubbed = re.sub(r"'(?:''|[^'])*'|\"(?:\"\"|[^\"])*\"", " ", scrubbed)
+        names = "|".join(re.escape(name) for name in sorted(_SENSITIVE_COLUMNS, key=len, reverse=True))
+        target = re.search(
+            r"\\b(?:INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO|REPLACE\\s+INTO|UPDATE(?:\\s+OR\\s+\\w+)?)"
+            r"\\s+(?:(?:\"[^\"]+\"|\x60[^\x60]+\x60|\\[[^\\]]+\\]|[A-Za-z_][A-Za-z0-9_]*)\\s*\\.\\s*)?"
+            r"(?P<table>\"(?:" + names + r")\"|\x60(?:" + names + r")\x60|\\[(?:" + names + r")\\]|(?:" + names + r"))"
+            r"(?=\\s|\\(|$)",
+            scrubbed,
+            re.IGNORECASE,
+        )
+        write = re.match(r"\\s*(INSERT|REPLACE|UPDATE)\\s+(?:OR\\s+\\w+\\s+)?(?:INTO\\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
+        if target:
+            target_table = re.sub(r'["\\x60\\[\\]]', "", target.group("table")).lower()
+            if not write or write.group(2).lower() != target_table:
+                raise ValueError(f"Unsupported sensitive write syntax for {target_table}; refusing plaintext write")
         if not write or write.group(2).lower() not in _SENSITIVE_COLUMNS:
             return parameters
         table = write.group(2).lower()
