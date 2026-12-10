@@ -821,7 +821,7 @@
           const conditions = JSON.parse(wrapper.dataset.v2RequiredWhen);
           required = required || Object.entries(conditions).every(([key, expected]) => {
             const actual = key === "credential_mode" ? mode : key === "service" ? service : valueFor(key);
-            return actual === expected;
+            return Array.isArray(expected) ? expected.includes(actual) : actual === expected;
           });
         } catch (_) {
           required = true;
@@ -873,8 +873,11 @@
           row.className = "rounded bg-surface-container px-space-sm py-1 text-on-surface-variant";
           const sourceSummary = Array.isArray(item.credential_sources)
             ? item.credential_sources.map(source =>
-                [source.source_id, source.kind, source.available === true ? "available" : "unavailable"]
-                  .filter(Boolean).join(" "),
+                [
+                  source.source_id, source.kind,
+                  Number.isFinite(source.size) ? source.size + " bytes" : "",
+                  source.available === true ? "available" : "unavailable",
+                ].filter(Boolean).join(" "),
               ).join(", ")
             : "";
           const detail = [
