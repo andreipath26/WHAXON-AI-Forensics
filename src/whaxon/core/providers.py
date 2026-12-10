@@ -223,13 +223,19 @@ def _hydra_wordlist_info(tool) -> dict[str, Any]:
         tokens = shlex.split((getattr(tool, "args", "") or "").format(target="target"))
         index = tokens.index("-P")
         path = tokens[index + 1]
-        metadata = os.lstat(path)
-        if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISREG(metadata.st_mode):
-            return {}
-        digest = hashlib.sha256()
-        with open(path, "rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(chunk)
+        descriptor = os.open(
+            path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+        )
+        try:
+            metadata = os.fstat(descriptor)
+            if not stat.S_ISREG(metadata.st_mode):
+                return {}
+            digest = hashlib.sha256()
+            with os.fdopen(descriptor, "rb", closefd=False) as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+        finally:
+            os.close(descriptor)
         return {
             "path": path,
             "sha256": digest.hexdigest(),
