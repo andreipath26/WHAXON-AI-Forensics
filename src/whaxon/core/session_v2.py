@@ -7,6 +7,7 @@ plan-bound SSH/WMI commands are registered by CommandSessionCapabilityProvider.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 import ipaddress
 import json
 import os
@@ -382,6 +383,8 @@ class SmbSessionCapabilityProvider:
     SHARES = "session.smb.shares"
     LIST = "session.smb.list"
     SECRETS_DUMP = "session.smb.secretsdump"
+    IMPACKET_ALIAS = "tool.impacket"
+    SECRETS_CAPABILITIES = frozenset({SECRETS_DUMP, IMPACKET_ALIAS})
     PROVIDER_ID = "whaxon.session.smb"
     PROVIDER_VERSION = "v2-smb-session.2"
     TRANSPORT = "smb_session"
@@ -454,6 +457,46 @@ class SmbSessionCapabilityProvider:
             registry.register(manifest)
             self._manifests[capability_id] = manifest
 
+        secrets_input_schema = {
+            "type": "object",
+            "properties": {
+                "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
+                "mode": {"type": "string", "enum": ["default_remote", "ntds_ntlm"]},
+            },
+            "required": ["username", "mode"],
+            "additionalProperties": False,
+        }
+        secrets_manifest = CapabilityManifest(
+            capability_id=self.SECRETS_DUMP,
+            provider_id=self.PROVIDER_ID,
+            provider_version=self.PROVIDER_VERSION,
+            transports=(self.TRANSPORT,),
+            target_types=("hostname", "ip"),
+            permissions=("session.credential_extract",),
+            side_effects=(
+                "network_traffic", "remote_credential_material_access",
+                "target_service_logs", "sensitive_evidence",
+            ),
+            impact="critical",
+            readiness="registered",
+            timeout_s=300.0,
+            input_schema=secrets_input_schema,
+            output_schema=output_schema,
+            limitations=(
+                "Runs fixed default_remote or ntds_ntlm secretsdump against the approved SMB endpoint on TCP/445.",
+                "Credentials are read from WHAXON_SMB_PASS and WHAXON_SMB_DOMAIN and passed via stdin; they are never plan inputs or argv.",
+                "Complete raw output is sealed as task-bound encrypted evidence; failures, timeout, cancellation, and truncation keep their non-success status and partial seal.",
+                "Requires enabled scope, exact critical-impact approval, and an operator-managed sensitive-vault key.",
+            ),
+        )
+        registry.register(secrets_manifest)
+        self._manifests[self.SECRETS_DUMP] = secrets_manifest
+        # The maintained impacket catalog row invokes only secretsdump. Expose
+        # that catalog identity as a strict alias of the same typed provider.
+        catalog_manifest = replace(secrets_manifest, capability_id=self.IMPACKET_ALIAS)
+        registry.register(catalog_manifest)
+        self._manifests[self.IMPACKET_ALIAS] = catalog_manifest
+
     def bindings(self) -> tuple[CapabilityManifest, ...]:
         return tuple(self._manifests[key] for key in sorted(self._manifests))
 
@@ -488,7 +531,7 @@ class SmbSessionCapabilityProvider:
         username = task.inputs.get("username")
         if not isinstance(username, str) or not _SMB_USERNAME_RE.fullmatch(username):
             raise ValueError("SMB session username is invalid")
-        if task.capability_id == self.SECRETS_DUMP:
+        if task.capability_id in self.SECRETS_CAPABILITIES:
             if set(task.inputs) != {"username", "mode"}:
                 raise ValueError("secretsdump accepts only username and a fixed mode")
             mode = task.inputs.get("mode")
@@ -532,13 +575,13 @@ class SmbSessionCapabilityProvider:
         )
         if require_installed:
             binary = (
-                self.SECRETSDUMP_BINARY if task.capability_id == self.SECRETS_DUMP
+                self.SECRETSDUMP_BINARY if task.capability_id in self.SECRETS_CAPABILITIES
                 else self.BINARY
             )
             if shutil.which(binary) is None:
                 raise RuntimeError(f"required tool is not installed: {binary}")
             if (
-                task.capability_id == self.SECRETS_DUMP
+                task.capability_id in self.SECRETS_CAPABILITIES
                 and not self._credentials_ready()
             ):
                 raise RuntimeError(
@@ -566,10 +609,10 @@ class SmbSessionCapabilityProvider:
     def _readiness(self, manifest: CapabilityManifest) -> dict[str, Any]:
         binary = (
             self.SECRETSDUMP_BINARY
-            if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
+            if manifest.capability_id in self.SECRETS_CAPABILITIES else self.BINARY
         )
         installed = shutil.which(binary) is not None
-        is_secretsdump = manifest.capability_id == self.SECRETS_DUMP
+        is_secretsdump = manifest.capability_id in self.SECRETS_CAPABILITIES
         credentials_configured = self._credentials_ready() if is_secretsdump else None
         sensitive_evidence_ready = self._sensitive_vault_key_ready() if is_secretsdump else None
         operational = (
@@ -604,7 +647,7 @@ class SmbSessionCapabilityProvider:
         self.scope.load()
         username = task.inputs["username"]
         host = _canonical_host(task.target)
-        port = 445 if task.capability_id == self.SECRETS_DUMP else task.inputs.get("port")
+        port = 445 if task.capability_id in self.SECRETS_CAPABILITIES else task.inputs.get("port")
         scoped_target = (
             f"[{host}]:{port}" if port is not None and ":" in host
             else f"{host}:{port}" if port is not None else host
@@ -641,7 +684,7 @@ class SmbSessionCapabilityProvider:
         attempt_id = None
         cancelled_process = False
         try:
-            if task.capability_id == self.SECRETS_DUMP:
+            if task.capability_id in self.SECRETS_CAPABILITIES:
                 result = await self.runner._run_secretsdump_session(
                     session_id, command, timeout_s,
                 )
