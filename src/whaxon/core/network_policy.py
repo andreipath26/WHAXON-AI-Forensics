@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 from .workflow import WorkflowPlan
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
-_MAX_PORTS = 16386
+_MAX_PORTS = 4096
+_MAX_PORT_RANGE_WIDTH = 16384
 _MAX_PACKET_BUDGET = 10000
 
 
@@ -56,6 +57,19 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
         raise NetworkPolicyError("network policy target addresses are duplicated")
     tcp_ports = _ports(value.get("tcp_ports", []), "tcp_ports")
     udp_ports = _ports(value.get("udp_ports", []), "udp_ports")
+    raw_tcp_ranges = value.get("tcp_port_ranges", [])
+    if not isinstance(raw_tcp_ranges, list) or len(raw_tcp_ranges) > 4:
+        raise NetworkPolicyError("tcp_port_ranges must contain at most four explicit ranges")
+    tcp_port_ranges = []
+    for item in raw_tcp_ranges:
+        if (not isinstance(item, (list, tuple)) or len(item) != 2
+                or type(item[0]) is not int or type(item[1]) is not int
+                or not 1 <= item[0] <= item[1] <= 65535
+                or item[1] - item[0] + 1 > _MAX_PORT_RANGE_WIDTH):
+            raise NetworkPolicyError("TCP port range is invalid or exceeds its bound")
+        tcp_port_ranges.append([item[0], item[1]])
+    if len(tcp_ports) + sum(high - low + 1 for low, high in tcp_port_ranges) > _MAX_PORTS + _MAX_PORT_RANGE_WIDTH:
+        raise NetworkPolicyError("TCP port list and ranges exceed the per-task port budget")
     ip_protocols = value.get("ip_protocols", [])
     if not isinstance(ip_protocols, list) or len(ip_protocols) > 32 or any(type(number) is not int or not 0 <= number <= 255 for number in ip_protocols):
         raise NetworkPolicyError("network policy IP protocol numbers are invalid")
@@ -79,6 +93,7 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
         "capability_id": value.get("capability_id"),
         "target_ips": sorted(canonical_ips),
         "tcp_ports": tcp_ports,
+        "tcp_port_ranges": tcp_port_ranges,
         "udp_ports": udp_ports,
         "icmp_types": sorted(set(icmp_types)),
         "ip_protocols": sorted(set(ip_protocols)),
@@ -96,7 +111,9 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
     # The per-attempt kernel flow map holds at most 32768 exact tuples.
     # Bound address expansion here before the privileged service populates it.
     flow_tuple_count = len(canonical_ips) * (
-        len(tcp_ports) + len(udp_ports) + len(icmp_types) + len(ip_protocols)
+        len(tcp_ports)
+        + sum(high - low + 1 for low, high in tcp_port_ranges)
+        + len(udp_ports) + len(icmp_types) + len(ip_protocols)
     )
     if flow_tuple_count > 32768:
         raise NetworkPolicyError("network policy exceeds the kernel exact-flow map capacity")
@@ -237,9 +254,9 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
         port = int(match.group(1)) if match else 22
         return [port], [], []
     if capability_id == "session.wmi.command":
-        # DCOM endpoint mapper and SMB transport are fixed. Windows dynamic
-        # RPC is represented by an explicit bounded interval in the approved
-        # immutable task; it is expanded to exact kernel tuples below.
+        # DCOM endpoint mapper and SMB transport are exact fixed ports. Its
+        # separately approved bounded dynamic RPC interval is carried in the
+        # policy range field and enforced by nft plus exact BPF flow tuples.
         smb_port = task.inputs.get("port", 445)
         low = task.inputs.get("rpc_port_min")
         high = task.inputs.get("rpc_port_max")
@@ -248,7 +265,7 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
                 or not 1 <= low <= high <= 65535
                 or high - low + 1 > 16384):
             raise NetworkPolicyError("WMI requires an explicit RPC port interval of at most 16384 ports")
-        return sorted(set([135, smb_port, *range(low, high + 1)])), [], []
+        return sorted(set([135, smb_port])), [], []
     if capability_id == "tool.hashcat" or capability_id == "tool.echo":
         raise NetworkPolicyError("offline/local capability does not need network confinement")
 
@@ -388,6 +405,9 @@ def derive_approved_task_network_policy(
         if not (parsed.is_global or parsed.is_private):
             raise NetworkPolicyError("scope returned a non-routable destination address")
         target_ips.append(parsed.compressed)
+    tcp_port_ranges = []
+    if capability_id == "session.wmi.command":
+        tcp_port_ranges = [[task.inputs["rpc_port_min"], task.inputs["rpc_port_max"]]]
     raw_policy = {
         "version": 1,
         "mode": "l3",
@@ -397,6 +417,7 @@ def derive_approved_task_network_policy(
         "capability_id": capability_id,
         "target_ips": sorted(set(target_ips)),
         "tcp_ports": tcp_ports,
+        "tcp_port_ranges": tcp_port_ranges,
         "udp_ports": udp_ports,
         "icmp_types": icmp_types,
         "ip_protocols": ip_protocols,
