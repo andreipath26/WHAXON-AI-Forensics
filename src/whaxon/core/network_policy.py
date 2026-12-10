@@ -109,6 +109,8 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
     ip_protocols = value.get("ip_protocols", [])
     if not isinstance(ip_protocols, list) or len(ip_protocols) > 32 or any(type(number) is not int or not 0 <= number <= 255 for number in ip_protocols):
         raise NetworkPolicyError("network policy IP protocol numbers are invalid")
+    if set(ip_protocols) & {1, 6, 17, 58}:
+        raise NetworkPolicyError("TCP, UDP, ICMPv4, and ICMPv6 require typed port or type selectors")
     icmp_types = value.get("icmp_types", [])
     if not isinstance(icmp_types, list) or len(icmp_types) > 16:
         raise NetworkPolicyError("network policy ICMP types are invalid")
