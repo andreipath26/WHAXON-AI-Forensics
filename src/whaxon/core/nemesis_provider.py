@@ -181,7 +181,7 @@ def propose_nemesis_workflow_plan(
             return {"status": "blocked", "reason": f"{name} must be normalized non-empty text"}
     try:
         target = _validate_target(target)
-        inputs = {"protocol": protocol}
+        inputs: dict[str, Any] = {"protocol": protocol}
         if destination_port is not None:
             inputs["destination_port"] = destination_port
         _validate_inputs(inputs)
