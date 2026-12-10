@@ -15,6 +15,10 @@ CAPABILITY_ID = "network.packet.inject"
 PROVIDER_ID = "whaxon.nemesis"
 _PROVIDER_VERSION = "1.0.0"
 _PROTOCOLS = ("tcp", "udp", "icmp")
+_UPSTREAM_PROTOCOLS = (
+    "arp", "dns", "dhcp", "ethernet", "icmp", "igmp", "ip", "ospf", "rip",
+    "tcp", "udp",
+)
 _MANIFEST_INPUT = {
     "type": "object",
     "properties": {
@@ -29,9 +33,12 @@ _MANIFEST_INPUT = {
 def _validate_inputs(inputs: dict[str, Any]) -> tuple[str, int | None]:
     if not isinstance(inputs, dict):
         raise ValueError("Nemesis inputs must be an object")
+    allowed_keys = {"protocol", "destination_port"}
+    if set(inputs) - allowed_keys:
+        raise ValueError("unexpected Nemesis input")
     protocol = inputs.get("protocol")
-    if protocol not in _PROTOCOLS:
-        raise ValueError("protocol must be tcp, udp, or icmp")
+    if not isinstance(protocol, str) or protocol not in _PROTOCOLS:
+        raise ValueError("the current typed probe mode must be tcp, udp, or icmp")
     port = inputs.get("destination_port")
     if protocol in {"tcp", "udp"}:
         if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
@@ -72,10 +79,10 @@ class NemesisProvider:
             impact="high", readiness="registered", timeout_s=20.0,
             input_schema=_MANIFEST_INPUT, output_schema={"type": "object"},
             limitations=(
-                "One IPv4 packet per approved task; TCP SYN, UDP, or ICMP echo only.",
+                "Current executable profile generates one IPv4 TCP SYN, UDP packet, or ICMP echo per approved task.",
                 "Requires systemd-run with a destination-IP egress boundary and CAP_NET_RAW.",
                 "Does not capture packets or verify target receipt/response.",
-                "Layer-2, broadcast, multicast, spoofed-source, arbitrary-payload and routing protocols are unsupported.",
+                "Remaining active upstream modes are ARP/RARP, DNS, DHCP, Ethernet/L2, IGMP, custom IP, OSPF, RIP, TCP options/flags, UDP payloads, repeated sends, IP fragmentation/options, TCP options, and bounded source/MAC controls.",
             ),
         )
         self.registry.register(self.manifest)
@@ -127,7 +134,9 @@ class NemesisProvider:
         self.store.mark_engine_v2_execution_job(job_id, self.manifest)
         await self.runner.run_nemesis(
             target=task.target, protocol=protocol, destination_port=port,
-            job_id=job_id, timeout_s=self.manifest.timeout_s, phase="workflow",
+            job_id=job_id,
+            timeout_s=min(float(task.timeout_s), self.manifest.timeout_s),
+            phase="workflow",
         )
         await asyncio.sleep(0)
         job = self.store.get(job_id)
@@ -160,7 +169,17 @@ class NemesisProvider:
             "provider_version": self.manifest.provider_version,
             "manifest_fingerprint": self.manifest.fingerprint,
             "transport": "local_process", "target_types": ["ip"],
-            "protocols": list(self.manifest.protocols), "registry_digest": self.registry.digest,
+            "protocols": list(self.manifest.protocols),
+            "upstream_protocols": list(_UPSTREAM_PROTOCOLS),
+            "active_protocol_gaps": [
+                protocol for protocol in _UPSTREAM_PROTOCOLS
+                if protocol not in {"tcp", "udp", "icmp"}
+            ] + [
+                "tcp_flags_and_options", "udp_payloads", "packet_payloads",
+                "ip_options_and_fragmentation", "ethernet_link_layer",
+                "bounded_repeated_sends", "bounded_packet_field_controls",
+            ],
+            "registry_digest": self.registry.digest,
             "registered": True, "installed": installed, "executable": installed,
             "readiness": "installed" if installed else "registered",
             "reason": "installed_unverified" if installed else "binary_not_installed",
