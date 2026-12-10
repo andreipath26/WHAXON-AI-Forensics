@@ -566,7 +566,7 @@ class ToolRunner:
 
 
     async def _run_smb_session(self, session_id: str, command: str,
-                              timeout_s: float) -> str:
+                              timeout_s: float) -> _SessionProcessResult:
         """Run a command over SMB via impacket-smbclient.
 
         session_id format: smb:user@host[:port]. Credentials come from
@@ -599,15 +599,15 @@ class ToolRunner:
             or any(ch in str(session_id) for ch in "\r\n\0")
             or any(ch in command for ch in "\r\n\0")
         ):
-            return "[error] invalid SMB session identity or command"
+            return _SessionProcessResult("[error] invalid SMB session identity or command", 2)
         match = self._check_execution_scope(host)
         if match.allowed is not True:
             raise OutOfScopeError(host, match.reason, match.matched_rule)
         password = _os.environ.get("WHAXON_SMB_PASS", "")
         if not password:
-            return "[error] WHAXON_SMB_PASS not set"
+            return _SessionProcessResult("[error] WHAXON_SMB_PASS not set", 2)
         if any(ch in password for ch in "\r\n\0"):
-            return "[error] SMB password must not contain newlines or NUL"
+            return _SessionProcessResult("[error] SMB password must not contain newlines or NUL", 2)
         argv = ["impacket-smbclient"]
         prefix = (domain + "/") if domain else ""
         # Never put the password in argv: ps/procfs can expose it to other
@@ -631,16 +631,16 @@ class ToolRunner:
         except TimeoutError:
             await self._kill_process_tree(proc)
             await proc.wait()
-            return "[error] smb timeout"
+            return _SessionProcessResult("[error] smb timeout", 124)
         except FileNotFoundError:
-            return "[error] impacket-smbclient not found"
+            return _SessionProcessResult("[error] impacket-smbclient not found", 127)
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err and not text:
             text = err
         if not text and proc.returncode:
             text = "[error] smb exit " + str(proc.returncode)
-        return text
+        return _SessionProcessResult(text, int(proc.returncode or 0))
 
     async def _run_secretsdump_session(
         self, session_id: str, mode: str, timeout_s: float,
@@ -906,7 +906,9 @@ class ToolRunner:
                 session_id, command, timeout_s, expected_host=stored_host,
             )
         elif transport == "smb":
-            output = await self._run_smb_session(session_id, command, timeout_s)
+            result = await self._run_smb_session(session_id, command, timeout_s)
+            output = str(result)
+            execution_code = int(getattr(result, "exit_code", 0))
         elif transport in ("wmi", "ssh"):
             # These process-backed transports return the actual local client
             # exit status. Preserve it in durable evidence instead of
