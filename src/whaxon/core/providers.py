@@ -260,17 +260,149 @@ def _tool_available(tool) -> bool:
 
 _HYDRA_SERVICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _HYDRA_USERNAME_RE = re.compile(r"^[A-Za-z0-9._@-]{1,128}$")
+_HYDRA_SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_HYDRA_CREDENTIAL_SOURCE_ENV = "WHAXON_HYDRA_CREDENTIAL_SOURCES_JSON"
+_HYDRA_CREDENTIAL_SOURCE_LIMIT = 64 * 1024 * 1024
+_HYDRA_CREDENTIAL_SOURCE_KINDS = frozenset({
+    "username_file", "password_file", "combo_file",
+})
+
+
+def _hydra_credential_source(source_id: str) -> dict[str, Any]:
+    """Resolve an opaque source ID from operator configuration and fingerprint its file.
+
+    Plan inputs never contain credential paths or content digests. The process
+    configuration maps source IDs to protected local files; the immutable plan
+    receives only the server-computed kind, byte size, and SHA-256 fingerprint.
+    """
+    import stat
+
+    if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+        raise ValueError("Hydra credential source ID is invalid")
+    raw_registry = os.environ.get(_HYDRA_CREDENTIAL_SOURCE_ENV, "")
+    if not raw_registry:
+        raise ValueError("Hydra credential source registry is not configured")
+    try:
+        registry = json.loads(raw_registry)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Hydra credential source registry is invalid") from exc
+    if not isinstance(registry, dict) or any(
+        not isinstance(key, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(key)
+        for key in registry
+    ):
+        raise ValueError("Hydra credential source registry is invalid")
+    entry = registry.get(source_id)
+    if not isinstance(entry, dict) or set(entry) != {"kind", "path"}:
+        raise ValueError("Hydra credential source ID is not configured")
+    kind, path = entry.get("kind"), entry.get("path")
+    if kind not in _HYDRA_CREDENTIAL_SOURCE_KINDS:
+        raise ValueError("Hydra credential source type is unsupported")
+    if not isinstance(path, str) or not os.path.isabs(path) or path != os.path.normpath(path):
+        raise ValueError("Hydra credential source configuration is invalid")
+    descriptor = os.open(
+        path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    )
+    try:
+        metadata = os.fstat(descriptor)
+        if (
+            not stat.S_ISREG(metadata.st_mode)
+            or metadata.st_size <= 0
+            or metadata.st_size > _HYDRA_CREDENTIAL_SOURCE_LIMIT
+            or metadata.st_uid not in (os.getuid(), 0)
+            or metadata.st_mode & 0o022
+        ):
+            raise ValueError("Hydra credential source file is unsafe or exceeds 64 MiB")
+        digest = hashlib.sha256()
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+    finally:
+        os.close(descriptor)
+    return {
+        "source_id": source_id,
+        "kind": kind,
+        "sha256": digest.hexdigest(),
+        "size_bytes": metadata.st_size,
+    }
+
+
+def _hydra_source_ids(inputs: dict[str, Any]) -> tuple[str, ...]:
+    mode = inputs.get("credential_mode", "catalog_wordlist")
+    if mode == "catalog_wordlist":
+        return ()
+    if mode == "single_user_password_list":
+        return (inputs.get("password_source_id"),)
+    if mode == "user_list_password_list":
+        return (inputs.get("username_source_id"), inputs.get("password_source_id"))
+    if mode == "combo_file":
+        return (inputs.get("combo_source_id"),)
+    raise ValueError("Hydra credential mode is unsupported")
+
+
+def pin_hydra_credential_sources(capability_id: str, inputs: dict[str, Any]) -> dict[str, Any]:
+    """Return proposal inputs with server-owned credential source evidence pinned."""
+    if capability_id not in {"tool.hydra", "credentials.authentication.audit"}:
+        return inputs
+    ids = _hydra_source_ids(inputs)
+    pinned = [_hydra_credential_source(source_id) for source_id in ids]
+    return {**inputs, "credential_source_fingerprint": pinned}
+
+
+def _validate_hydra_credential_pins(inputs: dict[str, Any], *, require_pin: bool) -> None:
+    ids = _hydra_source_ids(inputs)
+    expected = inputs.get("credential_source_fingerprint")
+    if not ids:
+        if expected not in (None, []):
+            raise ValueError("unexpected Hydra credential source fingerprint")
+        return
+    if not isinstance(expected, list) or len(expected) != len(ids):
+        raise ValueError("Hydra credential sources were not pinned at proposal time")
+    current = [_hydra_credential_source(source_id) for source_id in ids]
+    if current != expected:
+        raise ValueError("Hydra credential source changed after plan approval")
+
+
+_HYDRA_MODULES = (
+    "adam6500", "afp", "asterisk", "cisco", "cisco-enable", "cvs", "firebird",
+    "ftp", "ftps", "http-head", "http-get", "http-post", "https-head",
+    "https-get", "https-post", "http-get-form", "http-post-form",
+    "https-get-form", "https-post-form", "http-proxy", "http-proxy-urlenum",
+    "icq", "imap", "imaps", "irc", "ldap2", "ldap2s", "ldap3",
+    "ldap3-crammd5", "ldap3-digestmd5", "ldap3s", "mssql", "mysql",
+    "mysql5", "ncp", "nntp", "oracle", "oracle-listener", "oracle-sid",
+    "pcanywhere", "pcnfs", "pop3", "pop3s", "postgres", "rdp", "radmin2",
+    "redis", "rexec", "rlogin", "rpcap", "rsh", "rtsp", "s7-300", "sapr3",
+    "sip", "smb", "smb2", "smtp", "smtps", "smtp-enum", "snmp", "socks5",
+    "ssh", "sshkey", "svn", "teamspeak", "telnet", "telnet", "vmauthd",
+    "vnc", "xmpp", "mongodb", "memcached",
+)
 _HYDRA_INPUT_SCHEMA = {
     "type": "object",
     "properties": {
+        "credential_mode": {"type": "string", "enum": [
+            "catalog_wordlist", "single_user_password_list",
+            "user_list_password_list", "combo_file",
+        ]},
         "username": {"type": "string", "pattern": _HYDRA_USERNAME_RE.pattern},
-        "service": {"type": "string", "pattern": _HYDRA_SERVICE_RE.pattern},
-        "service_options": {"type": "string", "maxLength": 1024},
+        "username_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern},
+        "password_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern},
+        "combo_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern},
+        "credential_source_fingerprint": {
+            "type": "array", "items": {"type": "object"},
+            "x-whaxon-auto-pin": True,
+        },
+        "service": {"type": "string", "enum": list(dict.fromkeys(_HYDRA_MODULES))},
+        "module_options": {"type": "object", "additionalProperties": False},
         "port": {"type": "integer", "minimum": 1, "maximum": 65535},
         "max_runtime_s": {"type": "integer", "minimum": 1, "maximum": 300},
+        "max_attempts": {"type": "integer", "minimum": 1, "maximum": 10000},
         "attempt_interval_s": {"type": "integer", "minimum": 1, "maximum": 60},
+        "response_timeout_s": {"type": "integer", "minimum": 1, "maximum": 60},
+        "ip_family": {"type": "string", "enum": ["auto", "ipv4", "ipv6"]},
+        "extra_tries": {"type": "string", "enum": ["none", "n", "s", "r", "nsr"]},
     },
-    "required": ["username", "service", "port", "max_runtime_s", "attempt_interval_s"],
+    "required": ["credential_mode", "service", "port", "max_runtime_s",
+                 "max_attempts", "attempt_interval_s"],
     "additionalProperties": False,
 }
 
@@ -278,36 +410,62 @@ _HYDRA_INPUT_SCHEMA = {
 def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(inputs, dict):
         raise ValueError("Hydra inputs must be an object")
-    unknown = set(inputs) - {
-        "username", "service", "service_options", "port", "max_runtime_s",
-        "attempt_interval_s",
-    }
-    if unknown:
+    allowed = set(_HYDRA_INPUT_SCHEMA["properties"])
+    if set(inputs) - allowed:
         raise ValueError("unexpected Hydra input")
+    mode = inputs.get("credential_mode", "catalog_wordlist")
     username = inputs.get("username")
     service = inputs.get("service")
-    port = inputs.get("port")
-    runtime = inputs.get("max_runtime_s")
-    interval = inputs.get("attempt_interval_s")
-    options = inputs.get("service_options", "")
-    if not isinstance(username, str) or not _HYDRA_USERNAME_RE.fullmatch(username):
-        raise ValueError("Hydra username is invalid")
-    if not isinstance(service, str) or not _HYDRA_SERVICE_RE.fullmatch(service):
-        raise ValueError("Hydra service must be a bounded module name")
+    port, runtime = inputs.get("port"), inputs.get("max_runtime_s")
+    attempts, interval = inputs.get("max_attempts", 100), inputs.get("attempt_interval_s")
+    response_timeout = inputs.get("response_timeout_s", 5)
+    ip_family = inputs.get("ip_family", "auto")
+    extra_tries = inputs.get("extra_tries", "none")
+    if mode not in {"catalog_wordlist", "single_user_password_list",
+                    "user_list_password_list", "combo_file"}:
+        raise ValueError("Hydra credential mode is unsupported")
+    if mode in {"catalog_wordlist", "single_user_password_list"}:
+        if not isinstance(username, str) or not _HYDRA_USERNAME_RE.fullmatch(username):
+            raise ValueError("Hydra username is invalid")
+    elif mode == "user_list_password_list":
+        source_id = inputs.get("username_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra username source ID is invalid")
+    else:
+        source_id = inputs.get("combo_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra combo source ID is invalid")
+    if mode in {"single_user_password_list", "user_list_password_list"}:
+        source_id = inputs.get("password_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra password source ID is invalid")
+    if service not in _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]:
+        raise ValueError("Hydra service module is unsupported")
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError("Hydra requires one authorized TCP port")
     if type(runtime) is not int or not 1 <= runtime <= 300:
         raise ValueError("Hydra max_runtime_s must be from 1 to 300")
+    if type(attempts) is not int or not 1 <= attempts <= 10000:
+        raise ValueError("Hydra max_attempts must be from 1 to 10000")
     if type(interval) is not int or not 1 <= interval <= 60:
         raise ValueError("Hydra attempt_interval_s must be from 1 to 60")
-    if not isinstance(options, str) or len(options) > 1024 or any(
-        ord(char) < 32 or ord(char) == 127 for char in options
-    ):
-        raise ValueError("Hydra service options contain invalid characters or exceed 1024 characters")
+    if type(response_timeout) is not int or not 1 <= response_timeout <= 60:
+        raise ValueError("Hydra response_timeout_s must be from 1 to 60")
+    if ip_family not in {"auto", "ipv4", "ipv6"}:
+        raise ValueError("Hydra IP family is unsupported")
+    if extra_tries not in {"none", "n", "s", "r", "nsr"}:
+        raise ValueError("Hydra extra-try mode is unsupported")
+    options = inputs.get("module_options", {})
+    if not isinstance(options, dict) or options:
+        raise ValueError("typed options for this Hydra module are not yet implemented")
+    _validate_hydra_credential_pins(inputs, require_pin=False)
     return {
-        "username": username, "service": service, "service_options": options,
-        "port": port, "max_runtime_s": runtime,
-        "attempt_interval_s": interval,
+        **inputs,
+        "credential_mode": mode, "username": username, "service": service,
+        "port": port, "max_runtime_s": runtime, "max_attempts": attempts,
+        "attempt_interval_s": interval, "response_timeout_s": response_timeout,
+        "ip_family": ip_family, "extra_tries": extra_tries,
+        "module_options": options,
     }
 
 
@@ -315,14 +473,22 @@ def _hydra_extra_args(inputs: dict[str, Any]) -> str:
     import shlex
 
     values = _validate_hydra_inputs(inputs)
+    if values["credential_mode"] != "catalog_wordlist":
+        raise ValueError("Hydra credential-source modes require private runner staging support")
     argv = [
-        "-l", values["username"],
-        "-t", "1", "-W", "3", "-c", str(values["attempt_interval_s"]), "-f",
+        "-l", values["username"], "-t", "1",
+        "-W", str(values["attempt_interval_s"]),
+        "-w", str(values["response_timeout_s"]),
+        "-c", str(values["attempt_interval_s"]), "-f",
         "-s", str(values["port"]),
-        values["service"],
     ]
-    if values["service_options"]:
-        argv.append(values["service_options"])
+    if values["ip_family"] == "ipv4":
+        argv.append("-4")
+    elif values["ip_family"] == "ipv6":
+        argv.append("-6")
+    if values["extra_tries"] != "none":
+        argv.extend(["-e", values["extra_tries"]])
+    argv.extend([values["service"]])
     return shlex.join(argv)
 
 
