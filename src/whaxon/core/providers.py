@@ -491,6 +491,19 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if mode not in {"catalog_wordlist", "single_user_password_list",
                     "user_list_password_list", "combo_file", "generated_mask"}:
         raise ValueError("Hydra credential mode is unsupported")
+    mode_fields = {
+        "catalog_wordlist": {"username"},
+        "single_user_password_list": {"username", "password_source_id"},
+        "user_list_password_list": {"username_source_id", "password_source_id"},
+        "combo_file": {"combo_source_id"},
+        "generated_mask": {"username", "mask_min_length", "mask_max_length", "mask_charset"},
+    }
+    credential_fields = {
+        "username", "username_source_id", "password_source_id", "combo_source_id",
+        "mask_min_length", "mask_max_length", "mask_charset",
+    }
+    if (set(inputs) & credential_fields) - mode_fields[mode]:
+        raise ValueError("Hydra credential inputs do not match credential_mode")
     if mode in {"catalog_wordlist", "single_user_password_list", "generated_mask"}:
         if not isinstance(username, str) or not _HYDRA_USERNAME_RE.fullmatch(username):
             raise ValueError("Hydra username is invalid")
