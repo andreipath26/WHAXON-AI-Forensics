@@ -31,7 +31,7 @@ _FILE_PLACEHOLDERS = {
 
 _COMMON_FIELDS = {
     "protocol", "layer", "packet_count", "interval_s", "source_ipv4",
-    "source_port", "destination_port", "source_mac", "destination_mac", "allow_broadcast",
+    "source_port", "destination_port", "source_mac", "destination_mac", "allow_broadcast", "allow_multicast",
     "interface", "payload_b64", "ip_options_b64", "tcp_options_b64",
     "ip_id", "ip_tos", "ip_ttl", "ip_fragment_flags",
     "ip_fragment_offset", "tcp_flags", "tcp_sequence", "tcp_ack",
@@ -257,6 +257,8 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
             spec[field] = spec[field].lower()
     if "allow_broadcast" in spec and not isinstance(spec["allow_broadcast"], bool):
         raise ValueError("allow_broadcast must be boolean")
+    if "allow_multicast" in spec and not isinstance(spec["allow_multicast"], bool):
+        raise ValueError("allow_multicast must be boolean")
     for field in ("arp_reply", "arp_solaris_target_mac"):
         if field in spec and not isinstance(spec[field], bool):
             raise ValueError(f"{field} must be boolean")
@@ -269,21 +271,34 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         if "source_mac" not in spec or "destination_mac" not in spec:
             raise ValueError("L2 injection requires exact source_mac and destination_mac values")
         broadcast_mac = "ff:ff:ff:ff:ff:ff"
-        if spec["destination_mac"].lower() == broadcast_mac:
-            if protocol == "ethernet":
-                raise ValueError("Ethernet broadcast is not allowed")
+        destination_mac = spec["destination_mac"].lower()
+        is_broadcast = destination_mac == broadcast_mac
+        source_octet = int(spec["source_mac"].split(":", 1)[0], 16)
+        destination_octet = int(destination_mac.split(":", 1)[0], 16)
+        is_multicast = bool(destination_octet & 1) and not is_broadcast
+        if is_broadcast:
             if spec.get("allow_broadcast") is not True:
                 raise ValueError("L2 broadcast requires explicit allow_broadcast approval")
         elif spec.get("allow_broadcast") is True:
             raise ValueError("allow_broadcast applies only to the exact broadcast MAC")
-        source_octet = int(spec["source_mac"].split(":", 1)[0], 16)
-        destination_octet = int(spec["destination_mac"].split(":", 1)[0], 16)
+        if is_multicast:
+            if spec.get("allow_multicast") is not True:
+                raise ValueError("L2 multicast requires explicit allow_multicast approval")
+        elif spec.get("allow_multicast") is True:
+            raise ValueError("allow_multicast applies only to an exact multicast MAC")
         if source_octet & 1 or spec["source_mac"] == "00:00:00:00:00:00":
             raise ValueError("L2 source_mac must be a nonzero unicast address")
-        if spec["destination_mac"].lower() != broadcast_mac and destination_octet & 1:
-            raise ValueError("L2 multicast destination requires a dedicated approved mode")
-        if protocol == "ethernet" and "ethernet_type" not in spec:
-            raise ValueError("Ethernet injection requires ethernet_type")
+        if protocol in _L3_PROTOCOLS:
+            target_ip = ipaddress.IPv4Address(target)
+            if is_multicast:
+                if not target_ip.is_multicast:
+                    raise ValueError("an L2 multicast MAC requires an exact IPv4 multicast target")
+                octets = target_ip.packed
+                expected_mac = "01:00:5e:%02x:%02x:%02x" % (octets[1] & 0x7f, octets[2], octets[3])
+                if destination_mac != expected_mac:
+                    raise ValueError("L2 multicast MAC does not match the exact IPv4 multicast target")
+            elif target_ip.is_multicast:
+                raise ValueError("an IPv4 multicast target requires its exact mapped L2 multicast MAC")
     elif "interface" in spec or "source_mac" in spec or "destination_mac" in spec:
         raise ValueError("interface and MAC fields require layer=l2")
 
@@ -385,6 +400,7 @@ def nemesis_l2_policy(packet_spec: dict[str, Any], target: str, *, timeout_s: fl
         "icmp_types": icmp_types,
         "ip_protocols": ip_protocols,
         "broadcast_approved": bool(spec.get("allow_broadcast", False)),
+        "multicast_approved": bool(spec.get("allow_multicast", False)),
         "packet_budget": spec["packet_count"],
         "interval_s": spec["interval_s"],
         "timeout_s": float(timeout_s),
