@@ -264,6 +264,22 @@ def _create_l3(policy: dict[str, Any], lease_id: str, slice_name: str) -> dict[s
         _compile_attach_bpf(policy, lease_id, slice_name)
     except Exception:
         _kill_slice(slice_name)
+        try:
+            _run(["nft", "delete", "table", "inet", _nft_table(lease_id)])
+        except Exception:
+            pass
+        try:
+            import shutil
+            pin_root = Path("/sys/fs/bpf/whaxon") / lease_id
+            if pin_root.exists() and not pin_root.is_symlink():
+                shutil.rmtree(pin_root)
+        except Exception:
+            pass
+        try:
+            (SLICE_DIR / slice_name).unlink(missing_ok=True)
+            _run(["systemctl", "daemon-reload"])
+        except Exception:
+            pass
         raise
     return {"namespace_path": "", "interface_name": ""}
 
@@ -301,6 +317,18 @@ def _create_l2(policy: dict[str, Any], lease_id: str, slice_name: str) -> dict[s
             pass
         try:
             _kill_slice(slice_name)
+        except Exception:
+            pass
+        try:
+            import shutil
+            pin_root = Path("/sys/fs/bpf/whaxon") / lease_id
+            if pin_root.exists() and not pin_root.is_symlink():
+                shutil.rmtree(pin_root)
+        except Exception:
+            pass
+        try:
+            (SLICE_DIR / slice_name).unlink(missing_ok=True)
+            _run(["systemctl", "daemon-reload"])
         except Exception:
             pass
         raise
