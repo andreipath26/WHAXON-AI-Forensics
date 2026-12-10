@@ -90,7 +90,7 @@ class SensitiveEvidenceVault:
             try:
                 st = os.fstat(fd)
                 if (not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid()
-                        or st.st_nlink != 1 or stat.S_IMODE(st.st_mode) & 0o077):
+                        or st.st_nlink != 1 or stat.S_IMODE(st.st_mode) not in (0o400, 0o600)):
                     raise SensitiveVaultError("Vault key must be a service-owned regular file with mode 0400 or 0600")
                 key = os.read(fd, 33)
             finally:
