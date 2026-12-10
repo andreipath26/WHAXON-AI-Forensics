@@ -2395,8 +2395,8 @@ class JobStore:
         c = self._conn()
         try:
             row = c.execute(
-                "SELECT a.id AS attempt_id, p.id AS plan_id, t.task_key, "
-                "t.capability_id, t.target "
+                "SELECT a.id AS attempt_id, p.id AS plan_id, t.id AS task_id, "
+                "t.task_key, t.capability_id, t.target "
                 "FROM task_attempts a "
                 "JOIN workflow_tasks t ON t.id=a.task_id "
                 "JOIN workflow_plans p ON p.id=t.plan_id "
