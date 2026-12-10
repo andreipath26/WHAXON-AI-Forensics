@@ -197,7 +197,7 @@ static __always_inline int match_l3(
     return found != 0;
 }
 
-static __always_inline int parse_l3_v4(struct __sk_buff *skb)
+static __always_inline int parse_l3_v4(struct __sk_buff *skb, __u32 offset, __u32 expected_mode)
 {
     struct iphdr ip = {};
     struct whaxon_policy *policy;
@@ -210,12 +210,14 @@ static __always_inline int parse_l3_v4(struct __sk_buff *skb)
     __u8 protocol;
 
     policy = (struct whaxon_policy *)bpf_map_lookup_elem(&policy_map, &zero);
-    if (!policy || policy->mode != WHAXON_MODE_L3 || skb->len < sizeof(ip))
+    if (!policy || policy->mode != expected_mode || skb->len < offset + sizeof(ip))
         return 0;
-    if (bpf_skb_load_bytes(skb, 0, &ip, sizeof(ip)) < 0 || ip.version != 4)
+    if (bpf_skb_load_bytes(skb, offset, &ip, sizeof(ip)) < 0 || ip.version != 4)
         return 0;
     ihl = (__u32)ip.ihl * 4;
-    if (ihl < sizeof(ip) || ihl > 60 || skb->len < ihl)
+    if (ihl < sizeof(ip) || ihl > 60 || skb->len < offset + ihl)
+        return 0;
+    if (bpf_ntohs(ip.tot_len) < ihl || skb->len < offset + bpf_ntohs(ip.tot_len))
         return 0;
     frag = bpf_ntohs(ip.frag_off);
     if (frag & (IP_MF | IP_OFFSET))
@@ -226,12 +228,12 @@ static __always_inline int parse_l3_v4(struct __sk_buff *skb)
     if (protocol == IPPROTO_TCP || protocol == IPPROTO_UDP) {
         __be16 port_be;
         if (protocol == IPPROTO_TCP) {
-            if (skb->len < ihl + sizeof(struct tcphdr))
+            if (skb->len < offset + ihl + sizeof(struct tcphdr))
                 return 0;
-            if (bpf_skb_load_bytes(skb, ihl + 2, &port_be, sizeof(port_be)) < 0)
+            if (bpf_skb_load_bytes(skb, offset + ihl + 2, &port_be, sizeof(port_be)) < 0)
                 return 0;
         } else {
-            if (skb->len < ihl + sizeof(struct udphdr))
+            if (skb->len < offset + ihl + sizeof(struct udphdr))
                 return 0;
             if (bpf_skb_load_bytes(skb, ihl + 2, &port_be, sizeof(port_be)) < 0)
                 return 0;
@@ -240,7 +242,7 @@ static __always_inline int parse_l3_v4(struct __sk_buff *skb)
         selector = bpf_ntohs(port_be);
     } else if (protocol == IPPROTO_ICMP) {
         __u8 type;
-        if (skb->len < ihl + 1 || bpf_skb_load_bytes(skb, ihl, &type, 1) < 0)
+        if (skb->len < offset + ihl + 1 || bpf_skb_load_bytes(skb, offset + ihl, &type, 1) < 0)
             return 0;
         selector_kind = WHAXON_SELECTOR_ICMP_TYPE;
         selector = type;
@@ -301,7 +303,7 @@ int whaxon_l3_egress(struct __sk_buff *skb)
         return 0;
     version >>= 4;
     if (version == 4)
-        return parse_l3_v4(skb);
+        return parse_l3_v4(skb, 0, WHAXON_MODE_L3);
     if (version == 6)
         return parse_l3_v6(skb);
     return 0;
@@ -327,6 +329,9 @@ int whaxon_l2_egress(struct __sk_buff *skb)
         || ether_type != policy->ether_type)
         return TC_ACT_SHOT;
 
+    if (policy->ether_type == ETH_P_IP)
+        return parse_l3_v4(skb, sizeof(eth), WHAXON_MODE_L2);
+
     if (policy->ether_type == ETH_P_ARP || policy->ether_type == ETH_P_RARP) {
         if (skb->len < sizeof(eth) + sizeof(arp)
             || bpf_skb_load_bytes(skb, sizeof(eth), &arp, sizeof(arp)) < 0)
@@ -341,7 +346,8 @@ int whaxon_l2_egress(struct __sk_buff *skb)
     }
     if (is_broadcast_mac(policy->target_mac)) {
         if ((policy->flags & WHAXON_FLAG_BROADCAST_APPROVED) == 0
-            || (policy->ether_type != ETH_P_ARP && policy->ether_type != ETH_P_RARP))
+            || (policy->ether_type != ETH_P_ARP && policy->ether_type != ETH_P_RARP
+                && policy->ether_type != ETH_P_IP))
             return TC_ACT_SHOT;
     }
     return consume_packet(policy) ? TC_ACT_OK : TC_ACT_SHOT;
