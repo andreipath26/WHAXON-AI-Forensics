@@ -111,6 +111,26 @@ struct {
     __uint(pinning, LIBBPF_PIN_BY_NAME);
 } l3_flow_map SEC(".maps");
 
+static __always_inline int bytes_equal(const __u8 *left, const __u8 *right, __u32 length)
+{
+#pragma unroll
+    for (int i = 0; i < 16; i++) {
+        if ((__u32)i < length && left[i] != right[i])
+            return 0;
+    }
+    return 1;
+}
+
+static __always_inline int is_broadcast_mac(const __u8 mac[6])
+{
+#pragma unroll
+    for (int i = 0; i < 6; i++) {
+        if (mac[i] != 0xff)
+            return 0;
+    }
+    return 1;
+}
+
 static __always_inline int consume_packet(const struct whaxon_policy *policy)
 {
     __u32 zero = 0;
@@ -286,8 +306,8 @@ int whaxon_l2_egress(struct __sk_buff *skb)
     if (bpf_skb_load_bytes(skb, 0, &eth, sizeof(eth)) < 0)
         return TC_ACT_SHOT;
     ether_type = bpf_ntohs(eth.ether_type);
-    if (__builtin_memcmp(eth.source, policy->source_mac, 6) != 0
-        || __builtin_memcmp(eth.destination, policy->target_mac, 6) != 0
+    if (!bytes_equal(eth.source, policy->source_mac, 6)
+        || !bytes_equal(eth.destination, policy->target_mac, 6)
         || ether_type != policy->ether_type)
         return TC_ACT_SHOT;
 
@@ -298,11 +318,11 @@ int whaxon_l2_egress(struct __sk_buff *skb)
         if (bpf_ntohs(arp.hardware_type) != ARPHRD_ETHER
             || bpf_ntohs(arp.protocol_type) != ETH_P_IP
             || arp.hardware_len != 6 || arp.protocol_len != 4
-            || __builtin_memcmp(arp.sender_hardware, policy->source_mac, 6) != 0
+            || !bytes_equal(arp.sender_hardware, policy->source_mac, 6)
             || arp.target_protocol != policy->arp_tpa_be)
             return TC_ACT_SHOT;
     }
-    if (__builtin_memcmp(policy->target_mac, "\xff\xff\xff\xff\xff\xff", 6) == 0) {
+    if (is_broadcast_mac(policy->target_mac)) {
         if ((policy->flags & WHAXON_FLAG_BROADCAST_APPROVED) == 0
             || (policy->ether_type != ETH_P_ARP && policy->ether_type != ETH_P_RARP))
             return TC_ACT_SHOT;
