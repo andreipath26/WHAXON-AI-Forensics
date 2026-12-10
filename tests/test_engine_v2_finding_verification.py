@@ -750,6 +750,12 @@ def test_v2_verifier_readiness_and_inventory_are_documented(tmp_path):
             FindingVerificationProvider.RETEST_XSS,
             FindingVerificationProvider.VERIFY_HTTP_OBSERVATION,
             FindingVerificationProvider.RETEST_HTTP_OBSERVATION,
+            FindingVerificationProvider.VERIFY_CMDI,
+            FindingVerificationProvider.RETEST_CMDI,
+            FindingVerificationProvider.VERIFY_OPEN_PORT,
+            FindingVerificationProvider.RETEST_OPEN_PORT,
+            FindingVerificationProvider.VERIFY_TLS_OBSERVATION,
+            FindingVerificationProvider.RETEST_TLS_OBSERVATION,
         }
         assert all(
             row["provider_version"] == FindingVerificationProvider.PROVIDER_VERSION
@@ -775,6 +781,12 @@ def test_v2_verifier_readiness_and_inventory_are_documented(tmp_path):
             FindingVerificationProvider.RETEST_XSS,
             FindingVerificationProvider.VERIFY_HTTP_OBSERVATION,
             FindingVerificationProvider.RETEST_HTTP_OBSERVATION,
+            FindingVerificationProvider.VERIFY_CMDI,
+            FindingVerificationProvider.RETEST_CMDI,
+            FindingVerificationProvider.VERIFY_OPEN_PORT,
+            FindingVerificationProvider.RETEST_OPEN_PORT,
+            FindingVerificationProvider.VERIFY_TLS_OBSERVATION,
+            FindingVerificationProvider.RETEST_TLS_OBSERVATION,
         ))
 
     asyncio.run(exercise())

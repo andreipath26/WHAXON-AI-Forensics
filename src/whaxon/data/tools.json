@@ -207,7 +207,7 @@
       "category": "recon",
       "binary": "netexec",
       "description": "Network protocol swiss-army knife (SMB/LDAP/SSH/WMI/RDP/WinRM/MSSQL)",
-      "args": "smb {target}",
+      "args": "smb --port 445 {target}",
       "package": "netexec"
     },
     {
@@ -218,6 +218,16 @@
       "description": "HTTP parameter discovery",
       "args": "-u {target} -oJ /tmp/whaxon-arjun.json -q",
       "package": "arjun",
+      "pivot_capable": true
+    },
+    {
+      "id": "whatweb",
+      "name": "WhatWeb",
+      "category": "web",
+      "binary": "whatweb",
+      "description": "Web technology fingerprinter",
+      "args": "--color=never --no-errors {target}",
+      "package": "whatweb",
       "pivot_capable": true
     },
     {

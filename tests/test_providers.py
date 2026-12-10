@@ -192,7 +192,7 @@ def test_provider_does_not_register_exploit_or_credential_tools(monkeypatch):
     monkeypatch.setattr(whaxon.adapters, "get_adapter", lambda tool_id: object())
     registry = CapabilityRegistry()
     CatalogAdapterProvider(
-        catalog=_Catalog([_tool("hydra"), _tool("commix"), _tool("nmap")]),
+        catalog=_Catalog([_tool("hydra"), _tool("impacket"), _tool("nmap")]),
         runner=_Runner(), store=_Store(), registry=registry,
     )
     assert [item.capability_id for item in registry.list()] == ["tool.nmap"]

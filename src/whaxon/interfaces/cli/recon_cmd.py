@@ -15,6 +15,15 @@ from whaxon.core.redirect_recon_v2 import CAPABILITY_ID as REDIRECT_RECON_CAPABI
 from whaxon.core.robots_recon_v2 import CAPABILITY_ID as ROBOTS_RECON_CAPABILITY_ID
 from whaxon.core.security_txt_v2 import CAPABILITY_ID as SECURITY_TXT_RECON_CAPABILITY_ID
 from whaxon.core.tls_cert_v2 import CAPABILITY_ID as TLS_CERT_CAPABILITY_ID
+from whaxon.core.web_recon_checks_v2 import (
+    COOKIES_CAPABILITY_ID as COOKIES_RECON_CAPABILITY_ID,
+)
+from whaxon.core.web_recon_checks_v2 import (
+    TECH_CAPABILITY_ID as TECH_RECON_CAPABILITY_ID,
+)
+from whaxon.core.web_recon_checks_v2 import (
+    WAF_CAPABILITY_ID as WAF_RECON_CAPABILITY_ID,
+)
 
 EXIT_OK = 0
 EXIT_OUT_OF_SCOPE = 1
@@ -190,6 +199,9 @@ def _run_v2(core: Core, target: str, plan_id: str, *, verbose: bool) -> int:
             REDIRECT_RECON_CAPABILITY_ID,
             ROBOTS_RECON_CAPABILITY_ID, SECURITY_TXT_RECON_CAPABILITY_ID,
             HEADERS_RECON_CAPABILITY_ID,
+            TECH_RECON_CAPABILITY_ID,
+            COOKIES_RECON_CAPABILITY_ID,
+            WAF_RECON_CAPABILITY_ID,
         }
     task_bindings: set[tuple[str, str]] = set()
     invalid_task = False

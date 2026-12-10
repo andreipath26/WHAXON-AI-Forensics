@@ -92,16 +92,20 @@ _CATALOG_TARGETS = {
     "nuclei": ("url",),
     "wpscan": ("url",),
     "sqlmap": ("url",),
+    "commix": ("url",),
+    "whatweb": ("url",),
     "whois": ("hostname", "ip"),
     "dig": ("hostname",),
     "theharvester": ("hostname",),
     "dnsrecon": ("hostname",),
     "arjun": ("url",),
+    "netexec": ("hostname", "ip"),
 }
 # These catalog tools connect to the assessed target directly. Their
 # supervised runner path pins DNS results and applies scoped egress.
 _PINNED_TARGET_SCANNERS = frozenset({
-    "nmap", "nikto", "gobuster", "ffuf", "nuclei", "wpscan", "sqlmap", "arjun",
+    "nmap", "nikto", "gobuster", "ffuf", "nuclei", "wpscan", "sqlmap",
+    "commix", "whatweb", "arjun", "netexec",
 })
 # Stable operation identities (not scanner or executable names). These are
 # conservative aliases for the currently admitted, fixed-argv local adapters.
@@ -701,8 +705,14 @@ class FindingVerificationProvider:
     RETEST_XSS = "tool.retest_xss"
     VERIFY_HTTP_OBSERVATION = "tool.verify_http_observation"
     RETEST_HTTP_OBSERVATION = "tool.retest_http_observation"
+    VERIFY_CMDI = "tool.verify_cmdi"
+    RETEST_CMDI = "tool.retest_cmdi"
+    VERIFY_OPEN_PORT = "tool.verify_open_port"
+    RETEST_OPEN_PORT = "tool.retest_open_port"
+    VERIFY_TLS_OBSERVATION = "tool.verify_tls_observation"
+    RETEST_TLS_OBSERVATION = "tool.retest_tls_observation"
     PROVIDER_ID = "whaxon.verifier.http"
-    PROVIDER_VERSION = "v2-http-verifier.4"
+    PROVIDER_VERSION = "v2-http-verifier.5"
     _KINDS = {
         VERIFY: frozenset({"sqli", "sql_injection"}),
         RETEST: frozenset({"sqli", "sql_injection"}),
@@ -710,8 +720,21 @@ class FindingVerificationProvider:
         RETEST_XSS: frozenset({"xss"}),
         VERIFY_HTTP_OBSERVATION: frozenset({"http_header_missing", "cookie_insecure"}),
         RETEST_HTTP_OBSERVATION: frozenset({"http_header_missing", "cookie_insecure"}),
+        VERIFY_CMDI: frozenset({"command_injection"}),
+        RETEST_CMDI: frozenset({"command_injection"}),
+        VERIFY_OPEN_PORT: frozenset({"open_port"}),
+        RETEST_OPEN_PORT: frozenset({"open_port"}),
+        VERIFY_TLS_OBSERVATION: frozenset({"ssl_cert_invalid"}),
+        RETEST_TLS_OBSERVATION: frozenset({"ssl_cert_invalid"}),
     }
-    _VERIFY_ONLY = frozenset({VERIFY, VERIFY_XSS, VERIFY_HTTP_OBSERVATION})
+    _VERIFY_ONLY = frozenset({
+        VERIFY, VERIFY_XSS, VERIFY_HTTP_OBSERVATION,
+        VERIFY_CMDI, VERIFY_OPEN_PORT, VERIFY_TLS_OBSERVATION,
+    })
+    _IP_OR_URL_CAPABILITIES = frozenset({
+        VERIFY_OPEN_PORT, RETEST_OPEN_PORT,
+        VERIFY_TLS_OBSERVATION, RETEST_TLS_OBSERVATION,
+    })
 
     def __init__(self, *, store, registry, scope, authorize_task):
         self.store = store
@@ -738,15 +761,33 @@ class FindingVerificationProvider:
             (self.RETEST_XSS, "conservative reflected XSS remediation retest"),
             (self.VERIFY_HTTP_OBSERVATION, "HTTP header and cookie observation verification"),
             (self.RETEST_HTTP_OBSERVATION, "conservative HTTP header and cookie remediation retest"),
+            (self.VERIFY_CMDI, "independent OS command injection verification"),
+            (self.RETEST_CMDI, "conservative OS command injection remediation retest"),
+            (self.VERIFY_OPEN_PORT, "independent TCP open-port observation verification"),
+            (self.RETEST_OPEN_PORT, "conservative TCP open-port remediation retest"),
+            (self.VERIFY_TLS_OBSERVATION, "independent TLS certificate observation verification"),
+            (self.RETEST_TLS_OBSERVATION, "conservative TLS certificate remediation retest"),
         ):
+            target_types = (
+                ("ip", "url")
+                if capability_id in self._IP_OR_URL_CAPABILITIES
+                else ("url",)
+            )
+            side_effects = (
+                ("bounded_tcp_probe", "target_service_logs")
+                if capability_id in {self.VERIFY_OPEN_PORT, self.RETEST_OPEN_PORT}
+                else ("bounded_tls_probe", "target_service_logs")
+                if capability_id in {self.VERIFY_TLS_OBSERVATION, self.RETEST_TLS_OBSERVATION}
+                else ("bounded_http_probe", "target_service_logs")
+            )
             manifest = CapabilityManifest(
                 capability_id=capability_id,
                 provider_id=self.PROVIDER_ID,
                 provider_version=self.PROVIDER_VERSION,
                 transports=("local_process",),
-                target_types=("url",),
+                target_types=target_types,
                 permissions=("network.verify",),
-                side_effects=("bounded_http_probe", "target_service_logs"),
+                side_effects=side_effects,
                 impact="moderate",
                 readiness="registered",
                 timeout_s=75.0,
@@ -778,23 +819,35 @@ class FindingVerificationProvider:
         expected = self._manifests.get(task.capability_id)
         if expected is None:
             raise CapabilityUnavailable(task.capability_id, ("unsupported verification operation",))
-        if _target_type(task.target) != "url":
-            raise ValueError("verification requires an absolute HTTP(S) URL")
-        try:
-            target_url = urlsplit(task.target)
-            if target_url.scheme.lower() not in {"http", "https"}:
-                raise ValueError
-            if target_url.username is not None or target_url.password is not None:
-                raise ValueError
-            if not target_url.hostname or "%" in target_url.hostname:
-                raise ValueError
-            ipaddress.ip_address(target_url.hostname)
-            _ = target_url.port
-        except (ValueError, TypeError):
-            raise ValueError(
-                "verification requires an HTTP(S) URL with an IP literal; "
-                "hostname targets are disabled to prevent DNS rebinding"
-            ) from None
+        target_type = _target_type(task.target)
+        if target_type not in expected.target_types:
+            if expected.target_types == ("url",):
+                raise ValueError("verification requires an absolute HTTP(S) URL")
+            raise ValueError("verification requires an IP literal or IP-literal HTTP(S) URL")
+        if target_type == "url":
+            try:
+                target_url = urlsplit(task.target)
+                if target_url.scheme.lower() not in {"http", "https"}:
+                    raise ValueError
+                if target_url.username is not None or target_url.password is not None:
+                    raise ValueError
+                if not target_url.hostname or "%" in target_url.hostname:
+                    raise ValueError
+                ipaddress.ip_address(target_url.hostname)
+                _ = target_url.port
+            except (ValueError, TypeError):
+                raise ValueError(
+                    "verification requires an HTTP(S) URL with an IP literal; "
+                    "hostname targets are disabled to prevent DNS rebinding"
+                ) from None
+        else:
+            try:
+                ipaddress.ip_address(task.target.strip("[]"))
+            except ValueError:
+                raise ValueError(
+                    "verification requires an IP literal; "
+                    "hostname targets are disabled to prevent DNS rebinding"
+                ) from None
         if (
             not isinstance(task.inputs, dict)
             or set(task.inputs) != {"source_job_id", "finding_seq"}
@@ -814,7 +867,7 @@ class FindingVerificationProvider:
             task.capability_id,
             CapabilityRequirements(
                 transport="local_process",
-                target_type="url",
+                target_type=target_type,
                 required_permissions=tuple(task.permissions),
                 maximum_impact=task.impact,
                 allowed_providers=(expected.provider_id,),
@@ -844,6 +897,9 @@ class FindingVerificationProvider:
             self.RETEST: self.VERIFY,
             self.RETEST_XSS: self.VERIFY_XSS,
             self.RETEST_HTTP_OBSERVATION: self.VERIFY_HTTP_OBSERVATION,
+            self.RETEST_CMDI: self.VERIFY_CMDI,
+            self.RETEST_OPEN_PORT: self.VERIFY_OPEN_PORT,
+            self.RETEST_TLS_OBSERVATION: self.VERIFY_TLS_OBSERVATION,
         }.get(task.capability_id)
         if verify_capability and (
             source_job.get("tool") != verify_capability.removeprefix("tool.")
@@ -868,11 +924,31 @@ class FindingVerificationProvider:
         if not isinstance(plan_id, str) or not plan_id:
             raise ValueError("verification task is not bound to a persisted workflow plan")
 
-        target_parts = urlsplit(task.target)
-        target_host = target_parts.hostname
-        if target_host is None:
-            raise ValueError("verification requires an absolute HTTP(S) target")
-        origin = (target_parts.scheme.lower(), target_host.lower(), target_parts.port, target_parts.path)
+        selected_kind = selected.get("kind")
+        selected_data = selected.get("data") if isinstance(selected.get("data"), dict) else {}
+        target_type = _target_type(task.target)
+        if target_type == "url":
+            target_parts = urlsplit(task.target)
+            target_host = target_parts.hostname
+            if target_host is None:
+                raise ValueError("verification requires an absolute HTTP(S) target")
+            origin = (target_parts.scheme.lower(), target_host.lower(), target_parts.port, target_parts.path)
+            validator_target_url = task.target
+        else:
+            target_host = ipaddress.ip_address(task.target.strip("[]")).compressed
+            bracketed_host = f"[{target_host}]" if ":" in target_host else target_host
+            origin = None
+            if selected_kind == "open_port":
+                obs_port = selected_data.get("port")
+                if type(obs_port) is not int or not 1 <= obs_port <= 65535:
+                    raise ValueError("open_port finding has no valid TCP port")
+                validator_target_url = f"http://{bracketed_host}:{obs_port}/"
+            elif selected_kind == "ssl_cert_invalid":
+                raw_port = selected_data.get("port")
+                obs_port = raw_port if type(raw_port) is int and 1 <= raw_port <= 65535 else 443
+                validator_target_url = f"https://{bracketed_host}:{obs_port}/"
+            else:
+                raise ValueError("verification requires an absolute HTTP(S) target")
 
         validation_cancelled = threading.Event()
 
@@ -884,17 +960,47 @@ class FindingVerificationProvider:
                 request_host = parsed.hostname
                 if request_host is None:
                     return False
-                request_origin = (parsed.scheme.lower(), request_host.lower(), parsed.port, parsed.path)
                 if (
-                    request_origin != origin or parsed.username is not None
-                    or parsed.password is not None or parsed.fragment
+                    parsed.username is not None
+                    or parsed.password is not None
+                    or parsed.fragment
                 ):
                     return False
-                if (
-                    selected.get("kind") in {"http_header_missing", "cookie_insecure"}
-                    and parsed.query
-                ):
-                    return False
+                if selected_kind == "open_port":
+                    expected_port = selected_data.get("port")
+                    if (
+                        type(expected_port) is not int
+                        or not 1 <= expected_port <= 65535
+                        or parsed.scheme.lower() not in {"http", "https"}
+                        or request_host.lower() != target_host.lower()
+                        or parsed.port != expected_port
+                        or parsed.path != "/"
+                        or parsed.query
+                    ):
+                        return False
+                elif selected_kind == "ssl_cert_invalid":
+                    raw_port = selected_data.get("port")
+                    expected_port = (
+                        raw_port if type(raw_port) is int and 1 <= raw_port <= 65535 else 443
+                    )
+                    effective_port = parsed.port if parsed.port is not None else 443
+                    if (
+                        parsed.scheme.lower() != "https"
+                        or request_host.lower() != target_host.lower()
+                        or effective_port != expected_port
+                        or parsed.path != "/"
+                        or parsed.query
+                    ):
+                        return False
+                else:
+                    request_origin = (parsed.scheme.lower(), request_host.lower(), parsed.port, parsed.path)
+                    if request_origin != origin:
+                        return False
+                    if (
+                        selected_kind in {"http_header_missing", "cookie_insecure"}
+                        and parsed.query
+                    ):
+                        return False
                 if self.authorize_task(plan_id, task) is not True:
                     return False
                 if validation_cancelled.is_set():
@@ -946,7 +1052,7 @@ class FindingVerificationProvider:
                     "lookup_hint": finding.lookup_hint,
                     "request_context": finding.request_context,
                 },
-                task.target,
+                validator_target_url,
                 task.capability_id not in self._VERIFY_ONLY,
             ),
             daemon=True,
@@ -989,15 +1095,48 @@ class FindingVerificationProvider:
                 await asyncio.sleep(0.01)
             reason = str(reason)[:2000]
             finding_data = finding.data if isinstance(finding.data, dict) else {}
-            observation_details = (
-                {"header": finding_data.get("header")}
-                if finding.kind == "http_header_missing"
-                else {
+            finding_ctx = finding.request_context if isinstance(finding.request_context, dict) else {}
+            raw_param = (
+                finding_data.get("parameter")
+                if isinstance(finding_data.get("parameter"), str) and finding_data.get("parameter")
+                else finding_ctx.get("parameter")
+                if isinstance(finding_ctx.get("parameter"), str)
+                else ""
+            )
+            if finding.kind == "http_header_missing":
+                observation_details: dict[str, Any] = {"header": finding_data.get("header")}
+            elif finding.kind == "cookie_insecure":
+                observation_details = {
                     "cookie": finding_data.get("cookie"),
                     "missing": finding_data.get("missing"),
                 }
-                if finding.kind == "cookie_insecure"
-                else {}
+            elif finding.kind == "open_port":
+                observation_details = {
+                    "port": finding_data.get("port"),
+                    "protocol": finding_data.get("protocol") or "tcp",
+                }
+            elif finding.kind == "ssl_cert_invalid":
+                raw_tls_port = finding_data.get("port")
+                observation_details = {
+                    "host": finding_data.get("host") or target_host,
+                    "port": (
+                        raw_tls_port
+                        if type(raw_tls_port) is int and 1 <= raw_tls_port <= 65535
+                        else 443
+                    ),
+                }
+            elif raw_param:
+                observation_details = {"parameter": raw_param}
+            else:
+                observation_details = {}
+            evidence_request_context = (
+                {}
+                if finding.kind in {"open_port", "ssl_cert_invalid"}
+                else {
+                    "method": "GET",
+                    "url": task.target,
+                    "parameter": raw_param,
+                }
             )
             evidence = Finding(
                 kind=finding.kind,
@@ -1012,10 +1151,7 @@ class FindingVerificationProvider:
                     "reason": reason,
                 },
                 raw_line=f"{task.capability_id}: {status}: {reason}",
-                request_context={"method": "GET", "url": task.target,
-                                 "parameter": finding_data.get("parameter", "") if isinstance(
-                                     finding_data.get("parameter"), str,
-                                 ) else ""},
+                request_context=evidence_request_context,
             )
             self.store.append_line(evidence_job_id, "stdout", evidence.raw_line)
             self.store.append_finding(evidence_job_id, evidence, 0)
