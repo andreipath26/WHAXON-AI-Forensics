@@ -32,7 +32,7 @@ _FILE_PLACEHOLDERS = {
 
 _COMMON_FIELDS = {
     "protocol", "layer", "packet_count", "interval_s", "source_ipv4",
-    "source_port", "destination_port", "source_mac", "destination_mac", "allow_broadcast", "allow_multicast",
+    "source_port", "destination_port", "source_mac", "destination_mac", "allow_broadcast", "allow_multicast", "ipv6", "source_ip", "ipv6_hop_limit",
     "interface", "payload_b64", "ip_options_b64", "tcp_options_b64",
     "ip_id", "ip_tos", "ip_ttl", "ip_fragment_flags",
     "ip_fragment_offset", "tcp_flags", "tcp_sequence", "tcp_ack",
@@ -78,7 +78,7 @@ _PROTOCOL_FIELDS = {
     "udp": {"source_ipv4", "source_port", "destination_port", "source_mac",
             "destination_mac", "interface", "payload_b64", "ip_options_b64",
             "ip_id", "ip_tos", "ip_ttl", "ip_fragment_flags",
-            "ip_fragment_offset"},
+            "ip_fragment_offset", "ipv6", "source_ip", "ipv6_hop_limit"},
     "dns": {"source_ipv4", "source_port", "destination_port", "source_mac",
             "destination_mac", "interface", "payload_b64", "ip_options_b64",
             "tcp_options_b64", "ip_id", "ip_tos", "ip_ttl",
@@ -140,6 +140,17 @@ def _canonical_ipv4(value: Any, label: str) -> str:
     return value
 
 
+def _canonical_ipv6(value: Any, label: str) -> str:
+    if not isinstance(value, str) or value != value.strip():
+        raise ValueError(f"{label} must be a normalized IPv6 literal")
+    try:
+        address = ipaddress.IPv6Address(value)
+    except ipaddress.AddressValueError as exc:
+        raise ValueError(f"{label} must be an IPv6 literal") from exc
+    if str(address) != value:
+        raise ValueError(f"{label} must use canonical IPv6 notation")
+    return value
+
 def _integer(value: Any, label: str, minimum: int, maximum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
         raise ValueError(f"{label} must be an integer from {minimum} to {maximum}")
@@ -148,7 +159,6 @@ def _integer(value: Any, label: str, minimum: int, maximum: int) -> int:
 
 def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> dict[str, Any]:
     """Validate a typed packet description and pin its sole IP destination."""
-    _canonical_ipv4(target, "target")
     if not isinstance(packet_spec, dict):
         raise ValueError("Nemesis packet_spec must be an object")
     if set(packet_spec) - _COMMON_FIELDS:
@@ -159,6 +169,15 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
     layer = packet_spec.get("layer", "l3")
     if layer not in {"l2", "l3"}:
         raise ValueError("layer must be l2 or l3")
+    ipv6 = packet_spec.get("ipv6", False)
+    if not isinstance(ipv6, bool):
+        raise ValueError("ipv6 must be boolean")
+    if ipv6:
+        if protocol != "udp" or layer != "l3":
+            raise ValueError("Nemesis IPv6 is supported only for UDP at layer 3")
+        _canonical_ipv6(target, "target")
+    else:
+        _canonical_ipv4(target, "target")
     if protocol in {"arp", "rarp", "ethernet"} and layer != "l2":
         raise ValueError(f"{protocol} requires the link layer")
     allowed = _PROTOCOL_FIELDS[protocol] | {"protocol", "layer", "packet_count", "interval_s"}
@@ -183,6 +202,8 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
 
     if "source_ipv4" in spec:
         spec["source_ipv4"] = _canonical_ipv4(spec["source_ipv4"], "source_ipv4")
+    if "source_ip" in spec:
+        spec["source_ip"] = _canonical_ipv6(spec["source_ip"], "source_ip") if ipv6 else _canonical_ipv4(spec["source_ip"], "source_ip")
     for field in ("icmp_original_destination_ipv4", "icmp_original_source_ipv4"):
         if field in spec:
             spec[field] = _canonical_ipv4(spec[field], field)
@@ -241,6 +262,7 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         "ospf_summary_cost": (0, 0xFFFFFFFF),
         "dhcp_opcode": (1, 2), "dhcp_flags": (0, 65535),
         "ethernet_type": (0, 65535), "ip_fragment_offset": (0, 8189),
+        "ipv6_hop_limit": (1, 255),
     }
     for field, (low, high) in int_bounds.items():
         if field in spec:
@@ -264,6 +286,12 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
             raise ValueError("icmp_original_fragment_flags accepts D, M, and R")
         if len(set(flags)) != len(flags):
             raise ValueError("icmp_original_fragment_flags cannot contain duplicates")
+    if ipv6:
+        ipv4_only_fields = {"source_ipv4", "ip_options_b64", "ip_id", "ip_tos", "ip_ttl", "ip_fragment_flags", "ip_fragment_offset"}
+        if set(spec) & ipv4_only_fields:
+            raise ValueError("IPv6 UDP does not accept IPv4 header fields")
+    elif "ipv6_hop_limit" in spec:
+        raise ValueError("ipv6_hop_limit requires ipv6=true")
     if "dns_tcp" in spec and not isinstance(spec["dns_tcp"], bool):
         raise ValueError("dns_tcp must be boolean")
     if protocol == "dns" and spec.get("dns_tcp"):
@@ -469,6 +497,8 @@ def build_nemesis_argv(
         raise ValueError("Nemesis L2 mode requires a supported exact packet policy")
     command_protocol = "arp" if protocol == "rarp" else protocol
     argv = ["nemesis", command_protocol]
+    if protocol == "udp" and spec.get("ipv6"):
+        argv.append("-6")
     if protocol != "ethernet":
         argv.extend(["-D", target])
     if layer == "l2":
@@ -493,8 +523,11 @@ def build_nemesis_argv(
     if protocol == "arp" and spec.get("arp_solaris_target_mac"):
         argv.append("-s")
     if protocol in {"tcp", "udp", "dns", "dhcp", "rip"}:
-        if "source_ipv4" in spec:
-            _append(argv, "-S", spec["source_ipv4"])
+        source_address = spec.get("source_ip", spec.get("source_ipv4"))
+        if source_address is not None:
+            _append(argv, "-S", source_address)
+        if protocol == "udp" and spec.get("ipv6"):
+            _append(argv, "-H", spec.get("ipv6_hop_limit"))
         _append(argv, "-x", spec.get("source_port"))
         _append(argv, "-y", spec.get("destination_port"))
 
