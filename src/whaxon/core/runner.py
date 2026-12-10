@@ -1663,7 +1663,17 @@ class ToolRunner:
         if proc is None:
             return {"job_id": job_id, "stopped": False, "error": "active process handle is unavailable"}
         if loop is None or loop.is_closed() or not loop.is_running():
-            return {"job_id": job_id, "stopped": False, "pid": proc.pid, "error": "process event loop is not running"}
+            reason = "process event loop is not running; reaping cannot be confirmed"
+            try:
+                if os.name == "posix" and type(proc.pid) is int and proc.pid > 1:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                elif proc.returncode is None:
+                    proc.kill()
+            except ProcessLookupError:
+                reason = "process group was already absent; reaping cannot be confirmed"
+            except OSError as exc:
+                reason += f"; emergency kill failed: {type(exc).__name__}: {exc}"
+            return {"job_id": job_id, "stopped": False, "pid": proc.pid, "error": reason}
         try:
             future = asyncio.run_coroutine_threadsafe(
                 self._terminate_process_group_and_reap(proc), loop,
@@ -1671,7 +1681,17 @@ class ToolRunner:
             future.result(timeout=timeout_s)
             return {"job_id": job_id, "stopped": True, "pid": proc.pid, "reaped": True}
         except Exception as exc:
-            return {"job_id": job_id, "stopped": False, "pid": proc.pid, "error": f"{type(exc).__name__}: {exc}"}
+            reason = f"{type(exc).__name__}: {exc}"
+            try:
+                if os.name == "posix" and type(proc.pid) is int and proc.pid > 1:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                elif proc.returncode is None:
+                    proc.kill()
+            except ProcessLookupError:
+                pass
+            except OSError as kill_exc:
+                reason += f"; emergency kill failed: {type(kill_exc).__name__}: {kill_exc}"
+            return {"job_id": job_id, "stopped": False, "pid": proc.pid, "error": reason}
 
     def terminate_plan_processes(self, job_ids: Sequence[str]) -> dict:
         """Terminate exact attempt process groups; never imply success on uncertainty."""
