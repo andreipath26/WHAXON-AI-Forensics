@@ -1128,13 +1128,13 @@
           integrity_status: item.integrity_status, finding_count: item.finding_count,
           findings: item.findings,
         })
-      ).join("\\n");
+      ).join("\n");
       v2ShowEvidence(
         "Plan " + planId + " — report status: " + (report.status || "unavailable") +
         "; recorded attempts: " + attempts.length + "; findings: " + findings +
         "; evidence integrity verified: " + (reportEvidence.all_evidence_integrity_verified === true ? "yes" : "no / not established") +
         (evidence.truncated ? "; attempt evidence list truncated" : "") +
-        ". A partial report is not an accepted assessment." + (detail ? "\\n" + detail : "")
+        ". A partial report is not an accepted assessment." + (detail ? "\n" + detail : "")
       );
     } catch (error) {
       if (v2Plan?.id === planId) v2ShowEvidence("Evidence report unavailable: " + error.message, true);
