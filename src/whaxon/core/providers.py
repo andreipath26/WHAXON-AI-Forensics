@@ -483,9 +483,8 @@ _HYDRA_INPUT_SCHEMA = {
 
 
 def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dict[str, Any]:
-    form_services = {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}
-    allowed = set()
-    if service in form_services:
+    forms = {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}
+    if service in forms:
         allowed = {"http_path", "http_form_fields", "http_failure_marker", "http_success_marker"}
         if not {"http_path", "http_form_fields"} <= set(options):
             raise ValueError("Hydra HTTP form modules require path and form fields")
@@ -501,11 +500,17 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
                 or not isinstance(marker, str) or not marker or ":" in marker
                 or any(ord(char) < 32 or ord(char) == 127 for char in marker)):
             raise ValueError("Hydra HTTP form syntax is invalid or missing placeholders")
+        allowed = set(options)
     elif service == "smb":
-        allowed = {"smb_method"}
-        methods = {"Local", "Domain", "Hash", "Machine", "NTLMV2", "NTLM", "LMV2", "LM"}
-        if options.get("smb_method") not in methods:
-            raise ValueError("Hydra SMB requires a supported authentication method")
+        allowed = {"smb_method", "smb_scope", "smb_secret_type", "smb_dialect", "smb_trusted_domain"}
+        if not options:
+            raise ValueError("Hydra SMB requires a typed authentication method")
+        if options.get("smb_method") is not None and set(options) != {"smb_method"}:
+            raise ValueError("smb_method cannot be combined with structured SMB method fields")
+        if "smb_method" in options and options["smb_method"] not in {"Local", "Domain", "Hash", "Machine", "NTLMV2", "NTLM", "LMV2", "LM"}:
+            raise ValueError("Hydra SMB authentication method is unsupported")
+        if "smb_trusted_domain" in options and (not isinstance(options["smb_trusted_domain"], str) or not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", options["smb_trusted_domain"])):
+            raise ValueError("Hydra SMB trusted domain is invalid")
     elif service == "smb2":
         allowed = {"smb2_workgroup", "smb2_netbios", "smb2_nthash"}
         for field in ("smb2_workgroup", "smb2_netbios"):
@@ -514,9 +519,86 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
                 raise ValueError("Hydra SMB2 identity option is invalid")
         if "smb2_nthash" in options and type(options["smb2_nthash"]) is not bool:
             raise ValueError("Hydra SMB2 nthash option must be boolean")
+    else:
+        allowed = set()
+        string_fields = {
+            "database", "oracle_sid", "ldap_dn_template", "ncp_context",
+            "rtsp_path", "rdp_domain", "cvs_repository", "svn_repository",
+            "firebird_database_path",
+        }
+        if service in {"mysql", "mysql5", "postgres", "mongodb"}:
+            allowed.add("database")
+        if service == "oracle":
+            allowed.add("oracle_sid")
+        if service in {"smtp", "smtps", "imap", "imaps", "pop3", "pop3s", "nntp", "xmpp"}:
+            allowed.add("auth_type")
+        if service in {"smtp", "imap", "pop3"}:
+            allowed.add("starttls")
+        if service in {"ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-digestmd5"}:
+            allowed.add("ldap_dn_template")
+        if service == "cisco":
+            allowed.add("cisco_initial_enter")
+        if service == "ncp":
+            allowed.add("ncp_context")
+        if service == "rtsp":
+            allowed.add("rtsp_path")
+        if service == "rdp":
+            allowed.add("rdp_domain")
+        if service == "cvs":
+            allowed.add("cvs_repository")
+        if service == "svn":
+            allowed.add("svn_repository")
+        if service == "firebird":
+            allowed.add("firebird_database_path")
+        if service == "smtp-enum":
+            allowed.add("smtp_enum_command")
+        if service == "oracle-listener":
+            allowed.add("oracle_listener_mode")
+        if service == "snmp":
+            allowed.update({"snmp_version", "snmp_auth", "snmp_privacy"})
+        for field in string_fields & allowed:
+            value = options.get(field)
+            if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._$:/,=+^ -]{1,512}", value)):
+                raise ValueError(f"Hydra {field} contains unsupported characters")
+        if "ldap_dn_template" in options and "^USER^" not in options["ldap_dn_template"]:
+            raise ValueError("Hydra LDAP DN template must contain ^USER^")
+        if "rdp_domain" in options and not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", options["rdp_domain"]):
+            raise ValueError("Hydra RDP domain is invalid")
+        for field in ("starttls", "cisco_initial_enter"):
+            if field in options and type(options[field]) is not bool:
+                raise ValueError(f"Hydra {field} option must be boolean")
+        if "auth_type" in options:
+            choices = {
+                "smtp": {"LOGIN", "PLAIN", "CRAM-MD5", "DIGEST-MD5", "NTLM"},
+                "smtps": {"LOGIN", "PLAIN", "CRAM-MD5", "DIGEST-MD5", "NTLM"},
+                "imap": {"CLEAR", "APOP", "LOGIN", "PLAIN", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM"},
+                "imaps": {"CLEAR", "APOP", "LOGIN", "PLAIN", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM"},
+                "pop3": {"CLEAR", "LOGIN", "PLAIN", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM"},
+                "pop3s": {"CLEAR", "LOGIN", "PLAIN", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM"},
+                "nntp": {"USER", "LOGIN", "PLAIN", "CRAM-MD5", "DIGEST-MD5", "NTLM"},
+                "xmpp": {"LOGIN", "PLAIN", "CRAM-MD5", "DIGEST-MD5", "SCRAM-SHA1"},
+            }.get(service, set())
+            if options["auth_type"] not in choices:
+                raise ValueError("Hydra authentication type is unsupported for the selected service")
+        if "starttls" in options and "auth_type" not in options:
+            raise ValueError("STARTTLS requires a typed authentication type")
+        if "smtp_enum_command" in options and options["smtp_enum_command"] not in {"VRFY", "EXPN", "RCPT"}:
+            raise ValueError("Hydra SMTP enumeration command is unsupported")
+        if "oracle_listener_mode" in options and options["oracle_listener_mode"] not in {"PLAIN", "CLEAR"}:
+            raise ValueError("Hydra Oracle listener mode is unsupported")
+        if "snmp_version" in options and options["snmp_version"] not in {1, 2, 3}:
+            raise ValueError("Hydra SNMP version is unsupported")
+        if "snmp_auth" in options and options["snmp_auth"] not in {"MD5", "SHA"}:
+            raise ValueError("Hydra SNMP auth algorithm is unsupported")
+        if "snmp_privacy" in options and options["snmp_privacy"] not in {"DES", "AES"}:
+            raise ValueError("Hydra SNMP privacy algorithm is unsupported")
+        if service == "snmp" and (("snmp_auth" in options or "snmp_privacy" in options) and options.get("snmp_version", 1) != 3):
+            raise ValueError("SNMP auth/privacy options require SNMPv3")
     if set(options) - allowed:
         raise ValueError("Hydra module options do not match selected service")
     return options
+
+
 
 def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(inputs, dict):
