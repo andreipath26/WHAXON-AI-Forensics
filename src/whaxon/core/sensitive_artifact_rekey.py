@@ -205,17 +205,21 @@ def _commit_refs(db_path, new_key_file, row):
             os.environ["WHAXON_SENSITIVE_VAULT_KEY_FILE"] = previous
 
 
-def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file):
+def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file, additional_old_key_files=()):
     """Rotate Hydra, secretsdump, and Hashcat artifacts with resumable metadata."""
     db = Path(database_path).absolute()
     old_key_file, new_key_file = Path(old_key_file).absolute(), Path(new_key_file).absolute()
     names = ("sensitive-evidence", "sensitive-artifacts")
-    old_vaults = {n: SensitiveEvidenceVault(db.parent / n, old_key_file) for n in names}
+    old_vaults = {n: {} for n in names}
+    for key_file in (old_key_file, *tuple(additional_old_key_files)):
+        for name in names:
+            vault = SensitiveEvidenceVault(db.parent / name, key_file)
+            old_vaults[name][vault.key_id] = vault
     new_vaults = {n: SensitiveEvidenceVault(db.parent / n, new_key_file) for n in names}
-    old_id = next(iter(old_vaults.values())).key_id
+    old_ids = set(old_vaults[names[0]])
     new_id = next(iter(new_vaults.values())).key_id
-    if old_id == new_id:
-        raise SensitiveVaultError("new artifact key is identical to old key")
+    if new_id in old_ids:
+        raise SensitiveVaultError("new artifact key is identical to an old key")
 
     raw = sqlite3.connect(db, timeout=30.0)
     try:
@@ -237,7 +241,8 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file):
     count = 0
     for name in names:
         root = db.parent / name
-        old_vault, new_vault = old_vaults[name], new_vaults[name]
+        candidate_vaults, new_vault = old_vaults[name], new_vaults[name]
+        probe_vault = next(iter(candidate_vaults.values()), new_vault)
         for path in sorted(root.glob("*.wsv")):
             aid = path.stem
             if not re.fullmatch(r"[0-9a-f]{32}", aid):
@@ -253,11 +258,15 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file):
                 jdb.close()
 
             if rec is None:
-                raw_bytes, header, ref = old_vault._resolve(path)
-                if header.get("key_id") == new_id:
+                raw_bytes, header, ref = probe_vault._resolve(path)
+                artifact_old_id = header.get("key_id")
+                if artifact_old_id == new_id:
                     continue
-                if header.get("key_id") != old_id:
-                    raise SensitiveVaultError(f"artifact {aid} requires its matching old key")
+                old_vault = candidate_vaults.get(artifact_old_id)
+                if old_vault is None:
+                    raise SensitiveVaultError(
+                        f"artifact {aid} uses key {artifact_old_id}; pass that key with --legacy-key"
+                    )
                 plaintext, context, _ = old_vault._authenticated_plaintext(path, None)
                 nonce = secrets.token_bytes(12)
                 new_header = {
@@ -283,7 +292,7 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file):
                     "vault_name": name, "artifact_id": aid, "path": str(path),
                     "old_digest": ref["envelope_sha256"], "new_digest": hashlib.sha256(envelope).hexdigest(),
                     "old_cipher": ref["ciphertext_sha256"], "new_cipher": hashlib.sha256(ciphertext).hexdigest(),
-                    "old_key": old_id, "new_key": new_id,
+                    "old_key": artifact_old_id, "new_key": new_id,
                     "context_sha": hashlib.sha256(context_json.encode("ascii")).hexdigest(),
                     "stage_name": stage_path.name, "state": "prepared",
                 }
@@ -325,4 +334,4 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file):
             _commit_refs(db, new_key_file, rec)
             stage_path.unlink(missing_ok=True)
             count += 1
-    return {"artifacts_rotated_or_resumed": count, "old_key_id": old_id, "new_key_id": new_id}
+    return {"artifacts_rotated_or_resumed": count, "old_key_ids": ",".join(sorted(old_ids)), "new_key_id": new_id}
