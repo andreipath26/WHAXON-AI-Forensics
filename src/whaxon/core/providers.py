@@ -455,6 +455,7 @@ _HYDRA_INPUT_SCHEMA = {
     "type": "object",
     "properties": {
         "http_proxy_destination_url": {"type": "string", "maxLength": 2048, "x-whaxon-services": ["http-proxy"], "x-whaxon-required-when": {"service": "http-proxy"}},
+        "http_proxy_destination_url": {"type": "string", "maxLength": 2048, "x-whaxon-services": ["http-proxy"], "x-whaxon-required-when": {"service": "http-proxy"}},
         "http_path": {"type": "string", "maxLength": 512, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"], "x-whaxon-required-when": {"service": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]}},
         "http_form_fields": {"type": "string", "maxLength": 1024, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"], "x-whaxon-required-when": {"service": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]}},
         "http_failure_marker": {"type": "string", "maxLength": 128, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]},
@@ -510,6 +511,27 @@ _HYDRA_INPUT_SCHEMA = {
 }
 
 
+def _hydra_normalize_target_url(value: Any) -> str:
+    if not isinstance(value, str) or not value or value != value.strip() or len(value) > 2048:
+        raise ValueError("Hydra proxy destination URL is invalid")
+    try:
+        parsed = urlsplit(value)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Hydra proxy destination URL is invalid") from exc
+    if (parsed.scheme not in {"http", "https"} or not parsed.netloc or not host
+            or not _valid_host(host) or parsed.username is not None or parsed.password is not None
+            or parsed.fragment or any(ord(char) < 33 or ord(char) == 127 for char in value)):
+        raise ValueError("Hydra proxy destination must be an absolute HTTP(S) URL without credentials or fragment")
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("Hydra proxy destination port is invalid")
+    authority_host = f"[{host.lower()}]" if ":" in host else host.lower()
+    authority_port = port if port is not None else (443 if parsed.scheme == "https" else 80)
+    path = parsed.path or "/"
+    return f"{parsed.scheme.lower()}://{authority_host}:{authority_port}{path}" + (f"?{parsed.query}" if parsed.query else "")
+
+
 def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dict[str, Any]:
     forms = {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}
     if service in forms:
@@ -528,6 +550,13 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
                 or not isinstance(marker, str) or not marker or ":" in marker
                 or any(ord(char) < 32 or ord(char) == 127 for char in marker)):
             raise ValueError("Hydra HTTP form syntax is invalid or missing placeholders")
+    elif service == "http-proxy":
+        allowed = {"http_proxy_destination_url"}
+        if "http_proxy_destination_url" not in options:
+            raise ValueError("Hydra http-proxy requires an explicit destination URL")
+        _hydra_normalize_target_url(options["http_proxy_destination_url"])
+    elif service == "http-proxy-urlenum":
+        allowed = set()
     elif service == "smb":
         allowed = {"smb_method", "smb_scope", "smb_secret_type", "smb_dialect", "smb_trusted_domain"}
         if not options:
@@ -725,6 +754,27 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(options, dict):
         raise ValueError("Hydra module_options must be an object")
     options = _validate_hydra_module_options(service, options)
+    secondary = inputs.get("secondary_targets", [])
+    if not isinstance(secondary, list) or len(secondary) > 256:
+        raise ValueError("Hydra secondary_targets must be a bounded URL list")
+    normalized_secondary = [_hydra_normalize_target_url(item) for item in secondary]
+    if len(set(normalized_secondary)) != len(normalized_secondary):
+        raise ValueError("Hydra secondary_targets contains duplicates")
+    if service == "http-proxy":
+        expected = [_hydra_normalize_target_url(options["http_proxy_destination_url"])]
+        if normalized_secondary != expected:
+            raise ValueError("Hydra proxy destination must exactly match the plan-bound secondary target")
+    elif service == "http-proxy-urlenum":
+        specs = _hydra_source_specs(inputs)
+        fingerprint = inputs.get("credential_source_fingerprint", [])
+        rows = _hydra_source_text(specs[0][1], fingerprint[0]) if specs and fingerprint else []
+        pinned_urls = [_hydra_normalize_target_url(item) for item in rows]
+        if not pinned_urls or pinned_urls != normalized_secondary:
+            raise ValueError("Hydra URL list must exactly match pinned, plan-bound secondary targets")
+        if len(pinned_urls) > attempts:
+            raise ValueError("Hydra URL enumeration exceeds max_attempts")
+    elif normalized_secondary:
+        raise ValueError("secondary_targets are only valid for typed Hydra proxy services")
     _validate_hydra_credential_pins(inputs)
     return {
         **inputs,
@@ -830,7 +880,17 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
     budget = values["max_attempts"]
     if budget < extra_count + 1:
         raise ValueError("Hydra max_attempts is below the selected extra-try budget")
-    if mode == "catalog_wordlist":
+    if mode == "proxy_url_list":
+        specs = _hydra_source_specs(inputs)
+        pinned = values["credential_source_fingerprint"][0]
+        rows = _hydra_source_text(specs[0][1], pinned)
+        urls = [_hydra_normalize_target_url(item) for item in rows]
+        if urls != values["secondary_targets"] or len(urls) > budget:
+            raise ValueError("Hydra proxy URL list changed or exceeds max_attempts")
+        paths.append(_hydra_write_staged_file(directory, "proxy-urls.txt", rows))
+        args = ["-L", str(paths[-1])]
+        evidence = [{key: value for key, value in pinned.items() if key != "source_id"}]
+    elif mode == "catalog_wordlist":
         info = _hydra_wordlist_info(tool)
         if not info:
             raise RuntimeError("Hydra's configured wordlist is missing or unsafe")
@@ -979,6 +1039,8 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
     if module_option is not None:
         args.extend(["-m", module_option])
     args.extend(["-s", str(values["port"]), values["service"]])
+    if values["service"] == "http-proxy":
+        args.append(options["http_proxy_destination_url"])
     if values["service"] in {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}:
         marker = "F=" + options["http_failure_marker"] if "http_failure_marker" in options else "S=" + options["http_success_marker"]
         args.append(options["http_path"] + ":" + options["http_form_fields"] + ":" + marker)
