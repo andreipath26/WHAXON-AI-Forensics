@@ -1108,6 +1108,16 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
             provider_version=manifest.provider_version,
             manifest_fingerprint=manifest.fingerprint,
         )
+        secondary_urls = list(task.inputs.get("secondary_targets", []))
+        proxy_effects = {
+            "proxy_side_effects": bool(secondary_urls),
+            "secondary_url_count": len(secondary_urls),
+            "secondary_urls_sha256": hashlib.sha256(json.dumps(
+                secondary_urls, ensure_ascii=True, separators=(",", ":")
+            ).encode("ascii")).hexdigest(),
+            "target_receipt_or_response_verified": False,
+            "remote_request_status": "requested_unverified" if secondary_urls else "not_applicable",
+        }
         context = {
             "job_id": job_id, "plan_id": attempt["plan_id"],
             "task_id": attempt["task_id"], "task_key": attempt.get("task_key"),
@@ -1120,7 +1130,8 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
         store.add_evidence(
             job_id, "sensitive_evidence", artifact["artifact_id"],
             path=artifact["path"],
-            note=json.dumps({"artifact": artifact, "context": context},
+            note=json.dumps({"artifact": artifact, "context": context,
+                             "proxy_effects": proxy_effects},
                             sort_keys=True, separators=(",", ":")),
         )
         from ..adapters import get_adapter
@@ -1137,9 +1148,12 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
             "partial" if payload.get("cancelled") or payload.get("exit_code") != 0
             else "complete"
         )
-        return "hydra capture_status={} artifact={} ciphertext_sha256={} credential_findings={} exit_code={}".format(
+        return ("hydra capture_status={} artifact={} ciphertext_sha256={} credential_findings={} "
+                "exit_code={} proxy_side_effects={} secondary_url_count={} secondary_urls_sha256={} "
+                "target_receipt=unverified").format(
             capture_status, artifact["artifact_id"], artifact["ciphertext_sha256"],
-            len(findings), payload.get("exit_code"),
+            len(findings), payload.get("exit_code"), proxy_effects["proxy_side_effects"],
+            proxy_effects["secondary_url_count"], proxy_effects["secondary_urls_sha256"],
         )
     return capture
 
