@@ -4,7 +4,7 @@
 
 **Authoritative operator guide, consolidated 2026-11-05.** Contains first-run, dependencies, deployment, troubleshooting, demos, screenshots and installation design. Verify configuration and commands against current CLI/service code and installed package; historical aspirations are not current shipped functionality.
 
-> **Engine V2 sequence:** This deployment guidance is for qualification after implementation. Complete the agreed Engine V2, Engine V2 UI, and remaining solo-v1.0 implementation scope first, with internal tests throughout. Defer real-target runs and production-like install/upgrade/rollback/recovery exercises until implementation is complete and internal checks pass. Use staging for candidate qualification; deploy to production only after qualification succeeds.
+> **Current status — full-scope implementation active; HOLD.** An earlier solo-v1.0 completion and HOLD-lift narrative was assistant-authored and is superseded. All Engine V2, UI, provider, operations, and roadmap capabilities remain active implementation and qualification requirements. Real-target, production-like install/upgrade/rollback/recovery, accessibility, and deployment qualification are mandatory gates to complete after their prerequisites; they are not waived or scope exclusions. Production rollout requires a passing exact-candidate qualification and release authorization.
 
 ## Guide navigation
 
