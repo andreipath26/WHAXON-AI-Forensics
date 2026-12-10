@@ -41,15 +41,15 @@ The release checklist also contains post-implementation external qualification i
 | G01 | Bounded V2 crosswalk and exact-tree isolated lab evidence; top-level CLI inventory and AST guard. Candidate `75880425cdaf4857989f229638e59c5b65de099f` passed CI run #43624338670; G01 chain artifact #14125401711 is retained. PR #224 also passed the current controlled-lab chain. The dormant Qt direct-dispatch path is now default-denied by an explicit environment gate. | Complete exhaustive V1 caller and dispatch-path inventory during implementation. Defer additional real-target qualification until the full scope and internal checks are complete |
 | G02 | Bounded authorization/execution regressions, including retired no-dispatch `/api/run` and `/api/ai/run` compatibility routes, redirect boundaries, scope recheck at dispatch, and a stop request during authorization that cancels the task and dependent DAG work before dispatch | Close remaining caller, Metasploit/session/pivot, cancellation-race, and cross-transport authorization gaps with internal tests |
 | G03 | Bounded independent-validation/retest behavior; unsupported methods and kinds remain conservative | Complete supported-method and finding-state behavior and internal regression coverage |
-| G04 | Report overhaul and bounded evidence/coverage checks | Complete implementation of evidence and report requirements. Defer independent audit anchoring, external custody review, and final evidence qualification until implementation is complete |
+| G04 | Report overhaul and bounded evidence/coverage checks | Complete implementation of evidence and report requirements. Complete independent audit anchoring, external custody review, and final evidence qualification when the evidence implementation is ready |
 | G05 | Bounded shared lifecycle, durable service work, attempt-bound provider-result recovery, and manual reconciliation; malformed persisted findings are rejected before sealing. Direct web tool and AI execution/answer routes now return HTTP 410 without dispatch or resume. | Complete remaining in-scope CLI/Metasploit/session/validation client migration and parity, provider-specific effect verification and recovery, and broader crash/recovery evidence |
 | G06 | 22 production routes and page-level browser suites exist. Findings pagination and snapshot behavior are covered; exact-head Findings, Scope, Dashboard, and README workflows pass. Remaining UI controls and workflows are still open. | Complete all agreed UI workflows, control wiring, service behavior, and internal browser/API tests. Final visual, manual accessibility/security, and deployment qualification happen after implementation; there is no UI implementation freeze |
-| G07 | Bounded setup/staging and upgrade-smoke evidence | Complete implementation and internal install/recovery checks. Defer production-like upgrade, rollback, and disaster-recovery qualification until the whole product scope is ready |
+| G07 | Bounded setup/staging and upgrade-smoke evidence | Complete implementation and internal install/recovery checks. Complete production-like upgrade, rollback, and disaster-recovery qualification after the corresponding implementation is ready |
 | G08 | Bounded candidate-CI acceptance is recorded | Run required exact-candidate CI after implementation is complete |
 | G09 | Release-safety code and tests exist; no V2 release identity/publication exists | Create and verify the release identity and artifacts after the candidate passes qualification |
 | G10 | This HOLD record | Reassess only after implementation, internal checks, external qualification, and release-artifact verification are complete |
 
-## Deferred external qualification checklist
+## External qualification checklist
 
 After implementation is complete, record evidence for:
 
@@ -64,4 +64,4 @@ These items are deliberately sequenced after feature completion. This record doe
 
 ## Reopen condition
 
-Keep this decision at **HOLD** while implementation or internal checks remain incomplete. Once they pass, proceed to the deferred external qualification checklist. Record a new G10 decision after the exact release candidate and its qualification evidence are reviewed.
+Keep this decision at **HOLD** while implementation or internal checks remain incomplete. Once they pass, proceed to the external qualification checklist. Record a new G10 decision after the exact release candidate and its qualification evidence are reviewed.
