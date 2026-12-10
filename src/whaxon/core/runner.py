@@ -639,7 +639,12 @@ class ToolRunner:
             task_dir = Path(tempfile.mkdtemp(prefix="whaxon-nemesis-", dir=runtime_dir))
             os.chmod(task_dir, 0o700)
             paths: dict[str, str] = {}
-            for field, cap in (("payload_b64", 65415), ("ip_options_b64", 40), ("tcp_options_b64", 40)):
+            for field, cap in (
+                ("payload_b64", 65415),
+                ("ip_options_b64", 40),
+                ("tcp_options_b64", 40),
+                ("icmp_original_ip_options_b64", 40),
+            ):
                 encoded = spec.get(field)
                 if encoded is None:
                     continue
