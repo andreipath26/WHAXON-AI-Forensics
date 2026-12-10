@@ -27,6 +27,7 @@ _FILE_PLACEHOLDERS = {
     "payload_b64": "@WHAXON_PAYLOAD@",
     "ip_options_b64": "@WHAXON_IP_OPTIONS@",
     "tcp_options_b64": "@WHAXON_TCP_OPTIONS@",
+    "icmp_original_ip_options_b64": "@WHAXON_ICMP_ORIGINAL_IP_OPTIONS@",
 }
 
 _COMMON_FIELDS = {
@@ -37,6 +38,11 @@ _COMMON_FIELDS = {
     "ip_fragment_offset", "tcp_flags", "tcp_sequence", "tcp_ack",
     "tcp_window", "tcp_urgent", "icmp_mode", "icmp_type", "icmp_code",
     "icmp_id", "icmp_sequence", "icmp_gateway", "icmp_mask",
+    "icmp_timestamp_transmit", "icmp_timestamp_reply_transmit", "icmp_timestamp_reply_received",
+    "icmp_original_destination_ipv4", "icmp_original_source_ipv4",
+    "icmp_original_fragment_flags", "icmp_original_fragment_offset",
+    "icmp_original_tos", "icmp_original_ttl", "icmp_original_protocol_number",
+    "icmp_original_ip_options_b64",
     "dns_tcp", "dns_id", "dns_flags", "dns_questions", "dns_answers",
     "dns_authorities", "dns_additional",
     "igmp_type", "igmp_response_code", "igmp_group",
@@ -89,7 +95,12 @@ _PROTOCOL_FIELDS = {
              "payload_b64", "ip_options_b64", "ip_id", "ip_tos", "ip_ttl",
              "ip_fragment_flags", "ip_fragment_offset", "icmp_mode",
              "icmp_type", "icmp_code", "icmp_id", "icmp_sequence",
-             "icmp_gateway", "icmp_mask"},
+             "icmp_gateway", "icmp_mask", "icmp_timestamp_transmit",
+             "icmp_timestamp_reply_transmit", "icmp_timestamp_reply_received",
+             "icmp_original_destination_ipv4", "icmp_original_source_ipv4",
+             "icmp_original_fragment_flags", "icmp_original_fragment_offset",
+             "icmp_original_tos", "icmp_original_ttl", "icmp_original_protocol_number",
+             "icmp_original_ip_options_b64"},
     "igmp": {"source_ipv4", "source_mac", "destination_mac", "interface",
              "payload_b64", "ip_options_b64", "ip_id", "ip_tos", "ip_ttl",
              "ip_fragment_flags", "ip_fragment_offset", "igmp_type",
@@ -170,6 +181,9 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
 
     if "source_ipv4" in spec:
         spec["source_ipv4"] = _canonical_ipv4(spec["source_ipv4"], "source_ipv4")
+    for field in ("icmp_original_destination_ipv4", "icmp_original_source_ipv4"):
+        if field in spec:
+            spec[field] = _canonical_ipv4(spec[field], field)
     for field in ("icmp_gateway", "icmp_mask", "igmp_group", "rip_route",
                   "rip_mask", "rip_next_hop", "ospf_router_id", "ospf_area_id",
                   "ospf_neighbor", "ospf_link_state_id", "ospf_link_id",
@@ -203,6 +217,12 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         "tcp_window": (0, 65535), "tcp_urgent": (0, 65535),
         "icmp_type": (0, 255), "icmp_code": (0, 255),
         "icmp_id": (0, 65535), "icmp_sequence": (0, 65535),
+        "icmp_timestamp_transmit": (0, 0xFFFFFFFF),
+        "icmp_timestamp_reply_transmit": (0, 0xFFFFFFFF),
+        "icmp_timestamp_reply_received": (0, 0xFFFFFFFF),
+        "icmp_original_tos": (0, 255), "icmp_original_ttl": (1, 255),
+        "icmp_original_protocol_number": (0, 255),
+        "icmp_original_fragment_offset": (0, 8189),
         "dns_id": (0, 65535), "dns_flags": (0, 65535),
         "dns_questions": (0, 65535), "dns_answers": (0, 65535),
         "dns_authorities": (0, 65535), "dns_additional": (0, 65535),
@@ -234,6 +254,12 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
             raise ValueError("ip_fragment_flags accepts D, M, and R")
         if len(set(flags)) != len(flags):
             raise ValueError("ip_fragment_flags cannot contain duplicates")
+    if "icmp_original_fragment_flags" in spec:
+        flags = spec["icmp_original_fragment_flags"]
+        if not isinstance(flags, list) or any(flag not in {"D", "M", "R"} for flag in flags):
+            raise ValueError("icmp_original_fragment_flags accepts D, M, and R")
+        if len(set(flags)) != len(flags):
+            raise ValueError("icmp_original_fragment_flags cannot contain duplicates")
     if "dns_tcp" in spec and not isinstance(spec["dns_tcp"], bool):
         raise ValueError("dns_tcp must be boolean")
     if protocol == "dns" and spec.get("dns_tcp"):
@@ -304,6 +330,7 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
 
     for field, max_bytes in (
         ("payload_b64", 65415), ("ip_options_b64", 40), ("tcp_options_b64", 40),
+        ("icmp_original_ip_options_b64", 40),
     ):
         value = spec.get(field)
         if value is not None:
@@ -488,8 +515,25 @@ def build_nemesis_argv(
             ("icmp_type", "-i"), ("icmp_code", "-c"), ("icmp_id", "-e"),
             ("icmp_sequence", "-s"), ("icmp_gateway", "-G"),
             ("icmp_mask", "-m"),
+            ("icmp_timestamp_reply_transmit", "-a"),
+            ("icmp_original_destination_ipv4", "-b"),
+            ("icmp_original_source_ipv4", "-B"),
+            ("icmp_original_tos", "-j"), ("icmp_original_ttl", "-J"),
+            ("icmp_original_protocol_number", "-p"),
         ):
             _append(argv, flag, spec.get(field))
+        for field, flag in (
+            ("icmp_timestamp_transmit", "-o"),
+            ("icmp_timestamp_reply_received", "-r"),
+        ):
+            _append(argv, flag, spec.get(field))
+        if "icmp_original_fragment_flags" in spec or "icmp_original_fragment_offset" in spec:
+            original_fragment = list(spec.get("icmp_original_fragment_flags", []))
+            if "icmp_original_fragment_offset" in spec:
+                original_fragment.append(str(spec["icmp_original_fragment_offset"]))
+            argv.extend(["-f", ",".join(original_fragment)])
+        if "icmp_original_ip_options_b64" in spec:
+            argv.extend(["-l", _FILE_PLACEHOLDERS["icmp_original_ip_options_b64"]])
     elif protocol == "igmp":
         for field, flag in (
             ("igmp_type", "-p"), ("igmp_response_code", "-r"),
