@@ -1,7 +1,7 @@
 """whaxon evidence <job_id> [--add FILE] [--note TEXT] [--list] [--rm SEQ] [--decrypt SEQ --stdout]."""
 from __future__ import annotations
 
-import getpass
+import pwd
 import json
 import os
 import shutil
@@ -74,7 +74,7 @@ def main(args: list[str] | None = None) -> None:
             )
             if input().strip() != artifact["artifact_id"]:
                 print("decryption cancelled"); sys.exit(2)
-            actor = f"uid:{os.getuid()} ({getpass.getuser()})"
+            actor = f"uid:{os.getuid()} ({pwd.getpwuid(os.getuid()).pw_name})"
             from whaxon.core.sensitive_vault import SensitiveEvidenceVault
 
             vault = SensitiveEvidenceVault(data_dir / "sensitive-evidence")
