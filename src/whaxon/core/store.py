@@ -547,12 +547,24 @@ class JobStore:
                 "plan_id TEXT PRIMARY KEY, auth_epoch INTEGER NOT NULL DEFAULT 1, "
                 "revocation_in_flight INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL)"
             )
+            sensitive_migrated = self._migrate_sensitive_columns(c)
         finally: c.close()
+        if sensitive_migrated:
+            maintenance = sqlite3.connect(self.path, timeout=10.0, isolation_level=None)
+            try:
+                maintenance.execute("PRAGMA secure_delete=ON")
+                maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                maintenance.execute("VACUUM")
+                maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            finally:
+                maintenance.close()
     def _migrate_sensitive_columns(self, connection):
         """Encrypt legacy plaintext cells before exposing JobStore operations."""
         raw = sqlite3.Connection.cursor(connection)
         changed = False
+        migrated_rows = 0
         try:
+            raw.execute("BEGIN IMMEDIATE")
             raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_key_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), key_id TEXT NOT NULL, envelope_version INTEGER NOT NULL, updated_at REAL NOT NULL)")
             raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_migrations (migration_id TEXT PRIMARY KEY, completed_at REAL NOT NULL, key_id TEXT NOT NULL, row_count INTEGER NOT NULL)")
             for table, columns in _SENSITIVE_COLUMNS.items():
@@ -577,13 +589,12 @@ class JobStore:
                         where = " AND ".join(f"{key}=?" for key in pk)
                         raw.execute(f"UPDATE {table} SET {column}=? WHERE {where}", (sealed, *(row_values[key] for key in pk)))
                         changed = True
+                        migrated_rows += 1
             if changed:
                 vault = self._sensitive_vault()
                 raw.execute("INSERT OR REPLACE INTO sensitive_column_key_state(singleton,key_id,envelope_version,updated_at) VALUES(1,?,?,?)", (vault.key_id, 1, time.time()))
-                raw.execute("INSERT OR REPLACE INTO sensitive_column_migrations(migration_id,completed_at,key_id,row_count) VALUES('a230-field-encryption-v1',?,?,?)", (time.time(), vault.key_id, sum(1 for _ in ())))
-                raw.execute("COMMIT")
-            else:
-                raw.execute("COMMIT")
+                raw.execute("INSERT OR REPLACE INTO sensitive_column_migrations(migration_id,completed_at,key_id,row_count) VALUES('a230-field-encryption-v1',?,?,?)", (time.time(), vault.key_id, migrated_rows))
+            raw.execute("COMMIT")
         except Exception:
             try:
                 raw.execute("ROLLBACK")
