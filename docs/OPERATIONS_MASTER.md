@@ -1086,7 +1086,7 @@ A 20-40 second loop showing one workflow end to end. Record with peek or byzanz,
 
 ## Sensitive evidence vault key management
 
-Secretsdump output is stored as authenticated AES-256-GCM ciphertext under `/var/lib/whaxon/data/sensitive-evidence`. Classified sensitive JobStore columns (including job targets/errors, raw output, findings, session metadata, evidence paths/notes, mission and workflow payloads, approval actors, and AI run payloads) are also stored as row-bound AES-256-GCM envelopes in SQLite. The web service and workflow worker use the persistent key path `/var/lib/whaxon/keys/sensitive-vault.key`, outside the data directory and its snapshots. The key file contains exactly 32 random bytes, is owned by the `whaxon` service account, and must have mode `0400` or `0600`.
+Secretsdump output is stored as authenticated AES-256-GCM ciphertext under `/var/lib/whaxon/data/sensitive-evidence`; Hashcat recovered credentials use `/var/lib/whaxon/data/sensitive-artifacts`. Classified sensitive JobStore columns (including job targets/errors, raw output, findings, session metadata, evidence paths/notes, mission and workflow payloads, approval actors, and AI run payloads) are also stored as row-bound AES-256-GCM envelopes in SQLite. The web service and workflow worker use the persistent key path `/var/lib/whaxon/keys/sensitive-vault.key`, outside the data directory and its snapshots. The key file contains exactly 32 random bytes, is owned by the `whaxon` service account, and must have mode `0400` or `0600`.
 
 ### Initial setup
 
