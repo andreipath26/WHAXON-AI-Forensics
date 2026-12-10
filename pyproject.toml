@@ -15,6 +15,7 @@ dependencies = [
     "platformdirs>=4.0",
     "dnspython>=2.6",
     "defusedxml>=0.7.1",
+    "cryptography>=42.0",
 ]
 keywords = [
     "security", "cybersecurity", "infosec", "pentest", "penetration-testing",
