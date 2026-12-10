@@ -135,13 +135,24 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
         if kind == 3 and (type(value.get("ether_type")) is not int or not 0 <= value["ether_type"] <= 65535):
             raise NetworkPolicyError("Ethernet EtherType is invalid")
         broadcast = value.get("broadcast_approved")
-        if type(broadcast) is not bool:
-            raise NetworkPolicyError("L2 broadcast approval is invalid")
+        multicast = value.get("multicast_approved", False)
+        if type(broadcast) is not bool or type(multicast) is not bool:
+            raise NetworkPolicyError("L2 group-address approval is invalid")
         is_broadcast = target_mac == "ff:ff:ff:ff:ff:ff"
-        if is_broadcast and (kind not in {1, 2} or not broadcast):
-            raise NetworkPolicyError("L2 broadcast is not approved for this packet")
-        if kind == 4 and (is_broadcast or broadcast):
-            raise NetworkPolicyError("L2 IPv4 packet destination must be a unicast MAC")
+        is_multicast = bool(int(target_mac.split(":", 1)[0], 16) & 1) and not is_broadcast
+        if is_broadcast != broadcast:
+            raise NetworkPolicyError("L2 broadcast address and explicit approval do not match")
+        if is_multicast != multicast:
+            raise NetworkPolicyError("L2 multicast address and explicit approval do not match")
+        if kind == 4:
+            target_ip = ipaddress.IPv4Address(canonical_ips[0])
+            if target_ip.is_multicast:
+                octets = target_ip.packed
+                expected_mac = "01:00:5e:%02x:%02x:%02x" % (octets[1] & 0x7f, octets[2], octets[3])
+                if not is_multicast or target_mac != expected_mac:
+                    raise NetworkPolicyError("L2 multicast MAC does not match the exact IPv4 group")
+            elif is_multicast:
+                raise NetworkPolicyError("L2 multicast MAC requires an exact IPv4 multicast target")
         arp_operation = value.get("arp_operation")
         if kind == 1 and type(arp_operation) is not int or kind == 2 and type(arp_operation) is not int:
             raise NetworkPolicyError("L2 ARP/RARP operation is required")
@@ -166,6 +177,7 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
             "ether_type": value["ether_type"],
             "arp_target_ipv4": arp_target,
             "broadcast_approved": broadcast,
+            "multicast_approved": multicast,
         })
     return policy
 
