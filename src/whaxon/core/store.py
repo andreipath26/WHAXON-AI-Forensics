@@ -1150,7 +1150,7 @@ class JobStore:
         # row binder below supports only the canonical unqualified forms, so
         # alternate syntax must fail closed instead of storing plaintext.
         scrubbed = re.sub(r"/\*.*?\*/|--[^\n]*", " ", sql, flags=re.DOTALL)
-        scrubbed = re.sub(r"'(?:''|[^'])*'|\"(?:\"\"|[^\"])*\"", " ", scrubbed)
+        scrubbed = re.sub(r"'(?:''|[^'])*'", " ", scrubbed)
         names = "|".join(re.escape(name) for name in sorted(_SENSITIVE_COLUMNS, key=len, reverse=True))
         target = re.search(
             r"\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?)"
