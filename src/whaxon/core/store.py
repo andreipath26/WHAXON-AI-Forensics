@@ -396,6 +396,12 @@ class _SensitiveRow:
     def keys(self):
         return self._names
 
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (KeyError, IndexError, TypeError):
+            return default
+
 
 class _SensitiveBatch:
     def __init__(self, statements):
@@ -827,7 +833,7 @@ class JobStore:
         except Exception as exc:
             raise SensitiveVaultError("Corrupt encrypted database column envelope") from exc
         if column != selected_column:
-            alias_pattern = r"(?i)(?:\\b[A-Za-z_][A-Za-z0-9_]*\\s*\\.\\s*)?\\b" + re.escape(column) + r"\\b\\s+(?:AS\\s+)?" + re.escape(selected_column) + r"\\b"
+            alias_pattern = r"(?i)(?:\b[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?\b" + re.escape(column) + r"\b\s+(?:AS\s+)?" + re.escape(selected_column) + r"\b"
             if not re.search(alias_pattern, query):
                 raise SensitiveVaultError("Encrypted database column was moved across columns")
         actual = self._row_identity(table, row_values)
