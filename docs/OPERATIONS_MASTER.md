@@ -1119,7 +1119,7 @@ Update `WHAXON_SENSITIVE_VAULT_KEY_FILE` for both systemd units through matching
 
 ```sh
 WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/data/sensitive-vault-2027.key \
-  /opt/whaxon/.venv/bin/whaxon evidence JOB_ID --decrypt SEQ --stdout
+  /opt/whaxon/.venv/bin/whaxon evidence JOB_ID --decrypt SEQ --stdout --data /var/lib/whaxon/data
 ```
 
-For an older key, add `--key-file /secure/backup/old-vault.key`. Decryption requires a local interactive terminal, OS account identity, typed artifact-ID confirmation, and successful writes to both the tamper-evident audit chain and the plan-scoped workflow event log before plaintext is written to the explicitly requested terminal. Never delete an old key while evidence encrypted under its key ID remains in retention.
+For an older key, add `--key-file /secure/backup/old-vault.key` to the same command. Supply `--data /var/lib/whaxon/data` when running the CLI outside the service working directory. Decryption requires a local interactive terminal, OS account identity, typed artifact-ID confirmation, and successful writes to both the tamper-evident audit chain and the plan-scoped workflow event log before plaintext is written to the explicitly requested terminal. Never delete an old key while evidence encrypted under its key ID remains in retention.
