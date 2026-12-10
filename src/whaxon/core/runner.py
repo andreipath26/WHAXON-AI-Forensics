@@ -726,6 +726,8 @@ class ToolRunner:
                 await self._kill_process_tree(proc)
 
         overflow_task = None
+        stdout_task = None
+        stderr_task = None
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
@@ -762,6 +764,14 @@ class ToolRunner:
             if proc is not None and proc.returncode is None:
                 await self._kill_process_tree(proc)
                 await proc.wait()
+            readers = [
+                task for task in (stdout_task, stderr_task)
+                if task is not None and not task.done()
+            ]
+            for task in readers:
+                task.cancel()
+            if readers:
+                await _asyncio.gather(*readers, return_exceptions=True)
 
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
