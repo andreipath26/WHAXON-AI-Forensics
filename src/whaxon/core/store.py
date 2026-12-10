@@ -679,14 +679,14 @@ class JobStore:
             raise SensitiveVaultError("Encrypted database column row binding mismatch")
         return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
     def _protect_sensitive_write(self, connection, sql, parameters):
-        write = re.match(r"\\s*(INSERT|REPLACE|UPDATE)\\s+(?:OR\\s+\\w+\\s+)?(?:INTO\\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
+        write = re.match(r"\s*(INSERT|REPLACE|UPDATE)\s+(?:OR\s+\w+\s+)?(?:INTO\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
         if not write or write.group(2).lower() not in _SENSITIVE_COLUMNS:
             return parameters
         table = write.group(2).lower()
         if not isinstance(parameters, (tuple, list)):
             raise ValueError(f"Sensitive SQL writes to {table} require positional parameters")
         params = list(parameters)
-        insert = re.match(r"\\s*(?:INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO|REPLACE\\s+INTO)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\(([^)]*)\\))?\\s*VALUES\\s*\\(([^)]*)\\)", sql, re.IGNORECASE | re.DOTALL)
+        insert = re.match(r"\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*\(([^)]*)\))?\s*VALUES\s*\(([^)]*)\)", sql, re.IGNORECASE | re.DOTALL)
         if insert:
             actual_table = insert.group(1).lower()
             if actual_table != table:
@@ -722,13 +722,13 @@ class JobStore:
                     continue
                 params[parameter_index] = self._seal_sensitive_cell(table, column, row, params[parameter_index])
             return tuple(params)
-        update = re.match(r"\\s*UPDATE\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+SET\\s+(.+?)\\s+WHERE\\s+(.+?)\\s*;?\\s*$", sql, re.IGNORECASE | re.DOTALL)
+        update = re.match(r"\s*UPDATE\s+([A-Za-z_][A-Za-z0-9_]*)\s+SET\s+(.+?)\s+WHERE\s+(.+?)\s*;?\s*$", sql, re.IGNORECASE | re.DOTALL)
         if update:
             assignments = [part.strip() for part in update.group(2).split(",")]
             sensitive = []
             offset = 0
             for assignment in assignments:
-                name = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\\s*=", assignment)
+                name = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\s*=", assignment)
                 if not name:
                     raise ValueError(f"Unsupported sensitive UPDATE assignment for {table}")
                 column = name.group(1)
