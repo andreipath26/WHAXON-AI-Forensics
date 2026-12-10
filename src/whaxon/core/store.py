@@ -2839,12 +2839,15 @@ class JobStore:
                 "t.capability_id, t.target, e.job_id, e.provider_id, e.provider_version, "
                 "e.manifest_fingerprint, a.status AS outcome_status, "
                 "ps.artifact_id AS partial_artifact_id, ps.envelope_sha256 AS partial_envelope_sha256, "
-                "ps.context_digest AS partial_context_digest, ps.seal_status "
+                "ps.context_digest AS partial_context_digest, ps.seal_status, ev.path AS partial_artifact_path "
                 "FROM task_attempts a JOIN workflow_tasks t ON t.id=a.task_id "
                 "JOIN workflow_plans p ON p.id=t.plan_id "
                 "JOIN workflow_partial_evidence_seals ps ON ps.attempt_id=a.id "
                 "JOIN engine_v2_execution_jobs e ON e.job_id=ps.job_id "
                 "AND e.capability_id=t.capability_id "
+                "JOIN jobs j ON j.id=ps.job_id AND j.status='failed' "
+                "JOIN evidence ev ON ev.job_id=ps.job_id AND ev.kind='sensitive_evidence' "
+                "AND ev.name=ps.artifact_id AND ev.path IS NOT NULL "
                 "WHERE a.id=? AND a.status IN ('failed','cancelled','uncertain','timed_out','overflowed') "
                 "AND t.status IN ('failed','cancelled','uncertain','blocked')",
                 (attempt_id,),
@@ -2853,6 +2856,14 @@ class JobStore:
                 return None
             result = dict(partial)
             if result.get("seal_status") != "partial_terminal":
+                return None
+            required = ("attempt_id", "job_id", "plan_id", "task_id", "task_key", "target",
+                        "capability_id", "provider_id", "provider_version", "manifest_fingerprint")
+            context = {key: result.get(key) for key in required}
+            digest = hashlib.sha256(
+                json.dumps(context, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+            ).hexdigest()
+            if digest != result.get("partial_context_digest"):
                 return None
             return result
         finally:
