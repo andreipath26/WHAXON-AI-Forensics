@@ -132,3 +132,44 @@ def rotate_sensitive_database_key(
     finally:
         maintenance.close()
     return {"cells_reencrypted": migrated, "old_key_id": old_vault.key_id, "new_key_id": new_vault.key_id}
+
+
+def rotate_sensitive_key(database_path: str | Path, old_key_file: str | Path, new_key_file: str | Path) -> dict[str, int | str]:
+    """Rotate the database and all referenced evidence artifacts; safe to resume."""
+    import os
+    from .store import JobStore
+
+    db_path = Path(database_path).absolute()
+    old_vault = SensitiveEvidenceVault(db_path.parent / "sensitive-evidence", old_key_file)
+    new_vault = SensitiveEvidenceVault(db_path.parent / "sensitive-evidence", new_key_file)
+    probe = sqlite3.connect(db_path, timeout=30.0)
+    try:
+        try:
+            row = probe.execute(
+                "SELECT key_id FROM sensitive_column_key_state WHERE singleton=1"
+            ).fetchone()
+        except sqlite3.Error as exc:
+            raise SensitiveVaultError("sensitive database key state is unavailable") from exc
+    finally:
+        probe.close()
+    if row is None:
+        raise SensitiveVaultError("sensitive database encryption is not initialized")
+    if row[0] == old_vault.key_id:
+        database_result = rotate_sensitive_database_key(db_path, old_key_file, new_key_file)
+    elif row[0] == new_vault.key_id:
+        # Resume after a crash between database commit and artifact completion.
+        previous = os.environ.get("WHAXON_SENSITIVE_VAULT_KEY_FILE")
+        os.environ["WHAXON_SENSITIVE_VAULT_KEY_FILE"] = str(Path(new_key_file).absolute())
+        try:
+            JobStore(db_path)  # completes any durable pending VACUUM marker
+        finally:
+            if previous is None:
+                os.environ.pop("WHAXON_SENSITIVE_VAULT_KEY_FILE", None)
+            else:
+                os.environ["WHAXON_SENSITIVE_VAULT_KEY_FILE"] = previous
+        database_result = {"cells_reencrypted": 0, "old_key_id": old_vault.key_id, "new_key_id": new_vault.key_id}
+    else:
+        raise SensitiveVaultError("database is encrypted under neither supplied rotation key")
+    from .sensitive_artifact_rekey import rotate_sensitive_artifacts
+    artifacts_result = rotate_sensitive_artifacts(db_path, old_key_file, new_key_file)
+    return {**database_result, **artifacts_result}
