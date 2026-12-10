@@ -1792,25 +1792,30 @@ Use the default credentials only for a local loopback instance. Never copy these
 
 ---
 
-## Part 14 — Nemesis lab traffic fixtures
+## Part 14 — Nemesis packet-probe integration
 
-**Status: deferred; no executable integration is present.** [libnet/Nemesis](https://github.com/libnet/nemesis) is a command-line packet crafting and injection utility. It supports multiple link and network protocols, including Ethernet, ARP, IP, ICMP, TCP, UDP, DNS, DHCP, IGMP, OSPF and RIP. It generates or injects traffic; it does not capture or forensically analyze traffic. WHAXON may use it only as a controlled stimulus generator for validating future packet-capture, parser, provenance and evidence workflows.
+**Implementation status: active in PR #323, pending CI and review.** [libnet/Nemesis](https://github.com/libnet/nemesis) is a command-line packet crafting and injection utility, not a capture or analysis engine. WHAXON integrates a bounded subset as an Engine V2 capability for explicitly approved IPv4 probes: one TCP SYN, one empty UDP datagram, or one ICMP echo request.
 
-### Integration boundary
+### Operator flow
 
-Nemesis must not be added as an ordinary catalog command or exposed to the AI planner through free-form arguments. WHAXON's application-level target scope is not a sufficient boundary for packet injection: layer-2 frames, spoofed packet fields, broadcast destinations, pivots and interface selection can bypass ordinary host/port checks.
+1. Install Nemesis and run `whaxon workflow plan propose-nemesis --help` for supported inputs. Each proposal binds the literal IPv4 target, protocol, and, for TCP/UDP, one destination port into an immutable V2 plan.
+2. Review and save the plan. Grant an attributable, expiring approval for that exact task and its inputs.
+3. Execute only through the V2 plan runner. The provider rechecks current scope and installation before dispatch.
 
-Any future integration must:
+No direct legacy runner, free-form command text, packet payload, source address, interface, repeat count, or arbitrary protocol flags are accepted. TCP/UDP send one packet to the approved port. ICMP is restricted to echo. The provider denies execution when scope enforcement is disabled, the target is not a literal in-scope IPv4 address, or the Linux systemd sandbox is unavailable.
 
-- Run only in a dedicated, disposable lab network namespace or container with no route to host interfaces, VPNs, pivots, or the public network. The required isolation must be checked at execution time and failure must block the run.
-- Accept a small, typed set of reviewed lab scenarios. Do not pass arbitrary command-line arguments, arbitrary packet bytes, or model-authored payloads through to Nemesis.
-- Bind every scenario to the lab interface and target identity; reject spoofed source identities, broadcast/multicast destinations, and traffic outside the approved scenario contract.
-- Enforce independent hard limits for packet count, size, rate, runtime, and concurrency. The AI may propose a scenario, but deterministic policy and explicit operator approval control execution.
-- Capture the resulting packets through a separate capture path. Store the capture, generator version, scenario, interface, lab identity, timestamps and SHA-256 digest as provenance. Generated traffic alone is not forensic evidence and must not be reported as observed target behavior.
-- Keep Nemesis an independently installed external utility unless packaging is separately approved. Its upstream repository declares BSD-3-Clause; verify the exact release and preserve its notices before any redistribution.
+### Process and network boundary
 
-### Acceptance gate
+The Nemesis process runs in a transient systemd unit with only `CAP_NET_RAW`, `AF_INET`, no privilege gain, a private temporary directory, and an IP egress allowlist for the single authorized destination. It drops to an unprivileged account. The generated argv is rebuilt from typed plan inputs and checked against a closed command contract immediately before process creation. Target and scope authorization are rechecked at dispatch. Packet count and execution timeout are hard-coded; plan data cannot relax them.
 
-Keep the capability deferred until code and retained CI evidence demonstrate: fail-closed behavior when the isolated lab boundary is missing; no route or packet egress outside the lab; rejection of invalid scenario fields and overrides; deterministic time, packet and resource bounds; capture-to-scenario provenance; evidence integrity; cancellation and cleanup; and an operator-visible audit record. No catalog entry, installer entry, AI capability manifest or production-facing control should advertise Nemesis as runnable before this gate passes.
+The unit's kernel egress filter limits the destination IP. Nemesis' one-packet command contract limits the destination port in the generated TCP/UDP packet; systemd's IP filter is not a port filter. WHAXON does not claim otherwise. Layer-2 injection and alternate packet forms are not exposed.
 
-The master roadmap's candidate **A282** tracks this work. Existing authorization, scope, sandbox and evidence controls remain prerequisites; this section does not claim that they already contain Nemesis traffic.
+### Findings and evidence
+
+WHAXON stores the tool's bounded stdout/stderr and emits a finding that labels the output as generator activity. A successful process exit does not prove that the target received or answered the packet. Target response verification requires a separate capture/observation provider. Nemesis output is not represented as a PCAP or as independently verified target evidence.
+
+The capability is advertised through the bound V2 provider. Nemesis remains an independently installed external utility and is not bundled. Its upstream repository declares BSD-3-Clause; verify the exact release and preserve its notices before redistribution.
+
+### Supported and excluded modes
+
+Currently supported: IPv4 TCP SYN, UDP, and ICMP echo, with one packet per approved plan. ARP, DNS, DHCP, Ethernet, IGMP, generic IP, OSPF, RIP, link-layer injection, user payloads, spoofed sources, fragments, redirects, broadcasts, and multicast are not exposed. These require a separate isolated-lab design before admission.

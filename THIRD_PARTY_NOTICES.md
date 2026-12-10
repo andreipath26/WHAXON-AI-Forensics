@@ -34,7 +34,7 @@ WHAXON runtime dependencies, base package plus optional extras.
 
 ## External tools (not bundled)
 
-WHAXON drives external security tools that the user installs independently. Named examples: Nmap, Nikto, sqlmap, Metasploit, Impacket, hashcat, WhatWeb, WPScan, Gobuster, ffuf, Nuclei, theHarvester, dnsrecon, dig, whois. They are not distributed with the package. Before redistributing any of them, obtain the exact upstream release, preserve its license and notices, and review each platform redistribution terms.
+WHAXON drives external security tools that the user installs independently. Named examples: Nmap, Nikto, sqlmap, Metasploit, Impacket, hashcat, WhatWeb, WPScan, Gobuster, ffuf, Nuclei, theHarvester, dnsrecon, dig, whois and Nemesis (BSD-3-Clause). They are not distributed with the package. Before redistributing any of them, obtain the exact upstream release, preserve its license and notices, and review each platform redistribution terms.
 
 ## Development-only dependencies (not in the runtime notice)
 
