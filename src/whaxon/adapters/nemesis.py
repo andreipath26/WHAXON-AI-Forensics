@@ -275,6 +275,12 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
                 raise ValueError("L2 broadcast requires explicit allow_broadcast approval")
         elif spec.get("allow_broadcast") is True:
             raise ValueError("allow_broadcast applies only to the exact broadcast MAC")
+        source_octet = int(spec["source_mac"].split(":", 1)[0], 16)
+        destination_octet = int(spec["destination_mac"].split(":", 1)[0], 16)
+        if source_octet & 1 or spec["source_mac"] == "00:00:00:00:00:00":
+            raise ValueError("L2 source_mac must be a nonzero unicast address")
+        if spec["destination_mac"].lower() != broadcast_mac and destination_octet & 1:
+            raise ValueError("L2 multicast destination requires a dedicated approved mode")
         if protocol == "ethernet" and "ethernet_type" not in spec:
             raise ValueError("Ethernet injection requires ethernet_type")
     elif "interface" in spec or "source_mac" in spec or "destination_mac" in spec:
