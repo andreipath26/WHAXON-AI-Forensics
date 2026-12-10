@@ -56,6 +56,9 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
         raise NetworkPolicyError("network policy target addresses are duplicated")
     tcp_ports = _ports(value.get("tcp_ports", []), "tcp_ports")
     udp_ports = _ports(value.get("udp_ports", []), "udp_ports")
+    ip_protocols = value.get("ip_protocols", [])
+    if not isinstance(ip_protocols, list) or len(ip_protocols) > 32 or any(type(number) is not int or not 0 <= number <= 255 for number in ip_protocols):
+        raise NetworkPolicyError("network policy IP protocol numbers are invalid")
     icmp_types = value.get("icmp_types", [])
     if not isinstance(icmp_types, list) or len(icmp_types) > 16:
         raise NetworkPolicyError("network policy ICMP types are invalid")
@@ -78,6 +81,7 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
         "tcp_ports": tcp_ports,
         "udp_ports": udp_ports,
         "icmp_types": sorted(set(icmp_types)),
+        "ip_protocols": sorted(set(ip_protocols)),
         "packet_budget": packet_budget,
         "interval_s": float(interval_s),
         "timeout_s": value.get("timeout_s", 300.0),
@@ -89,7 +93,7 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
     if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or not 0 < timeout_s <= 3600:
         raise NetworkPolicyError("network policy timeout is invalid")
     policy["timeout_s"] = float(timeout_s)
-    if mode == "l3" and not (tcp_ports or udp_ports or icmp_types):
+    if mode == "l3" and not (tcp_ports or udp_ports or icmp_types or ip_protocols):
         raise NetworkPolicyError("L3 policy has no approved protocol or destination port")
     if mode == "l2":
         interface = value.get("interface")
@@ -181,9 +185,13 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
             return [], [67, 68], []
         if protocol == "icmp":
             mode = spec.get("icmp_mode", "echo")
-            return [], [], [8 if mode == "echo" else 13]
-        # Routing/group protocol probes use IP protocol filters, not ports.
-        raise NetworkPolicyError(f"Nemesis L3 protocol {protocol} requires an explicit protocol filter")
+            types = {"echo": 8, "mask": 17, "unreachable": 3, "time_exceeded": 11, "redirect": 5, "timestamp": 13}
+            value = spec.get("icmp_type", types.get(mode))
+            if type(value) is not int or not 0 <= value <= 255:
+                raise NetworkPolicyError("Nemesis ICMP type is invalid")
+            return [], [], [value]
+        # Other typed probes are represented by an exact IP protocol number.
+        return [], [], []
 
     if capability_id.startswith("session.smb."):
         return [445], [], []
@@ -307,15 +315,29 @@ def derive_approved_task_network_policy(
             })
             return validate_network_policy(raw_policy)
         tcp_ports, udp_ports, icmp_types = _task_ports(core, task, manifest)
+        ip_protocols = []
+        if normalized["protocol"] in {"igmp", "ospf", "ip"}:
+            ip_protocols = [2 if normalized["protocol"] == "igmp" else 89 if normalized["protocol"] == "ospf" else normalized["ip_protocol_number"]]
+        elif normalized["protocol"] == "rip":
+            udp_ports = [normalized.get("destination_port", 520)]
     else:
         tcp_ports, udp_ports, icmp_types = _task_ports(core, task, manifest)
-    if not (tcp_ports or udp_ports or icmp_types):
+        ip_protocols = []
+    if not (tcp_ports or udp_ports or icmp_types or ip_protocols):
         raise NetworkPolicyError("task has no network protocol policy")
     host, _target_port, _scheme = _target_host(task.target)
-    first_port = (tcp_ports or udp_ports or [53])[0]
-    resolved = scope.resolve_for_execution(host, port=first_port)
-    if not resolved.allowed or not resolved.addresses:
-        raise NetworkPolicyError("scope did not provide pinned destination addresses")
+    checked = []
+    for port in sorted(set(tcp_ports + udp_ports)) or [53]:
+        resolved = scope.resolve_for_execution(host, port=port)
+        if not resolved.allowed or not resolved.addresses:
+            raise NetworkPolicyError("scope did not provide pinned destination addresses for every approved port")
+        checked.append(resolved)
+    baseline = {str(ipaddress.ip_address(a.sockaddr[0].split("%", 1)[0])) for a in checked[0].addresses}
+    for result in checked[1:]:
+        current = {str(ipaddress.ip_address(a.sockaddr[0].split("%", 1)[0])) for a in result.addresses}
+        if current != baseline:
+            raise NetworkPolicyError("scope DNS pin differs across approved ports")
+    resolved = checked[0]
     target_ips = []
     for address in resolved.addresses:
         try:
@@ -336,6 +358,7 @@ def derive_approved_task_network_policy(
         "tcp_ports": tcp_ports,
         "udp_ports": udp_ports,
         "icmp_types": icmp_types,
+        "ip_protocols": ip_protocols,
         "packet_budget": 10000,
         "interval_s": 0.0,
         "timeout_s": min(float(task.timeout_s), float(manifest.timeout_s)),
