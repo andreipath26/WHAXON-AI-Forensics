@@ -13,7 +13,7 @@ def main(args: list[str] | None = None) -> int:
     if not args or args[0] in ("-h", "--help"):
         print("Usage: whaxon sensitive-vault-key create PATH")
         print("       whaxon sensitive-vault-key rotate DATABASE OLD_KEY NEW_KEY")
-        print("Creates a new key, or transactionally re-encrypts classified database cells under a new key.")
+        print("Creates a key, or transactionally re-encrypts classified database cells and evidence artifacts under a new key.")
         return 0
     if args[0] == "rotate":
         if len(args) != 4:
