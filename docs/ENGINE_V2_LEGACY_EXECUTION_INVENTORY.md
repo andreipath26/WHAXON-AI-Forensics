@@ -181,7 +181,7 @@ verification.
 | `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
 | `echo` | Admitted | `cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding. |
 | `hydra` | Typed V2 credential-audit provider now bound; full credential-source and workflow parity remain active. | `cli`; exact approved target/service/port/runtime, fixed local wordlist, one worker, redaction, wordlist digest and execution deadline. |
-| `impacket` | `session.smb.secretsdump` is bound for fixed `sam_lsa` and `ntds_ntlm` modes; SMB share/list and WMI/SSH operations are separate V2 capabilities. Other Impacket modules remain active work. | Exact TCP/445 scope, critical plan approval, stdin-only password, operation-specific evidence and manual reconciliation. |
+| `impacket` | `session.smb.secretsdump` is bound for fixed `default_remote` and `ntds_ntlm` modes; SMB share/list and WMI/SSH operations are separate V2 capabilities. Other Impacket modules remain active work. | Exact TCP/445 scope, critical plan approval, stdin-only password, operation-specific evidence and manual reconciliation. |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Partially integrated; fixed V2 operations exist | `msf_session`; remaining session workflow parity is active work. |
 | `smb_ls`, `smb_shares` | Partially integrated; fixed V2 operations exist | `smb`; remaining session workflow parity is active work. |
 | `ssh_cmd` | Partially integrated; plan-bound command provider exists | `ssh`; complete client parity and end-to-end qualification. |
