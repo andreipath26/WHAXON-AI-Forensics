@@ -114,8 +114,9 @@ def test_approvals_workspace_keeps_legacy_waiting_runs_read_only(page, live_serv
     )
     assert "seed-ai-approval-ui" in panel.inner_text()
     assert "cannot grant a V2 task approval or resume its legacy executor" in panel.inner_text()
-    assert panel.get_by_role("textbox").count() == 0
-    assert panel.get_by_role("button", name="Submit answer").count() == 0
+    legacy_panel = page.locator("#whaxon-legacy-approval-readonly")
+    assert legacy_panel.get_by_role("textbox").count() == 0
+    assert legacy_panel.get_by_role("button", name="Submit answer").count() == 0
     assert page.evaluate(
         "() => performance.getEntriesByType('resource').map(entry => entry.name).filter(url => url.includes('/api/ai/runs/'))"
     ) == []

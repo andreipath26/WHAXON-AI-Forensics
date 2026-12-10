@@ -3,7 +3,7 @@ FROM metasploitframework/metasploit-framework:6.5.4@sha256:5ede8e5bccb4be4461754
 # Engine V2 runs in this same network namespace so RPC can remain on loopback
 # while the reverse callback uses the runner's fixed lab address (.11).
 USER root
-RUN apk add --no-cache python3 py3-pip py3-virtualenv curl ca-certificates git tar \
+RUN apk add --no-cache python3 py3-pip py3-virtualenv curl ca-certificates git tar util-linux \
     && python3 -m venv /opt/whaxon-venv
 RUN git clone https://github.com/sqlmapproject/sqlmap.git /opt/sqlmap \
     && git -C /opt/sqlmap checkout 5a12bd290d16992d0b46837b17b2694c8b64c746 \

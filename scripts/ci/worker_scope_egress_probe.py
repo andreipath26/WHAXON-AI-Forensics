@@ -20,8 +20,8 @@ def _scanner_command(
     allow_loopback: bool,
 ) -> list[str]:
     command = [
-        "systemd-run", "--user", "--wait", "--collect", "--pipe",
-        "--unit=whaxon-egress-probe-" + uuid.uuid4().hex + ".service",
+        "systemd-run", "--system", "--wait", "--collect", "--pipe",
+        "--unit=whaxon-scan-probe-" + uuid.uuid4().hex + ".service",
         "--property=IPAddressDeny=any",
         "--property=RestrictAddressFamilies=AF_INET AF_INET6",
         "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner",

@@ -599,7 +599,8 @@
         card.append(form);
       }
 
-      card.addEventListener("click", () => {
+      card.addEventListener("click", ev => {
+        if (ev.target && ev.target.closest && ev.target.closest("form")) return;
         selectedItem = item;
         renderDetailInspector(item);
         renderList();

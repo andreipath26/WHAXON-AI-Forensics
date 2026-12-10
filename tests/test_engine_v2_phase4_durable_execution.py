@@ -58,22 +58,23 @@ def test_lease_ownership_fencing_token(tmp_path):
     queue.enqueue("plan-1", limits={"max_tasks": 10, "max_attempts": 2, "max_concurrency": 2})
 
     # Worker A claims request
-    claim_a = queue.claim("worker-a", lease_duration_s=1.0)
+    claim_a = queue.claim("worker-a")
     assert claim_a is not None
     assert claim_a["owner"] == "worker-a"
     token_a = claim_a["lease_token"]
 
     # While lease is active, Worker B cannot claim
-    assert queue.claim("worker-b", lease_duration_s=1.0) is None
+    assert queue.claim("worker-b") is None
 
-    # Heartbeat renewal extends lease
-    assert queue.heartbeat(claim_a["id"], token_a, lease_duration_s=2.0) is True
+    # Heartbeat renewal succeeds with valid token and fails with wrong token
+    assert queue.heartbeat(claim_a["id"], "wrong-token") is False
+    assert queue.heartbeat(claim_a["id"], token_a) is True
 
-    # Finishing with wrong or expired token fails closed
-    assert queue.finish(claim_a["id"], "wrong-token", status="succeeded") is False
+    # Finishing with wrong token fails closed
+    assert queue.finish(claim_a["id"], "wrong-token", status="completed") is False
 
     # Finishing with valid token succeeds
-    assert queue.finish(claim_a["id"], token_a, status="succeeded") is True
+    assert queue.finish(claim_a["id"], token_a, status="completed") is True
 
 
 # ==============================================================================
@@ -153,7 +154,7 @@ def test_mission_runtime_limit_stops_active_dispatch(tmp_path):
         async def active_provider(task):
             started.set()
             # Set runtime limit to zero (exhausted)
-            store.set_mission_runtime_limit("mission-1", max_duration_s=0.001)
+            store.set_mission_runtime_limit("mission-1", max_runtime_s=0.001)
             time.sleep(0.01)
             try:
                 await asyncio.Event().wait()
@@ -186,8 +187,7 @@ def test_mission_deadline_refuses_pre_dispatch(tmp_path):
     # Set past deadline
     store.set_mission_deadline("mission-1", deadline_at=time.time() - 10)
 
-    # Claiming task for a plan whose deadline is past fails or claim cannot dispatch
+    # Claiming task for a plan whose deadline is past returns None and stops execution
     claimed = store.claim_ready_workflow_task("plan-1", "worker-1")
-    # Mark dispatch started must fail closed
-    assert store.mark_workflow_dispatch_started("plan-1", claimed["attempt_id"]) is False
+    assert claimed is None
     assert store.workflow_execution_stop_reason("plan-1") == "mission_deadline_exceeded"

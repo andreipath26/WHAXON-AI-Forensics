@@ -79,7 +79,9 @@ EXPECTED_RUNNER_CALLS = Counter(
         ("core/ai_bridge.py", "build_executor._run_in_session", "run_in_session"): 1,
         ("core/providers.py", "dispatch", "run_tool"): 1,
         ("core/worker.py", "drain_async", "run_tool"): 1,
+        ("interfaces/cli/jobs_cmd.py", "_requeue", "run_tool"): 1,
         ("interfaces/gui/main_window.py", "_run_tool", "run_tool"): 2,
+        ("interfaces/web/server.py", "create_app.api_v2_job_requeue", "run_tool"): 1,
     }
 )
 
@@ -109,7 +111,8 @@ EXPECTED_EXTERNAL_SINKS = Counter(
         ("core/provider_egress_broker.py", "_resolve_public", "socket.getaddrinfo"): 1,
         ("core/provider_egress_broker.py", "_pinned_request", "socket.socket"): 1,
         ("core/provider_egress_broker.py", "server_bind", "socket.socket"): 1,
-        ("core/provider_egress_broker.py", "open", "socket.socket"): 1,
+        ("core/provider_egress_broker.py", "open", "socket.socket"): 2,
+        ("core/provider_egress_broker.py", "terminate", "socket.socket"): 1,
         ("security_launcher.py", "run_hardened_entrypoint", "subprocess.run"): 1,
         ("adapters/impacket.py", "_run", "subprocess.run"): 1,
         ("core/bounty_ingest.py", "_public_ip", "socket.getaddrinfo"): 1,
@@ -230,7 +233,12 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('GET', '/api/v2/workflow-runs/summary'): 'workflow_v2_run_queue_summary',
     ('GET', '/api/v2/workflows/<plan_id>'): 'workflow_v2_plan_details',
     ('GET', '/api/v2/workflows/<plan_id>/approvals'): 'workflow_v2_approvals',
+    ('GET', '/api/v2/approval-history'): 'workflow_v2_approval_history',
     ('GET', '/api/v2/approval-queue'): 'workflow_v2_approval_queue',
+    ('GET', '/api/v2/approval-stats'): 'workflow_v2_approval_stats',
+    ('GET', '/api/v2/dashboard/summary'): 'workflow_v2_dashboard_summary',
+    ('GET', '/api/v2/findings/<job_id>/<int:seq>/export'): 'api_v2_finding_export',
+    ('GET', '/api/v2/scope/authorization'): 'get_scope_authorization',
     ('GET', '/api/v2/workflows/<plan_id>/attempts'): 'workflow_v2_attempts',
     ('GET', '/api/v2/workflows/<plan_id>/audit'): 'workflow_v2_audit',
     ('GET', '/api/v2/workflows/<plan_id>/event-inbox'): 'workflow_v2_event_inbox',
@@ -265,12 +273,20 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('POST', '/api/scope/check'): 'check_scope',
     ('POST', '/api/scope/override'): 'log_override',
     ('POST', '/api/settings'): 'api_settings_post',
+    ('POST', '/api/v2/findings/<job_id>/<int:seq>/triage'): 'api_v2_finding_triage',
+    ('POST', '/api/v2/findings/<job_id>/<int:seq>/verify-evidence'): 'api_v2_finding_verify_evidence',
+    ('POST', '/api/v2/jobs/<job_id>/requeue'): 'api_v2_job_requeue',
+    ('POST', '/api/v2/jobs/<job_id>/verify-integrity'): 'api_v2_job_verify_integrity',
     ('POST', '/api/v2/missions'): 'workflow_v2_missions',
     ('POST', '/api/v2/missions/<mission_id>/budget'): 'workflow_v2_mission_budget',
     ('POST', '/api/v2/missions/<mission_id>/cost'): 'workflow_v2_mission_cost',
     ('POST', '/api/v2/missions/<mission_id>/deadline'): 'workflow_v2_mission_deadline',
     ('POST', '/api/v2/missions/<mission_id>/rate-limit'): 'workflow_v2_mission_rate_limit',
     ('POST', '/api/v2/missions/<mission_id>/runtime-budget'): 'workflow_v2_mission_runtime_budget',
+    ('POST', '/api/v2/reports/generate'): 'api_v2_reports_generate',
+    ('POST', '/api/v2/reports/verify-manifest'): 'api_v2_reports_verify_manifest',
+    ('POST', '/api/v2/scope/authorization/epoch/advance'): 'advance_scope_authorization_epoch',
+    ('POST', '/api/v2/scope/canonicalize'): 'canonicalize_scope_target',
     ('POST', '/api/v2/scope/check'): 'check_v2_authoring_scope',
     ('POST', '/api/v2/workflow-runs/<request_id>/cancel'): 'workflow_v2_cancel_run_request',
     ('POST', '/api/v2/workflows'): 'workflow_v2_save_plan',
@@ -484,7 +500,7 @@ def test_direct_external_effect_sinks_are_classified() -> None:
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    assert len(EXPECTED_EXTERNAL_SINKS) == 62
+    assert len(EXPECTED_EXTERNAL_SINKS) == 63
     for source_path in {path for path, _scope, _call in EXPECTED_EXTERNAL_SINKS}:
         assert Path(source_path).name in inventory, source_path
 

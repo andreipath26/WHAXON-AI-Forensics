@@ -27,7 +27,9 @@ def core(tmp_path: Path) -> Core:
         "\"category\":\"test\",\"binary\":\"/bin/echo\","
         "\"args\":\"{target}\"}]}"
     )
-    return Core(data_dir=data)
+    core = Core(data_dir=data)
+    core.runner._sandbox_tool_argv = lambda argv, _target: list(argv)
+    return core
 
 
 class Scripted(Provider):

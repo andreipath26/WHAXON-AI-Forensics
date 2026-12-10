@@ -58,10 +58,11 @@ def test_core_five_target_types_enforced():
     # Nmap & Gobuster accept hostname or IP; reject URL
     assert _target_type("example.com") == "hostname"
     assert _target_type("192.0.2.1") == "ip"
+    # Nmap and Gobuster do not admit URL targets in catalog bindings
+    assert "url" not in _CATALOG_TARGETS["nmap"]
+    assert "url" not in _CATALOG_TARGETS["gobuster"]
     with pytest.raises(ValueError):
-        # Nmap and Gobuster do not admit URL targets in catalog bindings
-        assert "url" not in _CATALOG_TARGETS["nmap"]
-        assert "url" not in _CATALOG_TARGETS["gobuster"]
+        _target_type("not a valid target")
 
     # ffuf, nuclei, sqlmap require URL targets
     for tool_id in ("ffuf", "nuclei", "sqlmap"):

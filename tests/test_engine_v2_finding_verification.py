@@ -926,7 +926,7 @@ def test_v2_verification_rechecks_exact_approval_before_each_request(
             )
             approval_checks = []
 
-            def approval_is_current(plan_id, task_key):
+            def approval_is_current(plan_id, task_key, **_kwargs):
                 approval_checks.append((plan_id, task_key))
                 # Scheduler dispatch checks, including the atomic marker,
                 # are allowed; revoke before the verifier's second request.

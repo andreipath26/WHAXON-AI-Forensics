@@ -45,10 +45,19 @@ class _EffectReceiver(BaseHTTPRequestHandler):
 class _LoopbackScope:
     """Fixture V2 authorization for the loopback-only subprocess test."""
     def check_for_execution(self, target):
+        host = target.split(":", 1)[0]
         return ScopeMatch(
-            target == "127.0.0.1",
+            host == "127.0.0.1",
             "E3 fixture allows only loopback",
             "127.0.0.1/32",
+        )
+
+    def resolve_for_execution(self, target, *, port=1):
+        from types import SimpleNamespace
+        allowed = target == "127.0.0.1"
+        return SimpleNamespace(
+            allowed=allowed,
+            addresses=(SimpleNamespace(sockaddr=("127.0.0.1", port)),) if allowed else (),
         )
 
 
@@ -280,6 +289,7 @@ def test_scheduler_cancellation_kills_runner_and_keeps_attempt_uncertain(tmp_pat
         ),
     }
     runner = ToolRunner(bus, catalog=catalog, scope=_LoopbackScope())
+    runner._sandbox_tool_argv = lambda argv, _target: list(argv)
 
     async def dispatch(task):
         return await runner.run_tool(

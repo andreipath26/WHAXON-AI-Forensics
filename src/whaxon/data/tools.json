@@ -63,7 +63,7 @@
       "category": "recon",
       "binary": "dig",
       "description": "DNS lookup",
-      "args": "+short ANY {target}",
+      "args": "+short ANY -p 53 {target}",
       "package": "dnsutils"
     },
     {

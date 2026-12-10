@@ -449,6 +449,19 @@ test family remain authoritative for side effects and access-control limits.
 | `GET` | `/api/v2/workflows/<plan_id>/resources` | `workflow_v2_resources` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/workflows/<plan_id>/run` | `workflow_v2_run` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/workflows/attempts/<attempt_id>/cost` | `workflow_v2_attempt_cost` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/approval-history` | `workflow_v2_approval_history` | Historical V2 approval decision records for the V2 Approvals UI |
+| `GET` | `/api/v2/approval-stats` | `workflow_v2_approval_stats` | Aggregate V2 approval statistics for the V2 Approvals UI |
+| `GET` | `/api/v2/dashboard/summary` | `workflow_v2_dashboard_summary` | Read-only V2 dashboard KPIs aggregated from Core stores |
+| `GET` | `/api/v2/findings/<job_id>/<int:seq>/export` | `api_v2_finding_export` | Evidence-sealed finding JSON export with SHA-256 integrity metadata |
+| `POST` | `/api/v2/findings/<job_id>/<int:seq>/triage` | `api_v2_finding_triage` | Triage status mutation for persisted finding without execution side effects |
+| `POST` | `/api/v2/findings/<job_id>/<int:seq>/verify-evidence` | `api_v2_finding_verify_evidence` | Read-only SHA-256 evidence seal verification for persisted findings |
+| `POST` | `/api/v2/jobs/<job_id>/requeue` | `api_v2_job_requeue` | Scope-checked job re-execution queued on Core ToolRunner |
+| `POST` | `/api/v2/jobs/<job_id>/verify-integrity` | `api_v2_job_verify_integrity` | Read-only SHA-256 integrity verification for persisted job evidence |
+| `POST` | `/api/v2/reports/generate` | `api_v2_reports_generate` | Deterministic evidence-bound report generation and SHA-256 manifest emission |
+| `POST` | `/api/v2/reports/verify-manifest` | `api_v2_reports_verify_manifest` | Deterministic SHA-256 manifest verification for generated reports |
+| `GET` | `/api/v2/scope/authorization` | `get_scope_authorization` | Read-only scope authorization epoch and persisted rule snapshot |
+| `POST` | `/api/v2/scope/authorization/epoch/advance` | `advance_scope_authorization_epoch` | Advance scope authorization epoch to invalidate stale approvals |
+| `POST` | `/api/v2/scope/canonicalize` | `canonicalize_scope_target` | Pure canonicalization helper for scope authoring without execution |
 | `POST` | `/api/validate/<job_id>/<int:seq>` | `api_validate` | Retired static HTTP 410; no replay, approval, Validator call, or finding mutation; points to `/api/v2/workflow-proposals` |
 
 | Route group | Paths and owner | Authorization/effect boundary | V2 ownership and evidence |

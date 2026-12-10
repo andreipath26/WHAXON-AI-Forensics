@@ -25,7 +25,7 @@ def test_google_chat_uses_header_not_query_param() -> None:
     backend = GoogleBackend(model="gemini-2.5-flash", api_key="AQ.test-key-1234")
     captured = {}
 
-    def fake_urlopen(req, timeout=None):
+    def fake_urlopen(req, timeout=None, **_kwargs):
         captured["url"] = req.full_url
         captured["headers"] = dict(req.header_items())
         return _fake_response({
@@ -47,7 +47,7 @@ def test_google_chat_url_shape() -> None:
     backend = GoogleBackend(model="gemini-2.5-flash", api_key="AQ.x")
     captured = {}
 
-    def fake_urlopen(req, timeout=None):
+    def fake_urlopen(req, timeout=None, **_kwargs):
         captured["url"] = req.full_url
         return _fake_response({
             "candidates": [{"content": {"parts": [{"text": "ok"}]}}]

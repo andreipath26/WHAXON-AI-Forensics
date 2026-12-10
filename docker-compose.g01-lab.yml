@@ -17,6 +17,7 @@ services:
     hostname: g01-runner
     cap_add: [NET_ADMIN, SYS_ADMIN]
     environment:
+      WHAXON_SCANNER_RUNTIME_DIR: /run/whaxon-scanner
       WHAXON_MSF_HOST: 127.0.0.1
       WHAXON_MSF_PORT: "55553"
       WHAXON_MSF_USER: msf
