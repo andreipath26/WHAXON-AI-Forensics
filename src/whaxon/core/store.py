@@ -696,25 +696,43 @@ class JobStore:
         return self._sensitive_vault().seal_column(value, table=table, column=column, row_id=identity)
 
     def _include_identity_columns(self, sql):
-        match = re.match(r"\s*SELECT\s+(DISTINCT\s+)?(.+?)\s+FROM\s+(.+)$", sql, re.IGNORECASE | re.DOTALL)
+        match = re.match(r"\\s*SELECT\\s+(DISTINCT\\s+)?(.+?)\\s+FROM\\s+(.+)$", sql, re.IGNORECASE | re.DOTALL)
         if not match:
             return sql
         distinct, projection, remainder = match.groups()
-        if re.search(r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT)\b", remainder, re.IGNORECASE):
-            return sql
-        tables = []
-        for found in re.finditer(r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)", "FROM " + remainder, re.IGNORECASE):
+        found_tables = []
+        reserved = {"where", "join", "left", "right", "inner", "outer", "cross", "full", "on", "order", "group", "limit", "offset", "union", "having"}
+        for found in re.finditer(r"\\b(?:FROM|JOIN)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(?:AS\\s+)?([A-Za-z_][A-Za-z0-9_]*))?", remainder, re.IGNORECASE):
             table = found.group(1).lower()
-            if table in _SENSITIVE_COLUMNS and table not in tables:
-                tables.append(table)
+            alias = (found.group(2) or table).lower()
+            if alias in reserved:
+                alias = table
+            if table in _SENSITIVE_COLUMNS and (table, alias) not in found_tables:
+                found_tables.append((table, alias))
+        projection_lower = projection.lower()
+        wildcard = projection.strip() == "*" or any(re.search(r"\\b" + re.escape(alias) + r"\\s*\\.\\s*\\*", projection_lower) for _, alias in found_tables)
+        sensitive_projected = []
+        for table, alias in found_tables:
+            if wildcard:
+                sensitive_projected.append((table, alias))
+                continue
+            for column in _SENSITIVE_COLUMNS[table]:
+                if re.search(r"(?:\\b" + re.escape(alias) + r"\\s*\\.\\s*|\\b)" + re.escape(column) + r"\\b", projection_lower):
+                    sensitive_projected.append((table, alias))
+                    break
+        if not sensitive_projected:
+            return sql
+        if distinct or re.search(r"\\b(GROUP\\s+BY|UNION|INTERSECT|EXCEPT|HAVING)\\b", remainder, re.IGNORECASE):
+            return sql
+        if re.search(r"\\b(COUNT|SUM|AVG|MIN|MAX)\\s*\\(", projection, re.IGNORECASE):
+            return sql
         selected = projection
-        for table in tables:
+        for table, alias in sensitive_projected:
             for key in _SENSITIVE_PRIMARY_KEYS[table]:
-                alias = "__whaxon_pk_" + table + "_" + key
-                if alias not in projection:
-                    selected += ", " + table + "." + key + " AS " + alias
-        return "SELECT " + (distinct or "") + selected + " FROM " + remainder
-
+                hidden = "__whaxon_pk_" + table + "_" + key
+                if hidden not in projection:
+                    selected += ", " + alias + "." + key + " AS " + hidden
+        return "SELECT " + projection[:0] + selected + " FROM " + remainder
     def _decrypt_sensitive_cell(self, value, *, selected_column, row_values):
         from .sensitive_vault import SensitiveVaultError
         try:
