@@ -279,30 +279,11 @@ def _create_l2(policy: dict[str, Any], lease_id: str, slice_name: str) -> dict[s
     _run(["ip", "netns", "add", ns_name])
     try:
         _run(["ip", "link", "add", "link", interface, "name", iface_name, "type", "macvlan", "mode", "bridge"])
-        try:
-            _run(["tc", "qdisc", "add", "dev", iface_name, "clsact"])
-        except RuntimeError as exc:
-            if "File exists" not in str(exc):
-                raise
-        match_args = [
-            "tc", "filter", "add", "dev", iface_name, "egress",
-            "protocol", "all", "pref", "10", "flower",
-            "src_mac", policy["source_mac"],
-            "dst_mac", policy["target_mac"],
-            "eth_type", hex(policy["ether_type"]),
-        ]
-        if policy["protocol"] in {"arp", "rarp"}:
-            match_args += ["arp_tip", policy["arp_target_ipv4"]]
-        match_args += ["action", "pass"]
-        _run(match_args)
-        _run([
-            "tc", "filter", "add", "dev", iface_name, "egress",
-            "protocol", "all", "pref", "20", "matchall", "action", "drop",
-        ])
         _run(["ip", "link", "set", iface_name, "netns", ns_name])
         _run(["ip", "netns", "exec", ns_name, "ip", "link", "set", "lo", "up"])
         _run(["ip", "netns", "exec", ns_name, "ip", "link", "set", iface_name, "up"])
         _create_systemd_slice(slice_name)
+        _compile_attach_bpf(policy, lease_id, slice_name, namespace=ns_name, interface=iface_name)
         return {"namespace_path": namespace_path, "interface_name": iface_name}
     except Exception:
         # The macvlan may still be in the host namespace if moving it failed.
