@@ -31,7 +31,7 @@ _FILE_PLACEHOLDERS = {
 
 _COMMON_FIELDS = {
     "protocol", "layer", "packet_count", "interval_s", "source_ipv4",
-    "source_port", "destination_port", "source_mac", "destination_mac",
+    "source_port", "destination_port", "source_mac", "destination_mac", "allow_broadcast",
     "interface", "payload_b64", "ip_options_b64", "tcp_options_b64",
     "ip_id", "ip_tos", "ip_ttl", "ip_fragment_flags",
     "ip_fragment_offset", "tcp_flags", "tcp_sequence", "tcp_ack",
@@ -257,12 +257,28 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
             not isinstance(spec[field], str) or not _MAC_RE.fullmatch(spec[field])
         ):
             raise ValueError(f"{field} must be a colon-separated MAC address")
+    if "allow_broadcast" in spec and not isinstance(spec["allow_broadcast"], bool):
+        raise ValueError("allow_broadcast must be boolean")
     if layer == "l2":
+        if protocol not in {"arp", "rarp", "ethernet"}:
+            raise ValueError("only ARP, RARP, and Ethernet packet modes currently use the L2 helper")
         interface = spec.get("interface")
         if not isinstance(interface, str) or not _IFNAME_RE.fullmatch(interface):
             raise ValueError("L2 injection requires a bounded interface name")
-        if protocol == "ethernet" and "destination_mac" not in spec:
-            raise ValueError("Ethernet injection requires destination_mac")
+        if "destination_mac" not in spec:
+            raise ValueError("L2 injection requires an exact destination_mac")
+        broadcast_mac = "ff:ff:ff:ff:ff:ff"
+        if spec["destination_mac"].lower() == broadcast_mac:
+            if protocol == "ethernet":
+                raise ValueError("Ethernet broadcast is not allowed")
+            if spec.get("allow_broadcast") is not True:
+                raise ValueError("L2 broadcast requires explicit allow_broadcast approval")
+        elif spec.get("allow_broadcast") is True:
+            raise ValueError("allow_broadcast applies only to the exact broadcast MAC")
+        if protocol in {"arp", "rarp"} and "source_mac" not in spec and "arp_sender_mac" not in spec:
+            raise ValueError(f"{protocol} requires an approved source MAC")
+        if protocol == "ethernet" and "ethernet_type" not in spec:
+            raise ValueError("Ethernet injection requires ethernet_type")
     elif "interface" in spec or "source_mac" in spec or "destination_mac" in spec:
         raise ValueError("interface and MAC fields require layer=l2")
 
@@ -309,10 +325,22 @@ def build_nemesis_argv(
     spec = normalize_nemesis_packet_spec(packet_spec, target)
     protocol = spec["protocol"]
     layer = spec["layer"]
-    if layer == "l2":
-        raise ValueError("Nemesis L2 injection is unavailable until kernel-level egress confinement is implemented")
+    if layer == "l2" and protocol not in {"arp", "rarp", "ethernet"}:
+        raise ValueError("Nemesis L2 mode requires the dedicated ARP/RARP/Ethernet confinement helper")
     command_protocol = "arp" if protocol == "rarp" else protocol
-    argv = ["nemesis", command_protocol, "-D", target]
+    argv = ["nemesis", command_protocol]
+    if protocol != "ethernet":
+        argv.extend(["-D", target])
+    if layer == "l2":
+        argv.extend(["-d", spec["interface"], "-H", spec.get("source_mac", spec.get("arp_sender_mac"))])
+        argv.extend(["-M", spec["destination_mac"]])
+        if protocol in {"arp", "rarp"}:
+            if spec.get("arp_sender_mac"):
+                argv.extend(["-h", spec["arp_sender_mac"]])
+            if spec.get("arp_target_mac"):
+                argv.extend(["-m", spec["arp_target_mac"]])
+        else:
+            argv.extend(["-T", str(spec["ethernet_type"])])
     # DNS has no count option; ICMP, RIP, and OSPF reuse -c for protocol
     # fields. Their single-send default is one packet.
     if protocol not in {"dns", "icmp", "rip", "ospf"}:
