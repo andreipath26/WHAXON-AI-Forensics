@@ -546,6 +546,101 @@ class JobStore:
                 "revocation_in_flight INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL)"
             )
         finally: c.close()
+    def _sensitive_vault(self):
+        if self._vault is None:
+            from .sensitive_vault import SensitiveEvidenceVault
+            try:
+                self._vault = SensitiveEvidenceVault(self.path.parent / "sensitive-evidence")
+            except Exception as exc:
+                from .sensitive_vault import SensitiveVaultError
+                raise SensitiveVaultError("Sensitive JobStore data is locked: configure WHAXON_SENSITIVE_VAULT_KEY_FILE with the operator-managed key") from exc
+        return self._vault
+
+    @staticmethod
+    def _row_identity(table, values):
+        keys = _SENSITIVE_PRIMARY_KEYS.get(table)
+        if not keys or any(key not in values or values[key] is None for key in keys):
+            raise ValueError(f"Cannot bind sensitive {table} value to a complete row identity")
+        return json.dumps({key: values[key] for key in keys}, sort_keys=True, separators=(",", ":"), default=str)
+
+    def _seal_sensitive_cell(self, table, column, row_values, value):
+        if value is None or value == "":
+            return value
+        if isinstance(value, bytes):
+            value = value.decode("utf-8")
+        if not isinstance(value, str):
+            value = str(value)
+        identity = self._row_identity(table, row_values)
+        return self._sensitive_vault().seal_column(value, table=table, column=column, row_id=identity)
+
+    @staticmethod
+    def _table_for_query(sql):
+        match = re.search(r"\\bFROM\\s+([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
+        return match.group(1).lower() if match else None
+
+    def _decrypt_sensitive_cell(self, value, *, selected_table, selected_column, row_values):
+        from .sensitive_vault import SensitiveVaultError
+        try:
+            envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
+            context = envelope["context"]
+            table, column, identity = context["table"], context["column"], context["row_id"]
+        except Exception as exc:
+            raise SensitiveVaultError("Corrupt encrypted database column envelope") from exc
+        if column != selected_column or (selected_table and selected_table != table):
+            raise SensitiveVaultError("Encrypted database column was moved across tables or columns")
+        try:
+            identity_values = json.loads(identity)
+            actual = self._row_identity(table, row_values)
+        except (ValueError, TypeError, json.JSONDecodeError):
+            actual = None
+        if actual is not None and actual != identity:
+            raise SensitiveVaultError("Encrypted database column row binding mismatch")
+        if actual is None and not isinstance(identity_values, dict):
+            raise SensitiveVaultError("Invalid encrypted column row identity")
+        return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
+
+    def _protect_sensitive_write(self, connection, sql, parameters):
+        if not isinstance(parameters, (tuple, list)):
+            return parameters
+        params = list(parameters)
+        insert = re.match(r"\\s*INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\(([^)]*)\\)\\s*VALUES\\s*\\(", sql, re.IGNORECASE)
+        if insert:
+            table = insert.group(1).lower()
+            columns = [part.strip().strip('"[]') for part in insert.group(2).split(",")]
+            if table not in _SENSITIVE_COLUMNS:
+                return parameters
+            if len(columns) != len(params):
+                raise ValueError(f"Unsupported sensitive INSERT shape for {table}")
+            row = dict(zip(columns, params))
+            self._row_identity(table, row)
+            for i, column in enumerate(columns):
+                if column in _SENSITIVE_COLUMNS[table]:
+                    params[i] = self._seal_sensitive_cell(table, column, row, params[i])
+            return tuple(params)
+        update = re.match(r"\\s*UPDATE\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+SET\\s+(.+?)\\s+WHERE\\s+(.+?)\\s*;?\\s*$", sql, re.IGNORECASE | re.DOTALL)
+        if update:
+            table = update.group(1).lower()
+            if table not in _SENSITIVE_COLUMNS:
+                return parameters
+            assignments = [part.strip() for part in update.group(2).split(",")]
+            sensitive = []
+            offset = 0
+            for assignment in assignments:
+                part = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*\\?", assignment)
+                if part and part.group(1) in _SENSITIVE_COLUMNS[table]:
+                    sensitive.append((offset, part.group(1)))
+                offset += assignment.count("?")
+            if not sensitive:
+                return parameters
+            where = update.group(3).rstrip(";")
+            rows = connection.execute(f"SELECT {', '.join(_SENSITIVE_PRIMARY_KEYS[table])} FROM {table} WHERE {where}", tuple(params[offset:])).fetchall()
+            if len(rows) != 1:
+                raise ValueError(f"Sensitive UPDATE for {table} must bind exactly one row; got {len(rows)}")
+            row_values = dict(zip(_SENSITIVE_PRIMARY_KEYS[table], rows[0]))
+            for index, column in sensitive:
+                params[index] = self._seal_sensitive_cell(table, column, row_values, params[index])
+            return tuple(params)
+        return parameters
     def _conn(self):
         c = sqlite3.connect(self.path, timeout=10.0, isolation_level=None)
         c.execute("PRAGMA journal_mode=WAL")
