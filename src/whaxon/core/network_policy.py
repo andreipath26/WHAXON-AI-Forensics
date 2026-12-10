@@ -57,6 +57,42 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
         raise NetworkPolicyError("network policy target addresses are duplicated")
     tcp_ports = _ports(value.get("tcp_ports", []), "tcp_ports")
     udp_ports = _ports(value.get("udp_ports", []), "udp_ports")
+    raw_remote_targets = value.get("remote_effect_targets", [])
+    if not isinstance(raw_remote_targets, list) or len(raw_remote_targets) > 256:
+        raise NetworkPolicyError("remote effect target list is invalid")
+    remote_effect_targets = []
+    for entry in raw_remote_targets:
+        if not isinstance(entry, dict) or set(entry) != {"url", "port", "target_ips"}:
+            raise NetworkPolicyError("remote effect target entry is malformed")
+        url = entry.get("url")
+        port = entry.get("port")
+        ips_value = entry.get("target_ips")
+        if (not isinstance(url, str) or not url or len(url) > 2048
+                or type(port) is not int or not 1 <= port <= 65535
+                or not isinstance(ips_value, list) or not ips_value or len(ips_value) > 32):
+            raise NetworkPolicyError("remote effect target fields are invalid")
+        try:
+            parsed_url = urlsplit(url)
+        except ValueError as exc:
+            raise NetworkPolicyError("remote effect target URL is invalid") from exc
+        if (parsed_url.scheme not in {"http", "https"} or not parsed_url.hostname
+                or parsed_url.username is not None or parsed_url.password is not None
+                or parsed_url.fragment or parsed_url.port != port):
+            raise NetworkPolicyError("remote effect target URL is not an exact HTTP(S) endpoint")
+        canonical_remote_ips = []
+        for address_text in ips_value:
+            try:
+                address = ipaddress.ip_address(address_text)
+            except (TypeError, ValueError) as exc:
+                raise NetworkPolicyError("remote effect target address is invalid") from exc
+            if not (address.is_global or address.is_private):
+                raise NetworkPolicyError("remote effect target address class is unsupported")
+            canonical_remote_ips.append(address.compressed)
+        if len(set(canonical_remote_ips)) != len(canonical_remote_ips):
+            raise NetworkPolicyError("remote effect target addresses are duplicated")
+        remote_effect_targets.append({
+            "url": url, "port": port, "target_ips": sorted(canonical_remote_ips),
+        })
     raw_tcp_ranges = value.get("tcp_port_ranges", [])
     if not isinstance(raw_tcp_ranges, list) or len(raw_tcp_ranges) > 4:
         raise NetworkPolicyError("tcp_port_ranges must contain at most four explicit ranges")
@@ -95,6 +131,8 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
         "tcp_ports": tcp_ports,
         "tcp_port_ranges": tcp_port_ranges,
         "udp_ports": udp_ports,
+        "remote_effect_targets": remote_effect_targets,
+        "remote_effect_targets": remote_effect_targets,
         "icmp_types": sorted(set(icmp_types)),
         "ip_protocols": sorted(set(ip_protocols)),
         "packet_budget": packet_budget,
@@ -408,6 +446,39 @@ def derive_approved_task_network_policy(
     tcp_port_ranges = []
     if capability_id == "session.wmi.command":
         tcp_port_ranges = [[task.inputs["rpc_port_min"], task.inputs["rpc_port_max"]]]
+    remote_effect_targets = []
+    if capability_id == "tool.hydra":
+        service_name = task.inputs.get("service")
+        raw_urls = task.inputs.get("secondary_targets", [])
+        if not isinstance(raw_urls, list) or len(raw_urls) > 256:
+            raise NetworkPolicyError("Hydra secondary target list is invalid")
+        if raw_urls and service_name not in {"http-proxy", "http-proxy-urlenum"}:
+            raise NetworkPolicyError("Hydra secondary target URLs are only valid for proxy services")
+        for remote_url in raw_urls:
+            if not isinstance(remote_url, str) or not remote_url or remote_url != remote_url.strip():
+                raise NetworkPolicyError("Hydra secondary URL is not normalized")
+            try:
+                parsed_remote = urlsplit(remote_url)
+                remote_host = parsed_remote.hostname
+                remote_port = parsed_remote.port
+            except ValueError as exc:
+                raise NetworkPolicyError("Hydra secondary URL is invalid") from exc
+            if (parsed_remote.scheme not in {"http", "https"} or not remote_host
+                    or parsed_remote.username is not None or parsed_remote.password is not None
+                    or parsed_remote.fragment):
+                raise NetworkPolicyError("Hydra secondary target must be an absolute HTTP(S) URL")
+            if remote_port is None:
+                remote_port = 443 if parsed_remote.scheme == "https" else 80
+            remote_resolution = scope.resolve_for_execution(remote_host, port=remote_port)
+            if not remote_resolution.allowed or not remote_resolution.addresses:
+                raise NetworkPolicyError("Hydra secondary destination is outside current pinned scope")
+            remote_ips = sorted({
+                str(ipaddress.ip_address(address.sockaddr[0].split("%", 1)[0])).replace("%", "")
+                for address in remote_resolution.addresses
+            })
+            remote_effect_targets.append({
+                "url": remote_url, "port": remote_port, "target_ips": remote_ips,
+            })
     raw_policy = {
         "version": 1,
         "mode": "l3",
