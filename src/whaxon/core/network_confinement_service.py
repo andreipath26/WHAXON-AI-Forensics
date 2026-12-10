@@ -105,6 +105,12 @@ def _nft_l3_script(policy: dict[str, Any], slice_name: str, lease_id: str) -> st
                 f'    socket cgroupv2 level 2 "{cgroup}" {family} daddr {target_expr} '
                 f'{transport} dport {_nft_set(ports)} accept'
             )
+        if transport == "tcp":
+            for low, high in policy.get("tcp_port_ranges", []):
+                rules.append(
+                    f'    socket cgroupv2 level 2 "{cgroup}" {family} daddr {target_expr} '
+                    f'tcp dport {low}-{high} accept'
+                )
     for family, targets in (("ip", targets4), ("ip6", targets6)):
         if not targets:
             continue
@@ -176,6 +182,22 @@ def _bpftool_map_update(path: Path, key: bytes, value: bytes) -> None:
     _run(["bpftool", "map", "update", "pinned", str(path), "key", "hex", *_bytes_hex(key), "value", "hex", *_bytes_hex(value), "any"])
 
 
+def _bpftool_map_updates(path: Path, entries: list[tuple[bytes, bytes]]) -> None:
+    """Populate an exact-flow map in one bpftool process, including large approved RPC ranges."""
+    if not entries:
+        return
+    if len(entries) > 32768:
+        raise RuntimeError("BPF exact-flow map update exceeds its hard entry cap")
+    commands = []
+    for key, value in entries:
+        commands.append(
+            "map update pinned " + str(path)
+            + " key hex " + " ".join(_bytes_hex(key))
+            + " value hex " + " ".join(_bytes_hex(value)) + " any"
+        )
+    _run(["bpftool", "batch", "file", "-"], input_text="\n".join(commands) + "\n", timeout=180.0)
+
+
 def _bpf_policy(policy: dict[str, Any]) -> bytes:
     import ipaddress
     import struct
@@ -184,9 +206,22 @@ def _bpf_policy(policy: dict[str, Any]) -> bytes:
         return struct.pack("<II6s6sHHII", 1, policy["packet_budget"], b"\0" * 6, b"\0" * 6, 0, 0, 0, 0)
     source = bytes.fromhex(policy["source_mac"].replace(":", ""))
     target = bytes.fromhex(policy["target_mac"].replace(":", ""))
-    tpa = ipaddress.IPv4Address(policy["arp_target_ipv4"]).packed
+    kind = policy.get("l2_packet_kind")
+    if kind in {1, 2}:
+        target_ipv4 = policy.get("arp_target_ipv4")
+    elif kind == 4:
+        targets = policy.get("target_ips", [])
+        if len(targets) != 1:
+            raise RuntimeError("L2 IPv4 policy requires one exact target address")
+        target_ipv4 = targets[0]
+    else:
+        target_ipv4 = None
+    tpa = ipaddress.IPv4Address(target_ipv4).packed if target_ipv4 else b"\0" * 4
     operation = int(policy.get("arp_operation", 0))
-    flags = 1 if policy.get("broadcast_approved") else 0
+    flags = (
+        (1 if policy.get("broadcast_approved") else 0)
+        | (2 if policy.get("multicast_approved") else 0)
+    )
     return struct.pack("<II6s6sHH4sI", 2, policy["packet_budget"], source, target, policy["ether_type"], flags, tpa, operation)
 
 
@@ -220,7 +255,8 @@ def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, 
         raise RuntimeError("BPF object did not pin the required policy and budget maps")
     _bpftool_map_update(policy_map, b"\0\0\0\0", _bpf_policy(policy))
     _bpftool_map_update(counter_map, b"\0\0\0\0", b"\0" * 8)
-    if policy["mode"] == "l3":
+    l2_ipv4 = policy["mode"] == "l2" and policy.get("l2_packet_kind") == 4
+    if policy["mode"] == "l3" or l2_ipv4:
         flows = []
         for address_text in policy["target_ips"]:
             address = ipaddress.ip_address(address_text)
@@ -229,24 +265,35 @@ def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, 
             for protocol, ports in ((6, policy["tcp_ports"]), (17, policy["udp_ports"])):
                 for port in ports:
                     flows.append((family, protocol, 1, port, dest))
+            if protocol == 6:
+                for low, high in policy.get("tcp_port_ranges", []):
+                    if high - low + 1 > 16384:
+                        raise RuntimeError("BPF TCP port range exceeds its approved hard cap")
+                    for port in range(low, high + 1):
+                        flows.append((family, 6, 1, port, dest))
             for icmp_type in policy["icmp_types"]:
                 proto = 1 if address.version == 4 else 58
                 flows.append((family, proto, 2, icmp_type, dest))
             for proto in policy.get("ip_protocols", []):
                 flows.append((family, proto, 3, proto, dest))
         if not flows:
-            raise RuntimeError("BPF policy has no exact L3 flow tuples")
+            raise RuntimeError("BPF policy has no exact flow tuples")
+        if len(flows) > 32768:
+            raise RuntimeError("BPF policy exceeds exact-flow map capacity")
+        updates = []
         for family, protocol, selector, value, dest in flows:
             key = struct.pack("<IBBH16s", family, protocol, selector, value, dest)
-            _bpftool_map_update(flow_map, key, b"\1")
-        cgroup = Path("/sys/fs/cgroup") / _cgroup_path(slice_name)
-        if not cgroup.is_dir():
-            raise RuntimeError("per-task systemd cgroup is unavailable for BPF attachment")
-        _run([bpftool, "cgroup", "attach", str(cgroup), "egress", "pinned", str(programs / "whaxon_l3_egress")])
-        attached = _run([bpftool, "cgroup", "show", str(cgroup)])
-        if "egress" not in attached:
-            raise RuntimeError("BPF egress program attachment could not be verified")
-        return work
+            updates.append((key, b"\1"))
+        _bpftool_map_updates(flow_map, updates)
+        if policy["mode"] == "l3":
+            cgroup = Path("/sys/fs/cgroup") / _cgroup_path(slice_name)
+            if not cgroup.is_dir():
+                raise RuntimeError("per-task systemd cgroup is unavailable for BPF attachment")
+            _run([bpftool, "cgroup", "attach", str(cgroup), "egress", "pinned", str(programs / "whaxon_l3_egress")])
+            attached = _run([bpftool, "cgroup", "show", str(cgroup)])
+            if "egress" not in attached:
+                raise RuntimeError("BPF egress program attachment could not be verified")
+            return work
     if not namespace or not interface:
         raise RuntimeError("L2 BPF attachment requires its isolated interface")
     _run(["ip", "netns", "exec", namespace, "tc", "qdisc", "add", "dev", interface, "clsact"])
