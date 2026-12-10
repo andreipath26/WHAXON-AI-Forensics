@@ -1118,12 +1118,13 @@ class CatalogAdapterProvider:
                 credential_stage_dir = Path(
                     self.runner.create_provider_staging_dir(job_id, prefix="hydra")
                 )
-                extra_args, extra_readonly_paths, credential_evidence = (
-                    _hydra_prepare_credentials(
-                        task.inputs, self.catalog.get(tool_id), credential_stage_dir,
-                    )
-                )
             try:
+                if tool_id == "hydra":
+                    extra_args, extra_readonly_paths, credential_evidence = (
+                        _hydra_prepare_credentials(
+                            task.inputs, self.catalog.get(tool_id), credential_stage_dir,
+                        )
+                    )
                 run_kwargs = {
                     "tool_id": tool_id,
                     "target": task.target,
