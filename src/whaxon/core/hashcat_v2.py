@@ -339,7 +339,11 @@ class HashcatCapabilityProvider:
     async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
         resolution = self.resolve_task(task, require_installed=True)
         hashes = self._selected_hashes(task)
-        runtime = min(task.inputs["max_runtime_s"], int(resolution.manifest.timeout_s))
+        runtime = min(
+            task.inputs["max_runtime_s"],
+            int(resolution.manifest.timeout_s),
+            max(1, int(task.timeout_s)),
+        )
         job_id = provider_execution_job_id(task)
         if self.store.get(job_id) is not None:
             raise RuntimeError("Hashcat evidence job ID collision")
@@ -349,8 +353,10 @@ class HashcatCapabilityProvider:
         self.store.mark_engine_v2_execution_job(job_id, resolution.manifest)
         started = time.monotonic()
         result_artifact: dict[str, Any] | None = None
-        temp_root = self._sensitive_dir()
+        temp_root: Path | None = None
+        hashcat_exit_code = 0
         try:
+            temp_root = self._sensitive_dir()
             with tempfile.TemporaryDirectory(prefix="whaxon-hashcat-", dir=temp_root) as temp_name:
                 work = Path(temp_name)
                 hash_file = work / "hashes.ntlm"
@@ -401,8 +407,9 @@ class HashcatCapabilityProvider:
                     await asyncio.shield(self._stop_process(process))
                     raise
                 del stdout, stderr
-                if process.returncode not in (0, 2):
-                    raise RuntimeError(f"Hashcat exited with status {process.returncode}")
+                hashcat_exit_code = int(process.returncode or 0)
+                if hashcat_exit_code not in (0, 2):
+                    raise RuntimeError(f"Hashcat exited with status {hashcat_exit_code}")
                 found_by_hash = {item["nt_hash"]: item for item in hashes}
                 cracked: list[dict[str, str]] = []
                 if outfile.exists():
@@ -487,7 +494,7 @@ class HashcatCapabilityProvider:
                     f"Hashcat completed: {len(hashes)} selected hashes; {len(cracked)} recovered; plaintext held in a mode-0600 sensitive artifact.",
                 )
                 duration_s = time.monotonic() - started
-                if not self.store.set_finished(job_id, 0, duration_s):
+                if not self.store.set_finished(job_id, hashcat_exit_code, duration_s):
                     raise RuntimeError("could not finish Hashcat evidence job")
                 if not self.store.seal_engine_v2_provider_result(job_id):
                     raise RuntimeError("could not seal complete Hashcat result")
@@ -509,7 +516,7 @@ class HashcatCapabilityProvider:
             "wordlist_sha256": wordlist_info["sha256"],
             "wordlist_size_bytes": wordlist_info["size_bytes"],
             "sensitive_artifact": result_artifact,
-            "exit_code": 0,
+            "exit_code": hashcat_exit_code,
             "duration_s": duration_s,
             "findings": self.store.get_findings(job_id),
             "provider_id": PROVIDER_ID,
