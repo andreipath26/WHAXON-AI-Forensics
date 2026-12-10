@@ -305,6 +305,26 @@ class ToolRunner:
         if flag and outfile is not None:
             parts += [flag, str(outfile)]
 
+        if tool_id == "hydra":
+            # Hydra requires options first, followed by exactly one target,
+            # one service, then any service-specific arguments. Its legacy
+            # catalog template places target before these typed V2 inputs.
+            if "-s" not in extra_tokens:
+                raise ValueError("Hydra V2 requires a single explicit port")
+            service_index = extra_tokens.index("-s") + 2
+            if service_index >= len(extra_tokens):
+                raise ValueError("Hydra V2 requires a service module")
+            target_positions = [index for index, token in enumerate(parts) if token == target]
+            if len(target_positions) != 1:
+                raise ValueError("Hydra catalog template must contain exactly one target")
+            fixed_options = parts[:target_positions[0]] + parts[target_positions[0] + 1:]
+            service = extra_tokens[service_index]
+            service_args = extra_tokens[service_index + 1:]
+            argv = [
+                tool.binary, *fixed_options, *extra_tokens[:service_index],
+                target, service, *service_args,
+            ]
+            return argv
         argv = [tool.binary, *parts]
         if extra_tokens:
             argv.extend(extra_tokens)
