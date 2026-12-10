@@ -356,7 +356,7 @@ _SENSITIVE_COLUMNS = {
     "coverage": ("target", "detail"),
     "sessions": ("host", "info_json"),
     "evidence": ("path", "note"),
-    "ai_runs": ("goal", "error", "phase_history", "pending_question"),
+    "ai_runs": ("goal", "error", "phase_history", "pending_question", "owner"),
     "ai_run_steps": ("action_json", "result_json"),
     "approvals": ("user", "answer", "note"),
     "missions": ("objective", "metadata_json"),
@@ -364,7 +364,7 @@ _SENSITIVE_COLUMNS = {
     "workflow_tasks": ("target", "inputs_json", "permissions_json", "result_json", "error"),
     "workflow_approvals": ("actor", "binding_json"),
     "workflow_events": ("detail_json",),
-    "workflow_attempt_reconciliations": ("evidence_ref", "note"),
+    "workflow_attempt_reconciliations": ("actor", "evidence_ref", "note"),
     "task_attempts": ("result_json", "error"),
 }
 _SENSITIVE_PRIMARY_KEYS = {
@@ -6202,10 +6202,9 @@ class JobStore:
         c = self._conn()
         try:
             base = "SELECT id, goal, owner, phase, pending_question, started_at FROM ai_runs WHERE status='waiting'"
+            rows = c.execute(base + " ORDER BY started_at DESC").fetchall()
             if owner:
-                rows = c.execute(base + " AND owner=? ORDER BY started_at DESC", (owner,)).fetchall()
-            else:
-                rows = c.execute(base + " ORDER BY started_at DESC").fetchall()
+                rows = [row for row in rows if row["owner"] == owner]
             out = []
             for r in rows:
                 d = dict(r)
