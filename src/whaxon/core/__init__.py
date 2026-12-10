@@ -1639,13 +1639,29 @@ class Core:
                 and task.capability_id == "network.packet.inject"
                 and task.impact == "high"
             )
+            command_session_allowed = (
+                manifest.provider_id == "whaxon.session.command"
+                and task.capability_id in {
+                    "session.ssh.command", "session.wmi.command",
+                }
+                and task.impact == "critical"
+            )
+            hydra_allowed = (
+                manifest.provider_id == "whaxon.adapter.hydra"
+                and task.capability_id == "tool.hydra"
+                and task.impact == "critical"
+                and task.permissions == ("network.credential_audit",)
+            )
             lab_allowed = (
                 task.capability_id == "lab.initial_access.samba_usermap"
                 and task.impact == "critical"
                 and os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
                 and task.target == "172.28.0.10"
             )
-            if not (lab_allowed or bounded_session_allowed or nemesis_allowed):
+            if not (
+                lab_allowed or bounded_session_allowed or nemesis_allowed
+                or command_session_allowed or hydra_allowed
+            ):
                 return False
         # Provider scope mode selects the actual network authorization
         # boundary: unpinned providers may connect only to literal IPs while
