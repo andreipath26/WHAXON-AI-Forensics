@@ -676,9 +676,10 @@ class SmbSessionCapabilityProvider:
                     "job_id": job_id,
                     "plan_id": attempt["plan_id"],
                     "task_id": attempt["task_id"],
+                    "task_key": attempt["task_key"],
                     "attempt_id": attempt["attempt_id"],
                     "target": attempt["target"],
-                    "purpose": "impacket-secretsdump",
+                    "capability_id": task.capability_id,
                     "provider_id": expected.provider_id,
                     "provider_version": expected.provider_version,
                     "manifest_fingerprint": expected.fingerprint,
@@ -689,19 +690,25 @@ class SmbSessionCapabilityProvider:
                     if match:
                         account_names.add(match.group(2).casefold())
                 user_count = len(account_names)
-                context = {key: attempt[key] for key in ("attempt_id", "plan_id", "task_id", "target")}
-                context.update({
+                context = {
+                    "job_id": job_id,
+                    "attempt_id": attempt["attempt_id"],
+                    "plan_id": attempt["plan_id"],
+                    "task_id": attempt["task_id"],
+                    "task_key": attempt["task_key"],
+                    "target": attempt["target"],
+                    "capability_id": task.capability_id,
                     "purpose": "impacket-secretsdump",
                     "provider_id": expected.provider_id,
                     "provider_version": expected.provider_version,
                     "manifest_fingerprint": expected.fingerprint,
-                })
+                }
                 evidence_note = json.dumps(
                     {"artifact": artifact, "context": context},
                     sort_keys=True, separators=(",", ":"),
                 )
                 self.store.add_evidence(
-                    job_id, "sensitive_ciphertext", artifact["artifact_id"],
+                    job_id, "sensitive_evidence", artifact["artifact_id"],
                     path=artifact["path"], note=evidence_note,
                 )
                 output_truncated = bool(getattr(result, "output_truncated", False))
