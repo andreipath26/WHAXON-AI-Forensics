@@ -939,8 +939,6 @@ class ToolRunner:
         systemd IPAddressAllow is IP-based and cannot constrain ports; all ports
         on the task's explicitly authorized pinned IPs remain reachable.
         """
-        if tool_id == "nemesis":
-            return self._sandbox_nemesis_argv(argv, target)
         import ipaddress
         import shutil
         import tempfile
@@ -1094,7 +1092,10 @@ class ToolRunner:
 
         sandbox_argv: Sequence[str] = ()
         try:
-            argv = self._sandbox_tool_argv(argv, target, tool_id=tool_id)
+            if tool_id == "nemesis":
+                argv = self._sandbox_nemesis_argv(argv, target)
+            else:
+                argv = self._sandbox_tool_argv(argv, target)
             sandbox_argv = argv
             env = self._sanitize_tool_environment(env)
             proc = await asyncio.create_subprocess_exec(
