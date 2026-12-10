@@ -1627,13 +1627,18 @@ class Core:
                     }
                 )
             )
+            nemesis_allowed = (
+                manifest.provider_id == "whaxon.nemesis"
+                and task.capability_id == "network.packet.inject"
+                and task.impact == "high"
+            )
             lab_allowed = (
                 task.capability_id == "lab.initial_access.samba_usermap"
                 and task.impact == "critical"
                 and os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
                 and task.target == "172.28.0.10"
             )
-            if not (lab_allowed or bounded_session_allowed):
+            if not (lab_allowed or bounded_session_allowed or nemesis_allowed):
                 return False
         # Provider scope mode selects the actual network authorization
         # boundary: unpinned providers may connect only to literal IPs while

@@ -256,11 +256,12 @@ callback before connecting. IP literals avoid DNS rebinding in the current
 transport; hostname verification remains unsupported until the transport pins
 the validated destination address.
 
-The built-in adapter registry reports three adapter-only IDs—`burp`, `hashcat`,
-and `msf`—without packaged catalog entries (`whatweb` is now cataloged and
-admitted in V2). `echo` and `ssh_cmd` are catalog entries without a registered
-adapter. Portfolio classification for non-admitted tools does not replace this
-separate adapter-presence fact.
+The built-in adapter registry reports four adapter-only IDs—`burp`, `hashcat`,
+`msf`, and `nemesis`—without packaged catalog entries (`whatweb` is cataloged
+and admitted in V2; `nemesis` is registered separately via `NemesisProvider`
+for `network.packet.inject`). `echo` and `ssh_cmd` are catalog entries without a
+registered adapter. Portfolio classification for non-admitted tools does not
+replace this separate adapter-presence fact.
 
 ### Read-only live snapshot
 

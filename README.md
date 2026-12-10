@@ -126,18 +126,18 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-WHAXON's current codebase spans **59 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
+WHAXON's current codebase spans **60 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
 
 ### 1. Engine V2 durable orchestration and governance
 
 - **Immutable DAG workflow plans:** SHA-256 content-hashed plans (`workflow.py`, `scheduler.py`, `store.py`) with task dependency graphs, persistent missions, and deterministic plan proposals.
 - **Evidence-bound follow-up proposals:** Structured follow-up suggestions linked to observed findings, with cascading cancellation when upstream tasks change or are revoked.
 - **Per-task approval binding and revocation:** Approvals bind to `(plan_id, task_key, plan_digest)` plus the active scope authorization epoch, with immediate mid-flight cancellation and process termination on revocation.
-- **Durable worker queue and crash recovery:** Persistent SQLite run queue (`claim`, `heartbeat`, fencing tokens, `finish`, `serve-requests` daemon) with recovery from sealed outputs and conservative manual-reconciliation requirements for uncertain side-effecting capabilities (such as `sqlmap`, `commix`, verification probes, and session operations).
+- **Durable worker queue and crash recovery:** Persistent SQLite run queue (`claim`, `heartbeat`, fencing tokens, `finish`, `serve-requests` daemon) with recovery from sealed outputs and conservative manual-reconciliation requirements for uncertain side-effecting capabilities (such as `sqlmap`, `commix`, `nemesis`, verification probes, and session operations).
 - **Tightening-only execution budgets:** Monotonic micro-USD cost caps, cumulative runtime limits, absolute deadlines, and claim rate-limit spacing.
 - **Transactional outbox and tamper-evident audit trail:** Event inbox/outbox with durable acknowledgements (`event-inbox`, `event-ack`) and verifiable append-only audit snapshots (`audit`, `audit-snapshot`, `audit-verify`).
 
-### 2. Registered Engine V2 capabilities (59 total)
+### 2. Registered Engine V2 capabilities (60 total)
 
 Every capability is registered in the V2 provider registry (`whaxon workflow capabilities`) with explicit target types, input schemas, impact levels, and scope policies. **WHAXON does not bundle or guarantee every external tool listed in its catalog**—external CLI scanners require separate installation and explicit approval.
 
@@ -190,6 +190,12 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 - **TCP open-port observations:** `tool.verify_open_port`, `tool.retest_open_port` (IP literal or IP-literal URL)
 - **TLS certificate observations:** `tool.verify_tls_observation`, `tool.retest_tls_observation` (IP literal or IP-literal URL)
 - **Execution model:** Runs in isolated, killable child processes with per-request parent IPC scope/authorization checks, curated reference payloads (`sql_injection`, `xss`, `command_injection`, `lfi_rfi`, `ssrf`, `crlf`), request-context replay, and explicit verdicts (`verified`, `still_vulnerable`, `fixed`, `candidate` / `inconclusive`). A process exit code, scanner alert label, or AI confidence score alone is never treated as proof.
+
+#### Scoped packet-probing provider — Nemesis (1 capability)
+
+- **`network.packet.inject` (`whaxon.nemesis`, `high` impact):** Sends at most **one** IPv4 TCP SYN, UDP datagram, or ICMP echo probe per approved task (`whaxon workflow plan propose-nemesis`).
+- **Confinement & evidence boundaries:** Requires canonical IPv4 literal targets, enabled pinned scope, an installed `nemesis` binary, exact plan-bound approval, and Linux transient `systemd-run` confinement restricted to one destination `/32`, `AF_INET`, `CAP_NET_RAW`, and an unprivileged user. Output is parsed strictly as generator activity (`packet_probe_activity`, `target_receipt_verified: false`) without claiming target receipt or response.
+- **Explicitly excluded:** Layer-2 injection, ARP, DHCP, Ethernet, IGMP, generic IP, OSPF, RIP, DNS payload crafting, spoofed sources, fragmentation, redirects, broadcast/multicast, arbitrary payloads, and repeated-packet modes.
 
 #### Bounded session inspection providers (5 capabilities)
 

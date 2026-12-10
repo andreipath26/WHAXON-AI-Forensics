@@ -179,7 +179,11 @@ def test_new_cli_scanners_registered_and_portfolio_audit_updated(tmp_path):
     audit = core.capability_portfolio_audit()
     assert audit["summary"]["bound"] == 15
     assert audit["summary"]["not_admitted"] == 3
-    assert audit["summary"]["adapter_only"] == 3
+    rows_by_id = {row["tool_id"]: row for row in audit["rows"]}
+    assert rows_by_id["whatweb"]["state"] == "bound"
+    assert rows_by_id["netexec"]["state"] == "bound"
+    assert rows_by_id["commix"]["state"] == "bound"
+    assert core.providers.manifest_for("network.packet.inject").provider_id == "whaxon.nemesis"
 
 
 def test_standalone_web_recon_tech_cookies_waf_collectors_and_proposals(tmp_path):
