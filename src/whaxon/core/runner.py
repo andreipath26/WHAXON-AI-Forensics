@@ -1605,10 +1605,7 @@ class ToolRunner:
                     "target": target,
                     "outfile": str(outfile) if outfile else "",
                     "nemesis_packet_spec": nemesis_packet_spec,
-                    "nemesis_invocation_count": (
-                        nemesis_packet_spec.get("packet_count")
-                        if tool_id == "nemesis" and nemesis_packet_spec else None
-                    ),
+                    "nemesis_invocation_count": 1 if tool_id == "nemesis" else None,
                     "network_confinement_lease": (
                         getattr(nemesis_network_lease, "lease_id", None)
                     ),
