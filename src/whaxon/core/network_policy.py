@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from .workflow import WorkflowPlan
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
-_MAX_PORTS = 4096
+_MAX_PORTS = 16386
 _MAX_PACKET_BUDGET = 10000
 
 
@@ -93,6 +93,13 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
     if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or not 0 < timeout_s <= 3600:
         raise NetworkPolicyError("network policy timeout is invalid")
     policy["timeout_s"] = float(timeout_s)
+    # The per-attempt kernel flow map holds at most 32768 exact tuples.
+    # Bound address expansion here before the privileged service populates it.
+    flow_tuple_count = len(canonical_ips) * (
+        len(tcp_ports) + len(udp_ports) + len(icmp_types) + len(ip_protocols)
+    )
+    if flow_tuple_count > 32768:
+        raise NetworkPolicyError("network policy exceeds the kernel exact-flow map capacity")
     if mode == "l3" and not (tcp_ports or udp_ports or icmp_types or ip_protocols):
         raise NetworkPolicyError("L3 policy has no approved protocol or destination port")
     if mode == "l2":
@@ -218,13 +225,18 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
         port = int(match.group(1)) if match else 22
         return [port], [], []
     if capability_id == "session.wmi.command":
-        # DCOM endpoint mapper and SMB transport are fixed; dynamic RPC must be
-        # explicitly represented in the immutable task before it is permitted.
-        ports = [135]
-        explicit = task.inputs.get("rpc_port")
-        if explicit is not None:
-            ports.append(explicit)
-        return ports, [], []
+        # DCOM endpoint mapper and SMB transport are fixed. Windows dynamic
+        # RPC is represented by an explicit bounded interval in the approved
+        # immutable task; it is expanded to exact kernel tuples below.
+        smb_port = task.inputs.get("port", 445)
+        low = task.inputs.get("rpc_port_min")
+        high = task.inputs.get("rpc_port_max")
+        if (type(smb_port) is not int or not 1 <= smb_port <= 65535
+                or type(low) is not int or type(high) is not int
+                or not 1 <= low <= high <= 65535
+                or high - low + 1 > 16384):
+            raise NetworkPolicyError("WMI requires an explicit RPC port interval of at most 16384 ports")
+        return sorted(set([135, smb_port, *range(low, high + 1)])), [], []
     if capability_id == "tool.hashcat" or capability_id == "tool.echo":
         raise NetworkPolicyError("offline/local capability does not need network confinement")
 
