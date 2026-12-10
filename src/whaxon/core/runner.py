@@ -62,6 +62,23 @@ class ToolRunner:
         self._proc_loops: dict[str, asyncio.AbstractEventLoop] = {}
         self._lines_by_job: dict[str, list[tuple[str, str]]] = {}
 
+    def create_provider_staging_dir(self, job_id: str, *, prefix: str = "provider") -> Path:
+        """Create a private per-dispatch directory for generated credential files."""
+        import tempfile
+        import re
+
+        if not isinstance(job_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", job_id):
+            raise ValueError("invalid provider job id")
+        if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", prefix):
+            raise ValueError("invalid provider staging prefix")
+        root = Path(os.environ.get("WHAXON_PROVIDER_STAGING_ROOT", "/dev/shm"))
+        root_stat = root.stat()
+        if not root.is_dir() or root_stat.st_mode & 0o022:
+            raise RuntimeError("provider staging root is not a protected tmpfs directory")
+        path = Path(__import__("tempfile").mkdtemp(prefix=f"whaxon-{prefix}-", dir=str(root)))
+        os.chmod(path, 0o700)
+        return path
+
     def _resolve_findings(self, findings):
         """Run each finding through the severity resolver. Returns a list
         of dicts (the shape the store expects). Annotations are always set,
@@ -493,54 +510,50 @@ class ToolRunner:
                     raise ValueError("pivot route or session changed before process creation")
             network_lease = None
             try:
-                if task_context is not None and tool_id != "echo":
-                    from .network_confinement import NetworkConfinementClient
-                    plan_id = getattr(task_context, "_plan_id", None)
-                    attempt_id = getattr(task_context, "_attempt_id", None)
-                    task_id = getattr(task_context, "id", None)
-                    if not all(isinstance(value, str) and value for value in (plan_id, attempt_id, task_id)):
-                        raise RuntimeError("V2 network execution requires scheduler-owned attempt context")
-                    network_lease = NetworkConfinementClient().prepare(
-                        plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
+                try:
+                    if task_context is not None and tool_id != "echo":
+                        from .network_confinement import NetworkConfinementClient
+                        plan_id = getattr(task_context, "_plan_id", None)
+                        attempt_id = getattr(task_context, "_attempt_id", None)
+                        task_id = getattr(task_context, "id", None)
+                        if not all(isinstance(value, str) and value for value in (plan_id, attempt_id, task_id)):
+                            raise RuntimeError("V2 network execution requires scheduler-owned attempt context")
+                        network_lease = NetworkConfinementClient().prepare(
+                            plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
+                        )
+                    return await self._run_process(
+                        tool_id=tool_id,
+                        job_id=job_id,
+                        argv=argv,
+                        target=target,  # original host — attribution stays with the target
+                        cwd=cwd,
+                        env=env,
+                        timeout_s=timeout_s,
+                        outfile=outfile,
+                        phase=phase,
+                        lease_token=lease_token,
+                        network_lease=network_lease,
+                        extra_readonly_paths=extra_readonly_paths,
+                        sensitive_output_handler=sensitive_output_handler,
                     )
-                return await self._run_process(
-                    tool_id=tool_id,
-                    job_id=job_id,
-                    argv=argv,
-                    target=target,  # original host — attribution stays with the target
-                    cwd=cwd,
-                    env=env,
-                    timeout_s=timeout_s,
-                    outfile=outfile,
-                    phase=phase,
-                    lease_token=lease_token,
-                    network_lease=network_lease,
-                    extra_readonly_paths=extra_readonly_paths,
-                    sensitive_output_handler=sensitive_output_handler,
-                )
+    
+                except _PinnedScopeDenied as exc:
+                    from .events import CoverageSkipped
+                    jid = job_id or uuid.uuid4().hex[:12]
+                    self._bus.publish(CoverageSkipped(
+                        job_id=jid, tool_id=tool_id, target=target,
+                        kind="scope_blocked", detail=exc.reason or str(exc),
+                        phase=phase,
+                    ))
+                    raise OutOfScopeError(
+                        target, exc.reason or str(exc), exc.matched_rule,
+                        overridable=False,
+                    ) from exc
             finally:
                 if network_lease is not None:
                     from .network_confinement import NetworkConfinementClient
                     if not NetworkConfinementClient().release(network_lease.lease_id):
-                        raise RuntimeError("per-task network confinement lease could not be released")
-            except _PinnedScopeDenied as exc:
-                from .events import CoverageSkipped
-                jid = job_id or uuid.uuid4().hex[:12]
-                self._bus.publish(CoverageSkipped(
-                    job_id=jid, tool_id=tool_id, target=target,
-                    kind="scope_blocked", detail=exc.reason or str(exc),
-                    phase=phase,
-                ))
-                raise OutOfScopeError(
-                    target, exc.reason or str(exc), exc.matched_rule,
-                    overridable=False,
-                ) from exc
-        finally:
-            if outdir is not None:
-                import shutil
-                shutil.rmtree(outdir, ignore_errors=True)
-
-    async def run_nemesis(
+                        raise RuntimeError("per-task network confinement lease could not be released")    async def run_nemesis(
         self, *, target: str, job_id: str, packet_spec: dict | None = None,
         protocol: str | None = None, destination_port: int | None = None,
         timeout_s: float = 20.0, phase: str = "workflow",
