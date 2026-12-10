@@ -759,7 +759,14 @@
       } else if (Array.isArray(property.enum)) {
         control = document.createElement("select");
         control.add(new Option(required.has(name) ? "Choose " + name + "…" : "Leave unset", ""));
-        for (const choice of property.enum) control.add(new Option(String(choice), String(choice)));
+        for (const choice of property.enum) {
+          const fieldMap = property["x-whaxon-mode-fields"];
+          const modeFields = fieldMap && Array.isArray(fieldMap[choice]) ? fieldMap[choice] : [];
+          const labelText = modeFields.length
+            ? String(choice) + " · requires " + modeFields.join(", ")
+            : String(choice);
+          control.add(new Option(labelText, String(choice)));
+        }
       } else if (type === "boolean") {
         control = document.createElement("input");
         control.type = "checkbox";
@@ -779,7 +786,9 @@
         if (property.minLength !== undefined) control.minLength = property.minLength;
         if (property.maxLength !== undefined) control.maxLength = property.maxLength;
         if (property.pattern) control.pattern = property.pattern;
-        control.placeholder = property.format || name;
+        control.placeholder = selected.manifest.capability_id === "tool.hashcat" && name === "source_job_id"
+          ? "Sealed source job ID from a completed V2 workflow"
+          : property.format || name;
       }
       control.dataset.v2Input = name;
       control.dataset.v2Type = type;
@@ -801,6 +810,11 @@
     const valueFor = name => v2InputFields.querySelector(`[data-v2-input="${name}"]`)?.value || "";
     const mode = valueFor("credential_mode");
     const service = valueFor("service");
+    const selected = v2Capabilities.get(v2CapabilitySelect?.value);
+    const modeFieldMap = selected?.manifest?.input_schema?.properties?.credential_mode?.["x-whaxon-mode-fields"] || {};
+    const conditionalModeFields = new Set(
+      Object.values(modeFieldMap).flatMap(fields => Array.isArray(fields) ? fields : []),
+    );
     for (const wrapper of v2InputFields.children) {
       const control = wrapper.querySelector("[data-v2-input]");
       const label = wrapper.querySelector("label");
@@ -813,6 +827,10 @@
       if (wrapper.dataset.v2Services) {
         try { visible = visible && JSON.parse(wrapper.dataset.v2Services).includes(service); }
         catch (_) { visible = false; }
+      }
+      if (conditionalModeFields.has(control.dataset.v2Input)) {
+        visible = visible && Array.isArray(modeFieldMap[mode]) &&
+          modeFieldMap[mode].includes(control.dataset.v2Input);
       }
       wrapper.hidden = !visible;
       let required = control.dataset.v2BaseRequired === "true";
@@ -1240,8 +1258,8 @@
       const findings = Array.isArray(report.findings) ? report.findings.length : 0;
       const detail = attempts.map(item =>
         JSON.stringify({
-          task_key: item.task_key, attempt_id: item.attempt_id, target: item.target,
-          attempt_status: item.attempt_status, evidence_status: item.evidence_status,
+          task_key: item.task_key, attempt_id: item.attempt_id, job_id: item.job_id,
+          target: item.target, attempt_status: item.attempt_status, evidence_status: item.evidence_status,
           integrity_status: item.integrity_status, finding_count: item.finding_count,
           findings: item.findings,
         })
