@@ -352,6 +352,10 @@ class MsfSessionCapabilityProvider:
         return [
             {
                 "capability_id": manifest.capability_id,
+                "catalog_tool_id": {
+                    self.SHARES: "smb_shares", self.LIST: "smb_ls",
+                    self.SECRETS_DUMP: "impacket", self.IMPACKET_ALIAS: "impacket",
+                }.get(manifest.capability_id, ""),
                 "provider_id": manifest.provider_id,
                 "provider_version": manifest.provider_version,
                 "manifest_fingerprint": manifest.fingerprint,
