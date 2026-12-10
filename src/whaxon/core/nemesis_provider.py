@@ -16,7 +16,7 @@ PROVIDER_ID = "whaxon.nemesis"
 _PROVIDER_VERSION = "1.0.0"
 _PROTOCOLS = ("tcp", "udp", "icmp", "dns", "dhcp", "igmp", "ip", "ospf", "rip", "arp", "rarp", "ethernet")
 _UPSTREAM_PROTOCOLS = (
-    "arp", "dns", "dhcp", "ethernet", "icmp", "igmp", "ip", "ospf", "rip",
+    "arp", "rarp", "dns", "dhcp", "ethernet", "icmp", "igmp", "ip", "ospf", "rip",
     "tcp", "udp",
 )
 _MANIFEST_INPUT = {
