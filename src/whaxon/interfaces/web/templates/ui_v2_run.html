@@ -170,7 +170,8 @@
       <select id="v2-capability-select" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" aria-label="Installed Engine V2 capability" disabled><option value="">Loading installed V2 providers…</option></select>
       <button id="v2-create-plan" class="px-space-sm py-1 rounded bg-primary-container text-on-primary font-code-sm text-code-sm font-semibold" type="button" disabled>Create Mission &amp; Plan</button>
     </div>
-    <p id="v2-authoring-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">Only installed V2 capabilities with no caller-supplied input fields are offered.</p>
+    <div id="v2-input-fields" class="mt-space-sm grid grid-cols-1 md:grid-cols-2 gap-space-sm" aria-label="Selected capability inputs"></div>
+    <p id="v2-authoring-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">Select a V2 capability and supply the fields from its manifest. The server revalidates all inputs.</p>
   </div>
   <div class="mt-space-xs flex flex-wrap gap-space-sm">
     <label class="sr-only" for="v2-plan-id">Workflow plan ID</label>
@@ -602,6 +603,7 @@
   const v2PlanSelect = $("v2-plan-select");
   const v2UsePlan = $("v2-use-plan");
   const v2CapabilitySelect = $("v2-capability-select");
+  const v2InputFields = $("v2-input-fields");
   const v2ObjectiveInput = $("v2-mission-objective");
   const v2CreateButton = $("v2-create-plan");
   const v2AuthoringMessage = $("v2-authoring-message");
@@ -685,6 +687,84 @@
       return false;
     }
   }
+  function v2RenderCapabilityInputs() {
+    if (!v2InputFields) return;
+    v2InputFields.replaceChildren();
+    const selected = v2Capabilities.get(v2CapabilitySelect?.value);
+    if (!selected) return;
+    const schema = selected.manifest.input_schema || {};
+    const properties = schema.properties || {};
+    const required = new Set(schema.required || []);
+    for (const [name, property] of Object.entries(properties)) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex flex-col gap-1 min-w-0";
+      const label = document.createElement("label");
+      label.className = "font-label-sm text-label-sm text-on-surface-variant";
+      label.textContent = name + (required.has(name) ? " · required" : " · optional");
+      const type = property.type || "string";
+      let control;
+      if (Array.isArray(property.enum)) {
+        control = document.createElement("select");
+        control.add(new Option(required.has(name) ? "Choose " + name + "…" : "Leave unset", ""));
+        for (const choice of property.enum) control.add(new Option(String(choice), String(choice)));
+      } else if (type === "boolean") {
+        control = document.createElement("input");
+        control.type = "checkbox";
+      } else if (type === "object" || type === "array" ||
+          (type === "string" && (property.maxLength || 0) > 256)) {
+        control = document.createElement("textarea");
+        control.rows = type === "string" ? 4 : 3;
+        if (property.maxLength) control.maxLength = property.maxLength;
+        control.placeholder = type === "string" ? "Enter " + name :
+          (type === "array" ? "JSON array" : "JSON object");
+      } else {
+        control = document.createElement("input");
+        control.type = type === "integer" || type === "number" ? "number" : "text";
+        if (property.minimum !== undefined) control.min = String(property.minimum);
+        if (property.maximum !== undefined) control.max = String(property.maximum);
+        if (type === "integer") control.step = "1";
+        if (property.minLength !== undefined) control.minLength = property.minLength;
+        if (property.maxLength !== undefined) control.maxLength = property.maxLength;
+        if (property.pattern) control.pattern = property.pattern;
+        control.placeholder = property.format || name;
+      }
+      control.dataset.v2Input = name;
+      control.dataset.v2Type = type;
+      control.dataset.v2Required = required.has(name) ? "true" : "false";
+      control.id = "v2-input-" + name;
+      control.autocomplete = "off";
+      control.setAttribute("aria-label", label.textContent);
+      control.className = "w-full bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40";
+      if (type === "boolean") control.className = "accent-primary h-4 w-4";
+      label.htmlFor = control.id;
+      wrapper.append(label, control);
+      v2InputFields.append(wrapper);
+    }
+  }
+  function v2ReadCapabilityInputs() {
+    const values = {};
+    for (const control of v2InputFields?.querySelectorAll("[data-v2-input]") || []) {
+      const name = control.dataset.v2Input;
+      const type = control.dataset.v2Type;
+      const required = control.dataset.v2Required === "true";
+      if (type === "boolean") { values[name] = control.checked; continue; }
+      const raw = control.value.trim();
+      if (!raw) {
+        if (required) throw new Error(name + " is required by the provider manifest.");
+        continue;
+      }
+      if (type === "integer" || type === "number") {
+        const value = Number(raw);
+        if (!Number.isFinite(value) || (type === "integer" && !Number.isInteger(value)))
+          throw new Error(name + " must be a valid " + type + ".");
+        values[name] = value;
+      } else if (type === "object" || type === "array") {
+        try { values[name] = JSON.parse(raw); }
+        catch (_) { throw new Error(name + " must contain valid JSON."); }
+      } else values[name] = raw;
+    }
+    return values;
+  }
   async function v2LoadCapabilities() {
     if (!v2CapabilitySelect) return;
     try {
@@ -702,9 +782,7 @@
         if (!provider || provider.installed !== true || provider.selected_for_execution !== true ||
             !provider.provider_id || provider.provider_id !== manifest.provider_id ||
             !provider.manifest_fingerprint || provider.provider_version !== manifest.provider_version ||
-            manifest.impact !== "moderate" || manifest.capability_id.startsWith("tool.") ||
-            manifest.capability_id.startsWith("lab.") ||
-            schema.type !== "object" || Object.keys(properties).length !== 0 || required.length !== 0 ||
+            schema.type !== "object" || !properties || Array.isArray(properties) ||
             schema.additionalProperties !== false) continue;
         v2Capabilities.set(manifest.capability_id, {manifest, provider});
       }
@@ -719,10 +797,11 @@
         ));
       }
       v2CapabilitySelect.disabled = v2Capabilities.size === 0;
+      v2RenderCapabilityInputs();
       if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || v2Capabilities.size === 0;
       v2AuthoringSay(v2Capabilities.size
-        ? `${v2Capabilities.size} installed provider(s) meet the single-task plan-builder limits.`
-        : "No installed provider currently meets the constrained plan-builder requirements. Existing plans remain available above.");
+        ? `${v2Capabilities.size} installed provider(s) are available for schema-driven plan authoring.`
+        : "No installed, selected V2 provider is currently ready. Existing plans remain available above.");
       v2SetControls();
     } catch (error) {
       v2CapabilitySelect.replaceChildren(new Option("Provider inventory unavailable", ""));
@@ -774,29 +853,19 @@
       missionId = v2NewId("ui-mission-");
       const planId = v2NewId("ui-plan-");
       await api("/api/v2/missions", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:missionId,objective})});
-      const taskId = "task-1";
-      const manifest = selected.manifest;
-      const plan = {
-        schema_version: "whaxon.workflow.v1",
-        mission_id: missionId,
-        metadata: {provider_bindings: {[taskId]: {
-          provider_id: manifest.provider_id,
-          manifest_fingerprint: selected.provider.manifest_fingerprint,
-        }}},
-        tasks: [{
-          id: taskId,
-          capability_id: manifest.capability_id,
-          target,
-          inputs: {},
-          depends_on: [],
-          permissions: manifest.permissions,
-          impact: manifest.impact,
-          timeout_s: manifest.timeout_s,
-          idempotency_key: v2NewId("ui-run-"),
-        }],
-      };
-      await api("/api/v2/workflows", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:planId,plan})});
-      v2AuthoringSay(`Created mission ${missionId} and immutable plan ${planId}. Scope is rechecked by the V2 scheduler at dispatch; review and explicitly approve the task before submitting it.`);
+      const inputs = v2ReadCapabilityInputs();
+      const proposal = await api("/api/v2/workflow-proposals", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          kind: "capability", mission_id: missionId, id: planId,
+          capability_id: selected.manifest.capability_id, target, inputs, save: true,
+        }),
+      });
+      if (proposal.status !== "proposed" || proposal.created !== true) {
+        throw new Error(proposal.reason || proposal.error || "The provider did not create a plan.");
+      }
+      v2AuthoringSay(`Created mission ${missionId} and immutable plan ${planId}. The server validated the provider contract; review and explicitly approve the task before submitting it.`);
       await v2LoadMissions();
       if (v2MissionSelect && [...v2MissionSelect.options].some(option => option.value === missionId)) {
         v2MissionSelect.value = missionId;
@@ -1088,6 +1157,7 @@
   $("v2-refresh-missions")?.addEventListener("click", v2LoadMissions);
   v2MissionSelect?.addEventListener("change", v2LoadMissionPlans);
   v2PlanSelect?.addEventListener("change", v2SetControls);
+  v2CapabilitySelect?.addEventListener("change", () => { v2RenderCapabilityInputs(); v2SetControls(); });
   v2UsePlan?.addEventListener("click", v2ReviewSelectedPlan);
   v2CreateButton?.addEventListener("click", v2CreatePlan);
   v2Submit?.addEventListener("click", v2SubmitRun);
