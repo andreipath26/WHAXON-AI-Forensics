@@ -264,7 +264,7 @@ _HYDRA_SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _HYDRA_CREDENTIAL_SOURCE_ENV = "WHAXON_HYDRA_CREDENTIAL_SOURCES_JSON"
 _HYDRA_CREDENTIAL_SOURCE_LIMIT = 64 * 1024 * 1024
 _HYDRA_CREDENTIAL_SOURCE_KINDS = frozenset({
-    "username_file", "password_file", "combo_file",
+    "username_file", "password_file", "combo_file", "ssh_private_key",
 })
 
 
@@ -337,6 +337,8 @@ def _hydra_source_specs(inputs: dict[str, Any]) -> tuple[tuple[str, str], ...]:
                 ("password_source_id", inputs.get("password_source_id")))
     if mode == "combo_file":
         return (("combo_source_id", inputs.get("combo_source_id")),)
+    if mode == "ssh_private_key":
+        return (("ssh_key_source_id", inputs.get("ssh_key_source_id")),)
     raise ValueError("Hydra credential mode is unsupported")
 
 
@@ -349,7 +351,8 @@ def pin_hydra_credential_sources(capability_id: str, inputs: dict[str, Any]) -> 
         evidence = _hydra_credential_source(source_id)
         expected_kind = {"username_source_id": "username_file",
                          "password_source_id": "password_file",
-                         "combo_source_id": "combo_file"}[field]
+                         "combo_source_id": "combo_file",
+                         "ssh_key_source_id": "ssh_private_key"}[field]
         if evidence["kind"] != expected_kind:
             raise ValueError(f"configured Hydra source {field} has the wrong source type")
         pinned.append(evidence)
@@ -396,7 +399,7 @@ _HYDRA_INPUT_SCHEMA = {
     "properties": {
         "credential_mode": {"type": "string", "enum": [
             "catalog_wordlist", "single_user_password_list",
-            "user_list_password_list", "combo_file", "generated_mask",
+            "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key",
         ]},
         "username": {"type": "string", "pattern": _HYDRA_USERNAME_RE.pattern},
         "username_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern},
@@ -427,6 +430,7 @@ _HYDRA_INPUT_SCHEMA = {
         "mask_min_length": {"type": "integer", "minimum": 1, "maximum": 8},
         "mask_max_length": {"type": "integer", "minimum": 1, "maximum": 8},
         "mask_charset": {"type": "string", "pattern": "^[aA1!]{1,4}$"},
+        "ssh_key_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern},
         "attempt_interval_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "response_timeout_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "ip_family": {"type": "string", "enum": ["auto", "ipv4", "ipv6"]},
@@ -496,15 +500,16 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         "single_user_password_list": {"username", "password_source_id"},
         "user_list_password_list": {"username_source_id", "password_source_id"},
         "combo_file": {"combo_source_id"},
+        "ssh_private_key": {"username", "ssh_key_source_id"},
         "generated_mask": {"username", "mask_min_length", "mask_max_length", "mask_charset"},
     }
     credential_fields = {
         "username", "username_source_id", "password_source_id", "combo_source_id",
-        "mask_min_length", "mask_max_length", "mask_charset",
+        "mask_min_length", "mask_max_length", "mask_charset", "ssh_key_source_id",
     }
     if (set(inputs) & credential_fields) - mode_fields[mode]:
         raise ValueError("Hydra credential inputs do not match credential_mode")
-    if mode in {"catalog_wordlist", "single_user_password_list", "generated_mask"}:
+    if mode in {"catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"}:
         if not isinstance(username, str) or not _HYDRA_USERNAME_RE.fullmatch(username):
             raise ValueError("Hydra username is invalid")
     elif mode == "user_list_password_list":
@@ -529,6 +534,8 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
                 or not re.fullmatch(r"[aA1!]{1,4}", charset)
                 or len(set(charset)) != len(charset)):
             raise ValueError("Hydra generated mask requires bounded lengths and supported charset aliases")
+    if (service == "sshkey") != (mode == "ssh_private_key"):
+        raise ValueError("Hydra sshkey requires the typed ssh_private_key mode")
     if service not in _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]:
         raise ValueError("Hydra service module is unsupported")
     if type(port) is not int or not 1 <= port <= 65535:
@@ -685,6 +692,17 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         paths.append(_hydra_write_staged_file(directory, "passwords.txt", candidates))
         args = ["-l", values["username"], "-P", str(paths[-1])]
         evidence = {"kind": "generated_mask", "candidate_count": len(candidates)}
+    elif mode == "ssh_private_key":
+        field, source_id = _hydra_source_specs(inputs)[0]
+        pinned = inputs["credential_source_fingerprint"][0]
+        key_rows = _hydra_source_text(source_id, pinned)
+        if pinned["size_bytes"] > 1024 * 1024:
+            raise ValueError("Hydra SSH private key exceeds 1 MiB")
+        key_path = _hydra_write_staged_file(directory, "ssh-key", key_rows)
+        paths.append(key_path)
+        paths.append(_hydra_write_staged_file(directory, "key-list.txt", [str(key_path)]))
+        args = ["-l", values["username"], "-P", str(paths[-1])]
+        evidence = [{key: value for key, value in pinned.items() if key != "source_id"}]
     elif mode in {"single_user_password_list", "user_list_password_list", "combo_file"}:
         specs = _hydra_source_specs(inputs)
         evidence_rows = inputs.get("credential_source_fingerprint", [])
