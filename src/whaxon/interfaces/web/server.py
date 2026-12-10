@@ -740,7 +740,20 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             port = payload.get("port")
             if port is not None and (type(port) is not int or not 1 <= port <= 65535):
                 return jsonify({"error": "port must be an integer from 1 to 65535"}), 400
-            if set(payload) - {"kind", "save", *required, "port"}:
+            rpc_port_min = payload.get("rpc_port_min")
+            rpc_port_max = payload.get("rpc_port_max")
+            if payload.get("transport") == "wmi":
+                if (type(rpc_port_min) is not int or type(rpc_port_max) is not int
+                        or not 1 <= rpc_port_min <= rpc_port_max <= 65535
+                        or rpc_port_max - rpc_port_min + 1 > 16384):
+                    return jsonify({
+                        "error": "WMI requires an explicit RPC port range of at most 16384 ports",
+                    }), 400
+            elif rpc_port_min is not None or rpc_port_max is not None:
+                return jsonify({"error": "RPC port ranges are only valid for WMI"}), 400
+            if set(payload) - {
+                "kind", "save", *required, "port", "rpc_port_min", "rpc_port_max",
+            }:
                 return jsonify({"error": "unexpected session_command property"}), 400
             plan_id = payload["id"]
             proposal_fn = propose_session_command_workflow_plan
@@ -748,7 +761,8 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "mission_id": payload["mission_id"], "plan_id": payload["id"],
                 "target": payload["target"], "transport": payload["transport"],
                 "username": payload["username"], "command": payload["command"],
-                "port": port,
+                "port": port, "rpc_port_min": rpc_port_min,
+                "rpc_port_max": rpc_port_max,
             }
         elif kind == "nemesis":
             required = ("mission_id", "id", "target", "protocol")
