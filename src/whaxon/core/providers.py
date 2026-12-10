@@ -405,7 +405,8 @@ def _validate_hydra_credential_pins(inputs: dict[str, Any]) -> None:
         expected_kind = {"username_source_id": "username_file",
                          "password_source_id": "password_file",
                          "combo_source_id": "combo_file",
-                         "ssh_key_source_id": "ssh_private_key"}[field]
+                         "ssh_key_source_id": "ssh_private_key",
+                         "url_source_id": "url_file"}[field]
         if evidence["kind"] != expected_kind:
             raise ValueError(f"configured Hydra source {field} has the wrong source type")
         current.append(evidence)
@@ -1209,8 +1210,10 @@ class CatalogAdapterProvider:
                 ),
                 side_effects=(
                     ("local_process",) if fixture
-                    else ("network_traffic", "credential_attempts", "account_lockout_risk")
-                    if hydra else ("network_traffic", "target_service_logs")
+                    else (
+                        "network_traffic", "credential_attempts", "account_lockout_risk",
+                        "remote_proxy_requests_unverified",
+                    ) if hydra else ("network_traffic", "target_service_logs")
                 ),
                 impact="low" if fixture else "critical" if hydra else "moderate",
                 scope_mode=(
@@ -1226,15 +1229,17 @@ class CatalogAdapterProvider:
                 output_schema={"type": "object"},
                 limitations=(
                     (
-                        "Exactly one approved target and TCP port are supported per plan.",
-                        "Only catalog-wordlist credentials can currently dispatch; configured multi-user, password-list, and combo-file modes require runner staging support.",
-                        "Hydra module-specific options, hard max_attempts enforcement, and generated credential masks remain active implementation gaps.",
-                        "Successful credentials are redacted from persisted output and findings.",
+                        "Direct service checks bind to one approved target and TCP port per task.",
+                        "Credential inputs support catalog wordlists, one-user/password-list, user/password lists, combo files, generated masks, SSH private keys, and plan-pinned proxy URL lists.",
+                        "Typed module options are schema-validated and mapped to argv; unknown or service-incompatible options fail closed.",
+                        "HTTP proxy destinations are separately plan-bound. The local boundary enforces only the proxy server connection; requests issued by the remote proxy cannot be locally confined.",
+                        "Proxy-side target receipt or response is recorded as unverified. Proxy URL enumeration currently supports unauthenticated enumeration; upstream proxy credentials require a transport that does not expose secrets in argv.",
+                        "Complete raw tool output is encrypted before job logging; success and terminal partial output require an audited local decrypt flow.",
                     ) if hydra else (
                         "Catalog defaults only; dynamic command arguments are unsupported.",
                     )
                 ) + (
-                    "Requires a locally installed binary and explicit scope/approval.",
+                    "Requires a locally installed binary and exact scope/approval.",
                     "Zero exit status is not independent vulnerability verification.",
                 ),
             )
