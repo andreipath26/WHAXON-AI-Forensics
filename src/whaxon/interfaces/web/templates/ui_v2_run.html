@@ -1423,9 +1423,12 @@
         {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({})},
       );
       const stopConfirmed = result.termination?.stopped === true;
+      const stopMessage = result.termination?.required === false
+        ? "No active attempt required process termination."
+        : stopConfirmed ? "Active-process stop was confirmed."
+          : "Active-process stop was NOT confirmed; inspect the run snapshot for details.";
       v2Say(result.revoked === true
-        ? "Approval " + approval.approval_id + " revoked. Active-process stop " +
-          (stopConfirmed ? "was confirmed." : "was NOT confirmed; inspect the run snapshot for details.") +
+        ? "Approval " + approval.approval_id + " revoked. " + stopMessage +
           " External effects are not guaranteed stopped."
         : "Approval " + approval.approval_id + " was already revoked or did not change.");
       await v2LoadPlan();
@@ -1449,7 +1452,9 @@
         ...(termination?.errors || []),
       ];
       const terminationNote = termination
-        ? ` Approval ${revocation.approval_id || "revocation"} process stop: ${termination.stopped === true ? "confirmed" : "NOT CONFIRMED"}${stopErrors.length ? " (" + stopErrors.join("; ") + ")" : ""}.`
+        ? termination.required === false
+          ? ` Approval ${revocation.approval_id || "revocation"}: no active attempt required process termination.`
+          : ` Approval ${revocation.approval_id || "revocation"} process stop: ${termination.stopped === true ? "confirmed" : "NOT CONFIRMED"}${stopErrors.length ? " (" + stopErrors.join("; ") + ")" : ""}.`
         : "";
       v2Say(`Run ${request.id}: ${request.status || "unknown"}. Persisted tasks: ${JSON.stringify(counts)}.${terminationNote} Worker liveness is not verified by this snapshot.`);
       const terminal = ["completed", "failed", "cancelled", "incomplete", "uncertain"].includes(request.status);
