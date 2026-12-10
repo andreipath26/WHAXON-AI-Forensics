@@ -35,9 +35,11 @@ class _PinnedScopeDenied(RuntimeError):
 class _SessionProcessResult(str):
     """String-compatible output carrying the local transport process status."""
 
-    def __new__(cls, output: str, exit_code: int):
+    def __new__(cls, output: str, exit_code: int, *, cancelled: bool = False, output_truncated: bool = False):
         value = super().__new__(cls, output)
         value.exit_code = int(exit_code)
+        value.cancelled = bool(cancelled)
+        value.output_truncated = bool(output_truncated)
         return value
 
 class _NullVulnDB:
@@ -316,6 +318,23 @@ class ToolRunner:
         except (KeyError, ValueError) as e:
             raise ValueError(f"bad args template for {tool_id}: {e}") from e
 
+        if tool_id == "hydra":
+            # Never inherit the legacy catalog password file. V2 credential
+            # sources are explicitly staged and bound read-only per task.
+            stripped = []
+            skip = False
+            for token in parts:
+                if skip:
+                    skip = False
+                    continue
+                if token == "-P":
+                    skip = True
+                    continue
+                stripped.append(token)
+            if skip:
+                raise ValueError("Hydra catalog has an incomplete -P option")
+            parts = stripped
+
         flag = getattr(tool, "outfile_flag", "") or ""
         if flag and outfile is not None:
             parts += [flag, str(outfile)]
@@ -357,6 +376,9 @@ class ToolRunner:
         allow_out_of_scope: bool = False,
         phase: str = "",
         lease_token: str | None = None,
+        task_context=None,
+        extra_readonly_paths: Sequence[str] = (),
+        sensitive_output_handler=None,
     ) -> str:
         """High-level: run a catalog tool against a target.
 
@@ -469,7 +491,18 @@ class ToolRunner:
                 )
                 if current_binding != pivot_binding:
                     raise ValueError("pivot route or session changed before process creation")
+            network_lease = None
             try:
+                if task_context is not None and tool_id != "echo":
+                    from .network_confinement import NetworkConfinementClient
+                    plan_id = getattr(task_context, "_plan_id", None)
+                    attempt_id = getattr(task_context, "_attempt_id", None)
+                    task_id = getattr(task_context, "id", None)
+                    if not all(isinstance(value, str) and value for value in (plan_id, attempt_id, task_id)):
+                        raise RuntimeError("V2 network execution requires scheduler-owned attempt context")
+                    network_lease = NetworkConfinementClient().prepare(
+                        plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
+                    )
                 return await self._run_process(
                     tool_id=tool_id,
                     job_id=job_id,
@@ -481,7 +514,15 @@ class ToolRunner:
                     outfile=outfile,
                     phase=phase,
                     lease_token=lease_token,
+                    network_lease=network_lease,
+                    extra_readonly_paths=extra_readonly_paths,
+                    sensitive_output_handler=sensitive_output_handler,
                 )
+            finally:
+                if network_lease is not None:
+                    from .network_confinement import NetworkConfinementClient
+                    if not NetworkConfinementClient().release(network_lease.lease_id):
+                        raise RuntimeError("per-task network confinement lease could not be released")
             except _PinnedScopeDenied as exc:
                 from .events import CoverageSkipped
                 jid = job_id or uuid.uuid4().hex[:12]
@@ -1234,6 +1275,7 @@ class ToolRunner:
 
     def _sandbox_tool_argv(
         self, argv: Sequence[str], target: str, *, tool_id: str = "",
+        network_lease=None, extra_readonly_paths: Sequence[str] = (),
     ) -> list[str]:
         """Launch a scanner with pinned hosts and a deny-by-default IP allowlist.
 
@@ -1392,6 +1434,9 @@ class ToolRunner:
         nemesis_materialized_paths: dict[str, str] | None = None,
         nemesis_network_lease=None,
         nemesis_task_context=None,
+        network_lease=None,
+        extra_readonly_paths: Sequence[str] = (),
+        sensitive_output_handler=None,
     ) -> str:
         if job_id is None:
             job_id = uuid.uuid4().hex[:12]
@@ -1409,7 +1454,10 @@ class ToolRunner:
                     network_lease=nemesis_network_lease,
                 )
             else:
-                argv = self._sandbox_tool_argv(argv, target, tool_id=tool_id)
+                argv = self._sandbox_tool_argv(
+                    argv, target, tool_id=tool_id, network_lease=network_lease,
+                    extra_readonly_paths=extra_readonly_paths,
+                )
             sandbox_argv = argv
             env = self._sanitize_tool_environment(env)
             proc = await asyncio.create_subprocess_exec(
