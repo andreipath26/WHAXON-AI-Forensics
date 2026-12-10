@@ -57,6 +57,7 @@ class ToolRunner:
         self._vulndb = vulndb  # optional VulnDB, used to resolve severity from CVSS
         self._session_lookup = None
         self._procs: dict[str, asyncio.subprocess.Process] = {}
+        self._proc_loops: dict[str, asyncio.AbstractEventLoop] = {}
         self._lines_by_job: dict[str, list[tuple[str, str]]] = {}
 
     def _resolve_findings(self, findings):
@@ -1408,6 +1409,7 @@ class ToolRunner:
             raise
 
         self._procs[job_id] = proc
+        self._proc_loops[job_id] = asyncio.get_running_loop()
 
         self._lines_by_job.setdefault(job_id, [])
 
@@ -1496,6 +1498,7 @@ class ToolRunner:
             ))
             self._bus.publish(JobFailed(job_id=job_id, error="timeout", lease_token=lease_token))
             self._procs.pop(job_id, None)
+            self._proc_loops.pop(job_id, None)
             self._lines_by_job.pop(job_id, None)
             return job_id
         except asyncio.CancelledError:
@@ -1514,6 +1517,7 @@ class ToolRunner:
                 job_id=job_id, error="cancelled", lease_token=lease_token,
             ))
             self._procs.pop(job_id, None)
+            self._proc_loops.pop(job_id, None)
             self._lines_by_job.pop(job_id, None)
             await asyncio.sleep(0)
             raise
@@ -1521,11 +1525,13 @@ class ToolRunner:
             await self._kill_process_tree(proc)
             self._cleanup_sandbox_hosts(sandbox_argv)
             self._procs.pop(job_id, None)
+            self._proc_loops.pop(job_id, None)
             self._lines_by_job.pop(job_id, None)
             raise
 
         self._cleanup_sandbox_hosts(sandbox_argv)
         self._procs.pop(job_id, None)
+        self._proc_loops.pop(job_id, None)
         self._bus.publish(JobFinished(
             job_id=job_id,
             exit_code=proc.returncode or 0,
@@ -1615,31 +1621,65 @@ class ToolRunner:
             # open. Kill the isolated process group regardless of leader status.
             await self._kill_process_tree(proc)
 
-    def terminate_job_process_tree(self, job_id: str) -> bool:
-        """Stop the tool and any descendants started in its isolated process group with SIGKILL."""
-        proc = self._procs.get(job_id)
-        if proc is None:
-            return False
+    @staticmethod
+    async def _terminate_process_group_and_reap(
+        proc: asyncio.subprocess.Process, *, grace_s: float = 0.5, kill_wait_s: float = 3.0,
+    ) -> None:
+        """TERM, then KILL, then await the isolated process group leader."""
         pid = getattr(proc, "pid", None)
-        if os.name == "posix" and type(pid) is int and pid > 1:
+        if os.name != "posix" or type(pid) is not int or pid <= 1:
+            raise RuntimeError("isolated process-group termination is unavailable on this platform")
+
+        def group_exists() -> bool:
             try:
-                os.killpg(pid, signal.SIGKILL)
-            except (ProcessLookupError, OSError):
-                pass
+                os.killpg(pid, 0)
+                return True
+            except ProcessLookupError:
+                return False
+
+        if group_exists():
+            os.killpg(pid, signal.SIGTERM)
+            deadline = asyncio.get_running_loop().time() + grace_s
+            while group_exists() and asyncio.get_running_loop().time() < deadline:
+                await asyncio.sleep(0.05)
+        if group_exists():
+            os.killpg(pid, signal.SIGKILL)
         if proc.returncode is None:
             try:
                 proc.kill()
-            except (ProcessLookupError, OSError):
+            except ProcessLookupError:
                 pass
-        return True
+        await asyncio.wait_for(proc.wait(), timeout=kill_wait_s)
+        deadline = asyncio.get_running_loop().time() + 1.0
+        while group_exists() and asyncio.get_running_loop().time() < deadline:
+            await asyncio.sleep(0.05)
+        if group_exists():
+            raise RuntimeError(f"process group {pid} still exists after SIGKILL and leader reap")
 
-    def terminate_plan_processes(self, job_ids: Sequence[str]) -> int:
-        """Immediately and forcibly terminate process trees for all matching jobs/attempts."""
-        killed = 0
-        for job_id in job_ids:
-            if self.terminate_job_process_tree(job_id):
-                killed += 1
-        return killed
+    def terminate_job_process_tree(self, job_id: str, *, timeout_s: float = 5.0) -> dict:
+        """Terminate and reap one exact job's process group, reporting any uncertainty."""
+        proc = self._procs.get(job_id)
+        loop = self._proc_loops.get(job_id)
+        if proc is None:
+            return {"job_id": job_id, "stopped": False, "error": "active process handle is unavailable"}
+        if loop is None or loop.is_closed() or not loop.is_running():
+            return {"job_id": job_id, "stopped": False, "pid": proc.pid, "error": "process event loop is not running"}
+        try:
+            future = asyncio.run_coroutine_threadsafe(
+                self._terminate_process_group_and_reap(proc), loop,
+            )
+            future.result(timeout=timeout_s)
+            return {"job_id": job_id, "stopped": True, "pid": proc.pid, "reaped": True}
+        except Exception as exc:
+            return {"job_id": job_id, "stopped": False, "pid": proc.pid, "error": f"{type(exc).__name__}: {exc}"}
+
+    def terminate_plan_processes(self, job_ids: Sequence[str]) -> dict:
+        """Terminate exact attempt process groups; never imply success on uncertainty."""
+        attempts = [self.terminate_job_process_tree(job_id) for job_id in job_ids]
+        return {
+            "stopped": all(item["stopped"] for item in attempts),
+            "attempts": attempts,
+        }
 
 
 Runner = ToolRunner
