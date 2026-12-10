@@ -104,21 +104,26 @@ def _commit_refs(db_path, new_key_file, row):
                 (row["new_digest"], row["artifact_id"], row["old_digest"]),
             )
             ctx = row["context"]
-            plan = c.execute("SELECT digest FROM workflow_plans WHERE id=?", (ctx["plan_id"],)).fetchone()
+            attempt_meta = c.execute(
+                "SELECT t.capability_id, p.digest FROM task_attempts a "
+                "JOIN workflow_tasks t ON t.id=a.task_id "
+                "JOIN workflow_plans p ON p.id=t.plan_id WHERE a.id=? AND p.id=?",
+                (ctx["attempt_id"], ctx["plan_id"]),
+            ).fetchone()
             prior_seal = c.execute(
                 "SELECT digest FROM engine_v2_provider_result_seals WHERE attempt_id=?", (ctx["attempt_id"],)
             ).fetchone()
             new_seal = None
-            if prior_seal and plan:
+            if prior_seal and attempt_meta:
                 new_seal = _workflow_evidence_digest(
                     c, attempt_id=ctx["attempt_id"], job_id=ctx["job_id"], target=ctx["target"],
-                    capability_id=ctx.get("capability_id", ""), plan_digest=plan["digest"],
+                    capability_id=attempt_meta["capability_id"], plan_digest=attempt_meta["digest"],
                 )
                 if new_seal is None:
                     raise SensitiveVaultError("cannot recompute result seal after artifact rotation")
                 c.execute("UPDATE engine_v2_provider_result_seals SET digest=? WHERE attempt_id=?", (new_seal, ctx["attempt_id"]))
 
-            if plan:
+            if attempt_meta:
                 rotation_id = hashlib.sha256((row["artifact_id"] + row["new_digest"]).encode("ascii")).hexdigest()
                 found = False
                 for event in c.execute(
