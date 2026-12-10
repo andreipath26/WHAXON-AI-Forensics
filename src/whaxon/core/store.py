@@ -3005,11 +3005,10 @@ class JobStore:
                     if binding[key] != context[key]:
                         raise SensitiveVaultError("partial evidence provider binding changed")
                 evidence = c.execute(
-                    "SELECT 1 FROM evidence WHERE job_id=? AND kind='sensitive_evidence' "
-                    "AND name=? AND path=?",
-                    (job_id, artifact_id, artifact_path),
+                    "SELECT path FROM evidence WHERE job_id=? AND kind='sensitive_evidence' AND name=?",
+                    (job_id, artifact_id),
                 ).fetchone()
-                if evidence is None:
+                if evidence is None or evidence["path"] != artifact_path:
                     raise SensitiveVaultError("partial artifact reference is not persisted as job evidence")
                 c.execute(
                     "INSERT OR REPLACE INTO workflow_partial_evidence_seals "
