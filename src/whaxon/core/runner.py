@@ -553,22 +553,23 @@ class ToolRunner:
         argv = build_nemesis_argv(target=target, packet_spec=spec)
         confinement = NetworkConfinementClient()
         lease = confinement.prepare(plan_id=plan_id, task_id=task_id, attempt_id=attempt_id)
-        runtime_dir = os.environ.get(
-            "WHAXON_SCANNER_RUNTIME_DIR",
-            os.environ.get("WHAXON_CORE_RUNTIME_DIR", ""),
-        )
-        runtime_path = Path(runtime_dir)
+        task_dir = None
         try:
-            st = runtime_path.stat()
-        except OSError as exc:
-            raise RuntimeError("Nemesis requires a protected shared runtime directory") from exc
-        if (not runtime_path.is_dir() or st.st_uid != os.getuid()
-                or st.st_mode & 0o027):
-            raise RuntimeError("Nemesis runtime directory has unsafe ownership or mode")
-        task_dir = Path(tempfile.mkdtemp(prefix="whaxon-nemesis-", dir=runtime_dir))
-        os.chmod(task_dir, 0o700)
-        paths: dict[str, str] = {}
-        try:
+            runtime_dir = os.environ.get(
+                "WHAXON_SCANNER_RUNTIME_DIR",
+                os.environ.get("WHAXON_CORE_RUNTIME_DIR", ""),
+            )
+            runtime_path = Path(runtime_dir)
+            try:
+                st = runtime_path.stat()
+            except OSError as exc:
+                raise RuntimeError("Nemesis requires a protected shared runtime directory") from exc
+            if (not runtime_path.is_dir() or st.st_uid != os.getuid()
+                    or st.st_mode & 0o027):
+                raise RuntimeError("Nemesis runtime directory has unsafe ownership or mode")
+            task_dir = Path(tempfile.mkdtemp(prefix="whaxon-nemesis-", dir=runtime_dir))
+            os.chmod(task_dir, 0o700)
+            paths: dict[str, str] = {}
             for field, cap in (("payload_b64", 65415), ("ip_options_b64", 40), ("tcp_options_b64", 40)):
                 encoded = spec.get(field)
                 if encoded is None:
@@ -595,8 +596,10 @@ class ToolRunner:
             try:
                 confinement.release(lease.lease_id)
             finally:
-                import shutil
-                shutil.rmtree(task_dir, ignore_errors=True)
+                if task_dir is not None:
+                    import shutil
+                    shutil.rmtree(task_dir, ignore_errors=True)
+
 
     def _run_msf_session(
         self, session_id: str, command: str, timeout_s: float,
