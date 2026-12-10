@@ -29,7 +29,7 @@ from .workflow import WorkflowTask
 
 CAPABILITY_ID = "tool.hashcat"
 PROVIDER_ID = "whaxon.hashcat"
-PROVIDER_VERSION = "v2-hashcat-2"
+PROVIDER_VERSION = "v2-hashcat-3"
 _WORDLISTS_ENV = "WHAXON_HASHCAT_WORDLISTS_JSON"
 _WORDLIST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 _JOB_ID_RE = re.compile(r"^(?:[a-f0-9]{12}|[a-f0-9]{32})$")
@@ -39,6 +39,41 @@ _MAX_WORDLIST_BYTES = 4 * 1024 * 1024 * 1024
 _MAX_RUNTIME_S = 1800
 _MAX_MASK_LENGTH = 128
 _HASHCAT_MASK_CHARS = frozenset("ludsa")
+_HASHCAT_ATTACK_MODES = {
+    "dictionary": "0",
+    "combinator": "1",
+    "mask": "3",
+    "hybrid_suffix": "6",
+    "hybrid_prefix": "7",
+}
+
+
+def _validate_attack_inputs(inputs: dict[str, Any]) -> str:
+    mode = inputs.get("attack_mode")
+    if mode is None:
+        mode = "mask" if "mask" in inputs else "dictionary"
+    if mode not in _HASHCAT_ATTACK_MODES:
+        raise ValueError("unsupported Hashcat attack_mode")
+    requirements = {
+        "dictionary": {"wordlist_id"},
+        "combinator": {"wordlist_id", "wordlist_id2"},
+        "mask": {"mask"},
+        "hybrid_suffix": {"wordlist_id", "mask"},
+        "hybrid_prefix": {"wordlist_id", "mask"},
+    }[mode]
+    allowed = {"source_job_id", "max_runtime_s", *requirements}
+    if "attack_mode" in inputs:
+        allowed.add("attack_mode")
+    if set(inputs) != allowed:
+        raise ValueError(f"{mode} mode requires exactly {sorted(allowed)}")
+    if "mask" in requirements:
+        _validate_mask(inputs.get("mask"))
+    for key in ("wordlist_id", "wordlist_id2"):
+        if key in requirements:
+            value = inputs.get(key)
+            if not isinstance(value, str) or not _WORDLIST_ID_RE.fullmatch(value):
+                raise ValueError(f"{key} is invalid")
+    return mode
 
 
 def _validate_mask(mask: Any) -> str:
@@ -239,8 +274,9 @@ class HashcatCapabilityProvider:
                 "type": "object",
                 "properties": {
                     "source_job_id": {"type": "string", "pattern": _JOB_ID_RE.pattern},
-                    "attack_mode": {"type": "string", "enum": ["dictionary", "mask"]},
+                    "attack_mode": {"type": "string", "enum": sorted(_HASHCAT_ATTACK_MODES)},
                     "wordlist_id": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
+                    "wordlist_id2": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
                     "mask": {"type": "string", "minLength": 1, "maxLength": _MAX_MASK_LENGTH},
                     "max_runtime_s": {
                         "type": "integer", "minimum": 1, "maximum": _MAX_RUNTIME_S,
@@ -248,8 +284,12 @@ class HashcatCapabilityProvider:
                 },
                 "required": ["source_job_id", "max_runtime_s"],
                 "oneOf": [
-                    {"required": ["wordlist_id"], "not": {"required": ["mask"]}},
-                    {"required": ["mask"], "not": {"required": ["wordlist_id"]}},
+                    {"required": ["attack_mode", "wordlist_id"], "properties": {"attack_mode": {"const": "dictionary"}}, "not": {"anyOf": [{"required": ["wordlist_id2"]}, {"required": ["mask"]}]}},
+                    {"required": ["attack_mode", "wordlist_id", "wordlist_id2"], "properties": {"attack_mode": {"const": "combinator"}}, "not": {"required": ["mask"]}},
+                    {"required": ["attack_mode", "mask"], "properties": {"attack_mode": {"const": "mask"}}, "not": {"anyOf": [{"required": ["wordlist_id"]}, {"required": ["wordlist_id2"]}]}},
+                    {"required": ["attack_mode", "wordlist_id", "mask"], "properties": {"attack_mode": {"enum": ["hybrid_suffix", "hybrid_prefix"]}}, "not": {"required": ["wordlist_id2"]}},
+                    {"required": ["wordlist_id"], "not": {"anyOf": [{"required": ["attack_mode"]}, {"required": ["mask"]}, {"required": ["wordlist_id2"]}]}},
+                    {"required": ["mask"], "not": {"anyOf": [{"required": ["attack_mode"]}, {"required": ["wordlist_id"]}, {"required": ["wordlist_id2"]}]}},
                 ],
                 "additionalProperties": False,
             },
@@ -264,7 +304,7 @@ class HashcatCapabilityProvider:
             },
             limitations=(
                 "Uses only NTLM hash findings from the explicitly selected finished V2 source job with an intact evidence seal and a target equal to the approved task target.",
-                "Only NTLM source findings are accepted. Attack modes are the typed dictionary mode or the typed built-in-character mask mode; raw argv, custom charsets, and arbitrary paths are rejected.",
+                "Only NTLM source findings are accepted. Typed attack modes are dictionary, combinator, mask, hybrid suffix, and hybrid prefix; wordlists come only from the operator registry, and raw argv, custom charsets, and arbitrary paths are rejected.",
                 "The dictionary must be registered by the operator in WHAXON_HASHCAT_WORDLISTS_JSON under an ID.",
                 "Plaintext recoveries are stored only as task-bound AES-256-GCM ciphertext; all Hashcat scratch files stay in a verified private tmpfs and ordinary job output/findings contain no plaintext password.",
                 "Critical-impact exact plan approval is required even though execution is offline.",
@@ -326,21 +366,13 @@ class HashcatCapabilityProvider:
             raise ValueError("Hashcat source target type is unsupported")
         if not isinstance(task.inputs, dict):
             raise ValueError("Hashcat inputs must be an object")
-        mode = task.inputs.get("attack_mode")
-        if mode is None:
-            mode = "mask" if "mask" in task.inputs else "dictionary"
-        base_keys = {"source_job_id", "max_runtime_s"}
-        mode_key = "wordlist_id" if mode == "dictionary" else "mask" if mode == "mask" else ""
-        if not mode_key or set(task.inputs) not in (base_keys | {mode_key}, base_keys | {mode_key, "attack_mode"}):
-            raise ValueError("Hashcat requires one typed dictionary wordlist or built-in-character mask mode")
-        if mode == "mask":
-            _validate_mask(task.inputs.get("mask"))
+        mode = _validate_attack_inputs(task.inputs)
         source_job_id = task.inputs.get("source_job_id")
         wordlist_id = task.inputs.get("wordlist_id")
         runtime = task.inputs.get("max_runtime_s")
         if not isinstance(source_job_id, str) or not _JOB_ID_RE.fullmatch(source_job_id):
             raise ValueError("source_job_id is invalid")
-        if not isinstance(wordlist_id, str) or not _WORDLIST_ID_RE.fullmatch(wordlist_id):
+        if mode == "dictionary" and (not isinstance(wordlist_id, str) or not _WORDLIST_ID_RE.fullmatch(wordlist_id)):
             raise ValueError("wordlist_id is invalid")
         if type(runtime) is not int or not 1 <= runtime <= _MAX_RUNTIME_S:
             raise ValueError("max_runtime_s must be from 1 to 1800")
@@ -357,12 +389,8 @@ class HashcatCapabilityProvider:
                 task.capability_id, ("task permissions/impact differ from the bound provider",),
             )
         selected = self._selected_hashes(task)
-        if mode == "dictionary":
-            if not isinstance(wordlist_id, str) or not _WORDLIST_ID_RE.fullmatch(wordlist_id):
-                raise ValueError("wordlist_id is invalid")
-            if wordlist_id not in _wordlist_mapping():
-                raise ValueError("wordlist_id is not registered by the operator")
-            if not _wordlist_is_ready(wordlist_id):
+        for list_id in (wordlist_id, task.inputs.get("wordlist_id2")):
+            if list_id is not None and (list_id not in _wordlist_mapping() or not _wordlist_is_ready(list_id)):
                 raise RuntimeError("registered Hashcat wordlist is missing or unsafe")
         if require_installed and shutil.which("hashcat") is None:
             raise RuntimeError("Hashcat binary is not installed")
@@ -462,12 +490,15 @@ class HashcatCapabilityProvider:
                     encoding="ascii",
                 )
                 os.chmod(hash_file, 0o400)
-                wordlist_info: dict[str, Any] = {}
-                wordlist_file = work / "wordlist.txt"
-                if attack_mode == "dictionary":
-                    wordlist_info = _copy_registered_wordlist(
-                        task.inputs["wordlist_id"], wordlist_file,
-                    )
+                wordlist_infos: list[dict[str, Any]] = []
+                wordlist_files: list[Path] = []
+                for index, list_id in enumerate((task.inputs.get("wordlist_id"), task.inputs.get("wordlist_id2"))):
+                    if list_id is None:
+                        continue
+                    wordlist_file = work / f"wordlist-{index + 1}.txt"
+                    wordlist_files.append(wordlist_file)
+                    wordlist_infos.append(_copy_registered_wordlist(list_id, wordlist_file))
+                wordlist_info = wordlist_infos[0] if wordlist_infos else {}
                 outfile = work / "cracked.txt"
                 binary = shutil.which("hashcat")
                 if not binary:
@@ -481,15 +512,22 @@ class HashcatCapabilityProvider:
                     "TEMP": str(work),
                 }
                 command = [
-                    binary, "-m", "1000", "-a", "0" if attack_mode == "dictionary" else "3",
+                    binary, "-m", "1000", "-a", _HASHCAT_ATTACK_MODES[attack_mode],
                     "--quiet", "--potfile-disable", "--restore-disable",
                     "--workload-profile", "1",
                     f"--runtime={runtime}",
                     "--outfile-format=1",
                     "--outfile", str(outfile),
                     str(hash_file),
-                    str(wordlist_file) if attack_mode == "dictionary" else _validate_mask(task.inputs["mask"]),
                 ]
+                if attack_mode in {"dictionary", "combinator"}:
+                    command.extend(str(path) for path in wordlist_files)
+                elif attack_mode == "mask":
+                    command.append(_validate_mask(task.inputs["mask"]))
+                elif attack_mode == "hybrid_suffix":
+                    command.extend((str(wordlist_files[0]), _validate_mask(task.inputs["mask"])))
+                elif attack_mode == "hybrid_prefix":
+                    command.extend((_validate_mask(task.inputs["mask"]), str(wordlist_files[0])))
                 current_hashes = self._selected_hashes(task)
                 if self._hash_selection_digest(current_hashes) != source_hashes_sha256:
                     raise RuntimeError("selected source job changed before Hashcat dispatch")
@@ -599,6 +637,7 @@ class HashcatCapabilityProvider:
                             "cracked_count": 0,
                             "attack_mode": attack_mode,
                             "wordlist_sha256": wordlist_info.get("sha256", ""),
+                            "wordlist_sha256s": [item["sha256"] for item in wordlist_infos],
                         },
                         raw_line=f"Hashcat completed with no recovery among {len(hashes)} selected NTLM hashes.",
                     ))
@@ -630,7 +669,9 @@ class HashcatCapabilityProvider:
             "cracked_count": len(cracked),
             "attack_mode": attack_mode,
             "wordlist_id": task.inputs.get("wordlist_id", ""),
+            "wordlist_id2": task.inputs.get("wordlist_id2", ""),
             "wordlist_sha256": wordlist_info.get("sha256", ""),
+            "wordlist_sha256s": [item["sha256"] for item in wordlist_infos],
             "wordlist_size_bytes": wordlist_info.get("size_bytes", 0),
             "sensitive_artifact": result_artifact,
             "exit_code": hashcat_exit_code,
@@ -666,7 +707,7 @@ class HashcatCapabilityProvider:
                 "supports_typed_ntlm_dictionary_and_mask_attacks;_dictionary_requires_registered_wordlist"
                 if ready else "hashcat_binary_missing"
             ),
-            "supported_attack_modes": ["dictionary", "mask"],
+            "supported_attack_modes": sorted(_HASHCAT_ATTACK_MODES),
             "registered_wordlist_ids": wordlists,
             "authorization_required": True,
             "smoke_tested": False,
