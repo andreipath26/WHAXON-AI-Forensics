@@ -322,10 +322,12 @@ class HashcatCapabilityProvider:
     async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
         resolution = self.resolve_task(task, require_installed=True)
         hashes = self._selected_hashes(task)
+        if float(task.timeout_s) < 1:
+            raise ValueError("Hashcat task timeout must be at least one second")
         runtime = min(
             task.inputs["max_runtime_s"],
             int(resolution.manifest.timeout_s),
-            max(1, int(task.timeout_s)),
+            int(task.timeout_s),
         )
         job_id = provider_execution_job_id(task)
         if self.store.get(job_id) is not None:
@@ -381,7 +383,8 @@ class HashcatCapabilityProvider:
                 )
                 try:
                     stdout, stderr = await asyncio.wait_for(
-                        process.communicate(), timeout=runtime + 5.0,
+                        process.communicate(),
+                    timeout=min(float(task.timeout_s), runtime + 5.0),
                     )
                 except asyncio.TimeoutError:
                     await self._stop_process(process)
