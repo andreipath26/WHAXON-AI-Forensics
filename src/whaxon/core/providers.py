@@ -100,13 +100,14 @@ _CATALOG_TARGETS = {
     "dnsrecon": ("hostname",),
     "arjun": ("url",),
     "netexec": ("hostname", "ip"),
+    "hydra": ("hostname", "ip"),
     "echo": ("hostname", "ip", "url"),
 }
 # These catalog tools connect to the assessed target directly. Their
 # supervised runner path pins DNS results and applies scoped egress.
 _PINNED_TARGET_SCANNERS = frozenset({
     "nmap", "nikto", "gobuster", "ffuf", "nuclei", "wpscan", "sqlmap",
-    "commix", "whatweb", "arjun", "netexec",
+    "commix", "whatweb", "arjun", "netexec", "hydra",
 })
 # Stable operation identities (not scanner or executable names). These are
 # conservative aliases for the currently admitted, fixed-argv local adapters.
@@ -219,6 +220,69 @@ def _tool_available(tool) -> bool:
     return not binary or shutil.which(binary) is not None
 
 
+_HYDRA_SERVICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+_HYDRA_USERNAME_RE = re.compile(r"^[A-Za-z0-9._@\\\\-]{1,128}$")
+_HYDRA_INPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "username": {"type": "string", "pattern": _HYDRA_USERNAME_RE.pattern},
+        "service": {"type": "string", "pattern": _HYDRA_SERVICE_RE.pattern},
+        "service_options": {"type": "string", "maxLength": 1024},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "max_runtime_s": {"type": "integer", "minimum": 1, "maximum": 300},
+    },
+    "required": ["username", "service", "port", "max_runtime_s"],
+    "additionalProperties": False,
+}
+
+
+def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(inputs, dict):
+        raise ValueError("Hydra inputs must be an object")
+    unknown = set(inputs) - {
+        "username", "service", "service_options", "port", "max_runtime_s",
+    }
+    if unknown:
+        raise ValueError("unexpected Hydra input")
+    username = inputs.get("username")
+    service = inputs.get("service")
+    port = inputs.get("port")
+    runtime = inputs.get("max_runtime_s")
+    options = inputs.get("service_options", "")
+    if not isinstance(username, str) or not _HYDRA_USERNAME_RE.fullmatch(username):
+        raise ValueError("Hydra username is invalid")
+    if not isinstance(service, str) or not _HYDRA_SERVICE_RE.fullmatch(service):
+        raise ValueError("Hydra service must be a bounded module name")
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("Hydra requires one authorized TCP port")
+    if type(runtime) is not int or not 1 <= runtime <= 300:
+        raise ValueError("Hydra max_runtime_s must be from 1 to 300")
+    if not isinstance(options, str) or len(options) > 1024 or any(
+        ord(char) < 32 or ord(char) == 127 for char in options
+    ):
+        raise ValueError("Hydra service options contain invalid characters or exceed 1024 characters")
+    return {
+        "username": username, "service": service, "service_options": options,
+        "port": port, "max_runtime_s": runtime,
+    }
+
+
+def _hydra_extra_args(inputs: dict[str, Any]) -> str:
+    import shlex
+
+    values = _validate_hydra_inputs(inputs)
+    argv = [
+        "-l", values["username"],
+        "-t", "1", "-W", "3", "-f",
+        "-T", str(values["max_runtime_s"]),
+        "-s", str(values["port"]),
+        values["service"],
+    ]
+    if values["service_options"]:
+        argv.append(values["service_options"])
+    return shlex.join(argv)
+
+
 class CatalogAdapterProvider:
     """Resolve approved read-only catalog tools and execute through ToolRunner.
 
@@ -249,25 +313,44 @@ class CatalogAdapterProvider:
                 continue
             provider_id = f"whaxon.adapter.{tool.id}"
             fixture = tool.id == "echo"
+            hydra = tool.id == "hydra"
             manifest = CapabilityManifest(
                 capability_id=f"tool.{tool.id}",
                 provider_id=provider_id,
                 provider_version=_catalog_version(tool),
                 transports=("local_process",),
                 target_types=_CATALOG_TARGETS[tool.id],
-                permissions=("local.fixture",) if fixture else ("network.scan",),
-                side_effects=("local_process",) if fixture else ("network_traffic", "target_service_logs"),
-                impact="low" if fixture else "moderate",
+                permissions=(
+                    ("local.fixture",) if fixture
+                    else ("network.credential_audit",) if hydra
+                    else ("network.scan",)
+                ),
+                side_effects=(
+                    ("local_process",) if fixture
+                    else ("network_traffic", "credential_attempts", "account_lockout_risk")
+                    if hydra else ("network_traffic", "target_service_logs")
+                ),
+                impact="low" if fixture else "critical" if hydra else "moderate",
                 scope_mode=(
                     "pinned_network"
                     if tool.id in _PINNED_TARGET_SCANNERS else "network"
                 ),
                 readiness="registered",
                 timeout_s=300.0,
-                input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+                input_schema=(
+                    _HYDRA_INPUT_SCHEMA if hydra
+                    else {"type": "object", "properties": {}, "additionalProperties": False}
+                ),
                 output_schema={"type": "object"},
                 limitations=(
-                    "Catalog defaults only; dynamic command arguments are unsupported.",
+                    (
+                        "Uses one username, one service and one approved TCP port per plan.",
+                        "Uses the catalog wordlist, one worker, stop-after-success, and a hard runtime ceiling.",
+                        "Successful credentials are redacted from persisted output and findings.",
+                    ) if hydra else (
+                        "Catalog defaults only; dynamic command arguments are unsupported.",
+                    )
+                ) + (
                     "Requires a locally installed binary and explicit scope/approval.",
                     "Zero exit status is not independent vulnerability verification.",
                 ),
@@ -472,11 +555,14 @@ class CatalogAdapterProvider:
         """Resolve only the locally bound manifest, never a stored imposter."""
         if not isinstance(task, WorkflowTask):
             raise TypeError("provider task must be a WorkflowTask")
-        if task.inputs:
+        provider_id = f"whaxon.adapter.{task.capability_id.removeprefix('tool.')}"
+        tool_id = self._tool_by_provider.get(provider_id)
+        if tool_id == "hydra":
+            _validate_hydra_inputs(task.inputs)
+        elif task.inputs:
             raise ValueError(
                 "catalog adapter providers accept no dynamic inputs; use the approved catalog defaults"
             )
-        provider_id = f"whaxon.adapter.{task.capability_id.removeprefix('tool.')}"
         expected = self._manifest_by_provider.get(provider_id)
         if expected is None or expected.capability_id != task.capability_id:
             raise CapabilityUnavailable(task.capability_id, ("no bound local adapter",))
@@ -540,10 +626,12 @@ class CatalogAdapterProvider:
         import tempfile
 
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
+            extra_args = _hydra_extra_args(task.inputs) if tool_id == "hydra" else ""
             returned_id = await self.runner.run_tool(
                 tool_id=tool_id,
                 target=task.target,
                 job_id=job_id,
+                extra_args=extra_args,
                 timeout_s=timeout_s,
                 env=_provider_process_environment(isolated_home=isolated_home),
                 phase="workflow",
