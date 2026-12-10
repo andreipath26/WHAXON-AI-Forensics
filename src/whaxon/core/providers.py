@@ -266,6 +266,31 @@ _HYDRA_CREDENTIAL_SOURCE_KINDS = frozenset({
 })
 
 
+def _hydra_credential_sources_inventory() -> list[dict[str, Any]]:
+    """List operator-configured source IDs without exposing paths or digests."""
+    raw = os.environ.get(_HYDRA_CREDENTIAL_SOURCE_ENV, "")
+    try:
+        registry = json.loads(raw) if raw else {}
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(registry, dict) or any(
+        not isinstance(key, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(key)
+        for key in registry
+    ):
+        return []
+    rows = []
+    for source_id in sorted(registry):
+        entry = registry[source_id]
+        row = {"source_id": source_id, "kind": entry.get("kind"), "available": False}
+        try:
+            evidence = _hydra_credential_source(source_id)
+            row.update({"kind": evidence["kind"], "available": True,
+                        "size_bytes": evidence["size_bytes"]})
+        except (ValueError, OSError):
+            pass
+        rows.append(row)
+    return rows
+
 def _hydra_credential_source(source_id: str) -> dict[str, Any]:
     """Resolve an opaque source ID from operator configuration and fingerprint its file.
 
@@ -1070,6 +1095,10 @@ class CatalogAdapterProvider:
                 "required_data": (
                     {key: value for key, value in _hydra_wordlist_info(tool).items()
                      if key != "path"} if tool is not None and tool.id == "hydra" else {}
+                ),
+                "credential_sources": (
+                    _hydra_credential_sources_inventory()
+                    if tool is not None and tool.id == "hydra" else []
                 ),
                 "authorization_required": True,
                 "smoke_tested": False,
