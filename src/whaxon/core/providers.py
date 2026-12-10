@@ -1135,6 +1135,9 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
                              "proxy_effects": proxy_effects},
                             sort_keys=True, separators=(",", ":")),
         )
+        capture.artifact_ref = artifact
+        capture.context = context
+        capture.proxy_effects = proxy_effects
         from ..adapters import get_adapter
 
         adapter = get_adapter("hydra")
@@ -1149,9 +1152,6 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
             "partial" if payload.get("cancelled") or payload.get("exit_code") != 0
             else "complete"
         )
-        capture.artifact_ref = artifact
-        capture.context = context
-        capture.proxy_effects = proxy_effects
         receipt_status = "unverified" if secondary_urls else "not_applicable"
         return ("hydra capture_status={} artifact={} ciphertext_sha256={} credential_findings={} "
                 "exit_code={} proxy_side_effects={} secondary_url_count={} secondary_urls_sha256={} "
