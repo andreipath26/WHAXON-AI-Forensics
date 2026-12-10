@@ -216,7 +216,7 @@ class Core:
         hashcat_provider = HashcatCapabilityProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
         )
-        self.providers = BoundProviderRouter((
+        self._provider_candidates = (
             catalog_provider,
             nemesis_provider,
             hashcat_provider,
@@ -237,7 +237,11 @@ class Core:
             robots_recon_provider,
             security_txt_provider,
             tls_certificate_provider,
-        ))
+        )
+        self.providers = BoundProviderRouter(
+            self._provider_candidates,
+            preferred_providers=self.store.get_provider_preferences(),
+        )
 
     def _wire_store(self) -> None:
         """Subscribe the store to every job event so history persists."""
@@ -1619,6 +1623,41 @@ class Core:
     def capability_portfolio_audit(self):
         """Expose catalog/adapter gaps without registering execution routes."""
         return self.providers.portfolio_audit()
+
+    def select_provider(self, capability_id: str, provider_id: str) -> dict:
+        """Persist an explicit provider choice after checking its bound contract."""
+        if (
+            not isinstance(capability_id, str) or not capability_id.strip()
+            or not isinstance(provider_id, str) or not provider_id.strip()
+        ):
+            raise ValueError("capability_id and provider_id must be non-empty strings")
+        preferences = self.store.get_provider_preferences()
+        preferences[capability_id] = provider_id
+        # Constructing the candidate router enforces identical immutable
+        # execution contracts across providers sharing a capability. A row is
+        # accepted only if this exact provider is currently registered.
+        candidate = BoundProviderRouter(
+            self._provider_candidates, preferred_providers=preferences,
+        )
+        match = next((
+            item for item in candidate.operation_reconciliation()
+            if item.get("capability_id") == capability_id
+            and item.get("provider_id") == provider_id
+            and item.get("selection_status") == "selected"
+        ), None)
+        if match is None:
+            raise ValueError(
+                "provider is not a registered implementation for this capability"
+            )
+        self.store.set_provider_preference(capability_id, provider_id)
+        self.providers = candidate
+        return {
+            "capability_id": capability_id,
+            "provider_id": provider_id,
+            "selected": True,
+            "selection_explicit": True,
+            "manifest_fingerprint": match.get("manifest_fingerprint"),
+        }
 
     def capability_inventory(self):
         """Return truthful live provider readiness without changing manifests."""
