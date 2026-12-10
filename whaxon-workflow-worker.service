@@ -16,6 +16,7 @@ RuntimeDirectoryMode=0750
 RuntimeDirectoryPreserve=restart
 EnvironmentFile=-/etc/whaxon.env
 Environment=WHAXON_DATA=/var/lib/whaxon/data
+Environment=WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/data/sensitive-vault.key
 Environment=XDG_RUNTIME_DIR=/run/whaxon-core
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/whaxon-core/bus
 Environment=WHAXON_SCANNER_RUNTIME_DIR=/run/whaxon-scanner
