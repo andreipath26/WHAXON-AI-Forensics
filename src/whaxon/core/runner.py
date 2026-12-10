@@ -461,6 +461,7 @@ class ToolRunner:
     ) -> str:
         """Run one reviewed TCP SYN, UDP, or ICMP echo packet via Nemesis."""
         import ipaddress
+
         from ..adapters.nemesis import build_nemesis_argv
 
         if not isinstance(job_id, str) or not job_id:
@@ -881,6 +882,7 @@ class ToolRunner:
         import pwd
         import shutil
         import uuid
+
         from ..adapters.nemesis import validate_nemesis_argv
 
         _, destination_port = validate_nemesis_argv(argv, target)
