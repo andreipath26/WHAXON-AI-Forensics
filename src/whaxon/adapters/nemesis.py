@@ -148,16 +148,17 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         raise ValueError("layer must be l2 or l3")
     if protocol in {"arp", "rarp", "ethernet"} and layer != "l2":
         raise ValueError(f"{protocol} requires the link layer")
-    if protocol in _L3_PROTOCOLS and layer != "l3":
-        # Explicit L2 operation remains visible but the runner refuses until
-        # a kernel-enforced link-layer boundary is available.
-        pass
     allowed = _PROTOCOL_FIELDS[protocol] | {"protocol", "layer", "packet_count", "interval_s"}
     if set(packet_spec) - allowed:
         raise ValueError(f"fields do not apply to Nemesis {protocol}")
 
     spec = dict(packet_spec)
     spec["layer"] = layer
+    if layer == "l2" and protocol in _L3_PROTOCOLS:
+        # L2 IP modes are carried only as exact Ethernet IPv4 frames. The
+        # operator supplies the MAC/interface tuple; protocol ports/types are
+        # separately pinned in the per-attempt kernel flow map.
+        spec["ethernet_type"] = 0x0800
     count = _integer(spec.get("packet_count", 1), "packet_count", 1, 100)
     interval = spec.get("interval_s", 0.1)
     if isinstance(interval, bool) or not isinstance(interval, (int, float)) or not 0.1 <= interval <= 5:
@@ -260,8 +261,8 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         if field in spec and not isinstance(spec[field], bool):
             raise ValueError(f"{field} must be boolean")
     if layer == "l2":
-        if protocol not in {"arp", "rarp", "ethernet"}:
-            raise ValueError("only ARP, RARP, and Ethernet packet modes currently use the L2 helper")
+        if protocol not in {"arp", "rarp", "ethernet"} | _L3_PROTOCOLS:
+            raise ValueError("unsupported Nemesis L2 protocol")
         interface = spec.get("interface")
         if not isinstance(interface, str) or not _IFNAME_RE.fullmatch(interface):
             raise ValueError("L2 injection requires a bounded interface name")
@@ -318,35 +319,71 @@ def _append(argv: list[str], flag: str, value: Any | None) -> None:
 
 
 def nemesis_l2_policy(packet_spec: dict[str, Any], target: str, *, timeout_s: float) -> dict[str, Any]:
-    """Derive the kernel helper's exact L2 policy from approved typed inputs."""
+    """Derive exact L2 MAC and IPv4 tuple policy from approved typed inputs."""
     spec = normalize_nemesis_packet_spec(packet_spec, target)
     if spec["layer"] != "l2":
         raise ValueError("L2 policy requires layer=l2")
     protocol = spec["protocol"]
-    if protocol not in {"arp", "rarp", "ethernet"}:
-        raise ValueError("L2 policy supports ARP, RARP, or Ethernet only")
+    if protocol not in {"arp", "rarp", "ethernet"} | _L3_PROTOCOLS:
+        raise ValueError("unsupported L2 protocol")
     if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or not 0 < timeout_s <= 20:
         raise ValueError("L2 policy timeout must be from 0 to 20 seconds")
+
+    tcp_ports: list[int] = []
+    udp_ports: list[int] = []
+    icmp_types: list[int] = []
+    ip_protocols: list[int] = []
+    if protocol == "tcp":
+        tcp_ports = [spec["destination_port"]]
+    elif protocol in {"udp", "dhcp", "rip"}:
+        udp_ports = [spec["destination_port"]]
+    elif protocol == "dns":
+        if spec.get("dns_tcp"):
+            tcp_ports = [spec["destination_port"]]
+        else:
+            udp_ports = [spec["destination_port"]]
+    elif protocol == "icmp":
+        mode_types = {
+            "echo": 8, "mask": 17, "unreachable": 3,
+            "time_exceeded": 11, "redirect": 5, "timestamp": 13,
+        }
+        icmp_types = [spec.get("icmp_type", mode_types[spec.get("icmp_mode", "echo")])]
+    elif protocol == "igmp":
+        ip_protocols = [2]
+    elif protocol == "ip":
+        ip_protocols = [spec["ip_protocol_number"]]
+    elif protocol == "ospf":
+        ip_protocols = [89]
+
+    is_ipv4 = protocol in _L3_PROTOCOLS
+    is_arp = protocol in {"arp", "rarp"}
+    kind = 4 if is_ipv4 else {"arp": 1, "rarp": 2, "ethernet": 3}[protocol]
+    ether_type = 0x0800 if is_ipv4 else (
+        0x0806 if protocol == "arp" else
+        0x8035 if protocol == "rarp" else
+        spec["ethernet_type"]
+    )
     return {
         "mode": "l2",
         "target_ipv4": target,
         "protocol": protocol,
+        "l2_packet_kind": kind,
         "interface": spec["interface"],
         "source_mac": spec["source_mac"],
         "target_mac": spec["destination_mac"],
-        "arp_target_ipv4": target if protocol in {"arp", "rarp"} else None,
+        "arp_target_ipv4": target if is_arp else None,
         # ARP opcodes: request=1, reply=2; RARP request=3.
         "arp_operation": (
             1 if protocol == "arp" and not spec.get("arp_reply") else
             2 if protocol == "arp" else
             3 if protocol == "rarp" else
-            None
+            0
         ),
-        "ether_type": (
-            0x0806 if protocol == "arp" else
-            0x8035 if protocol == "rarp" else
-            spec["ethernet_type"]
-        ),
+        "ether_type": ether_type,
+        "tcp_ports": tcp_ports,
+        "udp_ports": udp_ports,
+        "icmp_types": icmp_types,
+        "ip_protocols": ip_protocols,
         "broadcast_approved": bool(spec.get("allow_broadcast", False)),
         "packet_budget": spec["packet_count"],
         "interval_s": spec["interval_s"],
@@ -368,8 +405,8 @@ def build_nemesis_argv(
     spec = normalize_nemesis_packet_spec(packet_spec, target)
     protocol = spec["protocol"]
     layer = spec["layer"]
-    if layer == "l2" and protocol not in {"arp", "rarp", "ethernet"}:
-        raise ValueError("Nemesis L2 mode requires the dedicated ARP/RARP/Ethernet confinement helper")
+    if layer == "l2" and protocol not in {"arp", "rarp", "ethernet"} | _L3_PROTOCOLS:
+        raise ValueError("Nemesis L2 mode requires a supported exact packet policy")
     command_protocol = "arp" if protocol == "rarp" else protocol
     argv = ["nemesis", command_protocol]
     if protocol != "ethernet":
