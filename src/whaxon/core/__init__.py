@@ -1626,6 +1626,8 @@ class Core:
 
     def select_provider(self, capability_id: str, provider_id: str) -> dict:
         """Persist an explicit provider choice after checking its bound contract."""
+        from .providers import BoundProviderRouter
+
         if (
             not isinstance(capability_id, str) or not capability_id.strip()
             or not isinstance(provider_id, str) or not provider_id.strip()
