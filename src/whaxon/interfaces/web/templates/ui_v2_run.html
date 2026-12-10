@@ -779,56 +779,81 @@
       const [manifests, inventory] = await Promise.all([
         api("/api/v2/capabilities"), api("/api/v2/providers"),
       ]);
-      if (!Array.isArray(manifests) || !Array.isArray(inventory)) throw new Error("The server returned an invalid provider inventory.");
-      const providers = new Map(inventory.map(item => [item.capability_id, item]));
+      if (!Array.isArray(manifests) || !Array.isArray(inventory)) {
+        throw new Error("The server returned an invalid provider inventory.");
+      }
+      if (v2ProviderInventory) {
+        v2ProviderInventory.replaceChildren();
+        for (const item of inventory) {
+          const row = document.createElement("div");
+          row.className = "rounded bg-surface-container px-space-sm py-1 text-on-surface-variant";
+          const sourceSummary = Array.isArray(item.credential_sources)
+            ? item.credential_sources.map(source =>
+                [source.source_id, source.kind, source.available === true ? "available" : "unavailable"]
+                  .filter(Boolean).join(" "),
+              ).join(", ")
+            : "";
+          const detail = [
+            item.capability_id || "unknown capability",
+            item.provider_id || "unknown provider",
+            item.selected_for_execution === true ? "selected" : "not selected",
+            item.executable === true ? "executable" : (item.readiness || "blocked"),
+            item.reason || "",
+            sourceSummary ? "credential sources: " + sourceSummary : "",
+          ].filter(Boolean);
+          row.textContent = detail.join(" · ");
+          v2ProviderInventory.append(row);
+        }
+        if (!inventory.length) v2ProviderInventory.textContent = "No provider records returned.";
+      }
+
+      const providerRows = new Map(inventory.map(item =>
+        [`${item.capability_id}::${item.provider_id}`, item],
+      ));
       v2Capabilities = new Map();
       for (const manifest of manifests) {
-        const providerRows = new Map(inventory.map(item =>
-          [`${item.capability_id}::${item.provider_id}`, item],
-        ));
-        v2Capabilities = new Map();
-        for (const manifest of manifests) {
-          const provider = providerRows.get(`${manifest.capability_id}::${manifest.provider_id}`);
-          const schema = manifest.input_schema || {};
-          const properties = schema.properties || {};
-          if (!provider || provider.selected_for_execution !== true ||
-              !provider.provider_id || provider.provider_id !== manifest.provider_id ||
-              !provider.manifest_fingerprint || provider.provider_version !== manifest.provider_version ||
-              schema.type !== "object" || !properties || Array.isArray(properties) ||
-              schema.additionalProperties !== false) continue;
-          v2Capabilities.set(manifest.capability_id, {
-            manifest, provider, ready: provider.executable === true,
-          });
-        }
-        const readyCount = [...v2Capabilities.values()].filter(item => item.ready).length;
-        v2CapabilitySelect.replaceChildren(new Option(
-          readyCount ? "Choose executable capability…" : "No executable V2 provider",
-          "",
-        ));
-        for (const [capabilityId, value] of v2Capabilities) {
-          const status = value.ready ? "ready" : (value.provider.readiness || "blocked") +
-            (value.provider.reason ? ": " + value.provider.reason : "");
-          const option = new Option(
-            `${capabilityId} · ${value.provider.provider_id} · ${value.manifest.impact} · ${status}`,
-            capabilityId,
-          );
-          option.disabled = !value.ready;
-          v2CapabilitySelect.add(option);
-        }
-        v2CapabilitySelect.disabled = readyCount === 0;
-        v2RenderCapabilityInputs();
-        if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || readyCount === 0;
-        v2AuthoringSay(readyCount
-          ? `${readyCount} selected provider(s) are executable; unavailable registered providers remain listed with readiness reasons.`
-          : v2Capabilities.size
-            ? "Registered provider contracts are listed, but none is executable. See readiness reasons; the server will also validate availability."
-            : "No selected V2 provider contract is registered. Existing plans remain available above.");
+        const provider = providerRows.get(`${manifest.capability_id}::${manifest.provider_id}`);
+        const schema = manifest.input_schema || {};
+        const properties = schema.properties || {};
+        if (!provider || provider.selected_for_execution !== true ||
+            !provider.provider_id || provider.provider_id !== manifest.provider_id ||
+            !provider.manifest_fingerprint || provider.provider_version !== manifest.provider_version ||
+            schema.type !== "object" || !properties || Array.isArray(properties) ||
+            schema.additionalProperties !== false) continue;
+        v2Capabilities.set(manifest.capability_id, {
+          manifest, provider, ready: provider.executable === true,
+        });
+      }
+      const readyCount = [...v2Capabilities.values()].filter(item => item.ready).length;
+      v2CapabilitySelect.replaceChildren(new Option(
+        readyCount ? "Choose executable capability…" : "No executable V2 provider",
+        "",
+      ));
+      for (const [capabilityId, value] of v2Capabilities) {
+        const status = value.ready ? "ready" : (value.provider.readiness || "blocked") +
+          (value.provider.reason ? ": " + value.provider.reason : "");
+        const option = new Option(
+          `${capabilityId} · ${value.provider.provider_id} · ${value.manifest.impact} · ${status}`,
+          capabilityId,
+        );
+        option.disabled = !value.ready;
+        v2CapabilitySelect.add(option);
+      }
+      v2CapabilitySelect.disabled = readyCount === 0;
+      v2RenderCapabilityInputs();
+      if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || readyCount === 0;
+      v2AuthoringSay(readyCount
+        ? `${readyCount} selected provider(s) are executable; the inventory above includes all registered providers and their readiness.`
+        : v2Capabilities.size
+          ? "Selected provider contracts are listed, but none is executable. See readiness reasons above; the server also validates availability."
+          : "No selected V2 provider contract is registered. Existing plans remain available above.");
       v2SetControls();
     } catch (error) {
       v2CapabilitySelect.replaceChildren(new Option("Provider inventory unavailable", ""));
       v2CapabilitySelect.disabled = true;
+      if (v2ProviderInventory) v2ProviderInventory.textContent = "Provider inventory unavailable: " + error.message;
       if (v2CreateButton) v2CreateButton.disabled = true;
-      v2AuthoringSay("Could not load installed V2 providers: " + error.message, true);
+      v2AuthoringSay("Could not load V2 providers: " + error.message, true);
       v2SetControls();
     }
   }
