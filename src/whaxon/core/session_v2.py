@@ -1,8 +1,8 @@
-"""Bounded Engine V2 providers for fixed Metasploit and SMB session capabilities.
+"""Bounded Engine V2 providers for Metasploit and SMB session operations.
 
-These providers expose fixed, non-arbitrary post-exploitation inspection
-operations under Engine V2's plan, scope, approval, and evidence-sealing
-guarantees. Arbitrary shell execution remains intentionally excluded.
+These providers enforce Engine V2 plan, scope, approval, process and evidence
+controls. Fixed inspection and secretsdump operations are provided here;
+plan-bound SSH/WMI commands are registered by CommandSessionCapabilityProvider.
 """
 from __future__ import annotations
 
@@ -448,6 +448,16 @@ class SmbSessionCapabilityProvider:
     def _binary_installed(self) -> bool:
         return shutil.which(self.BINARY) is not None
 
+    @staticmethod
+    def _credentials_ready() -> bool:
+        import os
+
+        password = os.environ.get("WHAXON_SMB_PASS", "")
+        domain = os.environ.get("WHAXON_SMB_DOMAIN", "")
+        return bool(password) and not any(ch in password for ch in "\\r\\n\\0") and not any(
+            ch in domain for ch in "/:@\\r\\n\\0"
+        )
+
     def resolve_task(
         self, task: WorkflowTask, *, require_installed: bool = False,
     ) -> CapabilityResolution:
@@ -513,6 +523,13 @@ class SmbSessionCapabilityProvider:
             )
             if shutil.which(binary) is None:
                 raise RuntimeError(f"required tool is not installed: {binary}")
+            if (
+                task.capability_id == self.SECRETS_DUMP
+                and not self._credentials_ready()
+            ):
+                raise RuntimeError(
+                    "secretsdump requires a valid WHAXON_SMB_PASS credential"
+                )
         return resolution
 
     async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
