@@ -46,6 +46,11 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("capabilities", help="list registered Engine v2 capabilities")
     commands.add_parser("providers", help="inspect live provider readiness")
+    select_provider = commands.add_parser(
+        "select-provider", help="persist the provider selected for one capability",
+    )
+    select_provider.add_argument("--capability-id", required=True)
+    select_provider.add_argument("--provider-id", required=True)
     commands.add_parser("portfolio-audit", help="reconcile catalog and adapters (read-only)")
 
     mission = commands.add_parser("mission", help="manage missions")
@@ -451,6 +456,12 @@ def main(args: list[str] | None = None) -> int:
             return 0
         if options.command == "providers":
             print(json.dumps(core.capability_inventory(), indent=2, sort_keys=True))
+            return 0
+        if options.command == "select-provider":
+            selection = core.select_provider(
+                options.capability_id, options.provider_id,
+            )
+            print(json.dumps(selection, indent=2, sort_keys=True))
             return 0
         if options.command == "portfolio-audit":
             print(json.dumps(core.capability_portfolio_audit(), indent=2, sort_keys=True))
