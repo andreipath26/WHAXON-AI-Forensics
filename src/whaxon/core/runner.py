@@ -1205,11 +1205,14 @@ class ToolRunner:
     @staticmethod
     async def _kill_process_tree(proc: asyncio.subprocess.Process) -> None:
         """Stop the tool and any descendants started in its isolated process group."""
-        if os.name == "posix":
+        pid = getattr(proc, "pid", None)
+        if os.name == "posix" and type(pid) is int and pid > 1:
             # The process-group leader may already have exited while a child
             # still holds stdout/stderr open. Kill the group even in that case.
+            # Never call killpg(0) (own process group) or killpg(1) (kill(-1),
+            # which kills every process owned by the current user).
             try:
-                os.killpg(proc.pid, signal.SIGKILL)
+                os.killpg(pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
             except OSError:
@@ -1234,9 +1237,10 @@ class ToolRunner:
         proc = self._procs.get(job_id)
         if proc is None:
             return False
-        if os.name == "posix":
+        pid = getattr(proc, "pid", None)
+        if os.name == "posix" and type(pid) is int and pid > 1:
             try:
-                os.killpg(proc.pid, signal.SIGKILL)
+                os.killpg(pid, signal.SIGKILL)
             except (ProcessLookupError, OSError):
                 pass
         if proc.returncode is None:
