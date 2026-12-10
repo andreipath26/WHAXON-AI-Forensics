@@ -263,7 +263,7 @@ _HYDRA_SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _HYDRA_CREDENTIAL_SOURCE_ENV = "WHAXON_HYDRA_CREDENTIAL_SOURCES_JSON"
 _HYDRA_CREDENTIAL_SOURCE_LIMIT = 64 * 1024 * 1024
 _HYDRA_CREDENTIAL_SOURCE_KINDS = frozenset({
-    "username_file", "password_file", "combo_file", "ssh_private_key",
+    "username_file", "password_file", "combo_file", "ssh_private_key", "url_file",
 })
 
 
@@ -367,6 +367,8 @@ def _hydra_source_specs(inputs: dict[str, Any]) -> tuple[tuple[str, str], ...]:
         return (("combo_source_id", inputs.get("combo_source_id")),)
     if mode == "ssh_private_key":
         return (("ssh_key_source_id", inputs.get("ssh_key_source_id")),)
+    if mode == "proxy_url_list":
+        return (("url_source_id", inputs.get("url_source_id")),)
     raise ValueError("Hydra credential mode is unsupported")
 
 
@@ -380,7 +382,8 @@ def pin_hydra_credential_sources(capability_id: str, inputs: dict[str, Any]) -> 
         expected_kind = {"username_source_id": "username_file",
                          "password_source_id": "password_file",
                          "combo_source_id": "combo_file",
-                         "ssh_key_source_id": "ssh_private_key"}[field]
+                         "ssh_key_source_id": "ssh_private_key",
+                         "url_source_id": "url_file"}[field]
         if evidence["kind"] != expected_kind:
             raise ValueError(f"configured Hydra source {field} has the wrong source type")
         pinned.append(evidence)
@@ -428,7 +431,7 @@ _HYDRA_INPUT_SCHEMA = {
     "properties": {
         "credential_mode": {
     "type": "string",
-    "enum": ["catalog_wordlist", "single_user_password_list", "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key"],
+    "enum": ["catalog_wordlist", "single_user_password_list", "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list"],
     "x-whaxon-mode-fields": {
         "catalog_wordlist": ["username"],
         "single_user_password_list": ["username", "password_source_id"],
@@ -436,6 +439,7 @@ _HYDRA_INPUT_SCHEMA = {
         "combo_file": ["combo_source_id"],
         "generated_mask": ["username", "mask_min_length", "mask_max_length", "mask_charset"],
         "ssh_private_key": ["username", "ssh_key_source_id"],
+        "proxy_url_list": ["url_source_id"],
     },
 },
         "username": {"type": "string", "pattern": _HYDRA_USERNAME_RE.pattern, "x-whaxon-modes": ["catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"], "x-whaxon-required-when": {"credential_mode": ["catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"]}},
@@ -450,6 +454,7 @@ _HYDRA_INPUT_SCHEMA = {
         "module_options": {
     "type": "object",
     "properties": {
+        "http_proxy_destination_url": {"type": "string", "maxLength": 2048, "x-whaxon-services": ["http-proxy"], "x-whaxon-required-when": {"service": "http-proxy"}},
         "http_path": {"type": "string", "maxLength": 512, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"], "x-whaxon-required-when": {"service": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]}},
         "http_form_fields": {"type": "string", "maxLength": 1024, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"], "x-whaxon-required-when": {"service": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]}},
         "http_failure_marker": {"type": "string", "maxLength": 128, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]},
@@ -489,6 +494,8 @@ _HYDRA_INPUT_SCHEMA = {
         "mask_max_length": {"type": "integer", "minimum": 1, "maximum": 8, "x-whaxon-modes": ["generated_mask"], "x-whaxon-required-when": {"credential_mode": "generated_mask"}},
         "mask_charset": {"type": "string", "pattern": "^[aA1!]{1,4}$", "x-whaxon-modes": ["generated_mask"], "x-whaxon-required-when": {"credential_mode": "generated_mask"}},
         "ssh_key_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["ssh_private_key"], "x-whaxon-required-when": {"credential_mode": "ssh_private_key"}},
+        "url_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["proxy_url_list"], "x-whaxon-required-when": {"credential_mode": "proxy_url_list"}},
+        "secondary_targets": {"type": "array", "maxItems": 256, "items": {"type": "string", "maxLength": 2048}},
         "attempt_interval_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "response_timeout_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "ip_family": {"type": "string", "enum": ["auto", "ipv4", "ipv6"]},
@@ -645,7 +652,7 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if user_order and mode != "user_list_password_list":
         raise ValueError("Hydra user_order is supported only with a username list")
     if mode not in {"catalog_wordlist", "single_user_password_list",
-                    "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key"}:
+                    "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list"}:
         raise ValueError("Hydra credential mode is unsupported")
     mode_fields = {
         "catalog_wordlist": {"username"},
@@ -654,10 +661,11 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         "combo_file": {"combo_source_id"},
         "ssh_private_key": {"username", "ssh_key_source_id"},
         "generated_mask": {"username", "mask_min_length", "mask_max_length", "mask_charset"},
+        "proxy_url_list": {"url_source_id"},
     }
     credential_fields = {
         "username", "username_source_id", "password_source_id", "combo_source_id",
-        "mask_min_length", "mask_max_length", "mask_charset", "ssh_key_source_id",
+        "mask_min_length", "mask_max_length", "mask_charset", "ssh_key_source_id", "url_source_id",
     }
     if (set(inputs) & credential_fields) - mode_fields[mode]:
         raise ValueError("Hydra credential inputs do not match credential_mode")
@@ -668,10 +676,14 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         source_id = inputs.get("username_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
             raise ValueError("Hydra username source ID is invalid")
-    else:
+    elif mode == "combo_file":
         source_id = inputs.get("combo_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
             raise ValueError("Hydra combo source ID is invalid")
+    elif mode == "proxy_url_list":
+        source_id = inputs.get("url_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra URL source ID is invalid")
     if mode in {"single_user_password_list", "user_list_password_list"}:
         source_id = inputs.get("password_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
@@ -688,10 +700,11 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Hydra generated mask requires bounded lengths and supported charset aliases")
     if (service == "sshkey") != (mode == "ssh_private_key"):
         raise ValueError("Hydra sshkey requires the typed ssh_private_key mode")
+    if (service == "http-proxy-urlenum") != (mode == "proxy_url_list"):
+        raise ValueError("Hydra http-proxy-urlenum requires the typed proxy_url_list mode")
     if mode == "ssh_private_key" and extra_tries != "none":
         raise ValueError("Hydra SSH key checks do not support password extra-try modes")
-    if service == "http-proxy-urlenum":
-        raise ValueError("Hydra proxy URL enumeration requires a second, explicitly scoped target set and remains unsupported")
+    
     if service not in _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]:
         raise ValueError("Hydra service module is unsupported")
     if type(port) is not int or not 1 <= port <= 65535:
