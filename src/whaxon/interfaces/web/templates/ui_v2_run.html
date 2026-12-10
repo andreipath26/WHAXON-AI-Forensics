@@ -716,7 +716,30 @@
       label.textContent = name + (required.has(name) ? " · required" : " · optional");
       const type = property.type || "string";
       let control;
-      if (Array.isArray(property.enum)) {
+      const hydraSourceKinds = {
+        username_source_id: "username_file",
+        password_source_id: "password_file",
+        combo_source_id: "combo_file",
+        ssh_key_source_id: "ssh_private_key",
+      };
+      const sourceKind = selected.manifest.capability_id === "tool.hydra"
+        ? hydraSourceKinds[name] : null;
+      const credentialSources = selected.provider.credential_sources;
+      if (sourceKind && Array.isArray(credentialSources)) {
+        const choices = credentialSources.filter(source =>
+          source && source.kind === sourceKind && source.available === true &&
+          typeof source.source_id === "string" && source.source_id
+        );
+        control = document.createElement("select");
+        control.add(new Option(choices.length ? "Choose configured source…" : "No available configured source", ""));
+        for (const source of choices) {
+          control.add(new Option(
+            source.source_id + (Number.isFinite(source.size) ? " · " + source.size + " bytes" : ""),
+            source.source_id,
+          ));
+        }
+        control.disabled = choices.length === 0;
+      } else if (Array.isArray(property.enum)) {
         control = document.createElement("select");
         control.add(new Option(required.has(name) ? "Choose " + name + "…" : "Leave unset", ""));
         for (const choice of property.enum) control.add(new Option(String(choice), String(choice)));
