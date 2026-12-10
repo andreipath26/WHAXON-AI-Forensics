@@ -35,7 +35,7 @@ ready; those readiness states remain separate.
 | V2 recon | Only the fixed, explicitly listed V2 recon proposals/providers are in scope. | No full legacy parity. Aggregated `headers`, `tech`, `cookies`, and `waf` checks bind to the same fixed HTTPS profile task, which emits those observations in one request. Redirect handling is first-hop only. |
 | V2 clients | CLI workflow commands, TUI workflow screen, V2 API, and `/ui-v2` are clients of shared Core services. | UI route presence does not close per-control wiring or full client-parity acceptance. |
 | Legacy direct execution | Retired at exposed web and CLI entry points; implementation callsites remain inventoried. | Web `/api/run` and `/api/ai/run` return 410; `run --legacy` and `recon --legacy` exit before dispatch; `ai --legacy` and legacy resume exit before state/provider access. None can be presented as V2 workflows. |
-| Session transports | Metasploit session, SMB, SSH, and WMI execution are not admitted V2 transports. | Web Metasploit execution and port-forward creation helpers return disabled responses because the execution gate is hard-disabled; session inspection/cleanup are separate legacy operations. No V2 task/attempt evidence is produced. |
+| Session transports | Metasploit, SMB, SSH, and WMI have typed V2 providers; coverage and client parity are still in progress. | Providers use exact plan approval, scope rechecks and sealed task evidence. Web Metasploit mutation/port-forward routes remain disabled and are separate integration gaps. |
 
 This is a release-boundary statement about current implementation, not a claim
 that the V2 release is accepted. Any legacy path needed by the solo proof must
@@ -64,7 +64,7 @@ The workflow CLI also provides `plan propose-tool` for supported catalog tools.
 It creates a fixed-argument, provider-pinned review proposal only after current
 scope and provider readiness checks. Saving remains explicit; approval and
 execution are separate commands. The default `whaxon run <tool> <target>` now
-uses this proposal path and persists the plan; unsupported/session transports are not admitted to V2; exposed direct execution via `--legacy` is retired.
+uses this proposal path and persists the plan; SSH/WMI command tasks now use typed V2 providers; other session operations are handled by their explicit providers; exposed direct execution via `--legacy` is retired.
 
 `plan propose-verification` similarly prepares V2 verify/retest plans for
 supported SQLi and reflected-XSS findings. The selected verifier rechecks the
@@ -157,7 +157,7 @@ is supported or authorized.
 | Sink family and source paths | Owner and authorization boundary | Persistence and V2 disposition | Regression guard |
 | --- | --- | --- | --- |
 | Target-tool process: `core/runner.py::run`; callers in `core/providers.py`, `core/worker.py`, `interfaces/cli/run_cmd.py`, `ai/executor.py`, `core/ai_bridge.py`, `interfaces/web/server.py`, and dormant `interfaces/gui/main_window.py` | V2 provider dispatch follows persisted plan policy, approval, current scope and worker checks. Legacy callers retain their separate explicit legacy or gated boundaries. | V2 attempts and sealed evidence belong to workflow stores; legacy jobs/AI runs remain legacy records. This is the only supported catalog process family for admitted tools. | AST runner and external-sink inventories; `test_runner.py`, workflow/provider tests, legacy-callsite tests. |
-| Session subprocesses: `core/runner.py::_run_smb_session`, `_run_wmi_session`, `_run_ssh_session` | Legacy session identity, live target scope, and session-specific checks apply; no V2 session provider is admitted. | Legacy job output only; unsupported as V2 task/attempt work in solo V1.0. | AST runner and external-sink inventories; runner session/scope regressions. |
+| Session subprocesses: `core/runner.py::_run_smb_session`, `_run_wmi_session`, `_run_ssh_session` | V2 SMB/SSH/WMI providers use typed plan tasks, current target scope, and session-specific checks. | V2 provider output is recorded and sealed; complete API/UI parity and lab qualification remain active. | AST runner and external-sink inventories; runner session/scope regressions. |
 | Direct target probes: `core/validator.py`, `core/recon_checks.py`, `core/tls_cert_v2.py`, `core/headers_v2.py`, `core/http_recon_v2.py`, `core/redirect_recon_v2.py`, `core/robots_recon_v2.py`, `core/security_txt_v2.py`, `core/web_recon_checks_v2.py` | Legacy validator/recon callers recheck current scope; V2 verifier/recon operations require fixed provider contracts, validated/pinned destinations, exact-plan approval and dispatch-time scope checks. A provider response remains untrusted observation data. | Legacy job/finding state for old callers; V2 attempt/evidence references for scheduler-owned providers. Redirect and hostname-verification limits remain as stated in the provider entries above. | External-sink and service-call AST guards; `test_validator_security_regressions.py`, V2 recon/verifier scope and transport tests. |
 | Metasploit RPC: `core/msf.py` (`requests.post`, socket probe), `core/portfwd.py`, `core/lab_access.py`, `core/session_v2.py`, `adapters/msf.py` | Legacy route gates and session/target scope checks govern assessment calls; V2 fixed session operations (`session.msf.*`) require loopback RPC, matching live peer host, active scope, and high/critical plan approval; port-forward cleanup remains a separate cleanup operation. | MSF legacy jobs/sessions/pivots are legacy-owned; fixed V2 session capabilities produce attempt-bound sealed evidence with manual reconciliation. | External-sink and service-call AST guards; `test_server_msf.py`, `test_server_portfwd.py`, `test_engine_v2_added_capabilities.py`, scope regressions. |
 | Provider egress broker and authorization IPC: `core/provider_egress_broker.py`, `core/provider_authorization_ipc.py` | External provider requests route strictly through the isolated broker with signed single-request capability validation, destination pinning, and connect-time scope rechecks. Internal capability queries route over dedicated local IPC sockets. | Provider broker exchanges are AI-run/proposal records, not target evidence. Only a later approved V2 plan creates attempts. | External-sink AST guard; provider egress broker and capability tests. |
@@ -193,8 +193,8 @@ verification.
 | `hydra`, `impacket` | Current V2 integration gap | `cli`; providers require typed credential/service/module inputs, credential isolation, budgets and operation-specific evidence. |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Partially integrated; fixed V2 operations exist | `msf_session`; remaining session workflow parity is active work. |
 | `smb_ls`, `smb_shares` | Partially integrated; fixed V2 operations exist | `smb`; remaining session workflow parity is active work. |
-| `ssh_cmd` | Current V2 integration gap | `ssh`; plan-bound command provider and confined dispatch are active work. |
-| `wmi_exec` | Current V2 integration gap | `wmi`; plan-bound command provider and confined dispatch are active work. |
+| `ssh_cmd` | Partially integrated; plan-bound command provider exists | `ssh`; complete client parity and end-to-end qualification. |
+| `wmi_exec` | Partially integrated; plan-bound command provider exists | `wmi`; complete client parity and end-to-end qualification. |
 
 Current session-provider coverage and remaining integration work:
 
@@ -202,11 +202,11 @@ Current session-provider coverage and remaining integration work:
 | --- | --- | --- |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Fixed V2 operations exist under `session.msf.*`. | Complete all session operations, client flows, lifecycle and evidence parity. |
 | `smb_ls`, `smb_shares` | Fixed V2 operations exist under `session.smb.*`. | Complete session lifecycle and operator workflow parity. |
-| `ssh_cmd` | Not yet admitted to V2. | Add plan-bound command execution, pinned target egress, credential isolation, command/output evidence, cancellation, and CLI/API/UI flows. |
-| `wmi_exec` | Not yet admitted to V2. | Add plan-bound command execution, pinned target egress, environment-only credentials, command/output evidence, cancellation, and CLI/API/UI flows. |
+| `ssh_cmd` | Plan-bound command provider is implemented. | Complete API/UI parity, cancellation evidence, and end-to-end validation. |
+| `wmi_exec` | Plan-bound command provider is implemented. | Complete API/UI parity, cancellation evidence, and end-to-end validation. |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session catalog bridge entries are excluded; fixed V2 operations (`session.msf.getuid`, `session.msf.hashdump`, `session.msf.sysinfo`) are provided separately by `MsfSessionCapabilityProvider`. | Separate loopback-only Metasploit session provider requires matching peer host, active scope, and exact high/critical plan approval; manual reconciliation only. |
 | `smb_ls`, `smb_shares` | SMB catalog bridge entries are excluded; fixed/bounded V2 operations (`session.smb.shares`, `session.smb.list`) are provided separately by `SmbSessionCapabilityProvider`. | Separate SMB session provider keeps credentials strictly in `WHAXON_SMB_PASS`, enforces share-name regex bounds, active scope, and exact high-impact approval; manual reconciliation only. |
-| `ssh_cmd`, `wmi_exec` | Arbitrary-command SSH and WMI session transports are excluded from the V2 release surface. | Any existing explicit legacy session path remains outside the V2 guarantee and produces no V2 task/attempt evidence. Migration requires bounded command allowlists, identity/scope rechecks, cancellation and durable evidence. |
+| `ssh_cmd`, `wmi_exec` | Typed arbitrary-command SSH and WMI operations now use V2 plans and exact approval. | Commands are preserved in immutable task inputs; current scope is rechecked at dispatch, target egress is pinned through systemd, credentials stay out of plans/argv, and output is sealed. Complete UI/API parity and end-to-end validation remain open. |
 
 These are release-surface dispositions, not authorization to perform legacy
 execution. Legacy compatibility gates and CLI `--legacy` selection remain
