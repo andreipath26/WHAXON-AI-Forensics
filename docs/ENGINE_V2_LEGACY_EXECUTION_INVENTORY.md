@@ -194,8 +194,8 @@ Current session-provider coverage and remaining integration work:
 | `smb_ls`, `smb_shares` | Fixed V2 operations exist under `session.smb.*`. | Complete session lifecycle and operator workflow parity. |
 | `ssh_cmd` | Plan-bound command provider is implemented. | Complete API/UI parity, cancellation evidence, and end-to-end validation. |
 | `wmi_exec` | Plan-bound command provider is implemented. | Complete API/UI parity, cancellation evidence, and end-to-end validation. |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session catalog bridge entries are excluded; fixed V2 operations (`session.msf.getuid`, `session.msf.hashdump`, `session.msf.sysinfo`) are provided separately by `MsfSessionCapabilityProvider`. | Separate loopback-only Metasploit session provider requires matching peer host, active scope, and exact high/critical plan approval; manual reconciliation only. |
-| `smb_ls`, `smb_shares` | SMB catalog bridge entries are excluded; fixed/bounded V2 operations (`session.smb.shares`, `session.smb.list`) are provided separately by `SmbSessionCapabilityProvider`. | Separate SMB session provider keeps credentials strictly in `WHAXON_SMB_PASS`, enforces share-name regex bounds, active scope, and exact high-impact approval; manual reconciliation only. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session catalog bridge entries are not directly bound as generic catalog tools; fixed V2 operations (`session.msf.getuid`, `session.msf.hashdump`, `session.msf.sysinfo`) are provided separately by `MsfSessionCapabilityProvider`. | Separate loopback-only Metasploit session provider requires matching peer host, active scope, and exact high/critical plan approval; manual reconciliation only. |
+| `smb_ls`, `smb_shares` | SMB catalog bridge entries are not directly bound as generic catalog tools; fixed/bounded V2 operations (`session.smb.shares`, `session.smb.list`) are provided separately by `SmbSessionCapabilityProvider`. | Separate SMB session provider keeps credentials strictly in `WHAXON_SMB_PASS`, enforces share-name regex bounds, active scope, and exact high-impact approval; manual reconciliation only. |
 | `ssh_cmd`, `wmi_exec` | Typed arbitrary-command SSH and WMI operations now use V2 plans and exact approval. | Commands are preserved in immutable task inputs; current scope is rechecked at dispatch, target egress is pinned through systemd, credentials stay out of plans/argv, and output is sealed. Complete UI/API parity and end-to-end validation remain open. |
 
 These are release-surface dispositions, not authorization to perform legacy
@@ -552,7 +552,7 @@ web/runner legacy gates. Environment/bootstrap commands and read/report
 commands do not become V2 assessment dispatch merely because they share the
 `whaxon` binary. `bounty run` is also not an execution path today: it validates
 the stored program policy and prints a gate result, then explicitly reports
-that dispatch is not wired. Bounty execution is deferred outside the solo
+that dispatch is not wired. Bounty execution remains an active V2 integration requirement outside the current solo-path slice;
 V1.0/V2 release surface.
 
 Installed terminal and desktop paths need a separate packaging check: `WhaxonApp`
