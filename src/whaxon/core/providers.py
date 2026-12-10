@@ -782,13 +782,13 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
     elif values["service"] == "smb2":
         module_values = []
         if "smb2_workgroup" in options:
-            module_values.append("workgroup:" + options["smb2_workgroup"])
+            module_values.append("workgroup:{" + options["smb2_workgroup"] + "}")
         if "smb2_netbios" in options:
-            module_values.append("netbios:" + options["smb2_netbios"])
+            module_values.append("netbios:{" + options["smb2_netbios"] + "}")
         if "smb2_nthash" in options:
             module_values.append("nthash:" + ("true" if options["smb2_nthash"] else "false"))
         if module_values:
-            args.append(",".join(module_values))
+            args.extend(module_values)
     return shlex.join(args), tuple(str(path) for path in paths), evidence
 
 
