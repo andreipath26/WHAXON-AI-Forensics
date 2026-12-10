@@ -670,7 +670,7 @@ class ToolRunner:
             or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", user)
             or not host
             or any(ch in host for ch in "/@\r\n\0")
-            or any(ch in domain for ch in "/:@\r\n\0")
+            or (domain and not re.fullmatch(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,251}$", domain))
             or port != 445
             or any(ch in password for ch in "\r\n\0")
         ):
