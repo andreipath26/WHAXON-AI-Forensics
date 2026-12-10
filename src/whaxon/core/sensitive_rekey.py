@@ -140,6 +140,23 @@ def rotate_sensitive_key(database_path: str | Path, old_key_file: str | Path, ne
     from .store import JobStore
 
     db_path = Path(database_path).absolute()
+    # Prevent a live service or worker from writing with a cached old key
+    # after the database transaction has switched to the new key.
+    import shutil
+    import subprocess
+    if Path("/run/systemd/system").is_dir():
+        systemctl = shutil.which("systemctl")
+        if not systemctl:
+            raise SensitiveVaultError("cannot verify service state before key rotation")
+        for unit in ("whaxon.service", "whaxon-workflow-worker.service"):
+            check = subprocess.run(
+                [systemctl, "is-active", "--quiet", unit],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False,
+            )
+            if check.returncode == 0:
+                raise SensitiveVaultError(f"stop {unit} before key rotation")
+            if check.returncode not in (3, 4):
+                raise SensitiveVaultError(f"could not verify that {unit} is stopped")
     old_vault = SensitiveEvidenceVault(db_path.parent / "sensitive-evidence", old_key_file)
     new_vault = SensitiveEvidenceVault(db_path.parent / "sensitive-evidence", new_key_file)
     probe = sqlite3.connect(db_path, timeout=30.0)
