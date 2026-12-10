@@ -152,6 +152,21 @@ def record_dependency_install_event(event: dict[str, Any]) -> None:
     _append_audit(event)
 
 
+def record_sensitive_evidence_access_event(event: dict[str, Any]) -> None:
+    """Append a sensitive-evidence access record to the local hash-linked audit chain."""
+    required = (
+        "access_id", "actor", "artifact_id", "envelope_sha256", "job_id",
+        "plan_id", "task_id", "attempt_id", "target", "purpose",
+    )
+    if not isinstance(event, dict) or event.get("event_type") != "sensitive_evidence_decrypted":
+        raise ValueError("sensitive evidence audit event type is required")
+    if any(not isinstance(event.get(key), str) or not event[key] for key in required):
+        raise ValueError("sensitive evidence audit event is missing required identity fields")
+    if any(any(ord(ch) < 32 or ord(ch) == 127 for ch in event[key]) for key in required):
+        raise ValueError("sensitive evidence audit fields cannot contain control characters")
+    _append_audit(event)
+
+
 def _verify_dependency_audit_unlocked(path: Path | None = None) -> dict[str, Any]:
     """Verify sequence and links; cannot detect an attacker rewriting the whole chain."""
     import hashlib
