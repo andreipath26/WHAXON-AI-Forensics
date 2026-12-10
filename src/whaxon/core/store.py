@@ -736,6 +736,12 @@ class JobStore:
                     migration = {"key_id": vault.key_id, "vacuumed_at": None}
                 vacuum_required = migration["vacuumed_at"] is None
 
+            # A prior process can stop after encrypting and deleting the last
+            # affected row but before VACUUM. The durable marker still requires
+            # compaction to remove any old plaintext pages from the live file.
+            if migration is not None and migration["vacuumed_at"] is None:
+                vacuum_required = True
+
             raw.execute("COMMIT")
         except Exception:
             try:
