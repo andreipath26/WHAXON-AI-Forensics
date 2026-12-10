@@ -103,6 +103,40 @@ def _commit_refs(db_path, new_key_file, row):
                 "WHERE artifact_id=? AND envelope_sha256=?",
                 (row["new_digest"], row["artifact_id"], row["old_digest"]),
             )
+
+            # Hashcat persists the artifact reference in the sealed attempt
+            # result as well as the evidence row. Keep that live reference in
+            # sync; immutable job-output lines remain historical and are
+            # linked by the rotation event below.
+            attempt_rows = c.execute(
+                "SELECT id, result_json FROM task_attempts WHERE id=?",
+                (row["context"]["attempt_id"],),
+            ).fetchall()
+            old_meta = {
+                "envelope_sha256": row["old_digest"],
+                "ciphertext_sha256": row["old_cipher"],
+                "key_id": row["old_key"],
+            }
+            new_meta = {
+                "envelope_sha256": row["new_digest"],
+                "ciphertext_sha256": row["new_cipher"],
+                "key_id": row["new_key"],
+            }
+            for attempt_row in attempt_rows:
+                text_value = attempt_row["result_json"]
+                if not isinstance(text_value, str) or row["artifact_id"] not in text_value:
+                    continue
+                try:
+                    parsed = json.loads(text_value)
+                    parsed, changed = _replace_refs(parsed, row["artifact_id"], old_meta, new_meta)
+                    updated = json.dumps(parsed, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+                except (TypeError, ValueError):
+                    updated, changed = text_value, False
+                if changed:
+                    c.execute(
+                        "UPDATE task_attempts SET result_json=? WHERE id=?",
+                        (updated, attempt_row["id"]),
+                    )
             ctx = row["context"]
             attempt_meta = c.execute(
                 "SELECT t.capability_id, p.digest FROM task_attempts a "
