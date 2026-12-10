@@ -1681,6 +1681,55 @@ class Core:
         """Return truthful live provider readiness without changing manifests."""
         return self.providers.inventory()
 
+    def _authorize_hydra_secondary_targets(self, task) -> bool:
+        """Recheck exact Hydra proxy effects against current scope on every authorization."""
+        if getattr(task, "capability_id", None) != "tool.hydra":
+            return True
+        inputs = getattr(task, "inputs", None)
+        if not isinstance(inputs, dict):
+            return False
+        service = inputs.get("service")
+        raw_targets = inputs.get("secondary_targets", [])
+        if service not in {"http-proxy", "http-proxy-urlenum"}:
+            return raw_targets == []
+        if not isinstance(raw_targets, list) or not raw_targets or len(raw_targets) > 256:
+            return False
+        try:
+            from urllib.parse import urlsplit
+            from .providers import _hydra_normalize_target_url
+            checker = getattr(self.scope, "check_for_pinned_execution", None)
+            if not callable(checker):
+                return False
+            for raw_url in raw_targets:
+                normalized = _hydra_normalize_target_url(raw_url)
+                if normalized != raw_url:
+                    return False
+                parsed = urlsplit(normalized)
+                host = (parsed.hostname or "").lower().rstrip(".")
+                if not host or parsed.username is not None or parsed.password is not None:
+                    return False
+                decision = checker(normalized)
+                if getattr(decision, "allowed", False) is not True:
+                    return False
+                try:
+                    import ipaddress
+                    ipaddress.ip_address(host)
+                except ValueError:
+                    # Remote effects must be explicitly named in scope. A wildcard
+                    # rule cannot silently authorize a proxy's secondary target.
+                    matched_rule = str(getattr(decision, "matched_rule", "")).lower().rstrip(".")
+                    if matched_rule != host:
+                        return False
+            if service == "http-proxy":
+                options = inputs.get("module_options")
+                if not isinstance(options, dict) or len(raw_targets) != 1:
+                    return False
+                if _hydra_normalize_target_url(options.get("http_proxy_destination_url")) != raw_targets[0]:
+                    return False
+            return True
+        except Exception:
+            return False
+
     def authorize_workflow_task(self, task) -> bool:
         """Fail-closed policy for scoped capabilities with exact plan approval."""
         import os
@@ -1790,20 +1839,27 @@ class Core:
                 # DNS query providers authorize the query name without
                 # connecting to its resolved address. Providers repeat query
                 # name checks inside their bounded child process.
-                return self.scope.check_for_dns_query(task.target).allowed is True
-            if scope_mode == "pinned_network":
+                main_allowed = self.scope.check_for_dns_query(task.target).allowed is True
+            elif scope_mode == "pinned_network":
                 pinned_check = getattr(self.scope, "check_for_pinned_execution", None)
                 if not callable(pinned_check):
                     return False
-                return pinned_check(task.target).allowed is True
-            if scope_mode != "network":
+                main_allowed = pinned_check(task.target).allowed is True
+            elif scope_mode == "network":
+                unpinned_check = getattr(
+                    self.scope, "check_for_unpinned_execution", None,
+                )
+                if not callable(unpinned_check):
+                    return False
+                main_allowed = unpinned_check(task.target).allowed is True
+            else:
                 return False
-            unpinned_check = getattr(
-                self.scope, "check_for_unpinned_execution", None,
-            )
-            if not callable(unpinned_check):
+            if not main_allowed:
                 return False
-            return unpinned_check(task.target).allowed is True
+            # The caller validates task identity against the immutable persisted
+            # plan before this check. Recheck each plan-pinned secondary Hydra
+            # URL against current exact hostname/IP scope before approval/dispatch.
+            return self._authorize_hydra_secondary_targets(task)
         except Exception:
             return False
 
