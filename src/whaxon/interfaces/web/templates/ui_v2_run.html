@@ -1434,7 +1434,7 @@
           sessionStorage.removeItem("whaxon.v2.run_request_id");
         } else {
           if (v2Plan) await v2LoadRecovery(v2Plan.id);
-          v2Say(`Run ${request.id} is uncertain and requires operator reconciliation. Automatic replay is disabled; polling has paused.`);
+          v2Say(`Run ${request.id} is uncertain and requires operator reconciliation. Automatic replay is disabled; polling has paused.${terminationNote}`);
         }
         v2SetControls();
         return;
