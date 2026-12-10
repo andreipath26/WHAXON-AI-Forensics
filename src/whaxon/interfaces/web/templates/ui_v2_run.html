@@ -723,6 +723,23 @@
       if (Array.isArray(property["x-whaxon-services"])) {
         wrapper.dataset.v2Services = JSON.stringify(property["x-whaxon-services"]);
       }
+      if (type === "object" && property.properties && name === "module_options") {
+        const byService = {};
+        for (const [fieldName, fieldSchema] of Object.entries(property.properties)) {
+          const services = Array.isArray(fieldSchema["x-whaxon-services"])
+            ? fieldSchema["x-whaxon-services"] : [];
+          for (const serviceName of services) {
+            byService[serviceName] ||= {fields: [], required: []};
+            byService[serviceName].fields.push(fieldName);
+            const requiredWhen = fieldSchema["x-whaxon-required-when"] || {};
+            const expected = requiredWhen.service;
+            if (Array.isArray(expected) ? expected.includes(serviceName) : expected === serviceName) {
+              byService[serviceName].required.push(fieldName);
+            }
+          }
+        }
+        wrapper.dataset.v2ServiceHelp = JSON.stringify(byService);
+      }
       if (property["x-whaxon-required-when"] &&
           typeof property["x-whaxon-required-when"] === "object") {
         wrapper.dataset.v2RequiredWhen = JSON.stringify(property["x-whaxon-required-when"]);
@@ -801,6 +818,12 @@
       control.className = "w-full bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40";
       if (type === "boolean") control.className = "accent-primary h-4 w-4";
       wrapper.append(label, control);
+      if (wrapper.dataset.v2ServiceHelp) {
+        const help = document.createElement("span");
+        help.className = "text-outline text-xs";
+        help.dataset.v2ServiceHelp = "true";
+        wrapper.append(help);
+      }
       v2InputFields.append(wrapper);
     }
     v2UpdateConditionalFields();
@@ -833,6 +856,19 @@
           modeFieldMap[mode].includes(control.dataset.v2Input);
       }
       wrapper.hidden = !visible;
+      const serviceHelp = wrapper.querySelector("[data-v2-service-help='true']");
+      if (serviceHelp && wrapper.dataset.v2ServiceHelp) {
+        try {
+          const serviceMap = JSON.parse(wrapper.dataset.v2ServiceHelp);
+          const info = serviceMap[service];
+          serviceHelp.textContent = info
+            ? "For " + service + ": allowed keys " + info.fields.join(", ") +
+              (info.required.length ? "; required keys " + info.required.join(", ") : "")
+            : "Select a service to see its supported module options.";
+        } catch (_) {
+          serviceHelp.textContent = "Module options vary by service; the server validates each field.";
+        }
+      }
       let required = control.dataset.v2BaseRequired === "true";
       if (wrapper.dataset.v2RequiredWhen) {
         try {
