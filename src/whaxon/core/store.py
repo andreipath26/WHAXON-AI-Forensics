@@ -854,6 +854,8 @@ class JobStore:
             expressions = [part.strip() for part in insert.group(3).split(",")]
             if len(columns) != len(expressions):
                 raise ValueError(f"Unsupported sensitive INSERT shape for {table}")
+            if not any(column in _SENSITIVE_COLUMNS[table] for column in columns):
+                return parameters
             row = {}
             offsets = []
             param_index = 0
