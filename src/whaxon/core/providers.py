@@ -274,10 +274,10 @@ def _hydra_credential_sources_inventory() -> list[dict[str, Any]]:
         registry = json.loads(raw) if raw else {}
     except (TypeError, ValueError):
         return []
-    if not isinstance(registry, dict) or any(
+    if (not isinstance(registry, dict) or len(registry) > 1000 or any(
         not isinstance(key, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(key)
         for key in registry
-    ):
+    )):
         return []
     rows = []
     for source_id in sorted(registry):
@@ -323,7 +323,7 @@ def _hydra_credential_source(source_id: str) -> dict[str, Any]:
     if not isinstance(entry, dict) or set(entry) != {"kind", "path"}:
         raise ValueError("Hydra credential source ID is not configured")
     kind, path = entry.get("kind"), entry.get("path")
-    if kind not in _HYDRA_CREDENTIAL_SOURCE_KINDS:
+    if not isinstance(kind, str) or kind not in _HYDRA_CREDENTIAL_SOURCE_KINDS:
         raise ValueError("Hydra credential source type is unsupported")
     if not isinstance(path, str) or not os.path.isabs(path) or path != os.path.normpath(path):
         raise ValueError("Hydra credential source configuration is invalid")
