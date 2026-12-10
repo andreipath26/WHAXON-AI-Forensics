@@ -671,6 +671,7 @@ class ToolRunner:
                 stdin=_asyncio.subprocess.PIPE,
                 stdout=_asyncio.subprocess.PIPE,
                 stderr=_asyncio.subprocess.PIPE,
+                env=self._sanitize_tool_environment(),
                 start_new_session=(_os.name == "posix"),
             )
             stdout, stderr = await _asyncio.wait_for(
