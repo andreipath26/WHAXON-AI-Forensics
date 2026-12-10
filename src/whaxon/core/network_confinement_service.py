@@ -399,11 +399,49 @@ class ConfinementServer(HTTPServer):
             return
 
 
+def _reconcile_owned_kernel_state() -> None:
+    """Remove WHAXON-owned transient state left by a daemon crash."""
+    try:
+        table_output = _run(["nft", "list", "tables"])
+        for line in table_output.splitlines():
+            match = re.fullmatch(r"table inet (whaxon_[0-9a-f]{12})", line.strip())
+            if match:
+                _run(["nft", "delete", "table", "inet", match.group(1)])
+    except Exception as exc:
+        raise RuntimeError("could not reconcile WHAXON nft state") from exc
+    try:
+        ns_output = _run(["ip", "netns", "list"])
+        for line in ns_output.splitlines():
+            name = line.split()[0] if line.split() else ""
+            if re.fullmatch(r"whaxon-[0-9a-f]{12}", name):
+                _run(["ip", "netns", "del", name])
+        link_output = _run(["ip", "-o", "link", "show"])
+        for line in link_output.splitlines():
+            match = re.match(r"\s*\d+: (wx[0-9a-f]{10})@", line)
+            if match:
+                _run(["ip", "link", "del", match.group(1)])
+    except Exception as exc:
+        raise RuntimeError("could not reconcile WHAXON network namespaces") from exc
+    try:
+        units = _run(["systemctl", "list-units", "--all", "--plain", "--no-legend", "whaxon-v2-*.slice"])
+        for line in units.splitlines():
+            unit = line.split()[0] if line.split() else ""
+            if re.fullmatch(r"whaxon-v2-[0-9a-f]{12}\.slice", unit):
+                _kill_slice(unit)
+        for path in SLICE_DIR.glob("whaxon-v2-*.slice"):
+            if re.fullmatch(r"whaxon-v2-[0-9a-f]{12}\.slice", path.name):
+                path.unlink(missing_ok=True)
+        _run(["systemctl", "daemon-reload"])
+    except Exception as exc:
+        raise RuntimeError("could not reconcile WHAXON transient slices") from exc
+
+
 def main() -> int:
     _ensure_root()
     RUNTIME_DIR.mkdir(mode=0o755, parents=True, exist_ok=True)
     if RUNTIME_DIR.is_symlink():
         raise RuntimeError("network confinement runtime directory is a symlink")
+    _reconcile_owned_kernel_state()
     try:
         os.unlink(SOCKET_PATH)
     except FileNotFoundError:
