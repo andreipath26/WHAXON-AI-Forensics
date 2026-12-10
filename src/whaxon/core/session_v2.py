@@ -532,6 +532,35 @@ class SmbSessionCapabilityProvider:
                 )
         return resolution
 
+    def _readiness(self, manifest: CapabilityManifest) -> dict[str, Any]:
+        binary = (
+            self.SECRETSDUMP_BINARY
+            if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
+        )
+        installed = shutil.which(binary) is not None
+        credentials_configured = (
+            self._credentials_ready()
+            if manifest.capability_id == self.SECRETS_DUMP else None
+        )
+        operational = installed and credentials_configured is not False
+        return {
+            "installed": installed,
+            "executable": installed,
+            "credentials_configured": credentials_configured,
+            "readiness": (
+                "installed" if operational
+                else "blocked" if installed else "registered"
+            ),
+            "reason": (
+                "requires_smb_credentials_scope_and_approval"
+                if installed and credentials_configured is not False
+                else "credential_missing_or_invalid"
+                if installed and credentials_configured is False
+                else "binary_not_installed"
+            ),
+            "authorization_required": True,
+        }
+
     async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
         resolution = self.resolve_task(task, require_installed=True)
         expected = resolution.manifest
@@ -649,32 +678,7 @@ class SmbSessionCapabilityProvider:
                 "target_types": list(manifest.target_types),
                 "registry_digest": self.registry.digest,
                 "registered": True,
-                "installed": (
-                    shutil.which(
-                        self.SECRETSDUMP_BINARY
-                        if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
-                    ) is not None
-                ),
-                "executable": (
-                    shutil.which(
-                        self.SECRETSDUMP_BINARY
-                        if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
-                    ) is not None
-                ),
-                "readiness": (
-                    "installed" if shutil.which(
-                        self.SECRETSDUMP_BINARY
-                        if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
-                    ) else "registered"
-                ),
-                "reason": (
-                    "requires_smb_credentials_scope_and_approval"
-                    if shutil.which(
-                        self.SECRETSDUMP_BINARY
-                        if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
-                    ) else "binary_not_installed"
-                ),
-                "authorization_required": True,
+                **self._readiness(manifest),
                 "smoke_tested": False,
                 "lab_validated": False,
                 "end_to_end_verified": False,
