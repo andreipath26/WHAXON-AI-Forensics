@@ -603,13 +603,10 @@ class SmbSessionCapabilityProvider:
             )
             if shutil.which(binary) is None:
                 raise RuntimeError(f"required tool is not installed: {binary}")
-            if (
-                task.capability_id in self.SECRETS_CAPABILITIES
-                and not self._credentials_ready()
-            ):
-                raise RuntimeError(
-                    "secretsdump requires a valid WHAXON_SMB_PASS credential"
-                )
+            if not self._credentials_ready():
+                raise RuntimeError("SMB capabilities require a valid WHAXON_SMB_PASS credential")
+            if task.capability_id in self.SECRETS_CAPABILITIES and not self._sensitive_vault_key_ready():
+                raise RuntimeError("secretsdump requires a safe operator-managed sensitive-vault key")
         return resolution
 
     def _sensitive_vault_key_ready(self) -> bool:
@@ -636,7 +633,7 @@ class SmbSessionCapabilityProvider:
         )
         installed = shutil.which(binary) is not None
         is_secretsdump = manifest.capability_id in self.SECRETS_CAPABILITIES
-        credentials_configured = self._credentials_ready() if is_secretsdump else None
+        credentials_configured = self._credentials_ready()
         sensitive_evidence_ready = self._sensitive_vault_key_ready() if is_secretsdump else None
         operational = (
             installed
@@ -653,7 +650,8 @@ class SmbSessionCapabilityProvider:
                 else "blocked" if installed else "registered"
             ),
             "reason": (
-                "requires_smb_credentials_scope_approval_and_sensitive_vault_key"
+                ("requires_smb_credentials_scope_approval_and_sensitive_vault_key" if is_secretsdump
+                 else "requires_smb_credentials_scope_and_approval")
                 if installed and operational
                 else "sensitive_evidence_key_missing_or_unsafe"
                 if installed and sensitive_evidence_ready is False
