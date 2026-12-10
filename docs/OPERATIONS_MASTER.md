@@ -1082,3 +1082,44 @@ A 20-40 second loop showing one workflow end to end. Record with peek or byzanz,
 3. Reference them from README and docs by relative path.
 4. Commit with: docs: add screenshots
 
+
+
+## Sensitive evidence vault key management
+
+Secretsdump output is stored as authenticated AES-256-GCM ciphertext under `/var/lib/whaxon/data/sensitive-evidence`. The web service and workflow worker use the persistent key path `/var/lib/whaxon/data/sensitive-vault.key`. The key file contains exactly 32 random bytes, is owned by the `whaxon` service account, and must have mode `0400` or `0600`.
+
+### Initial setup
+
+Create the service state directory through the installed systemd unit, then create the key as the service account. The command refuses to overwrite an existing file, rejects symlinked or group/world-writable parent directories, creates a mode-0600 file atomically, fsyncs it and its parent, and never prints key material.
+
+```sh
+sudo systemctl start whaxon.service
+sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key create /var/lib/whaxon/data/sensitive-vault.key
+sudo systemctl daemon-reload
+sudo systemctl restart whaxon.service whaxon-workflow-worker.service
+```
+
+The packaged `whaxon.service` and `whaxon-workflow-worker.service` set `WHAXON_SENSITIVE_VAULT_KEY_FILE` to that path. The web service and worker must use the same key. If the file is absent, malformed, symlinked, owned by another account, or too permissive, secretsdump readiness is blocked and encrypted evidence operations fail closed.
+
+### Backup and restore
+
+Back up the key file as a restricted secret. Keep it outside the WHAXON data directory in encrypted, access-controlled storage; do not place it in source control, ordinary reports, tickets, or unencrypted backups. Record the corresponding vault key ID from evidence metadata alongside the backup inventory, without recording key bytes.
+
+To restore, restore the exact key file before restoring the encrypted evidence directory. Set its owner to `whaxon` and mode to `0400` or `0600`, then confirm the service environment points to it and restart both units. Restoring evidence without its matching key leaves the ciphertext verifiable by digest but not decryptable.
+
+### Key rotation
+
+Create a new, versioned key file without replacing the old one:
+
+```sh
+sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key create /var/lib/whaxon/data/sensitive-vault-2027.key
+```
+
+Update `WHAXON_SENSITIVE_VAULT_KEY_FILE` for both systemd units through matching drop-ins, run `systemctl daemon-reload`, and restart both units. New evidence uses the new key. Keep every prior key in restricted encrypted backup for as long as artifacts created with it must remain retrievable. Retrieve an older artifact by selecting its evidence row and supplying the matching key file explicitly:
+
+```sh
+WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/data/sensitive-vault-2027.key \\
+  /opt/whaxon/.venv/bin/whaxon evidence JOB_ID --decrypt SEQ --stdout
+```
+
+For an older key, add `--key-file /secure/backup/old-vault.key`. Decryption requires a local interactive terminal, OS account identity, typed artifact-ID confirmation, and successful writes to both the tamper-evident audit chain and the plan-scoped workflow event log before plaintext is written to the explicitly requested terminal. Never delete an old key while evidence encrypted under its key ID remains in retention.
