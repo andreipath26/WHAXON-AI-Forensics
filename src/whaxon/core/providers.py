@@ -253,8 +253,6 @@ def _tool_available(tool) -> bool:
     binary = getattr(tool, "binary", "")
     if binary and shutil.which(binary) is None:
         return False
-    if getattr(tool, "id", "") == "hydra" and not _hydra_wordlist_info(tool):
-        return False
     return True
 
 
@@ -1130,6 +1128,10 @@ class CatalogAdapterProvider:
             raise CapabilityUnavailable(task.capability_id, ("unbound provider manifest",))
         if require_installed and not _tool_available(tool):
             raise RuntimeError(f"required tool is not installed: {tool.id}")
+        if require_installed and tool.id == "hydra":
+            hydra_values = _validate_hydra_inputs(task.inputs)
+            if hydra_values["credential_mode"] == "catalog_wordlist" and not _hydra_wordlist_info(tool):
+                raise RuntimeError("Hydra default wordlist is missing or unsafe")
         return resolution
 
     async def dispatch(self, task: WorkflowTask, *, binding_manifest=None) -> dict:
@@ -1160,12 +1162,13 @@ class CatalogAdapterProvider:
         # exit and output collection.
         import tempfile
 
+        hydra_values = _validate_hydra_inputs(task.inputs) if tool_id == "hydra" else {}
         wordlist_before = (
             _hydra_wordlist_info(self.catalog.get(tool_id))
-            if tool_id == "hydra" else {}
+            if tool_id == "hydra" and hydra_values["credential_mode"] == "catalog_wordlist" else {}
         )
-        if tool_id == "hydra" and not wordlist_before:
-            raise RuntimeError("Hydra's configured wordlist is missing or unsafe")
+        if tool_id == "hydra" and hydra_values["credential_mode"] == "catalog_wordlist" and not wordlist_before:
+            raise RuntimeError("Hydra default wordlist is missing or unsafe")
         credential_stage_dir = None
         credential_evidence = {}
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
@@ -1200,7 +1203,7 @@ class CatalogAdapterProvider:
                     shutil.rmtree(credential_stage_dir, ignore_errors=True)
         if returned_id != job_id:
             raise RuntimeError("provider runner returned a mismatched execution identity")
-        if tool_id == "hydra" and _hydra_wordlist_info(self.catalog.get(tool_id)) != wordlist_before:
+        if tool_id == "hydra" and hydra_values["credential_mode"] == "catalog_wordlist" and _hydra_wordlist_info(self.catalog.get(tool_id)) != wordlist_before:
             raise RuntimeError("Hydra wordlist changed during the credential audit")
         # EventBus persistence is scheduled onto the bound Core event loop.
         await asyncio.sleep(0)
