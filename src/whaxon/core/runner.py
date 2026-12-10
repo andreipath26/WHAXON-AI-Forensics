@@ -71,11 +71,24 @@ class ToolRunner:
             raise ValueError("invalid provider job id")
         if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", prefix):
             raise ValueError("invalid provider staging prefix")
-        root = Path(os.environ.get("WHAXON_PROVIDER_STAGING_ROOT", "/dev/shm"))
-        root_stat = root.stat()
-        if not root.is_dir() or root_stat.st_mode & 0o022:
-            raise RuntimeError("provider staging root is not a protected tmpfs directory")
-        path = Path(__import__("tempfile").mkdtemp(prefix=f"whaxon-{prefix}-", dir=str(root)))
+        base = Path(os.environ.get("WHAXON_PROVIDER_STAGING_ROOT", "/dev/shm/whaxon-provider"))
+        if base.is_symlink():
+            raise RuntimeError("provider staging root is a symlink")
+        base.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(base, 0o700)
+        root_stat = base.stat()
+        if not base.is_dir() or root_stat.st_uid != os.getuid() or (root_stat.st_mode & 0o777) != 0o700:
+            raise RuntimeError("provider staging root is not a private service-owned directory")
+        mount_data = Path("/proc/self/mountinfo").read_text(encoding="ascii")
+        mounts = []
+        for line in mount_data.splitlines():
+            fields = line.split()
+            if len(fields) > 9 and fields[4] in (str(base), str(base.parent), "/dev/shm"):
+                sep = fields.index("-")
+                mounts.append(fields[sep + 1])
+        if "tmpfs" not in mounts:
+            raise RuntimeError("provider staging root must reside on tmpfs")
+        path = Path(tempfile.mkdtemp(prefix=f"whaxon-{prefix}-", dir=str(base)))
         os.chmod(path, 0o700)
         return path
 
@@ -1429,6 +1442,18 @@ class ToolRunner:
             f"--property=IPAddressAllow={ip.compressed}/{32 if ip.version == 4 else 128}"
             for ip in sorted(pinned_ips, key=lambda item: (item.version, int(item)))
         )
+        allowed_stage_root = Path(os.environ.get("WHAXON_PROVIDER_STAGING_ROOT", "/dev/shm/whaxon-provider")).resolve()
+        for value in extra_readonly_paths:
+            candidate = Path(value)
+            if candidate.is_symlink() or not candidate.is_file():
+                raise RuntimeError("provider readonly input must be a regular non-symlink file")
+            resolved = candidate.resolve(strict=True)
+            if resolved.parent.parent != allowed_stage_root or not resolved.parent.name.startswith("whaxon-"):
+                raise RuntimeError("provider readonly input is outside its private staging directory")
+            stat_result = resolved.stat()
+            if stat_result.st_uid != os.getuid() or stat_result.st_mode & 0o222:
+                raise RuntimeError("provider readonly input ownership or mode is unsafe")
+            command.append(f"--property=BindReadOnlyPaths={resolved}")
         command.extend(["--", *argv])
         return command
 
