@@ -1,6 +1,9 @@
 """whaxon evidence <job_id> [--add FILE --note TEXT] [--list] [--rm SEQ]."""
 from __future__ import annotations
 
+import getpass
+import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -15,7 +18,7 @@ def main(args: list[str] | None = None) -> None:
         return
     job_id = args[0]
     data_dir = Path("data")
-    action, add_file, note, rm_seq = "list", None, None, None
+    action, add_file, note, rm_seq, decrypt_seq = "list", None, None, None, None
     i = 1
     while i < len(args):
         a = args[i]
@@ -24,11 +27,66 @@ def main(args: list[str] | None = None) -> None:
         elif a == "--note" and i + 1 < len(args): note = args[i + 1]; i += 2
         elif a == "--list": action = "list"; i += 1
         elif a == "--rm" and i + 1 < len(args): action, rm_seq = "rm", int(args[i + 1]); i += 2
+        elif a == "--decrypt" and i + 1 < len(args): action, decrypt_seq = "decrypt", int(args[i + 1]); i += 2
         else: print(f"Unknown arg: {a}"); sys.exit(2)
     core = Core(data_dir=data_dir)
     if core.store.get(job_id) is None:
         print(f"No job with id {job_id}"); sys.exit(1)
-    if action == "list":
+    if action == "decrypt":
+        if not sys.stdin.isatty() or not sys.stdout.isatty():
+            print("decrypt requires an interactive local terminal"); sys.exit(2)
+        item = next((x for x in core.store.list_evidence(job_id) if x.get("seq") == decrypt_seq), None)
+        if not item or item.get("kind") != "sensitive_ciphertext":
+            print("no encrypted sensitive artifact at that evidence sequence"); sys.exit(1)
+        try:
+            metadata = json.loads(item.get("note") or "")
+            artifact = metadata["artifact"]
+            context = metadata["context"]
+            required = {
+                "job_id", "plan_id", "task_id", "attempt_id", "target", "purpose",
+                "provider_id", "provider_version", "manifest_fingerprint",
+            }
+            if not isinstance(context, dict) or set(context) != required:
+                raise ValueError("artifact context is incomplete")
+            if context["job_id"] != job_id or item.get("path") != artifact.get("path"):
+                raise ValueError("artifact does not match the selected evidence row")
+            print(
+                f"Decrypt encrypted evidence {artifact['artifact_id']} for "
+                f"{context['target']} / {context['purpose']}? Type the artifact ID to continue: ",
+                end="", flush=True,
+            )
+            if input().strip() != artifact["artifact_id"]:
+                print("decryption cancelled"); sys.exit(2)
+            actor = f"uid:{os.getuid()} ({getpass.getuser()})"
+            from whaxon.core.sensitive_vault import SensitiveEvidenceVault
+
+            vault = SensitiveEvidenceVault(data_dir / "sensitive-evidence")
+
+            def audit(event):
+                event.update({
+                    "plan_id": context["plan_id"],
+                    "attempt_id": context["attempt_id"],
+                    "task_id": context["task_id"],
+                    "provider_id": context["provider_id"],
+                    "provider_version": context["provider_version"],
+                    "manifest_fingerprint": context["manifest_fingerprint"],
+                })
+                recorder = getattr(core.store, "record_workflow_event", None)
+                if not callable(recorder):
+                    raise RuntimeError("durable workflow audit event API is unavailable")
+                recorder(context["plan_id"], "sensitive_evidence_decrypted", event)
+
+            plaintext = vault.decrypt(
+                artifact, expected_context=context, actor=actor, audit_callback=audit,
+            )
+            sys.stdout.buffer.write(plaintext)
+            if plaintext and not plaintext.endswith(b"\n"):
+                sys.stdout.buffer.write(b"\n")
+            sys.stdout.buffer.flush()
+        except Exception as exc:
+            print(f"decryption failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+            sys.exit(1)
+    elif action == "list":
         items = core.store.list_evidence(job_id)
         if not items: print("(no evidence)"); return
         for x in items: print(f"{x['seq']:>4}  {x['kind']:>10}  {x['name']:<40}  {x.get('note') or ''}")
