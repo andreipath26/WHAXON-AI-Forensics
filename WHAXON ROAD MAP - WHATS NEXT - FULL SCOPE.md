@@ -26,7 +26,7 @@ Complete the agreed V2 engine, V2 UI, and remaining solo-v1.0 implementation sco
 
 Complete these qualification activities as release acceptance work after the corresponding implementation is ready: controlled target testing with explicit authorization, independent evidence/audit review, manual accessibility and security review, production-like multi-worker operation, and install/upgrade/rollback/restore exercises. Production rollout follows a passing exact-candidate qualification; it is not a development test or a prerequisite to finishing features.
 
-Existing bounded lab and CI results remain historical engineering evidence. Do not repeat or expand external validation while implementation is incomplete. P6–P8 / E7–E9 expansion remains active work and is not part of the agreed solo-v1.0 completion denominator.
+Existing bounded lab and CI results remain historical engineering evidence. Complete implementation across P1–P8 and E0–E9; no phase or requirement is outside the completion denominator. Keep internal testing active, and perform controlled-target, independent-review, accessibility, security, deployment, upgrade, rollback and restore qualification when each implementation slice is ready.
 
 > **Engine V2 current-head evidence note (2026-11-03):** At main `f0b25d3629d776b433f72c83db679bb41313c812`, the [dated source audit](docs/ENGINE_V2_MASTER.md) and [checkpoint ledger](docs/ENGINE_V2_AUDIT_CHECKPOINTS_2026-11-03.csv) reconcile 33 source-backed of 48 *selected unweighted checkpoints* (68.75% sampled presence), including newer E2–E5 changes and merged E5 service-unit work. This is **not** a whole-engine completeness or v1.0 release percentage. The roadmap's priority/acceptance requirements below remain authoritative and no E0–E6 phase has formal full-gate sign-off. The earlier 25/40 audit is historical.
 
@@ -51,10 +51,10 @@ Status meanings:
 | Partial | Some required behavior exists; specific gaps remain |
 | Accepted | Named workflow passed its full gate on an exact revision/environment with retained evidence |
 | Open | Required work or acceptance evidence is missing |
-| Not implemented — active work | Approved direction outside the current release critical path |
+| Not implemented — active work | Required capability not yet implemented; remains in active scope until completed and verified |
 | Retire after migration | Consumers/contracts must be migrated before removal |
 | Remove after checks | No required behavior is lost; follow the due-diligence removal conditions |
-| Excluded | Outside WHAXON's product boundary |
+| (removed) | No roadmap capability is excluded or deferred by this status glossary |
 
 Do not derive a project-completion percentage from test counts, page counts, old DONE labels or merged PRs. There is no validated remaining-hours estimate. An accepted milestone needs commit, environment, commands/checks, result, limitations and evidence links. A failed, skipped or unavailable check is never a pass.
 
@@ -217,7 +217,7 @@ Each addition needs source/license/version/platform, overlap/replacement, permis
 
 ## 4. Exclusions and retirement boundaries
 
-The repository name does not expand scope into forensic tooling. Preserve original exclusions: wireless/SDR/hardware, digital forensics, reverse engineering, malware analysis, social engineering, mobile-app pentesting, honeypots, unsupported commercial scanners without CLI parity, and unstructured protocol-attack tooling. No unapproved/non-consenting activity, automatic scope expansion or bypass of the deterministic executor. Retain existing explicitly approved session/transport scope; this list is not permission to broaden it.
+All capabilities named in the roadmap—including wireless/SDR/hardware, digital forensics, reverse engineering, malware analysis, social engineering, mobile-app pentesting, honeypots, commercial scanners and protocol-attack tooling—remain active implementation requirements; none is excluded by the earlier assistant-authored product-boundary statement. Implement them through deterministic plans, scoped authorization, exact approval, isolation, bounded execution, cancellation and tamper-evident evidence. No unapproved/non-consenting activity, automatic scope expansion or bypass of the deterministic executor.
 
 Safe removal is distinct from product retirement. The [disposition register](docs/PROJECT_GOVERNANCE_MASTER.md) identifies exact duplicate/no-consumer candidates, dependency-bound removals, retained evidence/design/legal resources and migration gates. Cleanup removes only verified loose copies and superseded non-runtime artifacts; named design originals, runtime code, evidence and branch refs remain intact.
 
@@ -275,12 +275,12 @@ The complete pre-rewrite text is retained in [Git at the inspected baseline](htt
 | §32 | Solo chain → P5; validation/coverage/retest → P1; business logic/browser/AIRT active implementation → P6/P8. Three-tab/UI restructure and fixed six-tool quota are not grounds for omitting functionality |
 | §33 | Trust Layer → P1; reproduction/evidence/coverage → G03/G04; local/privacy constraints → P3/P8. No simplistic response-change=fixed or universal confidence claim |
 | §34 | Solo foundation/launch/versioning → P5/§38; stale remaining-session estimates and earlier sequencing retired |
-| §35 | Portfolio R&D remains separate/post-foundation; do not restore excluded adversary archive or add portfolio products as WHAXON modules |
+| §35 | Portfolio R&D, adversary archives and portfolio product integrations remain active roadmap requirements; complete their WHAXON integration under the shared scope, approval, isolation and evidence controls |
 | §36 | Existing passive recon → baseline/P5; bounded enrichment and new data providers → P8 |
 | §37 | Graph/hints/governance/A2B/full remediation hypotheses → P8 |
 | §38 | Preserved and consolidated as G01–G10 above |
 | §§40–41, 47 | Dependency manifest/doctor/setup/readiness/four existing UI states → P3/P4; old provisional module layouts and branch-only status snapshots superseded by actual source |
-| §§42–44 | Multi-target and measured competition → P7; existing UI and solo release prerequisite retained |
+| §§42–44 | Multi-target and measured competition → P7; both are active implementation requirements and remain in the completion denominator |
 | §§45–46 | Bounty phases/campaign autonomy/transport and evidence requirements → P6; older unconditional approval or no-autonomy statements superseded by exact activated envelope |
 | §48 | Full capability inventory → P0/G01; shared headless/deployment/transport acceptance → P2/P3/§38 |
 | §§49–50 | Engine specification → §49/P2; E0 findings are historical and must not reopen already-fixed defects |
