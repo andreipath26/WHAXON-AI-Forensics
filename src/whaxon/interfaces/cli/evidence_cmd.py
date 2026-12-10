@@ -18,7 +18,7 @@ def main(args: list[str] | None = None) -> None:
         return
     job_id = args[0]
     data_dir = Path("data")
-    action, add_file, note, rm_seq, decrypt_seq = "list", None, None, None, None
+    action, add_file, note, rm_seq, decrypt_seq, decrypt_stdout = "list", None, None, None, None, False
     i = 1
     while i < len(args):
         a = args[i]
@@ -28,11 +28,14 @@ def main(args: list[str] | None = None) -> None:
         elif a == "--list": action = "list"; i += 1
         elif a == "--rm" and i + 1 < len(args): action, rm_seq = "rm", int(args[i + 1]); i += 2
         elif a == "--decrypt" and i + 1 < len(args): action, decrypt_seq = "decrypt", int(args[i + 1]); i += 2
+        elif a == "--stdout": decrypt_stdout = True; i += 1
         else: print(f"Unknown arg: {a}"); sys.exit(2)
     core = Core(data_dir=data_dir)
     if core.store.get(job_id) is None:
         print(f"No job with id {job_id}"); sys.exit(1)
     if action == "decrypt":
+        if not decrypt_stdout:
+            print("decrypt requires explicit --stdout output"); sys.exit(2)
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             print("decrypt requires an interactive local terminal"); sys.exit(2)
         item = next((x for x in core.store.list_evidence(job_id) if x.get("seq") == decrypt_seq), None)
