@@ -858,14 +858,25 @@ class CommandSessionCapabilityProvider:
         self._suppress_legacy_followup = suppress_legacy_followup
         self._manifests = {}
         for capability_id, (_tool, transport, _binary) in self._TOOLS.items():
+            properties = {
+                "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
+                "command": {"type": "string", "minLength": 1, "maxLength": 8192},
+                "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+            }
+            required = ["username", "command"]
+            if capability_id == self.WMI:
+                # The exact Windows DCOM dynamic RPC window is part of the
+                # approved task digest. It must match the target's configured
+                # RPC range; no implicit/all-port allowance is created.
+                properties.update({
+                    "rpc_port_min": {"type": "integer", "minimum": 1, "maximum": 65535},
+                    "rpc_port_max": {"type": "integer", "minimum": 1, "maximum": 65535},
+                })
+                required.extend(["rpc_port_min", "rpc_port_max"])
             input_schema = {
                 "type": "object",
-                "properties": {
-                    "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
-                    "command": {"type": "string", "minLength": 1, "maxLength": 8192},
-                    "port": {"type": "integer", "minimum": 1, "maximum": 65535},
-                },
-                "required": ["username", "command"],
+                "properties": properties,
+                "required": required,
                 "additionalProperties": False,
             }
             manifest = CapabilityManifest(
@@ -917,13 +928,25 @@ class CommandSessionCapabilityProvider:
         username = task.inputs.get("username")
         command = task.inputs.get("command")
         port = task.inputs.get("port")
+        rpc_port_min = task.inputs.get("rpc_port_min")
+        rpc_port_max = task.inputs.get("rpc_port_max")
         if not isinstance(username, str) or not _COMMAND_USERNAME_RE.fullmatch(username):
             raise ValueError("session command username is invalid")
         if not isinstance(command, str) or not command.strip() or len(command) > 8192 or "\0" in command:
             raise ValueError("session command must be non-empty text of at most 8192 characters")
         if port is not None and (type(port) is not int or not 1 <= port <= 65535):
             raise ValueError("session command port must be an integer from 1 to 65535")
-        if set(task.inputs) - {"username", "command", "port"}:
+        if task.capability_id == self.WMI:
+            if (type(rpc_port_min) is not int or type(rpc_port_max) is not int
+                    or not 1 <= rpc_port_min <= rpc_port_max <= 65535
+                    or rpc_port_max - rpc_port_min + 1 > 16384):
+                raise ValueError("WMI requires an explicit RPC port range of at most 16384 ports")
+            allowed_inputs = {"username", "command", "port", "rpc_port_min", "rpc_port_max"}
+        else:
+            if rpc_port_min is not None or rpc_port_max is not None:
+                raise ValueError("RPC port ranges are only valid for WMI")
+            allowed_inputs = {"username", "command", "port"}
+        if set(task.inputs) - allowed_inputs:
             raise ValueError("unexpected session command input")
         if task.impact != expected.impact or set(task.permissions) != set(expected.permissions):
             raise CapabilityUnavailable(task.capability_id, ("task permissions/impact differ from session manifest",))
@@ -979,6 +1002,7 @@ class CommandSessionCapabilityProvider:
             job_id=job_id,
             timeout_s=timeout_s,
             extra_args=command,
+            task_context=task,
         )
         if returned_id != job_id:
             raise RuntimeError("session runner returned a mismatched execution identity")
@@ -1044,6 +1068,7 @@ class CommandSessionCapabilityProvider:
 def propose_session_command_workflow_plan(
     core, *, mission_id: str, plan_id: str, target: str,
     transport: str, username: str, command: str, port: int | None = None,
+    rpc_port_min: int | None = None, rpc_port_max: int | None = None,
 ) -> dict[str, Any]:
     """Prepare a plan-bound SSH/WMI command proposal; never save or execute it."""
     for name, value in (("mission_id", mission_id), ("plan_id", plan_id)):
@@ -1061,6 +1086,13 @@ def propose_session_command_workflow_plan(
             raise ValueError("command must be non-empty text of at most 8192 characters")
         if port is not None and (type(port) is not int or not 1 <= port <= 65535):
             raise ValueError("port must be an integer from 1 to 65535")
+        if transport == "wmi":
+            if (type(rpc_port_min) is not int or type(rpc_port_max) is not int
+                    or not 1 <= rpc_port_min <= rpc_port_max <= 65535
+                    or rpc_port_max - rpc_port_min + 1 > 16384):
+                raise ValueError("WMI requires an explicit RPC port range of at most 16384 ports")
+        elif rpc_port_min is not None or rpc_port_max is not None:
+            raise ValueError("RPC port ranges are only valid for WMI")
     except (TypeError, ValueError) as exc:
         return {"status": "blocked", "reason": str(exc)}
     if core.store.get_mission(mission_id) is None:
@@ -1081,6 +1113,9 @@ def propose_session_command_workflow_plan(
         inputs = {"username": username, "command": command}
         if port is not None:
             inputs["port"] = port
+        if transport == "wmi":
+            inputs["rpc_port_min"] = rpc_port_min
+            inputs["rpc_port_max"] = rpc_port_max
         task = WorkflowTask(
             id="task-1", capability_id=capability_id, target=host,
             inputs=inputs, permissions=manifest.permissions, impact=manifest.impact,
