@@ -535,6 +535,25 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     def workflow_v2_providers():
         return jsonify(core.capability_inventory())
 
+    @app.post("/api/v2/providers/select")
+    @limiter.limit("30 per minute")
+    def workflow_v2_provider_select():
+        payload = request.get_json(silent=True)
+        if (
+            not isinstance(payload, dict)
+            or set(payload) != {"capability_id", "provider_id"}
+            or any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in ("capability_id", "provider_id"))
+        ):
+            return jsonify({"error": "capability_id and provider_id are required"}), 400
+        try:
+            selection = core.select_provider(
+                payload["capability_id"], payload["provider_id"],
+            )
+        except (ValueError, KeyError) as exc:
+            return jsonify({"error": str(exc)}), 400
+        return jsonify(selection)
+
     @app.get("/api/v2/providers/portfolio-audit")
     def workflow_v2_portfolio_audit():
         return jsonify(core.capability_portfolio_audit())
