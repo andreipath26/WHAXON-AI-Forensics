@@ -236,7 +236,7 @@ static __always_inline int parse_l3_v4(struct __sk_buff *skb, __u32 offset, __u3
         } else {
             if (skb->len < offset + ihl + sizeof(struct udphdr))
                 return 0;
-            if (bpf_skb_load_bytes(skb, ihl + 2, &port_be, sizeof(port_be)) < 0)
+            if (bpf_skb_load_bytes(skb, offset + ihl + 2, &port_be, sizeof(port_be)) < 0)
                 return 0;
         }
         selector_kind = WHAXON_SELECTOR_PORT;
