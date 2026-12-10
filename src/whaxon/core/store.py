@@ -391,6 +391,7 @@ class _SensitiveRow:
 
 class _SensitiveCursor(sqlite3.Cursor):
     def execute(self, sql, parameters=()):
+        sql = self.connection._store._include_identity_columns(sql)
         self._store_sql = sql
         self._store_params = parameters
         protected = self.connection._store._protect_sensitive_write(self.connection, sql, parameters)
@@ -406,14 +407,15 @@ class _SensitiveCursor(sqlite3.Cursor):
             return None
         names = [item[0] for item in self.description or ()]
         values = list(row)
-        table = self.connection._store._table_for_query(getattr(self, "_store_sql", ""))
-        for index, name in enumerate(names):
-            value = values[index]
+        row_values = dict(zip(names, values))
+        visible = [(name, value) for name, value in zip(names, values) if not name.startswith("__whaxon_pk_")]
+        output_names = [name for name, _ in visible]
+        output_values = []
+        for name, value in visible:
             if isinstance(value, str) and value.startswith(_ENCRYPTED_COLUMN_PREFIX):
-                values[index] = self.connection._store._decrypt_sensitive_cell(
-                    value, selected_table=table, selected_column=name, row_values=dict(zip(names, values)),
-                )
-        return _SensitiveRow(names, values)
+                value = self.connection._store._decrypt_sensitive_cell(value, selected_column=name, row_values=row_values)
+            output_values.append(value)
+        return _SensitiveRow(output_names, output_values)
 
     def fetchone(self):
         return self._decode(super().fetchone())
@@ -617,9 +619,20 @@ class JobStore:
     @staticmethod
     def _row_identity(table, values):
         keys = _SENSITIVE_PRIMARY_KEYS.get(table)
-        if not keys or any(key not in values or values[key] is None for key in keys):
+        if not keys:
+            raise ValueError(f"No primary key configured for sensitive table {table}")
+        identity = {}
+        for key in keys:
+            hidden = f"__whaxon_pk_{table}_{key}"
+            if key in values:
+                identity[key] = values[key]
+            elif hidden in values:
+                identity[key] = values[hidden]
+            else:
+                raise ValueError(f"Cannot bind sensitive {table} value to its row identity")
+        if any(value is None for value in identity.values()):
             raise ValueError(f"Cannot bind sensitive {table} value to a complete row identity")
-        return json.dumps({key: values[key] for key in keys}, sort_keys=True, separators=(",", ":"), default=str)
+        return json.dumps(identity, sort_keys=True, separators=(",", ":"), default=str)
 
     def _seal_sensitive_cell(self, table, column, row_values, value):
         if value is None or value == "":
@@ -631,12 +644,27 @@ class JobStore:
         identity = self._row_identity(table, row_values)
         return self._sensitive_vault().seal_column(value, table=table, column=column, row_id=identity)
 
-    @staticmethod
-    def _table_for_query(sql):
-        match = re.search(r"\bFROM\s+([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
-        return match.group(1).lower() if match else None
+    def _include_identity_columns(self, sql):
+        match = re.match(r"\\s*SELECT\\s+(DISTINCT\\s+)?(.+?)\\s+FROM\\s+(.+)$", sql, re.IGNORECASE | re.DOTALL)
+        if not match:
+            return sql
+        distinct, projection, remainder = match.groups()
+        if "*" in projection or re.search(r"\\b(GROUP\\s+BY|UNION|INTERSECT|EXCEPT)\\b", remainder, re.IGNORECASE):
+            return sql
+        tables = []
+        for found in re.finditer(r"\\b(?:FROM|JOIN)\\s+([A-Za-z_][A-Za-z0-9_]*)", "FROM " + remainder, re.IGNORECASE):
+            table = found.group(1).lower()
+            if table in _SENSITIVE_COLUMNS and table not in tables:
+                tables.append(table)
+        selected = projection
+        for table in tables:
+            for key in _SENSITIVE_PRIMARY_KEYS[table]:
+                alias = "__whaxon_pk_" + table + "_" + key
+                if alias not in projection:
+                    selected += ", " + table + "." + key + " AS " + alias
+        return "SELECT " + (distinct or "") + selected + " FROM " + remainder
 
-    def _decrypt_sensitive_cell(self, value, *, selected_table, selected_column, row_values):
+    def _decrypt_sensitive_cell(self, value, *, selected_column, row_values):
         from .sensitive_vault import SensitiveVaultError
         try:
             envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
@@ -644,19 +672,12 @@ class JobStore:
             table, column, identity = context["table"], context["column"], context["row_id"]
         except Exception as exc:
             raise SensitiveVaultError("Corrupt encrypted database column envelope") from exc
-        if column != selected_column or (selected_table and selected_table != table):
-            raise SensitiveVaultError("Encrypted database column was moved across tables or columns")
-        try:
-            identity_values = json.loads(identity)
-            actual = self._row_identity(table, row_values)
-        except (ValueError, TypeError, json.JSONDecodeError):
-            actual = None
-        if actual is not None and actual != identity:
+        if column != selected_column:
+            raise SensitiveVaultError("Encrypted database column was moved across columns")
+        actual = self._row_identity(table, row_values)
+        if actual != identity:
             raise SensitiveVaultError("Encrypted database column row binding mismatch")
-        if actual is None and not isinstance(identity_values, dict):
-            raise SensitiveVaultError("Invalid encrypted column row identity")
         return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
-
     def _protect_sensitive_write(self, connection, sql, parameters):
         if not isinstance(parameters, (tuple, list)):
             return parameters
