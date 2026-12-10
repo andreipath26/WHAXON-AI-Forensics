@@ -386,10 +386,8 @@ def build_nemesis_argv(
             _append(argv, flag, spec.get(field))
     elif protocol == "ospf":
         packet_type = spec["ospf_type"]
-        if packet_type in {"H", "D", "R", "U"}:
-            argv.append("-p" + packet_type)
-        else:
-            argv.extend(["-pU", "-y", packet_type[1:]])
+        # -p takes the packet type as its argument (H/D/R/U/UR/UN/US/UE).
+        argv.extend(["-p", packet_type])
         for field, flag in (
             ("ospf_area_id", "-A"), ("ospf_router_id", "-R"),
             ("ospf_neighbor", "-N"), ("ospf_dead_interval", "-i"),
