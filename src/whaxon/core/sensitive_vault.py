@@ -6,6 +6,7 @@ from the environment. Artifacts use AES-256-GCM and are never exposed by HTTP.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -241,6 +242,67 @@ class SensitiveEvidenceVault:
         except Exception as exc:
             raise SensitiveVaultError("Sensitive evidence authentication failed") from exc
         return plaintext, context, ref
+
+    def seal_column(
+        self, value: str, *, table: str, column: str, row_id: str | int
+    ) -> str:
+        """Return a versioned AES-GCM envelope bound to one database cell."""
+        if not isinstance(value, str):
+            raise TypeError("Sensitive column values must be text")
+        if not all(isinstance(part, str) and part for part in (table, column)):
+            raise SensitiveVaultError("Sensitive column table and column names are required")
+        row_key = str(row_id)
+        if not row_key or len(row_key) > 2048:
+            raise SensitiveVaultError("Invalid sensitive column row identity")
+        context = {"table": table, "column": column, "row_id": row_key}
+        nonce = secrets.token_bytes(12)
+        header = {
+            "format_version": _VERSION,
+            "algorithm": "AES-256-GCM",
+            "key_id": self.key_id,
+            "context": context,
+            "nonce": nonce.hex(),
+        }
+        aad = _canonical_json(header)
+        ciphertext = AESGCM(self._key).encrypt(nonce, value.encode("utf-8"), aad)
+        envelope = {
+            **header,
+            "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
+        }
+        return "whaxon:encrypted-column:" + base64.b64encode(_canonical_json(envelope)).decode("ascii")
+
+    def open_column(
+        self, value: str, *, table: str, column: str, row_id: str | int
+    ) -> str:
+        """Authenticate and decrypt a cell only for its original row and column."""
+        prefix = "whaxon:encrypted-column:"
+        if not isinstance(value, str) or not value.startswith(prefix):
+            raise SensitiveVaultError("Sensitive column is not encrypted")
+        try:
+            envelope = json.loads(base64.b64decode(value[len(prefix):], validate=True))
+            context = envelope["context"]
+            nonce = bytes.fromhex(envelope["nonce"])
+            ciphertext = base64.b64decode(envelope["ciphertext"], validate=True)
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+            raise SensitiveVaultError("Invalid sensitive column envelope") from exc
+        expected = {"table": table, "column": column, "row_id": str(row_id)}
+        if (envelope.get("format_version") != _VERSION
+                or envelope.get("algorithm") != "AES-256-GCM"
+                or envelope.get("key_id") != self.key_id
+                or context != expected
+                or len(nonce) != 12):
+            raise SensitiveVaultError("Sensitive column context or key mismatch")
+        aad = _canonical_json({
+            "format_version": _VERSION,
+            "algorithm": "AES-256-GCM",
+            "key_id": self.key_id,
+            "context": expected,
+            "nonce": nonce.hex(),
+        })
+        try:
+            return AESGCM(self._key).decrypt(nonce, ciphertext, aad).decode("utf-8")
+        except Exception as exc:
+            raise SensitiveVaultError("Sensitive column authentication failed") from exc
 
     def verify(
         self, reference: str | Path | Mapping[str, Any], *, expected_context: Mapping[str, Any] | None = None
