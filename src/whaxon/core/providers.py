@@ -676,15 +676,26 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         source = Path(info["path"])
         descriptor = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
         try:
-            with os.fdopen(descriptor, "r", encoding="utf-8", errors="strict", closefd=False) as stream:
-                rows = []
+            metadata = os.fstat(descriptor)
+            if not os.path.isfile(source) or metadata.st_size != info["size_bytes"]:
+                raise ValueError("Hydra catalog wordlist changed after readiness check")
+            digest = hashlib.sha256()
+            total = 0
+            rows = []
+            with os.fdopen(descriptor, "rb", closefd=False) as stream:
                 for line in stream:
-                    candidate = line.rstrip("\r\n")
-                    if not candidate or any(ord(ch) < 32 or ord(ch) == 127 for ch in candidate):
-                        raise ValueError("Hydra catalog wordlist contains an invalid entry")
-                    rows.append(candidate)
-                    if len(rows) >= max(1, budget - extra_count):
-                        break
+                    total += len(line)
+                    digest.update(line)
+                    if len(rows) < max(1, budget - extra_count):
+                        try:
+                            candidate = line.rstrip(b"\\r\\n").decode("utf-8")
+                        except UnicodeDecodeError as exc:
+                            raise ValueError("Hydra catalog wordlist must be UTF-8") from exc
+                        if not candidate or any(ord(ch) < 32 or ord(ch) == 127 for ch in candidate):
+                            raise ValueError("Hydra catalog wordlist contains an invalid entry")
+                        rows.append(candidate)
+            if total != info["size_bytes"] or digest.hexdigest() != info["sha256"]:
+                raise ValueError("Hydra catalog wordlist changed during staging")
         finally:
             os.close(descriptor)
         paths.append(_hydra_write_staged_file(directory, "passwords.txt", rows))
