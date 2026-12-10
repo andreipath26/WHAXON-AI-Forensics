@@ -679,9 +679,18 @@ class SmbSessionCapabilityProvider:
                     job_id, "sensitive_ciphertext", artifact["artifact_id"],
                     path=artifact["path"], note=evidence_note,
                 )
+                output_truncated = bool(getattr(result, "output_truncated", False))
+                capture_status = (
+                    "partial" if exit_code != 0 or cancelled_process or text.startswith("[error]")
+                    else "complete"
+                )
+                if output_truncated:
+                    capture_status = "truncated"
                 summary = (
-                    f"secretsdump output encrypted as artifact {artifact['artifact_id']}; "
-                    f"ciphertext_sha256={artifact['ciphertext_sha256']}; accounts={user_count}"
+                    f"secretsdump capture_status={capture_status}; "
+                    f"artifact={artifact['artifact_id']}; "
+                    f"ciphertext_sha256={artifact['ciphertext_sha256']}; "
+                    f"accounts={user_count}; exit_code={exit_code}"
                 )
                 lines = [("stdout", summary)]
                 self.store.append_line(job_id, "stdout", summary)
@@ -694,9 +703,12 @@ class SmbSessionCapabilityProvider:
                         "ciphertext_sha256": artifact["ciphertext_sha256"],
                         "account_count": user_count,
                         "attempt_id": attempt_id,
+                        "capture_status": capture_status,
+                        "exit_code": exit_code,
+                        "output_truncated": output_truncated,
                     },
                     "raw_line": "",
-                    "impact": "Sensitive credential material was collected and sealed as encrypted evidence.",
+                    "impact": "Secretsdump output was captured as encrypted evidence; inspect the separate operation outcome status.",
                 }, 0)
                 parsed_findings = [True]
             else:
