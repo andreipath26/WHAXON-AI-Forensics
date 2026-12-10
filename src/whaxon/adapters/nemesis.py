@@ -55,7 +55,8 @@ _COMMON_FIELDS = {
     "ospf_link_count", "ospf_link_id", "ospf_link_data", "ospf_link_type",
     "ospf_link_tos", "ospf_metric", "ospf_forward_address",
     "ospf_external_tag", "ospf_netmask", "ospf_attached_router",
-    "ospf_lsa_age",
+    "ospf_lsa_age", "ospf_authorization_type", "ospf_options", "ospf_sequence",
+    "ospf_advertising_router", "ospf_source_router_id", "ospf_summary_cost",
     "dhcp_opcode", "dhcp_flags", "dhcp_gateway", "dhcp_server",
     "dhcp_client", "dhcp_your_ip", "dhcp_client_mac",
     "ethernet_type", "arp_reply", "arp_solaris_target_mac",
@@ -123,7 +124,8 @@ _PROTOCOL_FIELDS = {
              "ospf_link_count", "ospf_link_id", "ospf_link_data",
              "ospf_link_type", "ospf_link_tos", "ospf_metric",
              "ospf_forward_address", "ospf_external_tag", "ospf_netmask",
-             "ospf_attached_router", "ospf_lsa_age"},
+             "ospf_attached_router", "ospf_lsa_age", "ospf_authorization_type", "ospf_options", "ospf_sequence",
+             "ospf_advertising_router", "ospf_source_router_id", "ospf_summary_cost"},
 }
 
 def _canonical_ipv4(value: Any, label: str) -> str:
@@ -188,7 +190,7 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
                   "rip_mask", "rip_next_hop", "ospf_router_id", "ospf_area_id",
                   "ospf_neighbor", "ospf_link_state_id", "ospf_link_id",
                   "ospf_link_data", "ospf_forward_address", "ospf_netmask",
-                  "ospf_attached_router", "dhcp_gateway", "dhcp_server",
+                  "ospf_attached_router", "ospf_advertising_router", "ospf_source_router_id", "dhcp_gateway", "dhcp_server",
                   "dhcp_client", "dhcp_your_ip"):
         if field in spec and field in {
             "icmp_gateway", "igmp_group", "rip_route", "rip_mask",
@@ -234,7 +236,9 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         "ospf_exchange_type": (0, 255), "ospf_lsa_count": (0, 100),
         "ospf_link_count": (0, 100), "ospf_link_type": (0, 255),
         "ospf_link_tos": (0, 255), "ospf_metric": (0, 0xFFFFFFFF),
-        "ospf_external_tag": (0, 0xFFFFFFFF), "ospf_lsa_age": (0, 0xFFFF),
+        "ospf_external_tag": (0, 0xFFFFFFFF), "ospf_lsa_age": (0, 0xFFFF), "ospf_authorization_type": (0, 65535),
+        "ospf_options": (0, 255), "ospf_sequence": (0, 0xFFFFFFFF),
+        "ospf_summary_cost": (0, 0xFFFFFFFF),
         "dhcp_opcode": (1, 2), "dhcp_flags": (0, 65535),
         "ethernet_type": (0, 65535), "ip_fragment_offset": (0, 8189),
     }
@@ -348,6 +352,17 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         raise ValueError(f"{protocol} requires arp_sender_mac or source_mac")
     if protocol == "ospf" and "ospf_type" not in spec:
         raise ValueError("OSPF requires an explicit packet type")
+    if protocol == "ospf":
+        packet_type = spec["ospf_type"]
+        if "ospf_sequence" in spec and packet_type != "D":
+            raise ValueError("ospf_sequence applies only to database description packets")
+        if "ospf_lsa_count" in spec and packet_type != "U":
+            raise ValueError("ospf_lsa_count applies only to link-state updates")
+        if "ospf_summary_cost" in spec and packet_type not in {"U", "US"}:
+            raise ValueError("ospf_summary_cost applies only to summary LSAs or updates")
+        for field in ("ospf_dead_interval", "ospf_interval", "ospf_neighbor"):
+            if field in spec and packet_type != "H":
+                raise ValueError(f"{field} applies only to OSPF hello packets")
     if protocol == "ip" and "ip_protocol_number" not in spec:
         raise ValueError("IP injection requires ip_protocol_number")
     if protocol == "ethernet" and "ethernet_type" not in spec:
@@ -558,7 +573,7 @@ def build_nemesis_argv(
         for field, flag in (
             ("ospf_area_id", "-A"), ("ospf_router_id", "-R"),
             ("ospf_neighbor", "-N"), ("ospf_dead_interval", "-i"),
-            ("ospf_interval", "-P"),
+            ("ospf_interval", "-l"),
             ("ospf_max_datagram_length", "-z"),
             ("ospf_exchange_type", "-x"), ("ospf_lsa_count", "-B"),
             ("ospf_link_state_id", "-L"), ("ospf_link_count", "-u"),
@@ -567,6 +582,9 @@ def build_nemesis_argv(
             ("ospf_metric", "-m"), ("ospf_forward_address", "-f"),
             ("ospf_external_tag", "-g"), ("ospf_netmask", "-n"),
             ("ospf_attached_router", "-h"), ("ospf_lsa_age", "-G"),
+            ("ospf_authorization_type", "-a"), ("ospf_options", "-o"),
+            ("ospf_sequence", "-s"), ("ospf_advertising_router", "-r"),
+            ("ospf_source_router_id", "-R"), ("ospf_summary_cost", "-c"),
         ):
             _append(argv, flag, spec.get(field))
 
