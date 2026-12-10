@@ -220,6 +220,7 @@ Exact V2 operation aliases and declared target types:
 | `arjun` | `tool.arjun` | `web.parameters.discover` | URL |
 | `commix` | `tool.commix` | `web.command_injection.assess` | URL |
 | `dig` | `tool.dig` | `dns.records.query` | Hostname |
+| `echo` | `tool.echo` | `testing.fixture.echo` | Hostname, IP, URL |
 | `dnsrecon` | `tool.dnsrecon` | `dns.records.enumerate` | Hostname |
 | `ffuf` | `tool.ffuf` | `web.paths.fuzz` | URL |
 | `gobuster` | `tool.gobuster` | `web.directories.enumerate` | Hostname, IP |
