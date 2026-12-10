@@ -731,35 +731,71 @@ class JobStore:
         return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
 
     def _include_identity_columns(self, sql):
-        match = re.match(r"\\s*SELECT\\s+(DISTINCT\\s+)?(.+?)\\s+FROM\\s+(.+)$", sql, re.IGNORECASE | re.DOTALL)
-        if not match:
+        start = re.match(r"\s*SELECT\s+(DISTINCT\s+)?", sql, re.IGNORECASE)
+        if not start:
             return sql
-        distinct, projection, remainder = match.groups()
-        found_tables = []
+        distinct = start.group(1)
+        projection_start = start.end()
+        quote = None
+        depth = 0
+        from_start = None
+        i = projection_start
+        while i < len(sql):
+            char = sql[i]
+            if quote:
+                if char == quote:
+                    if i + 1 < len(sql) and sql[i + 1] == quote:
+                        i += 2
+                        continue
+                    quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth = max(0, depth - 1)
+            elif depth == 0 and sql[i:i + 4].upper() == "FROM":
+                before_ok = i == 0 or not (sql[i - 1].isalnum() or sql[i - 1] == "_")
+                after_ok = i + 4 == len(sql) or not (sql[i + 4].isalnum() or sql[i + 4] == "_")
+                if before_ok and after_ok:
+                    from_start = i
+                    break
+            i += 1
+        if from_start is None:
+            return sql
+        projection = sql[projection_start:from_start].strip()
+        remainder = sql[from_start + 4:].lstrip()
+        table_matches = []
+        refs = re.finditer(r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_]*))?", "FROM " + remainder, re.IGNORECASE)
         reserved = {"where", "join", "left", "right", "inner", "outer", "cross", "full", "on", "order", "group", "limit", "offset", "union", "having"}
-        for found in re.finditer(r"\\b(?:FROM|JOIN)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(?:AS\\s+)?([A-Za-z_][A-Za-z0-9_]*))?", remainder, re.IGNORECASE):
+        for found in refs:
             table = found.group(1).lower()
             alias = (found.group(2) or table).lower()
             if alias in reserved:
                 alias = table
-            if table in _SENSITIVE_COLUMNS and (table, alias) not in found_tables:
-                found_tables.append((table, alias))
+            if table in _SENSITIVE_COLUMNS and (table, alias) not in table_matches:
+                table_matches.append((table, alias))
+        if not table_matches:
+            return sql
         projection_lower = projection.lower()
-        wildcard = projection.strip() == "*" or any(re.search(r"\\b" + re.escape(alias) + r"\\s*\\.\\s*\\*", projection_lower) for _, alias in found_tables)
+        wildcard = projection == "*" or any(
+            re.search(r"\b" + re.escape(alias) + r"\s*\.\s*\*", projection_lower)
+            for _, alias in table_matches
+        )
         sensitive_projected = []
-        for table, alias in found_tables:
+        for table, alias in table_matches:
             if wildcard:
                 sensitive_projected.append((table, alias))
                 continue
             for column in _SENSITIVE_COLUMNS[table]:
-                if re.search(r"(?:\\b" + re.escape(alias) + r"\\s*\\.\\s*|\\b)" + re.escape(column) + r"\\b", projection_lower):
+                if re.search(r"(?:\b" + re.escape(alias) + r"\s*\.\s*|\b)" + re.escape(column) + r"\b", projection_lower):
                     sensitive_projected.append((table, alias))
                     break
         if not sensitive_projected:
             return sql
-        if distinct or re.search(r"\\b(GROUP\\s+BY|UNION|INTERSECT|EXCEPT|HAVING)\\b", remainder, re.IGNORECASE):
+        if distinct or re.search(r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT|HAVING)\b", remainder, re.IGNORECASE):
             return sql
-        if re.search(r"\\b(COUNT|SUM|AVG|MIN|MAX)\\s*\\(", projection, re.IGNORECASE):
+        if re.search(r"\b(COUNT|SUM|AVG|MIN|MAX)\s*\(", projection, re.IGNORECASE):
             return sql
         selected = projection
         for table, alias in sensitive_projected:
@@ -767,7 +803,8 @@ class JobStore:
                 hidden = "__whaxon_pk_" + table + "_" + key
                 if hidden not in projection:
                     selected += ", " + alias + "." + key + " AS " + hidden
-        return "SELECT " + projection[:0] + selected + " FROM " + remainder
+        return sql[:projection_start] + selected + " " + sql[from_start:]
+
     def _decrypt_sensitive_cell(self, value, *, selected_column, row_values):
         from .sensitive_vault import SensitiveVaultError
         try:
