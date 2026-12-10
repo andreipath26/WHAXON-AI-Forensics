@@ -138,6 +138,7 @@ class Core:
         from .robots_recon_v2 import RobotsReconProvider
         from .security_txt_v2 import SecurityTxtReconProvider
         from .session_v2 import (
+            CommandSessionCapabilityProvider,
             MsfSessionCapabilityProvider,
             SmbSessionCapabilityProvider,
         )
@@ -167,6 +168,11 @@ class Core:
         )
         smb_session_provider = SmbSessionCapabilityProvider(
             store=self.store, registry=self.capabilities, scope=self.scope, runner=self.runner,
+        )
+        command_session_provider = CommandSessionCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope,
+            runner=self.runner,
+            suppress_legacy_followup=self.automator.suppress_legacy_followup,
         )
         passive_dns_provider = PassiveDnsReconProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
@@ -214,6 +220,7 @@ class Core:
             lab_access_provider,
             msf_session_provider,
             smb_session_provider,
+            command_session_provider,
             passive_dns_provider,
             redirect_observation_provider,
             dns_full_provider,
