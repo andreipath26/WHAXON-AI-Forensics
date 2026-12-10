@@ -135,7 +135,7 @@ class NemesisProvider:
             target=task.target, packet_spec=packet_spec,
             job_id=job_id,
             timeout_s=min(float(task.timeout_s), self.manifest.timeout_s),
-            phase="workflow",
+            phase="workflow", task_context=task,
         )
         await asyncio.sleep(0)
         job = self.store.get(job_id)
