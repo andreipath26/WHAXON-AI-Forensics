@@ -718,8 +718,7 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         raise ValueError("Hydra credential mode is unsupported")
     args.extend(["-t", "1", "-W", str(values["attempt_interval_s"]),
                  "-w", str(values["response_timeout_s"]),
-                 "-c", str(values["attempt_interval_s"]), "-f",
-                 "-s", str(values["port"])])
+                 "-c", str(values["attempt_interval_s"]), "-f"])
     if values["ip_family"] == "ipv4":
         args.append("-4")
     elif values["ip_family"] == "ipv6":
@@ -729,7 +728,7 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
     options = values["module_options"]
     if values["service"] == "smb":
         args.extend(["-m", options["smb_method"]])
-    args.append(values["service"])
+    args.extend(["-s", str(values["port"]), values["service"]])
     if values["service"] in {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}:
         marker = "F=" + options["http_failure_marker"] if "http_failure_marker" in options else "S=" + options["http_success_marker"]
         args.append(options["http_path"] + ":" + options["http_form_fields"] + ":" + marker)
@@ -746,11 +745,7 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
     return shlex.join(args), tuple(str(path) for path in paths), evidence
 
 
-def _hydra_extra_args(inputs: dict[str, Any]) -> str:
-    values = _validate_hydra_inputs(inputs)
-    if values["credential_mode"] != "catalog_wordlist":
-        raise ValueError("Hydra credential-source modes require private runner staging support")
-    raise ValueError("Hydra credentials must be staged before command construction")
+
 
 class CatalogAdapterProvider:
     """Resolve bound catalog tools and execute through ToolRunner.
