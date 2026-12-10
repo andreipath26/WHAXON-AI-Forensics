@@ -694,6 +694,9 @@ class HashcatCapabilityProvider:
                             f"attempt_id={attempt_id}; "
                             f'task_key={context["task_key"]}; '
                             f"source_hashes_sha256={source_hashes_sha256}; "
+                            f"attack_mode={attack_mode}; "
+                            f"wordlist_sha256s={','.join(item['sha256'] for item in wordlist_infos)}; "
+                            f"rule_sha256s={','.join(item['sha256'] for item in rule_infos)}; "
                             "task-bound encrypted evidence; plaintext is not in job output"
                         ),
                     )
@@ -789,6 +792,7 @@ class HashcatCapabilityProvider:
         ready = installed
         return [{
             "capability_id": CAPABILITY_ID,
+            "catalog_tool_id": "hashcat",
             "provider_id": PROVIDER_ID,
             "provider_version": PROVIDER_VERSION,
             "manifest_fingerprint": self.manifest.fingerprint,
