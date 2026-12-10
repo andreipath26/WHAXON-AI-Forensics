@@ -189,7 +189,8 @@ class NemesisProvider:
 
 def propose_nemesis_workflow_plan(
     core, *, mission_id: str, plan_id: str, target: str,
-    protocol: str, destination_port: int | None,
+    protocol: str | None = None, destination_port: int | None = None,
+    packet_spec: dict[str, Any] | None = None,
 ) -> dict:
     """Prepare a reviewable plan; never save, approve, or execute it."""
     for name, value in (("mission_id", mission_id), ("plan_id", plan_id)):
@@ -197,9 +198,12 @@ def propose_nemesis_workflow_plan(
             return {"status": "blocked", "reason": f"{name} must be normalized non-empty text"}
     try:
         target = _validate_target(target)
-        inputs: dict[str, Any] = {"protocol": protocol}
-        if destination_port is not None:
-            inputs["destination_port"] = destination_port
+        if packet_spec is not None:
+            inputs: dict[str, Any] = {"packet_spec": packet_spec}
+        else:
+            inputs = {"protocol": protocol}
+            if destination_port is not None:
+                inputs["destination_port"] = destination_port
         _validate_inputs(inputs, target)
     except (TypeError, ValueError) as exc:
         return {"status": "blocked", "reason": str(exc)}
