@@ -528,11 +528,14 @@ def main(args: list[str] | None = None) -> int:
                 print(json.dumps({"approval_id": options.approval_id, "created": created}))
                 return 0
             if options.approval_command == "revoke":
-                revoked = core.revoke_workflow_approval(
+                result = core.revoke_workflow_approval(
                     options.id, options.approval_id, actor=options.actor,
                 )
-                print(json.dumps({"approval_id": options.approval_id, "revoked": revoked}))
-                return 0
+                print(json.dumps({
+                    "approval_id": options.approval_id,
+                    **result,
+                }, sort_keys=True))
+                return 0 if result["revoked"] and result["termination"]["stopped"] else 1
             if options.approval_command == "queue":
                 print(json.dumps(
                     core.workflow_approval_queue(limit=options.limit), indent=2, sort_keys=True,
