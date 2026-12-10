@@ -1463,8 +1463,8 @@ class ToolRunner:
             if resolved.parent.parent != allowed_stage_root or not resolved.parent.name.startswith("whaxon-"):
                 raise RuntimeError("provider readonly input is outside its private staging directory")
             stat_result = resolved.stat()
-            if stat_result.st_uid != os.getuid() or stat_result.st_mode & 0o222:
-                raise RuntimeError("provider readonly input ownership or mode is unsafe")
+            if stat_result.st_uid != os.getuid() or (stat_result.st_mode & 0o777) != 0o400:
+                raise RuntimeError("provider readonly input must be service-owned mode 0400")
             command.append(f"--property=BindReadOnlyPaths={resolved}")
         command.extend(["--", *argv])
         return command
