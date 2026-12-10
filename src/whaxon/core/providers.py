@@ -674,10 +674,11 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         if not info:
             raise RuntimeError("Hydra's configured wordlist is missing or unsafe")
         source = Path(info["path"])
+        import stat
         descriptor = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
         try:
             metadata = os.fstat(descriptor)
-            if not os.path.isfile(source) or metadata.st_size != info["size_bytes"]:
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size != info["size_bytes"]:
                 raise ValueError("Hydra catalog wordlist changed after readiness check")
             digest = hashlib.sha256()
             total = 0
