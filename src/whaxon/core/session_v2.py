@@ -27,6 +27,8 @@ from .workflow import WorkflowPlan, WorkflowTask
 
 _SESSION_ID_RE = re.compile(r"^[0-9]{1,10}$")
 _SMB_USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_SMB_DOMAIN_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+_SMB_DOMAIN_RE = re.compile(rf"^(?:{_SMB_DOMAIN_LABEL}(?:\\.{_SMB_DOMAIN_LABEL})*)?$")
 _SMB_SHARE_RE = re.compile(r"^[A-Za-z0-9_.$-]{1,128}$")
 
 
@@ -454,8 +456,10 @@ class SmbSessionCapabilityProvider:
 
         password = os.environ.get("WHAXON_SMB_PASS", "")
         domain = os.environ.get("WHAXON_SMB_DOMAIN", "")
-        return bool(password) and not any(ch in password for ch in "\r\n\0") and not any(
-            ch in domain for ch in "/:@\r\n\0"
+        return (
+            bool(password)
+            and not any(ch in password for ch in "\r\n\0")
+            and _SMB_DOMAIN_RE.fullmatch(domain) is not None
         )
 
     def resolve_task(
