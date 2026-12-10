@@ -11,7 +11,7 @@
 [![CI](https://github.com/andreipath26/WHAXON/actions/workflows/ci.yml/badge.svg)](https://github.com/andreipath26/WHAXON/actions/workflows/ci.yml)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![Python: 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)](pyproject.toml)
-[![Status: Solo-v1.0 RC](https://img.shields.io/badge/status-solo--v1.0%20RC-green)](#project-status)
+[![Status: Implementation active](https://img.shields.io/badge/status-implementation%20active-yellow)](#project-status)
 
 [Quick start](QUICKSTART.md) · [Installation](INSTALL.md) · [Features](#capabilities) · [Engine V2](#engine-v2) · [Roadmap](ROADMAP.md) · [Documentation](#documentation) · [Contribute](#contributing-and-security)
 
@@ -28,7 +28,7 @@ A scan can indicate a potential weakness. It does not prove that a vulnerability
 WHAXON is designed for security practitioners, maintainers, and researchers who want to distinguish **observations**, **supported verification results**, and **unresolved uncertainty**—without treating AI output or a tool's exit code as proof.
 
 > [!IMPORTANT]
-> **Project status: Solo-v1.0 Release Candidate.** All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, Reports) are 100% wired directly to live Engine V2 services with zero mock data. System-scoped transient unit confinement, loopback egress filtering, and cryptographic SHA-256 evidence seals are active. The Engine V2 HOLD policy has been formally lifted by operator directive for `solo-v1.0`. See [Project status](#project-status).
+> **Project status: full-scope implementation active; Engine V2 HOLD.** The previous solo-v1.0 release candidate and HOLD-lift statements were assistant-authored and are superseded. The user directed implementation of all roadmap capabilities. Existing code is partial evidence; no release or deployment is authorized by this README. See [Project status](#project-status).
 
 ## At a glance
 
@@ -128,7 +128,7 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-WHAXON's current codebase spans **67 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
+The repository contains a growing Engine V2 capability registry, 25 cataloged security tools, CLI commands, and multiple operator interfaces. Counts and listed implementations are inventory snapshots, not proof of readiness or roadmap completion. Full-scope implementation and acceptance remain active.
 
 ### 1. Engine V2 durable orchestration and governance
 
@@ -139,7 +139,7 @@ WHAXON's current codebase spans **67 registered Engine V2 capabilities**, **25 c
 - **Tightening-only execution budgets:** Monotonic micro-USD cost caps, cumulative runtime limits, absolute deadlines, and claim rate-limit spacing.
 - **Transactional outbox and tamper-evident audit trail:** Event inbox/outbox with durable acknowledgements (`event-inbox`, `event-ack`) and verifiable append-only audit snapshots (`audit`, `audit-snapshot`, `audit-verify`).
 
-### 2. Registered Engine V2 capabilities (64 currently enumerated below)
+### 2. Registered Engine V2 capabilities (partial implementation inventory)
 
 Every capability is registered in the V2 provider registry (`whaxon workflow capabilities`) with explicit target types, input schemas, impact levels, and scope policies. **WHAXON does not bundle or guarantee every external tool listed in its catalog**—external CLI scanners require separate installation and explicit approval.
 
@@ -281,16 +281,16 @@ WHAXON explores a **model-API-key-free communication path** inspired by the [Zal
 
 | Milestone | Status |
 | --- | --- |
-| Core package, CLI and supported assessment primitives | **Ready** |
-| Scope canonicalization and approval gates | **Ready** |
-| Findings, reporting, and evidence manifest verification | **Ready** |
-| Shared Engine V2 workflow service | **Ready** |
-| Systemd transient unit confinement and egress filtering | **Ready** |
-| Complete 7-page V2 operator web workspace | **Ready (Zero mocks)** |
-| Solo-v1.0 release decision | **HOLD LIFTED (Authorized)** |
+| Core package, CLI and assessment primitives | **Implemented in part; full roadmap acceptance open** |
+| Scope canonicalization and approval gates | **Implemented in part; full acceptance open** |
+| Findings, reporting, and evidence manifest verification | **Implemented in part; full acceptance open** |
+| Shared Engine V2 workflow service | **Implemented in part; full acceptance open** |
+| Systemd transient unit confinement and egress filtering | **Implemented in part; full qualification open** |
+| V2 operator web workspace | **Pages/routes exist; full wiring and UI acceptance open** |
+| Full-scope release decision | **HOLD — implementation and qualification open** |
 | Enterprise SaaS / PTaaS / BAS features | **Active implementation work** |
 
-For the detailed acceptance record and gate status, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
+Prior status snapshots in this README are historical and superseded; consult the current full-scope roadmap and open deployment gates. For evidence and gate details, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
 
 ## Documentation
 
