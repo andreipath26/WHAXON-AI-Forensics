@@ -168,13 +168,13 @@ class NemesisProvider:
             "transport": "local_process", "target_types": ["ip"],
             "protocols": list(self.manifest.protocols),
             "upstream_protocols": list(_UPSTREAM_PROTOCOLS),
+            "implemented_l3_modes": [
+                "dns", "dhcp", "icmp", "igmp", "ip", "ospf", "rip", "tcp", "udp",
+            ],
             "active_protocol_gaps": [
-                protocol for protocol in _UPSTREAM_PROTOCOLS
-                if protocol not in {"tcp", "udp", "icmp"}
-            ] + [
-                "tcp_flags_and_options", "udp_payloads", "packet_payloads",
-                "ip_options_and_fragmentation", "ethernet_link_layer",
-                "bounded_repeated_sends", "bounded_packet_field_controls",
+                "arp_l2_egress_confinement", "rarp_l2_egress_confinement",
+                "ethernet_l2_egress_confinement",
+                "repeated_sends_for_dns_icmp_rip_ospf",
             ],
             "registry_digest": self.registry.digest,
             "registered": True, "installed": installed, "executable": installed,
@@ -200,7 +200,7 @@ def propose_nemesis_workflow_plan(
         inputs: dict[str, Any] = {"protocol": protocol}
         if destination_port is not None:
             inputs["destination_port"] = destination_port
-        _validate_inputs(inputs)
+        _validate_inputs(inputs, target)
     except (TypeError, ValueError) as exc:
         return {"status": "blocked", "reason": str(exc)}
     if core.store.get_mission(mission_id) is None:
