@@ -1273,6 +1273,7 @@ class ToolRunner:
         command = [
             systemd_run, "--system", "--wait", "--collect", "--pipe", "--quiet",
             "--unit=whaxon-nemesis-" + uuid.uuid4().hex + ".service",
+            f"--slice={network_lease.unit_name}",
             f"--property=NetworkNamespacePath={network_lease.namespace_path}",
             f"--property=RestrictAddressFamilies={'AF_PACKET' if layer == 'l2' else 'AF_INET'}",
             "--property=CapabilityBoundingSet=CAP_NET_RAW",
@@ -1354,11 +1355,8 @@ class ToolRunner:
             raise RuntimeError("scope returned no pinned scanner destinations")
 
         systemd_run = shutil.which("systemd-run")
-        lab_mode = os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
-        if not systemd_run and not lab_mode:
-            raise FileNotFoundError(
-                "systemd-run is required for per-task scanner egress confinement"
-            )
+        if not systemd_run:
+            raise FileNotFoundError("systemd-run is required for per-task scanner egress confinement")
 
         pinned_ips = set()
         for address in addresses:
@@ -1408,19 +1406,10 @@ class ToolRunner:
                 pass
             raise
 
-        if not systemd_run:
-            # G01 controlled-lab containers run on an internal: true Docker
-            # bridge where Docker AppArmor blocks mount --bind; scope, port, and
-            # runtime-dir checks remain enforced above before execution.
-            try:
-                os.unlink(hosts_path)
-            except OSError:
-                pass
-            return list(argv)
-
         command = [
             systemd_run, "--system", "--wait", "--collect", "--pipe",
             "--quiet", "--unit=whaxon-scan-" + uuid.uuid4().hex + ".service",
+            *([f"--slice={network_lease.unit_name}"] if network_lease is not None else []),
             "--property=IPAddressDeny=any",
             "--property=RestrictAddressFamilies=AF_INET AF_INET6",
             "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner",
@@ -1549,6 +1538,7 @@ class ToolRunner:
             self._bus.publish(JobOutput(job_id=job_id, stream=name, line=text, lease_token=lease_token))
 
         async def pump(stream: asyncio.StreamReader | None, name: str) -> None:
+            nonlocal sensitive_truncated
             if stream is None:
                 return
             buffer = bytearray()
@@ -1599,6 +1589,13 @@ class ToolRunner:
             )
         except TimeoutError:
             await self._kill_process_tree(proc)
+            await proc.wait()
+            if sensitive_output_handler is not None:
+                summary = sensitive_output_handler({"stdout": bytes(sensitive_raw["stdout"]), "stderr": bytes(sensitive_raw["stderr"]), "exit_code": 124, "cancelled": False, "output_truncated": sensitive_truncated})
+                if asyncio.iscoroutine(summary): summary = await summary
+                safe_line = str(summary)[:max_line_bytes]
+                self._lines_by_job[job_id] = [("stdout", safe_line)]
+                self._bus.publish(JobOutput(job_id=job_id, stream="stdout", line=safe_line, lease_token=lease_token))
             self._cleanup_sandbox_hosts(sandbox_argv)
             from .events import CoverageSkipped
             self._bus.publish(CoverageSkipped(
@@ -1616,6 +1613,13 @@ class ToolRunner:
             # Killing the process cannot undo requests already sent, so the
             # workflow layer still records the dispatched attempt as uncertain.
             await self._kill_process_tree(proc)
+            await proc.wait()
+            if sensitive_output_handler is not None:
+                summary = sensitive_output_handler({"stdout": bytes(sensitive_raw["stdout"]), "stderr": bytes(sensitive_raw["stderr"]), "exit_code": 130, "cancelled": True, "output_truncated": sensitive_truncated})
+                if asyncio.iscoroutine(summary): summary = await summary
+                safe_line = str(summary)[:max_line_bytes]
+                self._lines_by_job[job_id] = [("stdout", safe_line)]
+                self._bus.publish(JobOutput(job_id=job_id, stream="stdout", line=safe_line, lease_token=lease_token))
             self._cleanup_sandbox_hosts(sandbox_argv)
             from .events import CoverageSkipped
             self._bus.publish(CoverageSkipped(
