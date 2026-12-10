@@ -683,6 +683,10 @@ def test_catalog_and_v2_operation_crosswalk_are_documented():
         )
         for tool_id in not_admitted
     })
+    expected_catalog["echo"] = (
+        "Admitted",
+        "`cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding.",
+    )
     transport_reasons = {
         "msf_session": "`msf_session`; remaining session workflow parity is active work.",
         "smb": "`smb`; remaining session workflow parity is active work.",
