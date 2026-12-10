@@ -634,14 +634,14 @@
     v2Message.className = "mt-space-sm font-code-sm text-code-sm " + (error ? "text-error" : "text-on-surface-variant");
   };
   const v2SetControls = () => {
-    if (activeRunButton) activeRunButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || v2Capabilities.size === 0;
+    if (activeRunButton) activeRunButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || ![...v2Capabilities.values()].some(item => item.ready);
     if (v2Submit) v2Submit.disabled = !v2Plan || Boolean(v2RequestId);
     if (v2Cancel) v2Cancel.disabled = !v2RequestId;
     if (v2UsePlan) v2UsePlan.disabled = !v2PlanSelect?.value;
     if (v2InspectReport) v2InspectReport.disabled = !v2Plan || v2PreviewInProgress;
     if (v2PreviewFollowups) v2PreviewFollowups.disabled = !v2Plan || v2PreviewInProgress;
     if (v2SaveFollowups) v2SaveFollowups.disabled = !v2Plan || v2PreviewInProgress;
-    if (v2CreateButton) v2CreateButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || v2Capabilities.size === 0;
+    if (v2CreateButton) v2CreateButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || ![...v2Capabilities.values()].some(item => item.ready);
   };
   async function v2LoadMissions() {
     try {
@@ -907,7 +907,7 @@
       v2CreateInProgress = false;
       if (v2CreateButton) {
         v2CreateButton.removeAttribute("aria-busy");
-        v2CreateButton.disabled = Boolean(v2RequestId) || v2Capabilities.size === 0;
+        v2CreateButton.disabled = Boolean(v2RequestId) || ![...v2Capabilities.values()].some(item => item.ready);
       }
       v2SetControls();
     }
@@ -1001,12 +1001,102 @@
         }
       }
       const approvalNote = missing.length ? ` No listed unrevoked, unexpired approval exists for ${missing.length} task(s); dispatch requires separate exact-plan approval.` : " Listed approvals are unrevoked and unexpired; the server still checks their exact task binding at dispatch.";
+      await v2LoadRecovery(planId);
       v2Say(`Plan ${planId} reviewed (${tasks.length} task${tasks.length === 1 ? "" : "s"}).${approvalNote}`);
       v2SetControls();
     } catch (error) {
       if (!v2RequestId) v2ClearLoadedPlan();
       v2SetControls();
       v2Say("Could not review plan: " + error.message, true);
+    }
+  }
+  async function v2LoadRecovery(planId) {
+    if (!v2RecoveryPanel) return;
+    v2RecoveryPanel.hidden = false;
+    v2RecoveryPanel.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = "Attempt recovery and reconciliation";
+    v2RecoveryPanel.append(title);
+    try {
+      const attempts = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/attempts?limit=100");
+      if (!Array.isArray(attempts)) throw new Error("The server returned an invalid attempt list.");
+      const uncertain = attempts.filter(item => item.status === "uncertain");
+      if (!uncertain.length) {
+        const empty = document.createElement("p");
+        empty.className = "mt-space-xs text-on-surface-variant";
+        empty.textContent = "No uncertain attempts currently require recovery.";
+        v2RecoveryPanel.append(empty);
+        return;
+      }
+      for (const attempt of uncertain) {
+        const row = document.createElement("div");
+        row.className = "mt-space-xs rounded bg-surface-container px-space-sm py-1 flex flex-wrap items-center justify-between gap-space-sm";
+        const detail = document.createElement("span");
+        detail.textContent = `${attempt.task_key || "task"} · attempt ${attempt.attempt_no} · ${attempt.id} · uncertain`;
+        row.append(detail);
+        const recover = document.createElement("button");
+        recover.type = "button";
+        recover.className = "px-space-sm py-1 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm";
+        recover.textContent = "Recover persisted provider result";
+        recover.addEventListener("click", () => v2RecoverAttempt(planId, attempt.id));
+        row.append(recover);
+        const reconcile = document.createElement("button");
+        reconcile.type = "button";
+        reconcile.className = "px-space-sm py-1 rounded bg-tertiary-container/30 text-on-surface font-code-sm text-code-sm";
+        reconcile.textContent = "Record manual reconciliation";
+        reconcile.addEventListener("click", () => v2ReconcileAttempt(planId, attempt));
+        row.append(reconcile);
+        v2RecoveryPanel.append(row);
+      }
+    } catch (error) {
+      const problem = document.createElement("p");
+      problem.className = "mt-space-xs text-error";
+      problem.textContent = "Recovery controls unavailable: " + error.message;
+      v2RecoveryPanel.append(problem);
+    }
+  }
+  async function v2RecoverAttempt(planId, attemptId) {
+    if (!window.confirm("Recover the exact persisted provider result for attempt " + attemptId + "? This does not replay the provider.")) return;
+    try {
+      const result = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/reconcile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({recover_provider_result: true, attempt_id: attemptId}),
+      });
+      v2Say("Provider result recovery recorded: " + JSON.stringify(result));
+      await v2LoadPlan();
+      if (v2RequestId) await v2Poll();
+    } catch (error) {
+      v2Say("Could not recover persisted provider result: " + error.message, true);
+    }
+  }
+  async function v2ReconcileAttempt(planId, attempt) {
+    const allowed = ["no_effect_verified", "effect_observed", "unresolved"];
+    const disposition = window.prompt("Disposition (" + allowed.join(", ") + "):", "unresolved");
+    if (disposition === null) return;
+    if (!allowed.includes(disposition)) {
+      v2Say("Unsupported reconciliation disposition.", true);
+      return;
+    }
+    const evidenceRef = window.prompt("Evidence reference supporting this decision:");
+    if (evidenceRef === null || !evidenceRef.trim()) return;
+    const note = window.prompt("Operator note explaining the evidence:");
+    if (note === null || !note.trim()) return;
+    if (!window.confirm("Record this manual reconciliation for attempt " + attempt.id + "? This records operator evidence and does not prove that the external effect was harmless.")) return;
+    try {
+      const result = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/reconcile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          attempt_id: attempt.id, disposition,
+          evidence_ref: evidenceRef.trim(), note: note.trim(),
+        }),
+      });
+      v2Say("Manual reconciliation recorded: " + JSON.stringify(result));
+      await v2LoadPlan();
+      if (v2RequestId) await v2Poll();
+    } catch (error) {
+      v2Say("Could not record manual reconciliation: " + error.message, true);
     }
   }
   function v2ShowEvidence(text, error=false) {
