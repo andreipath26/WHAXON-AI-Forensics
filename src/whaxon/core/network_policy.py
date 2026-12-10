@@ -98,42 +98,59 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
     if mode == "l2":
         interface = value.get("interface")
         protocol = value.get("protocol")
+        kind = value.get("l2_packet_kind")
+        ip_packet_protocols = {"tcp", "udp", "dns", "dhcp", "rip", "icmp", "igmp", "ospf", "ip"}
+        expected_protocols = {"arp": 1, "rarp": 2, "ethernet": 3}
+        if kind == 4:
+            if protocol not in ip_packet_protocols:
+                raise NetworkPolicyError("L2 IPv4 packet protocol is invalid")
+            if value.get("ether_type") != 0x0800:
+                raise NetworkPolicyError("L2 IPv4 packets require EtherType IPv4")
+            if not (tcp_ports or udp_ports or icmp_types or ip_protocols):
+                raise NetworkPolicyError("L2 IPv4 packet has no exact protocol selector")
+            if len(canonical_ips) != 1 or ":" in canonical_ips[0]:
+                raise NetworkPolicyError("L2 IPv4 policy requires one exact IPv4 target")
+        elif kind in {1, 2, 3}:
+            expected_protocol = {1: "arp", 2: "rarp", 3: "ethernet"}[kind]
+            if protocol != expected_protocol:
+                raise NetworkPolicyError("L2 packet kind does not match protocol")
+        else:
+            raise NetworkPolicyError("L2 packet kind is invalid")
         if not isinstance(interface, str) or not _ID_RE.fullmatch(interface):
             raise NetworkPolicyError("L2 interface name is invalid")
-        if protocol not in {"arp", "rarp", "ethernet"}:
-            raise NetworkPolicyError("L2 protocol is invalid")
         mac_re = re.compile(r"^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$")
         source_mac = value.get("source_mac", "").lower()
         target_mac = value.get("target_mac", "").lower()
         if not mac_re.fullmatch(source_mac) or not mac_re.fullmatch(target_mac):
             raise NetworkPolicyError("L2 MAC address is invalid")
-        if value.get("ether_type") not in (0x0806, 0x8035) and protocol != "ethernet":
+        if kind in {1, 2} and value.get("ether_type") != ({1: 0x0806, 2: 0x8035}[kind]):
             raise NetworkPolicyError("ARP/RARP EtherType is invalid")
-        if protocol == "ethernet" and (
-            type(value.get("ether_type")) is not int
-            or not 0 <= value["ether_type"] <= 65535
-        ):
+        if kind == 3 and (type(value.get("ether_type")) is not int or not 0 <= value["ether_type"] <= 65535):
             raise NetworkPolicyError("Ethernet EtherType is invalid")
         broadcast = value.get("broadcast_approved")
         if type(broadcast) is not bool:
             raise NetworkPolicyError("L2 broadcast approval is invalid")
-        if target_mac == "ff:ff:ff:ff:ff:ff" and (
-            protocol not in {"arp", "rarp"} or not broadcast
-        ):
+        is_broadcast = target_mac == "ff:ff:ff:ff:ff:ff"
+        if is_broadcast and (kind not in {1, 2} or not broadcast):
             raise NetworkPolicyError("L2 broadcast is not approved for this packet")
-        try:
-            arp_target = str(ipaddress.IPv4Address(value.get("arp_target_ipv4")))
-        except (ValueError, TypeError) as exc:
-            raise NetworkPolicyError("L2 ARP target IPv4 is invalid") from exc
+        if kind == 4 and (is_broadcast or broadcast):
+            raise NetworkPolicyError("L2 IPv4 packet destination must be a unicast MAC")
         arp_operation = value.get("arp_operation")
-        if protocol == "arp" and type(arp_operation) is not int or protocol == "rarp" and type(arp_operation) is not int:
+        if kind == 1 and type(arp_operation) is not int or kind == 2 and type(arp_operation) is not int:
             raise NetworkPolicyError("L2 ARP/RARP operation is required")
-        expected_operations = {"arp": {1, 2}, "rarp": {3}, "ethernet": {0}}
-        if arp_operation is None and protocol == "ethernet":
+        expected_operations = {1: {1, 2}, 2: {3}, 3: {0}, 4: {0}}
+        if arp_operation is None and kind in {3, 4}:
             arp_operation = 0
-        if arp_operation not in expected_operations[protocol]:
+        if arp_operation not in expected_operations[kind]:
             raise NetworkPolicyError("L2 ARP/RARP operation is invalid")
+        arp_target = None
+        if kind in {1, 2}:
+            try:
+                arp_target = str(ipaddress.IPv4Address(value.get("arp_target_ipv4")))
+            except (ValueError, TypeError) as exc:
+                raise NetworkPolicyError("L2 ARP target IPv4 is invalid") from exc
         policy.update({
+            "l2_packet_kind": kind,
             "arp_operation": arp_operation,
             "protocol": protocol,
             "interface": interface,
