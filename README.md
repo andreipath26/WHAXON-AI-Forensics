@@ -2,6 +2,8 @@
 
 # WHAXON
 
+> **Scope correction — 2026-12-10:** Prior documentation in this repository was written by the assistant and incorrectly labeled requested V2 and roadmap capabilities as owner-approved exclusions or deferrals. The user has directed complete implementation. Those capabilities remain active work; current unsupported or unadmitted states are implementation gaps, not scope decisions.
+
 ### Evidence-led security assessment and vulnerability management
 
 **Discover responsibly. Validate independently. Keep the evidence. Verify remediation.**
@@ -37,7 +39,7 @@ WHAXON is designed for security practitioners, maintainers, and researchers who 
 | **Findings** | Normalized observations, correlation, severity data, evidence references, and lifecycle tracking | A detected candidate is not automatically verified; verdicts: FIXED, STILL_VULNERABLE, INCONCLUSIVE |
 | **Validation and retesting** | Supported deterministic checks, remediation outcomes, and re-queue capabilities | Unsupported cases remain uncertain or inconclusive |
 | **Reports** | Assessment outputs including Markdown, HTML, PDF, and JSON evidence bundles with SHA-256 seal verification | Report completeness depends on captured evidence and actual assessment coverage |
-| **Interfaces** | Full-featured CLI, live 7-page V2 browser workspace, optional TUI and desktop UI | Non-solo enterprise SaaS/PTaaS features remain cleanly deferred |
+| **Interfaces** | Full-featured CLI, live 7-page V2 browser workspace, optional TUI and desktop UI | Enterprise SaaS/PTaaS features remain open implementation work |
 | **Engine V2** | Durable missions, plans, worker queues, provider routing, budgets, approvals, audit, and recovery controls | Transactional SQLite epochs, fail-closed transient unit isolation, and egress boundary filtering |
 | **AI advisory** | Review-only plan suggestions and a durable mission-linked advisory ledger | An MCP relay is **not** model inference; AI cannot authorize or dispatch scans |
 
@@ -241,7 +243,7 @@ The packaged `src/whaxon/data/tools.json` contains 25 tool entries. The current 
 - **CLI (30 top-level commands):** `workflow`, `setup`, `doctor`, `install`, `init`, `up`, `down`, `serve`, `web`, `tui`, `gui`, `state`, `scope`, `bounty`, `recon`, `run`, `jobs`, `findings`, `evidence`, `coverage`, `validate`, `retest`, `report`, `burp-import`, `ai`, `suggest`, `msf`, `cve`, `vulndb`, and `lookup`.
 - **Web UI V2 (`/ui-v2`, 23 page routes):**
   - *Live-wired operator workspaces:* `dashboard`, `scope`, `run`, `approvals`, `findings`, `history`, `reports` (`report`), `evidence`, `retest`, `chains`, `diagnostics`, `adapters`, `audit`, `ai`, `settings`, and `bug-bounty`.
-  - *Intentionally gated / read-only enterprise surfaces (deferred post-v1.0):* `monitoring`, `bas`, `compliance`, `ptaas`, and `threat-intel`.
+  - *Current read-only enterprise surfaces; full implementation remains active work:* `monitoring`, `bas`, `compliance`, `ptaas`, and `threat-intel`.
   - *Security posture:* Retired legacy mutation endpoints return HTTP 410/409; fail-closed non-loopback authentication, rate limiting, and optional TLS enforcement.
 - **Terminal UI (TUI):** Textual interface (`whaxon tui` / `whaxon-tui`) with V2 workflow management, AI runs viewer, scope confirmation, and report export picker.
 - **Desktop GUI:** PySide6 shell (`whaxon gui` / `whaxon-gui`) with embedded server management and legacy direct execution disabled by default.
@@ -284,7 +286,7 @@ WHAXON explores a **model-API-key-free communication path** inspired by the [Zal
 | Systemd transient unit confinement and egress filtering | **Ready** |
 | Complete 7-page V2 operator web workspace | **Ready (Zero mocks)** |
 | Solo-v1.0 release decision | **HOLD LIFTED (Authorized)** |
-| Deferred Enterprise SaaS / PTaaS / BAS features | **Deferred post-v1.0** |
+| Enterprise SaaS / PTaaS / BAS features | **Active implementation work** |
 
 For the detailed acceptance record and gate status, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
 
