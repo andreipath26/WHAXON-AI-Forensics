@@ -27,6 +27,9 @@ def _scanner_command(
         "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner",
         f"--property=BindReadOnlyPaths={hosts_path}:/etc/hosts",
         "--property=BindReadOnlyPaths=/dev/null:/etc/resolv.conf",
+        "--property=User=whaxon",
+        "--property=NoNewPrivileges=yes",
+        "--property=CapabilityBoundingSet=",
     ]
     if allow_loopback:
         command.append("--property=IPAddressAllow=127.0.0.1/32")

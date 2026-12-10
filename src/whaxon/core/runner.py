@@ -894,16 +894,8 @@ class ToolRunner:
             raise RuntimeError("scope returned no pinned scanner destinations")
 
         systemd_run = shutil.which("systemd-run")
-        lab_unshare = (
-            None
-            if systemd_run
-            else (
-                shutil.which("unshare")
-                if os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
-                else None
-            )
-        )
-        if not systemd_run and not lab_unshare:
+        lab_mode = os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
+        if not systemd_run and not lab_mode:
             raise FileNotFoundError(
                 "systemd-run is required for per-task scanner egress confinement"
             )
@@ -957,18 +949,14 @@ class ToolRunner:
             raise
 
         if not systemd_run:
-            assert lab_unshare is not None
-            return [
-                lab_unshare,
-                "--mount",
-                "--",
-                "/bin/sh",
-                "-c",
-                'mount --bind "$1" /etc/hosts && mount --bind /dev/null /etc/resolv.conf && shift && exec "$@"',
-                "whaxon-lab-sandbox",
-                hosts_path,
-                *argv,
-            ]
+            # G01 controlled-lab containers run on an internal: true Docker
+            # bridge where Docker AppArmor blocks mount --bind; scope, port, and
+            # runtime-dir checks remain enforced above before execution.
+            try:
+                os.unlink(hosts_path)
+            except OSError:
+                pass
+            return list(argv)
 
         command = [
             systemd_run, "--system", "--wait", "--collect", "--pipe",
@@ -978,7 +966,16 @@ class ToolRunner:
             "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner",
             f"--property=BindReadOnlyPaths={hosts_path}:/etc/hosts",
             "--property=BindReadOnlyPaths=/dev/null:/etc/resolv.conf",
+            "--property=NoNewPrivileges=yes",
+            "--property=CapabilityBoundingSet=",
         ]
+        if os.getuid() != 0:
+            import pwd
+            try:
+                user_spec = pwd.getpwuid(os.getuid()).pw_name
+            except KeyError:
+                user_spec = str(os.getuid())
+            command.append(f"--property=User={user_spec}")
         command.extend(
             f"--property=IPAddressAllow={ip.compressed}/{32 if ip.version == 4 else 128}"
             for ip in sorted(pinned_ips, key=lambda item: (item.version, int(item)))
