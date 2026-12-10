@@ -191,6 +191,10 @@ verification.
 | `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
 | `echo` | Admitted | `cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding. |
 | `hydra`, `impacket` | Current V2 integration gap | `cli`; providers require typed credential/service/module inputs, credential isolation, budgets and operation-specific evidence. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Partially integrated; fixed V2 operations exist | `msf_session`; remaining session workflow parity is active work. |
+| `smb_ls`, `smb_shares` | Partially integrated; fixed V2 operations exist | `smb`; remaining session workflow parity is active work. |
+| `ssh_cmd` | Current V2 integration gap | `ssh`; plan-bound command provider and confined dispatch are active work. |
+| `wmi_exec` | Current V2 integration gap | `wmi`; plan-bound command provider and confined dispatch are active work. |
 
 Current session-provider coverage and remaining integration work:
 
