@@ -611,6 +611,10 @@ class SmbSessionCapabilityProvider:
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
 
         exit_code = 0
+        partial_artifact = None
+        partial_context = None
+        attempt_id = None
+        cancelled_process = False
         try:
             if task.capability_id == self.SECRETS_DUMP:
                 result = await self.runner._run_secretsdump_session(
@@ -618,6 +622,7 @@ class SmbSessionCapabilityProvider:
                 )
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
+                cancelled_process = bool(getattr(result, "cancelled", False))
                 # Encrypt the complete output before any line or finding reaches JobStore.
                 attempt_id = getattr(task, "_attempt_id", None)
                 if not isinstance(attempt_id, str) or not attempt_id:
@@ -641,6 +646,18 @@ class SmbSessionCapabilityProvider:
                     provider_version=expected.provider_version,
                     manifest_fingerprint=expected.fingerprint,
                 )
+                partial_artifact = artifact
+                partial_context = {
+                    "job_id": job_id,
+                    "plan_id": attempt["plan_id"],
+                    "task_id": attempt["task_id"],
+                    "attempt_id": attempt["attempt_id"],
+                    "target": attempt["target"],
+                    "purpose": "impacket-secretsdump",
+                    "provider_id": expected.provider_id,
+                    "provider_version": expected.provider_version,
+                    "manifest_fingerprint": expected.fingerprint,
+                }
                 account_names = set()
                 for output_line in text.splitlines():
                     match = re.match(r"^([^\\/:]+)[\\/]([^:]+):[0-9]+:", output_line)
@@ -703,8 +720,10 @@ class SmbSessionCapabilityProvider:
                 )
                 for seq, finding in enumerate(parsed_findings):
                     self.store.append_finding(job_id, finding, seq)
-            failed_process = text.startswith("[error]") or exit_code != 0
+            failed_process = text.startswith("[error]") or exit_code != 0 or cancelled_process
             if failed_process:
+                if cancelled_process:
+                    raise asyncio.CancelledError
                 raise RuntimeError(f"SMB provider exited with status {exit_code}")
             persisted = self.store.get_findings(job_id)
             if not isinstance(persisted, list) or len(persisted) != len(parsed_findings):
@@ -715,16 +734,22 @@ class SmbSessionCapabilityProvider:
             if not self.store.seal_engine_v2_provider_result(job_id):
                 raise RuntimeError("could not seal complete SMB session output")
         except asyncio.CancelledError:
-            try:
-                self.store.set_failed(job_id, "SMB session task cancelled before sealing evidence")
-            except Exception:
-                pass
+            self.store.set_failed(job_id, "SMB session task cancelled before sealing evidence")
+            if partial_artifact is not None and partial_context is not None:
+                if not self.store.record_terminal_partial_evidence_seal(
+                    attempt_id, job_id, partial_artifact, partial_context,
+                ):
+                    raise RuntimeError("could not seal partial secretsdump evidence")
             raise
         except Exception as exc:
-            try:
-                self.store.set_failed(job_id, f"SMB session task failed: {type(exc).__name__}: {exc}")
-            except Exception:
-                pass
+            self.store.set_failed(
+                job_id, f"SMB session task failed: {type(exc).__name__}: {exc}",
+            )
+            if partial_artifact is not None and partial_context is not None:
+                if not self.store.record_terminal_partial_evidence_seal(
+                    attempt_id, job_id, partial_artifact, partial_context,
+                ):
+                    raise RuntimeError("could not seal partial secretsdump evidence") from exc
             raise
         return {
             "job_id": job_id,
