@@ -108,6 +108,18 @@ def _open_regular_nofollow(path: str) -> tuple[int, os.stat_result]:
         raise
 
 
+def _wordlist_is_ready(wordlist_id: str) -> bool:
+    source = _wordlist_mapping().get(wordlist_id)
+    if source is None:
+        return False
+    try:
+        descriptor, _metadata = _open_regular_nofollow(source)
+        os.close(descriptor)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def _copy_registered_wordlist(wordlist_id: str, destination: Path) -> dict[str, Any]:
     source = _wordlist_mapping().get(wordlist_id)
     if source is None:
@@ -274,6 +286,8 @@ class HashcatCapabilityProvider:
         selected = self._selected_hashes(task)
         if wordlist_id not in _wordlist_mapping():
             raise ValueError("wordlist_id is not registered by the operator")
+        if not _wordlist_is_ready(wordlist_id):
+            raise RuntimeError("registered Hashcat wordlist is missing or unsafe")
         if require_installed and shutil.which("hashcat") is None:
             raise RuntimeError("Hashcat binary is not installed")
         current = next((
@@ -528,7 +542,10 @@ class HashcatCapabilityProvider:
 
     def inventory(self) -> list[dict[str, Any]]:
         installed = shutil.which("hashcat") is not None
-        wordlists = sorted(_wordlist_mapping())
+        wordlists = sorted(
+            wordlist_id for wordlist_id in _wordlist_mapping()
+            if _wordlist_is_ready(wordlist_id)
+        )
         ready = installed and bool(wordlists)
         return [{
             "capability_id": CAPABILITY_ID,
