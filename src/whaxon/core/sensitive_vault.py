@@ -24,6 +24,7 @@ _CONTEXT_FIELDS = (
     "job_id",
     "plan_id",
     "task_id",
+    "attempt_id",
     "target",
     "purpose",
     "provider_id",
@@ -138,8 +139,13 @@ class SensitiveEvidenceVault:
             header = json.loads(raw[pos:pos + header_size])
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SensitiveVaultError("Invalid sensitive evidence envelope header") from exc
+        ciphertext_digest = hashlib.sha256(raw[pos + header_size:]).hexdigest()
+        expected_ciphertext = reference.get("ciphertext_sha256") if isinstance(reference, Mapping) else None
+        if expected_ciphertext is not None and not secrets.compare_digest(str(expected_ciphertext), ciphertext_digest):
+            raise SensitiveVaultError("Sensitive evidence ciphertext digest mismatch")
         return raw, header, {"artifact_id": artifact_id, "path": str(path),
-                             "envelope_sha256": envelope_digest, "expected_digest": expected_digest}
+                             "envelope_sha256": envelope_digest, "ciphertext_sha256": ciphertext_digest,
+                             "expected_digest": expected_digest}
 
     def store(
         self,
@@ -148,6 +154,7 @@ class SensitiveEvidenceVault:
         job_id: str,
         plan_id: str,
         task_id: str,
+        attempt_id: str,
         target: str,
         purpose: str,
         provider_id: str,
