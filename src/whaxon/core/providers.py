@@ -306,7 +306,6 @@ def _hydra_extra_args(inputs: dict[str, Any]) -> str:
     argv = [
         "-l", values["username"],
         "-t", "1", "-W", "3", "-f",
-        "-T", str(values["max_runtime_s"]),
         "-s", str(values["port"]),
         values["service"],
     ]
@@ -656,6 +655,10 @@ class CatalogAdapterProvider:
             job_id, binding_manifest or expected,
         )
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
+        if tool_id == "hydra":
+            timeout_s = min(
+                timeout_s, float(_validate_hydra_inputs(task.inputs)["max_runtime_s"])
+            )
         # Give tools a private empty HOME instead of inheriting user config or
         # credentials from the server account. Keep it alive through process
         # exit and output collection.
