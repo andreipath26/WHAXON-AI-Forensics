@@ -1006,7 +1006,7 @@ def main(args: list[str] | None = None) -> int:
                 try:
                     broker_uid = _read_uid(BROKER_UID_FILE)
                     ipc_server = CoreAuthorizationIPCServer(
-                        core, allowed_client_uids={broker_uid},
+                        core, allowed_client_uids={broker_uid, 0},
                     )
                     ipc_thread = threading.Thread(
                         target=ipc_server.serve_forever, daemon=True,
