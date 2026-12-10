@@ -2421,13 +2421,11 @@ class JobStore:
                 "FROM task_attempts a "
                 "JOIN workflow_tasks t ON t.id=a.task_id "
                 "JOIN workflow_plans p ON p.id=t.plan_id "
-                "JOIN engine_v2_execution_jobs e "
-                "ON e.capability_id=t.capability_id "
-                "AND e.provider_id IS NOT NULL "
-                "AND e.provider_version IS NOT NULL "
+                "JOIN engine_v2_provider_result_seals s ON s.attempt_id=a.id "
+                "JOIN engine_v2_execution_jobs e ON e.job_id=s.job_id "
+                "AND e.capability_id=t.capability_id "
+                "AND e.provider_id IS NOT NULL AND e.provider_version IS NOT NULL "
                 "AND e.manifest_fingerprint IS NOT NULL "
-                "JOIN engine_v2_provider_result_seals s "
-                "ON s.attempt_id=a.id AND s.job_id=e.job_id "
                 "WHERE a.id=? AND a.status='succeeded' "
                 "AND t.status='succeeded' AND e.job_id IS NOT NULL",
                 (attempt_id,),
