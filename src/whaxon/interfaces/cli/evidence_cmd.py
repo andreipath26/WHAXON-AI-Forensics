@@ -43,11 +43,26 @@ def main(args: list[str] | None = None) -> None:
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             print("decrypt requires an interactive local terminal"); sys.exit(2)
         item = next((x for x in core.store.list_evidence(job_id) if x.get("seq") == decrypt_seq), None)
-        if not item or item.get("kind") != "sensitive_evidence":
-            print("no encrypted sensitive artifact at that evidence sequence"); sys.exit(1)
+        if not item or item.get("kind") not in {"sensitive_evidence", "sensitive_credential_material"}:
+            print("no supported encrypted sensitive artifact at that evidence sequence"); sys.exit(1)
         try:
-            metadata = json.loads(item.get("note") or "")
-            artifact = metadata["artifact"]
+            note = item.get("note") or ""
+            if item.get("kind") == "sensitive_evidence":
+                metadata = json.loads(note)
+                artifact = metadata["artifact"]
+            else:
+                fields = {}
+                for part in note.split(";"):
+                    key, separator, value = part.strip().partition("=")
+                    if separator:
+                        fields[key] = value
+                artifact = {
+                    "artifact_id": fields.get("artifact_id"),
+                    "path": item.get("path"),
+                    "envelope_sha256": fields.get("envelope_sha256"),
+                    "ciphertext_sha256": fields.get("ciphertext_sha256"),
+                    "attempt_id": fields.get("attempt_id"),
+                }
             if not isinstance(artifact, dict) or item.get("path") != artifact.get("path"):
                 raise ValueError("artifact does not match the selected evidence row")
             attempt_id = artifact.get("attempt_id")
@@ -56,8 +71,17 @@ def main(args: list[str] | None = None) -> None:
             context = core.store.workflow_attempt_evidence_context(attempt_id)
             if not isinstance(context, dict) or context.get("job_id") != job_id:
                 raise ValueError("no trusted sealed attempt context matches this artifact")
-            if context.get("capability_id") != "session.smb.secretsdump":
-                raise ValueError("artifact is not bound to the secretsdump capability")
+            purpose_by_capability = {
+                "session.smb.secretsdump": "impacket-secretsdump",
+                "tool.hashcat": "hashcat_recovered_credentials",
+            }
+            purpose = purpose_by_capability.get(context.get("capability_id"))
+            if not purpose:
+                raise ValueError("artifact is not bound to a supported sensitive-evidence capability")
+            if item.get("kind") == "sensitive_evidence" and context.get("capability_id") != "session.smb.secretsdump":
+                raise ValueError("secretsdump artifact capability mismatch")
+            if item.get("kind") == "sensitive_credential_material" and context.get("capability_id") != "tool.hashcat":
+                raise ValueError("Hashcat artifact capability mismatch")
             outcome_status = context.get("outcome_status")
             seal_status = context.get("seal_status")
             if seal_status not in {"success", "partial_terminal"}:
@@ -69,6 +93,7 @@ def main(args: list[str] | None = None) -> None:
                     context.get("partial_artifact_id") != artifact.get("artifact_id")
                     or context.get("partial_envelope_sha256") != artifact.get("envelope_sha256")
                     or context.get("partial_artifact_path") != artifact.get("path")
+                    or context.get("capability_id") != "session.smb.secretsdump"
                 ):
                     raise ValueError("partial evidence seal does not match the selected artifact")
                 seal_context = {
@@ -90,7 +115,7 @@ def main(args: list[str] | None = None) -> None:
                 "task_id": context["task_id"],
                 "attempt_id": context["attempt_id"],
                 "target": context["target"],
-                "purpose": "impacket-secretsdump",
+                "purpose": purpose,
                 "provider_id": context["provider_id"],
                 "provider_version": context["provider_version"],
                 "manifest_fingerprint": context["manifest_fingerprint"],
