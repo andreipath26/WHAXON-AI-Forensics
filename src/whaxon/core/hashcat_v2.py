@@ -11,7 +11,6 @@ import signal
 import stat
 import tempfile
 import time
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +24,7 @@ from .capabilities import (
 from .findings import Finding
 from .provider_execution import provider_execution_job_id
 from .providers import _target_type
+from .sensitive_vault import SensitiveEvidenceVault
 from .workflow import WorkflowTask
 
 CAPABILITY_ID = "tool.hashcat"
@@ -192,7 +192,7 @@ class HashcatCapabilityProvider:
                 "Uses only NTLM hash findings from the explicitly selected finished V2 source job with an intact evidence seal and a target equal to the approved task target.",
                 "Hash mode 1000 and dictionary attack mode 0 are fixed; no raw argv, mask, or arbitrary path is accepted.",
                 "The dictionary must be registered by the operator in WHAXON_HASHCAT_WORDLISTS_JSON under an ID.",
-                "Plaintext recoveries are written only to a mode-0600 sensitive artifact; ordinary job output and findings contain no plaintext password.",
+                "Plaintext recoveries are stored only as task-bound AES-256-GCM ciphertext; ordinary job output and findings contain no plaintext password.",
                 "Critical-impact exact plan approval is required even though execution is offline.",
             ),
         )
@@ -309,18 +309,6 @@ class HashcatCapabilityProvider:
             ),
         )
 
-    def _sensitive_dir(self) -> Path:
-        root = Path(self.store.path).parent / "sensitive-artifacts"
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        metadata = os.lstat(root)
-        if (
-            not stat.S_ISDIR(metadata.st_mode)
-            or metadata.st_uid != os.getuid()
-            or metadata.st_mode & 0o077
-        ):
-            raise RuntimeError("sensitive artifact directory must be owner-only")
-        return root
-
     @staticmethod
     async def _stop_process(process) -> None:
         if process.returncode is not None:
@@ -362,11 +350,24 @@ class HashcatCapabilityProvider:
         self.store.mark_engine_v2_execution_job(job_id, resolution.manifest)
         started = time.monotonic()
         result_artifact: dict[str, Any] | None = None
-        temp_root: Path | None = None
+        attempt_id = getattr(task, "_attempt_id", None)
+        context = self.store.workflow_attempt_context(attempt_id)
+        if (
+            not isinstance(context, dict)
+            or context.get("attempt_id") != attempt_id
+            or context.get("capability_id") != CAPABILITY_ID
+            or context.get("target") != task.target
+            or context.get("task_key") != task.id
+            or context.get("plan_id") != getattr(task, "_plan_id", context.get("plan_id"))
+        ):
+            self.store.set_failed(job_id, "Hashcat requires an exact active workflow attempt context")
+            raise PermissionError("Hashcat requires an exact active workflow attempt context")
+        if job_id != attempt_id:
+            self.store.set_failed(job_id, "Hashcat execution job does not match active attempt identity")
+            raise PermissionError("Hashcat execution job does not match active attempt identity")
         hashcat_exit_code = 0
         try:
-            temp_root = self._sensitive_dir()
-            with tempfile.TemporaryDirectory(prefix="whaxon-hashcat-", dir=temp_root) as temp_name:
+            with tempfile.TemporaryDirectory(prefix="whaxon-hashcat-") as temp_name:
                 work = Path(temp_name)
                 hash_file = work / "hashes.ntlm"
                 hash_file.write_text(
@@ -439,38 +440,39 @@ class HashcatCapabilityProvider:
                                 "password": password,
                             })
                 if cracked:
-                    artifact_id = uuid.uuid4().hex
-                    artifact_path = temp_root / f"hashcat-{artifact_id}.jsonl"
                     payload = "".join(
                         json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n"
                         for item in cracked
                     ).encode("utf-8")
-                    descriptor = os.open(
-                        artifact_path,
-                        os.O_WRONLY | os.O_CREAT | os.O_EXCL
-                        | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0),
-                        0o600,
+                    vault = SensitiveEvidenceVault(
+                        Path(self.store.path).parent / "sensitive-artifacts",
                     )
-                    try:
-                        with os.fdopen(descriptor, "wb") as stream:
-                            stream.write(payload)
-                            stream.flush()
-                            os.fsync(stream.fileno())
-                    except Exception:
-                        artifact_path.unlink(missing_ok=True)
-                        raise
-                    artifact_sha256 = hashlib.sha256(payload).hexdigest()
+                    result_artifact = vault.store(
+                        payload,
+                        job_id=job_id,
+                        plan_id=context["plan_id"],
+                        task_id=context["task_key"],
+                        attempt_id=attempt_id,
+                        target=context["target"],
+                        purpose="hashcat_recovered_credentials",
+                        provider_id=PROVIDER_ID,
+                        provider_version=PROVIDER_VERSION,
+                        manifest_fingerprint=resolution.manifest.fingerprint,
+                    )
                     self.store.add_evidence(
                         job_id, "sensitive_credential_material",
-                        "Hashcat recovered credential material",
-                        path=str(artifact_path),
-                        note=f"mode=0600; sha256={artifact_sha256}; plaintext is not in job output",
+                        "Hashcat encrypted recovery artifact",
+                        path=result_artifact["path"],
+                        note=(
+                            f"artifact_id={result_artifact['artifact_id']}; "
+                            f"algorithm={result_artifact['algorithm']}; "
+                            f"key_id={result_artifact['key_id']}; "
+                            f"envelope_sha256={result_artifact['envelope_sha256']}; "
+                            f"ciphertext_sha256={result_artifact['ciphertext_sha256']}; "
+                            f"attempt_id={attempt_id}; "
+                            "task-bound encrypted evidence; plaintext is not in job output"
+                        ),
                     )
-                    result_artifact = {
-                        "artifact_id": artifact_id,
-                        "sha256": artifact_sha256,
-                        "size_bytes": len(payload),
-                    }
                 findings: list[Finding] = []
                 for item in cracked:
                     findings.append(Finding(
@@ -508,7 +510,7 @@ class HashcatCapabilityProvider:
                     self.store.append_finding(job_id, finding, sequence)
                 self.store.append_line(
                     job_id, "stdout",
-                    f"Hashcat completed: {len(hashes)} selected hashes; {len(cracked)} recovered; plaintext held in a mode-0600 sensitive artifact.",
+                    f"Hashcat completed: {len(hashes)} selected hashes; {len(cracked)} recovered; plaintext is held only in an encrypted sensitive artifact.",
                 )
                 duration_s = time.monotonic() - started
                 if not self.store.set_finished(job_id, hashcat_exit_code, duration_s):
