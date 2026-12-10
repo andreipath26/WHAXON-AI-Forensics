@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import hmac
 import json
@@ -337,6 +338,110 @@ def _signature_for(kind: str, data: dict) -> str:
     import json as _json
     blob = _json.dumps(data or {}, sort_keys=True, default=str)
     return "data:" + _hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+_SENSITIVE_COLUMNS = {
+    "jobs": ("target", "error"),
+    "lines": ("text",),
+    "findings": ("data_json", "raw_line", "enrichment_json", "verification_reason"),
+    "coverage": ("target", "detail"),
+    "sessions": ("host", "info_json"),
+    "evidence": ("path", "note"),
+    "ai_runs": ("goal", "error", "phase_history", "pending_question"),
+    "ai_run_steps": ("action_json", "result_json"),
+    "approvals": ("user", "answer", "note"),
+    "missions": ("objective", "metadata_json"),
+    "workflow_plans": ("plan_json",),
+    "workflow_tasks": ("target", "inputs_json", "permissions_json", "result_json", "error"),
+    "workflow_approvals": ("actor", "binding_json"),
+    "workflow_events": ("detail_json",),
+    "workflow_attempt_reconciliations": ("evidence_ref", "note"),
+    "task_attempts": ("result_json", "error"),
+}
+_SENSITIVE_PRIMARY_KEYS = {
+    "jobs": ("id",), "lines": ("job_id", "seq"), "findings": ("job_id", "seq"),
+    "coverage": ("job_id", "seq"), "sessions": ("id",), "evidence": ("job_id", "seq"),
+    "ai_runs": ("id",), "ai_run_steps": ("run_id", "seq"), "approvals": ("run_id", "seq"),
+    "missions": ("id",), "workflow_plans": ("id",), "workflow_tasks": ("id",),
+    "workflow_approvals": ("approval_id",), "workflow_events": ("id",),
+    "workflow_attempt_reconciliations": ("attempt_id",), "task_attempts": ("id",),
+}
+_ENCRYPTED_COLUMN_PREFIX = "whaxon:encrypted-column:"
+
+
+class _SensitiveRow:
+    def __init__(self, names, values):
+        self._names = tuple(names)
+        self._values = tuple(values)
+        self._by_name = dict(zip(self._names, self._values))
+
+    def __getitem__(self, key):
+        return self._values[key] if isinstance(key, int) else self._by_name[key]
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def __len__(self):
+        return len(self._values)
+
+    def keys(self):
+        return self._names
+
+
+class _SensitiveCursor(sqlite3.Cursor):
+    def execute(self, sql, parameters=()):
+        self._store_sql = sql
+        self._store_params = parameters
+        protected = self.connection._store._protect_sensitive_write(sql, parameters)
+        return super().execute(sql, protected)
+
+    def executemany(self, sql, seq_of_parameters):
+        for parameters in seq_of_parameters:
+            self.execute(sql, parameters)
+        return self
+
+    def _decode(self, row):
+        if row is None:
+            return None
+        names = [item[0] for item in self.description or ()]
+        values = list(row)
+        table = self.connection._store._table_for_query(getattr(self, "_store_sql", ""))
+        for index, name in enumerate(names):
+            value = values[index]
+            if isinstance(value, str) and value.startswith(_ENCRYPTED_COLUMN_PREFIX):
+                values[index] = self.connection._store._decrypt_sensitive_cell(
+                    value, selected_table=table, selected_column=name, row_values=dict(zip(names, values)),
+                )
+        return _SensitiveRow(names, values)
+
+    def fetchone(self):
+        return self._decode(super().fetchone())
+
+    def fetchmany(self, size=None):
+        rows = super().fetchmany() if size is None else super().fetchmany(size)
+        return [self._decode(row) for row in rows]
+
+    def fetchall(self):
+        return [self._decode(row) for row in super().fetchall()]
+
+    def __iter__(self):
+        while True:
+            row = self.fetchone()
+            if row is None:
+                break
+            yield row
+
+
+class _SensitiveConnection(sqlite3.Connection):
+    def cursor(self, factory=None):
+        return super().cursor(factory=factory or _SensitiveCursor)
+
+    def execute(self, sql, parameters=()):
+        return self.cursor().execute(sql, parameters)
+
+    def executemany(self, sql, seq_of_parameters):
+        return self.cursor().executemany(sql, seq_of_parameters)
+
 
 class JobStore:
     def __init__(self, db_path):
