@@ -1002,6 +1002,7 @@ Reference paths: `scripts/benchmark/`, `agent/`, `server/`, `db/`, `traffic/`.
 | A279 | AI inference cost measurement | Deferred |
 | A280 | Context consumption measurement | Deferred |
 | A281 | Regression benchmark reporting | Deferred |
+| A282 | Isolated Nemesis-backed protocol traffic fixtures for validating capture, parser, provenance and evidence workflows | Deferred |
 
 ### Deferred delivery sequence (not active)
 
@@ -1015,7 +1016,7 @@ Reference paths: `scripts/benchmark/`, `agent/`, `server/`, `db/`, `traffic/`.
 
 Highest-value study topics (qualitative, not benchmarks): dual graphs; evidence provenance; shared memory; isolation; evidence-backed coverage; context optimization; historical lessons; provider pooling/budgets; traffic evidence; durable archives. The future architecture is operator workspace → AI intelligence → persistent knowledge → deterministic trust/authorization → Engine V2 → evidence acquisition → forensic verification → platform infrastructure. These are conceptual layers, not new release claims.
 
-**Acceptance rule:** no candidate may be marked implemented or accepted without code-level crosswalk, tests and retained evidence appropriate to its scope. All 281 remain deferred until explicitly admitted.
+**Acceptance rule:** no candidate may be marked implemented or accepted without code-level crosswalk, tests and retained evidence appropriate to its scope. All 282 remain deferred until explicitly admitted.
 
 
 
