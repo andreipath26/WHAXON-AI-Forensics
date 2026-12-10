@@ -32,6 +32,7 @@
  * are rejected instead of being parsed loosely.
  */
 #include <linux/bpf.h>
+#include <linux/pkt_cls.h>
 #include <linux/if_ether.h>
 #include <linux/if_arp.h>
 #include <linux/icmp.h>
@@ -141,8 +142,23 @@ static __always_inline int consume_packet(const struct whaxon_policy *policy)
     count = bpf_map_lookup_elem(&packet_count_map, &zero);
     if (!count)
         return 0;
-    /* Atomic fetch-add gives exactly packet_budget winners under concurrency. */
-    return __sync_fetch_and_add(count, 1) < policy->packet_budget;
+    /*
+     * A bounded compare-and-swap loop saturates the counter at the approved
+     * budget. Contention may fail closed after 16 retries; it can never grant
+     * an extra packet or wrap the counter.
+     */
+#pragma unroll
+    for (int attempt = 0; attempt < 16; attempt++) {
+        __u64 current = *count;
+        __u64 observed;
+
+        if (current >= policy->packet_budget)
+            return 0;
+        observed = __sync_val_compare_and_swap(count, current, current + 1);
+        if (observed == current)
+            return 1;
+    }
+    return 0;
 }
 
 static __always_inline const struct whaxon_policy *get_policy(void)
