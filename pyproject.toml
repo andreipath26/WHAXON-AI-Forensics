@@ -141,6 +141,8 @@ include = [
     "whaxon-workflow-worker.service",
     "whaxon-provider-egress.service",
     "whaxon-provider-egress.conf",
+    "whaxon-network-confinement.service",
+    "whaxon-network-confinement.conf",
 ]
 exclude = [
     "archive",
