@@ -259,14 +259,17 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
             raise ValueError(f"{field} must be a colon-separated MAC address")
     if "allow_broadcast" in spec and not isinstance(spec["allow_broadcast"], bool):
         raise ValueError("allow_broadcast must be boolean")
+    for field in ("arp_reply", "arp_solaris_target_mac"):
+        if field in spec and not isinstance(spec[field], bool):
+            raise ValueError(f"{field} must be boolean")
     if layer == "l2":
         if protocol not in {"arp", "rarp", "ethernet"}:
             raise ValueError("only ARP, RARP, and Ethernet packet modes currently use the L2 helper")
         interface = spec.get("interface")
         if not isinstance(interface, str) or not _IFNAME_RE.fullmatch(interface):
             raise ValueError("L2 injection requires a bounded interface name")
-        if "destination_mac" not in spec:
-            raise ValueError("L2 injection requires an exact destination_mac")
+        if "source_mac" not in spec or "destination_mac" not in spec:
+            raise ValueError("L2 injection requires exact source_mac and destination_mac values")
         broadcast_mac = "ff:ff:ff:ff:ff:ff"
         if spec["destination_mac"].lower() == broadcast_mac:
             if protocol == "ethernet":
@@ -275,8 +278,6 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
                 raise ValueError("L2 broadcast requires explicit allow_broadcast approval")
         elif spec.get("allow_broadcast") is True:
             raise ValueError("allow_broadcast applies only to the exact broadcast MAC")
-        if protocol in {"arp", "rarp"} and "source_mac" not in spec and "arp_sender_mac" not in spec:
-            raise ValueError(f"{protocol} requires an approved source MAC")
         if protocol == "ethernet" and "ethernet_type" not in spec:
             raise ValueError("Ethernet injection requires ethernet_type")
     elif "interface" in spec or "source_mac" in spec or "destination_mac" in spec:
