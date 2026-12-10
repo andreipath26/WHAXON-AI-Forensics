@@ -632,9 +632,11 @@ class ToolRunner:
             or any(ch in str(session_id) for ch in "\r\n\0")
         ):
             return "[error] invalid WMI session identity"
-        match = self._check_execution_scope(host)
+        target_port = int(port or 445)
+        target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
+        match = self._check_execution_scope(target_for_scope)
         if match.allowed is not True:
-            raise OutOfScopeError(host, match.reason, match.matched_rule)
+            raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
         password = _os.environ.get("WHAXON_WMI_PASS") or _os.environ.get("WHAXON_SMB_PASS", "")
         if not password:
             return "[error] WHAXON_WMI_PASS not set (and WHAXON_SMB_PASS empty)"
@@ -645,14 +647,18 @@ class ToolRunner:
         # Keep credentials out of argv; impacket prompts for a missing password.
         argv.append(prefix + user + "@" + host)
         argv.append(command)
-        if port:
-            argv += ["-port", port]
+        argv += ["-port", str(target_port)]
+        # Keep the WMI process inside the approved host egress boundary. The
+        # password is sent through stdin and never placed in argv or the audit.
+        argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="wmi_exec")
+        child_env = self._sanitize_tool_environment()
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
                 stdin=_asyncio.subprocess.PIPE,
                 stdout=_asyncio.subprocess.PIPE,
                 stderr=_asyncio.subprocess.PIPE,
+                env=child_env,
                 start_new_session=(_os.name == "posix"),
             )
             stdout, stderr = await _asyncio.wait_for(
@@ -693,18 +699,27 @@ class ToolRunner:
             if tail.isdigit():
                 user_host, port = head, tail
         host = user_host.split("@", 1)[-1]
-        match = self._check_execution_scope(host)
+        target_port = int(port or 22)
+        target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
+        match = self._check_execution_scope(target_for_scope)
         if match.allowed is not True:
-            raise OutOfScopeError(host, match.reason, match.matched_rule)
-        argv = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "StrictHostKeyChecking=accept-new"]
-        if port:
-            argv += ["-p", port]
-        argv += [user_host, command]
+            raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
+        argv = [
+            "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+            "-o", "StrictHostKeyChecking=accept-new", "-o", "ForwardAgent=no",
+            "-o", "ClearAllForwardings=yes", "-p", str(target_port),
+            user_host, command,
+        ]
+        # SSH session commands use the same pinned systemd egress boundary as
+        # catalog scanners; the per-task unit can reach only this approved host.
+        argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="ssh_cmd")
+        child_env = self._sanitize_tool_environment(extra_permitted={"SSH_AUTH_SOCK"})
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
                 stdout=_asyncio.subprocess.PIPE,
                 stderr=_asyncio.subprocess.PIPE,
+                env=child_env,
                 start_new_session=(os.name == "posix"),
             )
             stdout, stderr = await _asyncio.wait_for(
@@ -831,13 +846,13 @@ class ToolRunner:
         return job_id
 
     @staticmethod
-    def _sanitize_tool_environment(env: dict[str, str] | None) -> dict[str, str]:
+    def _sanitize_tool_environment(env: dict[str, str] | None, *, extra_permitted: set[str] | frozenset[str] = frozenset()) -> dict[str, str]:
         """Allow basic runtime settings while stripping proxy/token credentials."""
         permitted = {
             "PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR",
             "TEMP", "TMP", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT",
             "TERM", "COLORTERM", "NO_COLOR", "SSL_CERT_FILE", "SSL_CERT_DIR",
-        }
+        } | set(extra_permitted)
         source = os.environ if env is None else env
         clean = {
             key: value for key, value in source.items()
@@ -1095,7 +1110,7 @@ class ToolRunner:
             if tool_id == "nemesis":
                 argv = self._sandbox_nemesis_argv(argv, target)
             else:
-                argv = self._sandbox_tool_argv(argv, target)
+                argv = self._sandbox_tool_argv(argv, target, tool_id=tool_id)
             sandbox_argv = argv
             env = self._sanitize_tool_environment(env)
             proc = await asyncio.create_subprocess_exec(
