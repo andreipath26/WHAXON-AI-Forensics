@@ -1141,9 +1141,15 @@
       const request = snapshot.request || {};
       const progress = snapshot.progress || {};
       const counts = progress.counts || {};
-      const termination = snapshot.approval_revocation_termination?.termination;
+      const revocation = snapshot.approval_revocation_termination;
+      const termination = revocation?.termination;
+      const stopErrors = [
+        ...(termination?.attempts || []).filter(item => item.stopped !== true).map(item => item.error || item.job_id),
+        ...(termination?.provider_connection_errors || []),
+        ...(termination?.errors || []),
+      ];
       const terminationNote = termination
-        ? ` Approval revocation process stop: ${termination.stopped === true ? "confirmed" : "NOT CONFIRMED"}.`
+        ? ` Approval ${revocation.approval_id || "revocation"} process stop: ${termination.stopped === true ? "confirmed" : "NOT CONFIRMED"}${stopErrors.length ? " (" + stopErrors.join("; ") + ")" : ""}.`
         : "";
       v2Say(`Run ${request.id}: ${request.status || "unknown"}. Persisted tasks: ${JSON.stringify(counts)}.${terminationNote} Worker liveness is not verified by this snapshot.`);
       const terminal = ["completed", "failed", "cancelled", "incomplete", "uncertain"].includes(request.status);
