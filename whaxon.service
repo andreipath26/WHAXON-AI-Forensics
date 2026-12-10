@@ -12,6 +12,7 @@ StateDirectory=whaxon/data
 StateDirectoryMode=0700
 EnvironmentFile=-/etc/whaxon.env
 Environment=WHAXON_DATA=/var/lib/whaxon/data WHAXON_V2_EXTERNAL_WORKER=1
+Environment=WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/data/sensitive-vault.key
 ExecStart=/opt/whaxon/.venv/bin/gunicorn \
     --bind 127.0.0.1:5001 \
     --workers 2 \
