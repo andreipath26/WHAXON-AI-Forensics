@@ -1118,7 +1118,7 @@ sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key create /var/lib/
 Update `WHAXON_SENSITIVE_VAULT_KEY_FILE` for both systemd units through matching drop-ins, run `systemctl daemon-reload`, and restart both units. New evidence uses the new key. Keep every prior key in restricted encrypted backup for as long as artifacts created with it must remain retrievable. Retrieve an older artifact by selecting its evidence row and supplying the matching key file explicitly:
 
 ```sh
-WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/data/sensitive-vault-2027.key \\
+WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/data/sensitive-vault-2027.key \
   /opt/whaxon/.venv/bin/whaxon evidence JOB_ID --decrypt SEQ --stdout
 ```
 
