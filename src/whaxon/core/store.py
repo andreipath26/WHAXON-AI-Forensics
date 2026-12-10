@@ -455,7 +455,7 @@ class _SensitiveCursor(sqlite3.Cursor):
         output_values = []
         for name, value in visible:
             if isinstance(value, str) and value.startswith(_ENCRYPTED_COLUMN_PREFIX):
-                value = self.connection._store._decrypt_sensitive_cell(value, selected_column=name, row_values=row_values)
+                value = self.connection._store._decrypt_sensitive_cell(value, selected_column=name, row_values=row_values, query=getattr(self, "_store_sql", ""))
             output_values.append(value)
         return _SensitiveRow(output_names, output_values)
 
@@ -817,7 +817,7 @@ class JobStore:
                     selected += ", " + alias + "." + key + " AS " + hidden
         return sql[:projection_start] + selected + " " + sql[from_start:]
 
-    def _decrypt_sensitive_cell(self, value, *, selected_column, row_values):
+    def _decrypt_sensitive_cell(self, value, *, selected_column, row_values, query=""):
         from .sensitive_vault import SensitiveVaultError
         try:
             envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
@@ -826,7 +826,9 @@ class JobStore:
         except Exception as exc:
             raise SensitiveVaultError("Corrupt encrypted database column envelope") from exc
         if column != selected_column:
-            raise SensitiveVaultError("Encrypted database column was moved across columns")
+            alias_pattern = r"(?i)(?:\\b[A-Za-z_][A-Za-z0-9_]*\\s*\\.\\s*)?\\b" + re.escape(column) + r"\\b\\s+(?:AS\\s+)?" + re.escape(selected_column) + r"\\b"
+            if not re.search(alias_pattern, query):
+                raise SensitiveVaultError("Encrypted database column was moved across columns")
         actual = self._row_identity(table, row_values)
         if actual != identity:
             raise SensitiveVaultError("Encrypted database column row binding mismatch")
