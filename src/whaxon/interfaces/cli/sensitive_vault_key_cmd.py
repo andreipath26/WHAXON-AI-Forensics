@@ -33,19 +33,36 @@ def main(args: list[str] | None = None) -> int:
         print("key parent must be owned by this account and not group/world writable", file=sys.stderr)
         return 1
 
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    flags |= getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    directory_fd = -1
     descriptor = -1
     created = False
     key = bytearray(secrets.token_bytes(32))
     try:
-        descriptor = os.open(path, flags, 0o600)
+        directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+        directory_flags |= getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        directory_fd = os.open(parent, directory_flags)
+        opened_parent = os.fstat(directory_fd)
+        if (opened_parent.st_dev, opened_parent.st_ino) != (parent_stat.st_dev, parent_stat.st_ino):
+            raise OSError("key parent directory changed during validation")
+        if (
+            not stat.S_ISDIR(opened_parent.st_mode)
+            or opened_parent.st_uid != os.geteuid()
+            or stat.S_IMODE(opened_parent.st_mode) & 0o022
+        ):
+            raise OSError("key parent directory ownership or permissions changed")
+
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        flags |= getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(path.name, flags, 0o600, dir_fd=directory_fd)
         created = True
         os.fchmod(descriptor, 0o600)
         view = memoryview(key)
         written = 0
         while written < len(view):
-            written += os.write(descriptor, view[written:])
+            count = os.write(descriptor, view[written:])
+            if count <= 0:
+                raise OSError("short write while creating vault key")
+            written += count
         os.fsync(descriptor)
         info = os.fstat(descriptor)
         if (
@@ -58,11 +75,7 @@ def main(args: list[str] | None = None) -> int:
             raise OSError("created key file did not retain required owner-only properties")
         os.close(descriptor)
         descriptor = -1
-        directory_fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
+        os.fsync(directory_fd)
     except FileExistsError:
         print("refusing to replace an existing key file", file=sys.stderr)
         return 1
@@ -70,14 +83,18 @@ def main(args: list[str] | None = None) -> int:
         if descriptor >= 0:
             os.close(descriptor)
             descriptor = -1
-        if created:
+        if created and directory_fd >= 0:
             try:
-                os.unlink(path)
+                os.unlink(path.name, dir_fd=directory_fd)
             except OSError:
                 pass
         print(f"key creation failed: {exc}", file=sys.stderr)
         return 1
     finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+        if directory_fd >= 0:
+            os.close(directory_fd)
         for index in range(len(key)):
             key[index] = 0
 
