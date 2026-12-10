@@ -690,6 +690,31 @@ class ToolRunner:
         argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="impacket")
         child_env = self._sanitize_tool_environment()
         proc = None
+        overflow = _asyncio.Event()
+        captured_bytes = 0
+        output_limit = 1_000_000
+
+        async def read_bounded(stream):
+            nonlocal captured_bytes
+            output = bytearray()
+            while True:
+                chunk = await stream.read(65536)
+                if not chunk:
+                    break
+                remaining = max(0, output_limit - captured_bytes)
+                if len(chunk) > remaining:
+                    overflow.set()
+                if remaining:
+                    output.extend(chunk[:remaining])
+                    captured_bytes += min(len(chunk), remaining)
+            return bytes(output)
+
+        async def terminate_on_overflow():
+            await overflow.wait()
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+
+        overflow_task = None
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
@@ -699,20 +724,41 @@ class ToolRunner:
                 env=child_env,
                 start_new_session=(_os.name == "posix"),
             )
-            stdout, stderr = await _asyncio.wait_for(
-                proc.communicate((password + "\n").encode()), timeout=timeout_s,
-            )
+            stdout_task = _asyncio.create_task(read_bounded(proc.stdout))
+            stderr_task = _asyncio.create_task(read_bounded(proc.stderr))
+            overflow_task = _asyncio.create_task(terminate_on_overflow())
+            proc.stdin.write((password + "\n").encode())
+            await proc.stdin.drain()
+            proc.stdin.close()
+            await _asyncio.wait_for(proc.wait(), timeout=timeout_s)
+            stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
         except TimeoutError:
-            if proc is not None:
+            if proc is not None and proc.returncode is None:
                 await self._kill_process_tree(proc)
                 await proc.wait()
             return _SessionProcessResult("[error] secretsdump timeout", 124)
+        except _asyncio.CancelledError:
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            raise
         except FileNotFoundError:
             return _SessionProcessResult("[error] impacket-secretsdump not found", 127)
+        finally:
+            if overflow_task is not None:
+                overflow_task.cancel()
+                await _asyncio.gather(overflow_task, return_exceptions=True)
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err:
             text = (text + "\n" + err) if text else err
+        if overflow.is_set():
+            text = "[error] secretsdump output limit exceeded\n" + text
+            return _SessionProcessResult(text, 125)
         if not text and proc.returncode:
             text = "[error] impacket-secretsdump exited"
         return _SessionProcessResult(text, int(proc.returncode or 0))
