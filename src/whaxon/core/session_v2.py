@@ -11,6 +11,7 @@ import ipaddress
 import re
 import shutil
 import time
+import uuid
 from typing import Any
 
 from .capabilities import (
@@ -22,7 +23,7 @@ from .capabilities import (
 )
 from .provider_execution import provider_execution_job_id
 from .providers import _target_type
-from .workflow import WorkflowTask
+from .workflow import WorkflowPlan, WorkflowTask
 
 _SESSION_ID_RE = re.compile(r"^[0-9]{1,10}$")
 _SMB_USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
@@ -784,3 +785,74 @@ class CommandSessionCapabilityProvider:
                 "qualification_status": "not_qualified",
             })
         return rows
+
+
+def propose_session_command_workflow_plan(
+    core, *, mission_id: str, plan_id: str, target: str,
+    transport: str, username: str, command: str, port: int | None = None,
+) -> dict[str, Any]:
+    """Prepare a plan-bound SSH/WMI command proposal; never save or execute it."""
+    for name, value in (("mission_id", mission_id), ("plan_id", plan_id)):
+        if not isinstance(value, str) or not value.strip() or value != value.strip():
+            return {"status": "blocked", "reason": f"{name} must be normalized non-empty text"}
+    if transport not in {"ssh", "wmi"}:
+        return {"status": "blocked", "reason": "transport must be ssh or wmi"}
+    try:
+        host = _canonical_host(target)
+        if _target_type(host) not in {"hostname", "ip"}:
+            raise ValueError("target must be a hostname or IP")
+        if not isinstance(username, str) or not _COMMAND_USERNAME_RE.fullmatch(username):
+            raise ValueError("username is invalid")
+        if not isinstance(command, str) or not command.strip() or len(command) > 8192 or "\0" in command:
+            raise ValueError("command must be non-empty text of at most 8192 characters")
+        if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+            raise ValueError("port must be an integer from 1 to 65535")
+    except (TypeError, ValueError) as exc:
+        return {"status": "blocked", "reason": str(exc)}
+    if core.store.get_mission(mission_id) is None:
+        return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
+    try:
+        core.scope.load()
+        decision = core.scope.check_for_execution(host)
+    except Exception:
+        return {"status": "blocked", "reason": "session command scope preflight failed"}
+    if not getattr(decision, "allowed", False):
+        return {"status": "blocked", "reason": "target is outside current scope"}
+    capability_id = (
+        CommandSessionCapabilityProvider.SSH if transport == "ssh"
+        else CommandSessionCapabilityProvider.WMI
+    )
+    try:
+        manifest = core.providers.manifest_for(capability_id)
+        inputs = {"username": username, "command": command}
+        if port is not None:
+            inputs["port"] = port
+        task = WorkflowTask(
+            id="task-1", capability_id=capability_id, target=host,
+            inputs=inputs, permissions=manifest.permissions, impact=manifest.impact,
+            timeout_s=manifest.timeout_s,
+            idempotency_key=uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                f"whaxon:session-command:{mission_id}:{plan_id}",
+            ).hex,
+        )
+        resolution = core.providers.resolve_task(task, require_installed=True)
+    except (LookupError, TypeError, ValueError, RuntimeError) as exc:
+        return {"status": "blocked", "reason": f"session command provider is not ready: {exc}"}
+    plan = WorkflowPlan(
+        mission_id=mission_id,
+        metadata={"provider_bindings": {"task-1": {
+            "provider_id": manifest.provider_id,
+            "provider_version": manifest.provider_version,
+            "manifest_fingerprint": manifest.fingerprint,
+        }}},
+        tasks=(task,),
+    )
+    return {
+        "status": "proposed", "plan_id": plan_id, "plan": plan.to_dict(),
+        "digest": plan.digest, "capability_id": capability_id,
+        "provider_id": manifest.provider_id, "provider_version": manifest.provider_version,
+        "manifest_fingerprint": manifest.fingerprint,
+        "registry_digest": resolution.registry_digest,
+        "execution_submitted": False, "approval_granted": False,
+    }
