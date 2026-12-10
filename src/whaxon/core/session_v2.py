@@ -304,7 +304,7 @@ class MsfSessionCapabilityProvider:
             if not isinstance(persisted, list) or len(persisted) != len(parsed_findings):
                 raise RuntimeError("MSF session findings did not persist completely")
             duration_s = time.monotonic() - started
-            if not self.store.set_finished(job_id, exit_code, duration_s):
+            if not self.store.set_finished(job_id, 0, duration_s):
                 raise RuntimeError("could not finish MSF session evidence job")
             if not self.store.seal_engine_v2_provider_result(job_id):
                 raise RuntimeError("could not seal complete MSF session output")
@@ -325,7 +325,7 @@ class MsfSessionCapabilityProvider:
             "tool_id": task.capability_id,
             "session_id": session_id,
             "target": task.target,
-            "exit_code": exit_code,
+            "exit_code": 0,
             "duration_s": duration_s,
             "findings": persisted,
             "provider_id": expected.provider_id,
@@ -587,7 +587,7 @@ class SmbSessionCapabilityProvider:
             if not isinstance(persisted, list) or len(persisted) != len(parsed_findings):
                 raise RuntimeError("SMB session findings did not persist completely")
             duration_s = time.monotonic() - started
-            if not self.store.set_finished(job_id, 0, duration_s):
+            if not self.store.set_finished(job_id, exit_code, duration_s):
                 raise RuntimeError("could not finish SMB session evidence job")
             if not self.store.seal_engine_v2_provider_result(job_id):
                 raise RuntimeError("could not seal complete SMB session output")
@@ -608,7 +608,7 @@ class SmbSessionCapabilityProvider:
             "tool_id": task.capability_id,
             "session_id": session_id,
             "target": task.target,
-            "exit_code": 0,
+            "exit_code": exit_code,
             "duration_s": duration_s,
             "findings": persisted,
             "provider_id": expected.provider_id,
