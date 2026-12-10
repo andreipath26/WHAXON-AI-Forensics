@@ -600,6 +600,12 @@ class JobStore:
                 maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
                 maintenance.execute("VACUUM")
                 maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                maintenance.execute(
+                    "UPDATE sensitive_column_migrations SET vacuumed_at=? "
+                    "WHERE migration_id='a230-field-encryption-v1'",
+                    (time.time(),),
+                )
+                maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             finally:
                 maintenance.close()
     def _migrate_sensitive_columns(self, connection):
@@ -611,7 +617,11 @@ class JobStore:
         try:
             raw.execute("BEGIN IMMEDIATE")
             raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_key_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), key_id TEXT NOT NULL, envelope_version INTEGER NOT NULL, updated_at REAL NOT NULL)")
-            raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_migrations (migration_id TEXT PRIMARY KEY, completed_at REAL NOT NULL, key_id TEXT NOT NULL, row_count INTEGER NOT NULL)")
+            raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_migrations (migration_id TEXT PRIMARY KEY, completed_at REAL NOT NULL, key_id TEXT NOT NULL, row_count INTEGER NOT NULL, vacuumed_at REAL)")
+            try:
+                raw.execute("ALTER TABLE sensitive_column_migrations ADD COLUMN vacuumed_at REAL")
+            except sqlite3.OperationalError:
+                pass
             for table, columns in _SENSITIVE_COLUMNS.items():
                 pk = _SENSITIVE_PRIMARY_KEYS[table]
                 present = {row[1] for row in raw.execute(f"PRAGMA table_info({table})").fetchall()}
@@ -656,7 +666,7 @@ class JobStore:
             raise
         finally:
             raw.close()
-        return changed
+        return vacuum_required
     def _sensitive_vault(self):
         if self._vault is None:
             from .sensitive_vault import SensitiveEvidenceVault
