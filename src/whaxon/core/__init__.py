@@ -1614,9 +1614,9 @@ class Core:
         if impact_rank[task.impact] > impact_rank["moderate"]:
             # Narrowly bound high/critical exceptions:
             # 1) Explicitly enabled repository Metasploitable2 lab exploit.
-            # 2) Bounded fixed-command MSF/SMB session inspection providers
-            #    (provider resolution has already enforced fixed commands,
-            #    input schemas, and manifest pins; plan approval still applies).
+            # 2) Bounded MSF/SMB session operations
+            #    (provider resolution has already enforced operation schemas,
+            #    scope and manifest pins; exact plan approval still applies).
             bounded_session_allowed = (
                 (
                     manifest.provider_id == "whaxon.session.msf"
