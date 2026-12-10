@@ -74,12 +74,13 @@ def main(args: list[str] | None = None) -> None:
             purpose_by_capability = {
                 "session.smb.secretsdump": "impacket-secretsdump",
                 "tool.hashcat": "hashcat_recovered_credentials",
+                "tool.hydra": "hydra-credential-audit",
             }
             purpose = purpose_by_capability.get(context.get("capability_id"))
             if not purpose:
                 raise ValueError("artifact is not bound to a supported sensitive-evidence capability")
-            if item.get("kind") == "sensitive_evidence" and context.get("capability_id") != "session.smb.secretsdump":
-                raise ValueError("secretsdump artifact capability mismatch")
+            if item.get("kind") == "sensitive_evidence" and context.get("capability_id") not in {"session.smb.secretsdump", "tool.hydra"}:
+                raise ValueError("sensitive evidence capability mismatch")
             if item.get("kind") == "sensitive_credential_material" and context.get("capability_id") != "tool.hashcat":
                 raise ValueError("Hashcat artifact capability mismatch")
             outcome_status = context.get("outcome_status")
@@ -93,7 +94,7 @@ def main(args: list[str] | None = None) -> None:
                     context.get("partial_artifact_id") != artifact.get("artifact_id")
                     or context.get("partial_envelope_sha256") != artifact.get("envelope_sha256")
                     or context.get("partial_artifact_path") != artifact.get("path")
-                    or context.get("capability_id") != "session.smb.secretsdump"
+                    or context.get("capability_id") not in {"session.smb.secretsdump", "tool.hydra"}
                 ):
                     raise ValueError("partial evidence seal does not match the selected artifact")
                 seal_context = {
