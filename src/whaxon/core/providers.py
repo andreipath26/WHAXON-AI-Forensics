@@ -328,7 +328,7 @@ def _hydra_credential_source(source_id: str) -> dict[str, Any]:
 
 def _hydra_source_specs(inputs: dict[str, Any]) -> tuple[tuple[str, str], ...]:
     mode = inputs.get("credential_mode", "catalog_wordlist")
-    if mode == "catalog_wordlist":
+    if mode in {"catalog_wordlist", "generated_mask"}:
         return ()
     if mode == "single_user_password_list":
         return (("password_source_id", inputs.get("password_source_id")),)
@@ -396,7 +396,7 @@ _HYDRA_INPUT_SCHEMA = {
     "properties": {
         "credential_mode": {"type": "string", "enum": [
             "catalog_wordlist", "single_user_password_list",
-            "user_list_password_list", "combo_file",
+            "user_list_password_list", "combo_file", "generated_mask",
         ]},
         "username": {"type": "string", "pattern": _HYDRA_USERNAME_RE.pattern},
         "username_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern},
@@ -411,6 +411,9 @@ _HYDRA_INPUT_SCHEMA = {
         "port": {"type": "integer", "minimum": 1, "maximum": 65535},
         "max_runtime_s": {"type": "integer", "minimum": 1, "maximum": 300},
         "max_attempts": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "mask_min_length": {"type": "integer", "minimum": 1, "maximum": 8},
+        "mask_max_length": {"type": "integer", "minimum": 1, "maximum": 8},
+        "mask_charset": {"type": "string", "pattern": "^[aA1!]{1,4}$"},
         "attempt_interval_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "response_timeout_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "ip_family": {"type": "string", "enum": ["auto", "ipv4", "ipv6"]},
@@ -437,9 +440,9 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     ip_family = inputs.get("ip_family", "auto")
     extra_tries = inputs.get("extra_tries", "none")
     if mode not in {"catalog_wordlist", "single_user_password_list",
-                    "user_list_password_list", "combo_file"}:
+                    "user_list_password_list", "combo_file", "generated_mask"}:
         raise ValueError("Hydra credential mode is unsupported")
-    if mode in {"catalog_wordlist", "single_user_password_list"}:
+    if mode in {"catalog_wordlist", "single_user_password_list", "generated_mask"}:
         if not isinstance(username, str) or not _HYDRA_USERNAME_RE.fullmatch(username):
             raise ValueError("Hydra username is invalid")
     elif mode == "user_list_password_list":
@@ -454,6 +457,16 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         source_id = inputs.get("password_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
             raise ValueError("Hydra password source ID is invalid")
+    if mode == "generated_mask":
+        mask_min = inputs.get("mask_min_length")
+        mask_max = inputs.get("mask_max_length")
+        charset = inputs.get("mask_charset")
+        if (type(mask_min) is not int or type(mask_max) is not int
+                or not 1 <= mask_min <= mask_max <= 8
+                or not isinstance(charset, str)
+                or not re.fullmatch(r"[aA1!]{1,4}", charset)
+                or len(set(charset)) != len(charset)):
+            raise ValueError("Hydra generated mask requires bounded lengths and supported charset aliases")
     if service not in _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]:
         raise ValueError("Hydra service module is unsupported")
     if type(port) is not int or not 1 <= port <= 65535:
@@ -594,6 +607,21 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         paths.append(_hydra_write_staged_file(directory, "passwords.txt", rows))
         args = ["-l", values["username"], "-P", str(paths[-1])]
         evidence = {key: value for key, value in info.items() if key != "path"}
+    elif mode == "generated_mask":
+        import itertools
+        chars = _hydra_mask_characters(values["mask_charset"])
+        candidates = []
+        limit = max(1, budget - extra_count)
+        for length in range(values["mask_min_length"], values["mask_max_length"] + 1):
+            for parts in itertools.product(chars, repeat=length):
+                candidates.append("".join(parts))
+                if len(candidates) >= limit:
+                    break
+            if len(candidates) >= limit:
+                break
+        paths.append(_hydra_write_staged_file(directory, "passwords.txt", candidates))
+        args = ["-l", values["username"], "-P", str(paths[-1])]
+        evidence = {"kind": "generated_mask", "candidate_count": len(candidates)}
     elif mode in {"single_user_password_list", "user_list_password_list", "combo_file"}:
         specs = _hydra_source_specs(inputs)
         evidence_rows = inputs.get("credential_source_fingerprint", [])
