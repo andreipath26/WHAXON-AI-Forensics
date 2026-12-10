@@ -454,6 +454,41 @@ class ToolRunner:
                 import shutil
                 shutil.rmtree(outdir, ignore_errors=True)
 
+    async def run_nemesis(
+        self, *, target: str, protocol: str, destination_port: int | None,
+        job_id: str, timeout_s: float = 20.0, phase: str = "workflow",
+        lease_token: str | None = None,
+    ) -> str:
+        """Run one reviewed TCP SYN, UDP, or ICMP echo packet via Nemesis."""
+        import ipaddress
+
+        from ..adapters.nemesis import build_nemesis_argv
+
+        if not isinstance(job_id, str) or not job_id:
+            raise ValueError("a durable V2 execution identity is required for Nemesis")
+        try:
+            canonical_target = str(ipaddress.IPv4Address(target))
+        except (ipaddress.AddressValueError, TypeError) as exc:
+            raise ValueError("Nemesis accepts only a literal IPv4 target") from exc
+        if canonical_target != target:
+            raise ValueError("Nemesis target must use canonical IPv4 notation")
+        if self._scope is None or getattr(self._scope, "enabled", False) is not True:
+            raise RuntimeError("Nemesis requires enabled WHAXON scope enforcement")
+        checker = getattr(self._scope, "check_for_pinned_execution", None)
+        if not callable(checker):
+            raise RuntimeError("Nemesis requires pinned target scope authorization")
+        decision = checker(target)
+        if not getattr(decision, "allowed", False):
+            raise OutOfScopeError(target, getattr(decision, "reason", "scope denied"))
+        argv = build_nemesis_argv(
+            target=target, protocol=protocol, destination_port=destination_port,
+        )
+        return await self._run_process(
+            tool_id="nemesis", job_id=job_id, argv=argv, target=target,
+            timeout_s=min(float(timeout_s), 20.0), phase=phase,
+            lease_token=lease_token,
+        )
+
     def _run_msf_session(
         self, session_id: str, command: str, timeout_s: float,
         *, expected_host: str | None = None,
@@ -841,7 +876,61 @@ class ToolRunner:
                 except FileNotFoundError:
                     pass
 
-    def _sandbox_tool_argv(self, argv: Sequence[str], target: str) -> list[str]:
+    def _sandbox_nemesis_argv(self, argv: Sequence[str], target: str) -> list[str]:
+        """Confine one typed Nemesis packet to one authorized IPv4 target."""
+        import ipaddress
+        import pwd
+        import shutil
+        import uuid
+
+        from ..adapters.nemesis import validate_nemesis_argv
+
+        _, destination_port = validate_nemesis_argv(tuple(argv), target)
+        if self._scope is None or getattr(self._scope, "enabled", False) is not True:
+            raise RuntimeError("Nemesis requires enabled WHAXON scope enforcement")
+        resolver = getattr(self._scope, "resolve_for_execution", None)
+        if not callable(resolver):
+            raise RuntimeError("Nemesis requires pinned target scope resolution")
+        resolution = resolver(target, port=destination_port or 1)
+        if not getattr(resolution, "allowed", False):
+            match = getattr(resolution, "match", None)
+            raise RuntimeError(getattr(match, "reason", "") or "Nemesis target denied by pinned scope")
+        target_ip = ipaddress.IPv4Address(target)
+        addresses = getattr(resolution, "addresses", ())
+        pinned = {
+            ipaddress.ip_address(str(address.sockaddr[0]).split("%", 1)[0])
+            for address in addresses if getattr(address, "sockaddr", None)
+        }
+        if pinned != {target_ip}:
+            raise RuntimeError("Nemesis scope did not resolve to exactly the authorized IPv4 target")
+        systemd_run = shutil.which("systemd-run")
+        if not systemd_run:
+            raise RuntimeError("systemd-run is required for Nemesis capability and egress confinement")
+        command = [
+            systemd_run, "--system", "--wait", "--collect", "--pipe", "--quiet",
+            "--unit=whaxon-nemesis-" + uuid.uuid4().hex + ".service",
+            "--property=IPAddressDeny=any",
+            f"--property=IPAddressAllow={target_ip.compressed}/32",
+            "--property=RestrictAddressFamilies=AF_INET",
+            "--property=CapabilityBoundingSet=CAP_NET_RAW",
+            "--property=AmbientCapabilities=CAP_NET_RAW",
+            "--property=NoNewPrivileges=yes", "--property=PrivateTmp=yes",
+            "--property=ProtectSystem=strict", "--property=ProtectHome=yes",
+            "--property=RestrictSUIDSGID=yes",
+        ]
+        try:
+            operator = pwd.getpwuid(os.getuid()).pw_name
+            if os.getuid() == 0:
+                operator = pwd.getpwnam("nobody").pw_name
+        except KeyError as exc:
+            raise RuntimeError("Nemesis sandbox requires a dedicated unprivileged account") from exc
+        command.append(f"--property=User={operator}")
+        command.extend(["--", *argv])
+        return command
+
+    def _sandbox_tool_argv(
+        self, argv: Sequence[str], target: str, *, tool_id: str = "",
+    ) -> list[str]:
         """Launch a scanner with pinned hosts and a deny-by-default IP allowlist.
 
         DNS is deliberately unavailable inside the task scope. The only hostname
@@ -1003,7 +1092,10 @@ class ToolRunner:
 
         sandbox_argv: Sequence[str] = ()
         try:
-            argv = self._sandbox_tool_argv(argv, target)
+            if tool_id == "nemesis":
+                argv = self._sandbox_nemesis_argv(argv, target)
+            else:
+                argv = self._sandbox_tool_argv(argv, target)
             sandbox_argv = argv
             env = self._sanitize_tool_environment(env)
             proc = await asyncio.create_subprocess_exec(
