@@ -602,6 +602,7 @@ class JobStore:
         raw = sqlite3.Connection.cursor(connection)
         changed = False
         migrated_rows = 0
+        encrypted_found = False
         try:
             raw.execute("BEGIN IMMEDIATE")
             raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_key_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), key_id TEXT NOT NULL, envelope_version INTEGER NOT NULL, updated_at REAL NOT NULL)")
@@ -619,6 +620,14 @@ class JobStore:
                     for row in rows:
                         value = row[column]
                         if isinstance(value, str) and value.startswith(_ENCRYPTED_COLUMN_PREFIX):
+                            from .sensitive_vault import SensitiveVaultError
+                            envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
+                            context = envelope.get("context", {})
+                            identity = self._row_identity(table, {key: row[key] for key in pk})
+                            if context.get("table") != table or context.get("column") != column or context.get("row_id") != identity:
+                                raise SensitiveVaultError("Existing encrypted column has invalid row binding")
+                            self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
+                            encrypted_found = True
                             continue
                         if self._vault is None and not __import__("os").environ.get("WHAXON_SENSITIVE_VAULT_KEY_FILE"):
                             from .sensitive_vault import SensitiveVaultError
@@ -629,7 +638,7 @@ class JobStore:
                         raw.execute(f"UPDATE {table} SET {column}=? WHERE {where}", (sealed, *(row_values[key] for key in pk)))
                         changed = True
                         migrated_rows += 1
-            if changed:
+            if changed or encrypted_found:
                 vault = self._sensitive_vault()
                 raw.execute("INSERT OR REPLACE INTO sensitive_column_key_state(singleton,key_id,envelope_version,updated_at) VALUES(1,?,?,?)", (vault.key_id, 1, time.time()))
                 raw.execute("INSERT OR REPLACE INTO sensitive_column_migrations(migration_id,completed_at,key_id,row_count) VALUES('a230-field-encryption-v1',?,?,?)", (time.time(), vault.key_id, migrated_rows))
