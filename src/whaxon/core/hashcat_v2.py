@@ -37,6 +37,24 @@ _NT_HASH_RE = re.compile(r"^[0-9a-fA-F]{32}$")
 _MAX_HASHES = 50_000
 _MAX_WORDLIST_BYTES = 4 * 1024 * 1024 * 1024
 _MAX_RUNTIME_S = 1800
+_RULES_ENV = "WHAXON_HASHCAT_RULES_JSON"
+_MAX_RULE_BYTES = 16 * 1024 * 1024
+
+def _rule_mapping() -> dict[str, str]:
+    raw = os.environ.get(_RULES_ENV, "")
+    try:
+        value = json.loads(raw) if raw else {}
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(value, dict):
+        return {}
+    return {
+        key: path for key, path in value.items()
+        if isinstance(key, str) and _WORDLIST_ID_RE.fullmatch(key)
+        and isinstance(path, str) and os.path.isabs(path) and "\0" not in path
+    }
+
+
 _MAX_MASK_LENGTH = 128
 _HASHCAT_MASK_CHARS = frozenset("ludsa")
 _HASHCAT_ATTACK_MODES = {
@@ -61,7 +79,8 @@ def _validate_attack_inputs(inputs: dict[str, Any]) -> str:
         "hybrid_suffix": {"wordlist_id", "mask"},
         "hybrid_prefix": {"wordlist_id", "mask"},
     }[mode]
-    allowed = {"source_job_id", "max_runtime_s", *requirements}
+    optional_rules = {"rule_left_id", "rule_right_id"} if mode == "combinator" else {"rule_id"} if mode in {"dictionary", "hybrid_suffix", "hybrid_prefix"} else set()
+    allowed = {"source_job_id", "max_runtime_s", *requirements, *(optional_rules & set(inputs))}
     if "attack_mode" in inputs:
         allowed.add("attack_mode")
     if set(inputs) != allowed:
@@ -73,6 +92,10 @@ def _validate_attack_inputs(inputs: dict[str, Any]) -> str:
             value = inputs.get(key)
             if not isinstance(value, str) or not _WORDLIST_ID_RE.fullmatch(value):
                 raise ValueError(f"{key} is invalid")
+    for key in optional_rules & set(inputs):
+        value = inputs.get(key)
+        if not isinstance(value, str) or not _WORDLIST_ID_RE.fullmatch(value):
+            raise ValueError(f"{key} is invalid")
     return mode
 
 
@@ -146,6 +169,53 @@ def _wordlist_is_ready(wordlist_id: str) -> bool:
         descriptor, _metadata = _open_regular_nofollow(source)
         os.close(descriptor)
         return True
+    except (OSError, ValueError):
+        return False
+
+
+def _copy_registered_rule(rule_id: str, destination: Path) -> dict[str, Any]:
+    source = _rule_mapping().get(rule_id)
+    if source is None:
+        raise ValueError("rule ID is not configured by the operator")
+    descriptor, before = _open_regular_nofollow(source)
+    if before.st_size > _MAX_RULE_BYTES:
+        os.close(descriptor)
+        raise ValueError("registered Hashcat rule exceeds the 16 MiB limit")
+    digest = hashlib.sha256()
+    copied = 0
+    try:
+        with os.fdopen(descriptor, "rb", closefd=False) as reader:
+            fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o400)
+            with os.fdopen(fd, "wb") as writer:
+                for chunk in iter(lambda: reader.read(1024 * 1024), b""):
+                    copied += len(chunk)
+                    if copied > _MAX_RULE_BYTES:
+                        raise ValueError("registered Hashcat rule exceeds the 16 MiB limit")
+                    digest.update(chunk)
+                    writer.write(chunk)
+                writer.flush()
+                os.fsync(writer.fileno())
+        after = os.fstat(descriptor)
+        if copied != before.st_size or before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns:
+            destination.unlink(missing_ok=True)
+            raise RuntimeError("registered Hashcat rule changed while it was copied")
+        os.chmod(destination, 0o400)
+        return {"sha256": digest.hexdigest(), "size_bytes": copied}
+    except Exception:
+        destination.unlink(missing_ok=True)
+        raise
+    finally:
+        os.close(descriptor)
+
+
+def _rule_is_ready(rule_id: str) -> bool:
+    source = _rule_mapping().get(rule_id)
+    if source is None:
+        return False
+    try:
+        descriptor, metadata = _open_regular_nofollow(source)
+        os.close(descriptor)
+        return 0 < metadata.st_size <= _MAX_RULE_BYTES
     except (OSError, ValueError):
         return False
 
@@ -277,6 +347,9 @@ class HashcatCapabilityProvider:
                     "attack_mode": {"type": "string", "enum": sorted(_HASHCAT_ATTACK_MODES)},
                     "wordlist_id": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
                     "wordlist_id2": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
+                    "rule_id": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
+                    "rule_left_id": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
+                    "rule_right_id": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
                     "mask": {"type": "string", "minLength": 1, "maxLength": _MAX_MASK_LENGTH},
                     "max_runtime_s": {
                         "type": "integer", "minimum": 1, "maximum": _MAX_RUNTIME_S,
@@ -304,7 +377,7 @@ class HashcatCapabilityProvider:
             },
             limitations=(
                 "Uses only NTLM hash findings from the explicitly selected finished V2 source job with an intact evidence seal and a target equal to the approved task target.",
-                "Only NTLM source findings are accepted. Typed attack modes are dictionary, combinator, mask, hybrid suffix, and hybrid prefix; wordlists come only from the operator registry, and raw argv, custom charsets, and arbitrary paths are rejected.",
+                "Only NTLM source findings are accepted. Typed attack modes are dictionary, combinator, mask, hybrid suffix, and hybrid prefix; wordlists and rule files come only from operator registries, and raw argv, custom charsets, and arbitrary paths are rejected.",
                 "The dictionary must be registered by the operator in WHAXON_HASHCAT_WORDLISTS_JSON under an ID.",
                 "Plaintext recoveries are stored only as task-bound AES-256-GCM ciphertext; all Hashcat scratch files stay in a verified private tmpfs and ordinary job output/findings contain no plaintext password.",
                 "Critical-impact exact plan approval is required even though execution is offline.",
@@ -392,6 +465,9 @@ class HashcatCapabilityProvider:
         for list_id in (wordlist_id, task.inputs.get("wordlist_id2")):
             if list_id is not None and (list_id not in _wordlist_mapping() or not _wordlist_is_ready(list_id)):
                 raise RuntimeError("registered Hashcat wordlist is missing or unsafe")
+        for rule_id in (task.inputs.get("rule_id"), task.inputs.get("rule_left_id"), task.inputs.get("rule_right_id")):
+            if rule_id is not None and not _rule_is_ready(rule_id):
+                raise RuntimeError("registered Hashcat rule file is missing or unsafe")
         if require_installed and shutil.which("hashcat") is None:
             raise RuntimeError("Hashcat binary is not installed")
         current = next((
@@ -499,6 +575,15 @@ class HashcatCapabilityProvider:
                     wordlist_files.append(wordlist_file)
                     wordlist_infos.append(_copy_registered_wordlist(list_id, wordlist_file))
                 wordlist_info = wordlist_infos[0] if wordlist_infos else {}
+                rule_infos: list[dict[str, Any]] = []
+                rule_files: dict[str, Path] = {}
+                for rule_id in ("rule_id", "rule_left_id", "rule_right_id"):
+                    configured_id = task.inputs.get(rule_id)
+                    if configured_id is None:
+                        continue
+                    path = work / f"{rule_id}.rule"
+                    rule_files[rule_id] = path
+                    rule_infos.append(_copy_registered_rule(configured_id, path))
                 outfile = work / "cracked.txt"
                 binary = shutil.which("hashcat")
                 if not binary:
@@ -518,8 +603,14 @@ class HashcatCapabilityProvider:
                     f"--runtime={runtime}",
                     "--outfile-format=1",
                     "--outfile", str(outfile),
-                    str(hash_file),
                 ]
+                if "rule_id" in rule_files:
+                    command.extend(["-r", str(rule_files["rule_id"])])
+                if "rule_left_id" in rule_files:
+                    command.extend(["--rule-left", str(rule_files["rule_left_id"])])
+                if "rule_right_id" in rule_files:
+                    command.extend(["--rule-right", str(rule_files["rule_right_id"])])
+                command.append(str(hash_file))
                 if attack_mode in {"dictionary", "combinator"}:
                     command.extend(str(path) for path in wordlist_files)
                 elif attack_mode == "mask":
@@ -638,6 +729,8 @@ class HashcatCapabilityProvider:
                             "attack_mode": attack_mode,
                             "wordlist_sha256": wordlist_info.get("sha256", ""),
                             "wordlist_sha256s": [item["sha256"] for item in wordlist_infos],
+                            "rule_sha256s": [item["sha256"] for item in rule_infos],
+                            "wordlist_sha256s": [item["sha256"] for item in wordlist_infos],
                         },
                         raw_line=f"Hashcat completed with no recovery among {len(hashes)} selected NTLM hashes.",
                     ))
@@ -672,6 +765,8 @@ class HashcatCapabilityProvider:
             "wordlist_id2": task.inputs.get("wordlist_id2", ""),
             "wordlist_sha256": wordlist_info.get("sha256", ""),
             "wordlist_sha256s": [item["sha256"] for item in wordlist_infos],
+            "rule_ids": [task.inputs[key] for key in ("rule_id", "rule_left_id", "rule_right_id") if key in task.inputs],
+            "rule_sha256s": [item["sha256"] for item in rule_infos],
             "wordlist_size_bytes": wordlist_info.get("size_bytes", 0),
             "sensitive_artifact": result_artifact,
             "exit_code": hashcat_exit_code,
@@ -690,6 +785,7 @@ class HashcatCapabilityProvider:
             wordlist_id for wordlist_id in _wordlist_mapping()
             if _wordlist_is_ready(wordlist_id)
         )
+        rules = sorted(rule_id for rule_id in _rule_mapping() if _rule_is_ready(rule_id))
         ready = installed
         return [{
             "capability_id": CAPABILITY_ID,
@@ -704,11 +800,12 @@ class HashcatCapabilityProvider:
             "executable": installed,
             "readiness": "installed" if ready else "registered",
             "reason": (
-                "supports_typed_ntlm_dictionary_and_mask_attacks;_dictionary_requires_registered_wordlist"
+                "supports_typed_ntlm_dictionary_combinator_mask_hybrid_attacks"
                 if ready else "hashcat_binary_missing"
             ),
             "supported_attack_modes": sorted(_HASHCAT_ATTACK_MODES),
             "registered_wordlist_ids": wordlists,
+            "registered_rule_ids": rules,
             "authorization_required": True,
             "smoke_tested": False,
             "lab_validated": False,
