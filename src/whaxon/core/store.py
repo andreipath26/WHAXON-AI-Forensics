@@ -1480,6 +1480,43 @@ class JobStore:
         finally:
             c.close()
 
+    def update_mission_metadata(self, mission_id, updates=None, *, remove_keys=()):
+        """Atomically merge/remove keys in a mission's metadata JSON object."""
+        if not isinstance(mission_id, str) or not mission_id.strip():
+            raise ValueError("mission_id is required")
+        if updates is not None and not isinstance(updates, dict):
+            raise TypeError("mission metadata updates must be a mapping")
+        now = time.time()
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                row = c.execute(
+                    "SELECT metadata_json FROM missions WHERE id=?",
+                    (mission_id,),
+                ).fetchone()
+                if row is None:
+                    raise ValueError(f"unknown mission: {mission_id}")
+                metadata = json.loads(row["metadata_json"] or "{}")
+                if not isinstance(metadata, dict):
+                    metadata = {}
+                for key in remove_keys or ():
+                    metadata.pop(key, None)
+                if updates:
+                    metadata.update(updates)
+                encoded = json.dumps(metadata, sort_keys=True)
+                c.execute(
+                    "UPDATE missions SET metadata_json=?, updated_at=? WHERE id=?",
+                    (encoded, now, mission_id),
+                )
+                c.commit()
+            except Exception:
+                c.rollback()
+                raise
+            finally:
+                c.close()
+        return self.get_mission(mission_id)
+
     def save_workflow_plan(self, plan_id, plan):
         """Persist an immutable validated plan with plan-local task identifiers."""
         import uuid

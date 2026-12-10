@@ -349,12 +349,131 @@
  const panel=document.createElement("section");
  panel.id="whaxon-ai-gate";
  panel.className="mx-margin my-space-lg p-margin rounded-xl bg-surface-container-low border border-outline-variant/30";
- panel.innerHTML='<h2 class="font-headline-lg text-headline-lg">Engine V2 AI plan proposal</h2><p class="mt-1 text-on-surface-variant">The AI may propose one provider-pinned task. Saving never approves or executes it; review and submit the exact plan separately.</p><form id="ai-run-form" method="post" action="/api/v2/ai/proposals" class="mt-4 grid gap-3"><label class="grid gap-1">Target<input id="ai-target" required class="rounded bg-surface-container-lowest p-2" placeholder="https://authorized-target.example"></label><label class="grid gap-1">Goal<textarea id="ai-goal" required rows="3" class="rounded bg-surface-container-lowest p-2" placeholder="Describe the authorized assessment objective"></textarea></label><button class="rounded bg-primary px-4 py-2 text-on-primary font-semibold justify-self-start" type="submit">Create reviewable V2 AI plan</button></form><p id="ai-run-status" class="mt-3 text-on-surface-variant" role="status" aria-live="polite">Ready when target and goal are supplied.</p><div id="ai-v2-plan-result" class="mt-2" aria-live="polite"></div><p id="ai-live-counts" class="mt-1 text-on-surface-variant" aria-live="polite">Loading live AI run counts…</p><h3 class="mt-5 font-headline-sm">Legacy AI runs awaiting response</h3><div id="ai-pending-list" class="mt-2 grid gap-2"></div><h3 class="mt-5 font-headline-sm">Legacy AI run history</h3><div id="ai-run-list" class="mt-2 grid gap-2"></div>';
+ panel.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-headline-lg text-headline-lg">Engine V2 AI plan proposal</h2><div class="flex items-center gap-2"><span id="ai-operation-mode-badge" class="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-code-sm text-code-sm">MODE: ASSISTED · HITL</span><a href="/ui-v2/settings" class="text-xs underline text-secondary">Configure global mode</a></div></div><p id="ai-operation-mode-banner" class="mt-1 text-on-surface-variant">The AI may propose one provider-pinned task. Saving never approves or executes it; review and submit the exact plan separately.</p><form id="ai-run-form" method="post" action="/api/v2/ai/proposals" class="mt-4 grid gap-3"><label class="grid gap-1">Target<input id="ai-target" required class="rounded bg-surface-container-lowest p-2" placeholder="https://authorized-target.example"></label><label class="grid gap-1">Goal<textarea id="ai-goal" required rows="3" class="rounded bg-surface-container-lowest p-2" placeholder="Describe the authorized assessment objective"></textarea></label><div class="grid grid-cols-1 md:grid-cols-2 gap-3"><label class="grid gap-1">Mission operation mode<select id="ai-mission-mode" class="rounded bg-surface-container-lowest p-2 font-code-sm text-code-sm"><option value="inherit">Inherit global setting</option><option value="manual">manual — Human-Operated (block AI proposals)</option><option value="assisted">assisted — AI-Assisted Copilot (single V2 plan)</option><option value="supervised">supervised — Supervised AI (iterative HITL loop)</option></select></label><label id="ai-max-steps-wrap" class="grid gap-1">Supervised max steps (1–12)<input id="ai-supervised-max-steps" type="number" min="1" max="12" value="6" class="rounded bg-surface-container-lowest p-2 font-code-sm text-code-sm"></label></div><button id="ai-submit-btn" class="rounded bg-primary px-4 py-2 text-on-primary font-semibold justify-self-start" type="submit">Create reviewable V2 AI plan</button></form><p id="ai-run-status" class="mt-3 text-on-surface-variant" role="status" aria-live="polite">Ready when target and goal are supplied.</p><div id="ai-v2-plan-result" class="mt-2" aria-live="polite"></div><div id="ai-supervised-panel" class="mt-4 rounded-lg border border-outline-variant/30 bg-surface-container p-space-md"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-headline-sm">Supervised AI Session (Human-in-the-Loop)</h3><span id="ai-supervised-status-pill" class="px-2 py-0.5 rounded bg-surface-container-highest font-code-sm text-code-sm text-on-surface-variant">NO ACTIVE SESSION</span></div><p class="mt-1 text-xs text-on-surface-variant">In supervised mode, the AI drafts one Engine V2 step at a time from sealed findings and pauses for explicit human approval and execution before every next step.</p><div class="mt-3 flex flex-wrap items-center gap-2"><label class="sr-only" for="ai-supervised-mission-id">Mission ID</label><input id="ai-supervised-mission-id" class="rounded bg-surface-container-lowest px-2 py-1.5 font-code-sm text-code-sm flex-1 min-w-[200px]" placeholder="Mission ID (auto-filled when started)"><button id="ai-supervised-load" type="button" class="rounded border border-outline-variant/50 bg-surface-container-low px-3 py-1.5 text-sm">Inspect session</button><button id="ai-supervised-advance" type="button" class="rounded bg-secondary px-3 py-1.5 text-on-secondary text-sm font-semibold" disabled>Draft next supervised step</button><button id="ai-supervised-stop" type="button" class="rounded bg-error-container px-3 py-1.5 text-on-error-container text-sm font-semibold" disabled>Stop session</button></div><div id="ai-supervised-details" class="mt-2 text-sm text-on-surface-variant"></div></div><p id="ai-live-counts" class="mt-3 text-on-surface-variant" aria-live="polite">Loading live AI run counts…</p><h3 class="mt-5 font-headline-sm">Legacy AI runs awaiting response</h3><div id="ai-pending-list" class="mt-2 grid gap-2"></div><h3 class="mt-5 font-headline-sm">Legacy AI run history</h3><div id="ai-run-list" class="mt-2 grid gap-2"></div>';
  main.prepend(panel);
  const status=panel.querySelector("#ai-run-status"),counts=panel.querySelector("#ai-live-counts"),list=panel.querySelector("#ai-run-list"),pendingList=panel.querySelector("#ai-pending-list"),form=panel.querySelector("#ai-run-form"),v2PlanResult=panel.querySelector("#ai-v2-plan-result");
+ const modeBadge=panel.querySelector("#ai-operation-mode-badge"),modeBanner=panel.querySelector("#ai-operation-mode-banner"),missionModeSelect=panel.querySelector("#ai-mission-mode"),maxStepsInput=panel.querySelector("#ai-supervised-max-steps"),submitBtn=panel.querySelector("#ai-submit-btn");
+ const supMissionInput=panel.querySelector("#ai-supervised-mission-id"),supLoadBtn=panel.querySelector("#ai-supervised-load"),supAdvanceBtn=panel.querySelector("#ai-supervised-advance"),supStopBtn=panel.querySelector("#ai-supervised-stop"),supPill=panel.querySelector("#ai-supervised-status-pill"),supDetails=panel.querySelector("#ai-supervised-details");
  const runtimeStatus=document.getElementById("ai-runtime-status");
  const targetInput=panel.querySelector("#ai-target"),goalInput=panel.querySelector("#ai-goal");
- let recordedRuns=[],pendingRuns=[],scopeData=null;
+ let recordedRuns=[],pendingRuns=[],scopeData=null,globalOperationMode="assisted",activeSupervisedMissionId="",activeSupervisedState=null;
+ const effectiveFormMode=()=>missionModeSelect&&missionModeSelect.value!=="inherit"?missionModeSelect.value:globalOperationMode;
+ function syncModeUi(){
+   const eff=effectiveFormMode();
+   if(modeBadge)modeBadge.textContent="MODE: "+eff.toUpperCase()+" · HITL";
+   if(modeBanner){
+     if(eff==="manual"){
+       modeBanner.textContent="Operation mode is MANUAL: AI workflow proposals are disabled. Switch mode in Settings or choose a per-mission mode override.";
+     }else if(eff==="supervised"){
+       modeBanner.textContent="Operation mode is SUPERVISED AI (Human-in-the-Loop): AI iteratively drafts one bounded Engine V2 plan at a time from sealed findings and pauses for explicit human approval before every step.";
+     }else{
+       modeBanner.textContent="The AI may propose one provider-pinned task. Saving never approves or executes it; review and submit the exact plan separately.";
+     }
+   }
+   if(submitBtn){
+     submitBtn.textContent=eff==="supervised"?"Start supervised V2 AI session":"Create reviewable V2 AI plan";
+   }
+ }
+ if(missionModeSelect)missionModeSelect.addEventListener("change",syncModeUi);
+ function renderSupervisedSession(payload){
+   activeSupervisedState=payload||null;
+   if(!supDetails||!supPill)return;
+   supDetails.replaceChildren();
+   const session=payload&&payload.session&&typeof payload.session==="object"?payload.session:null;
+   const awaiting=payload&&payload.awaiting_plan_state&&typeof payload.awaiting_plan_state==="object"?payload.awaiting_plan_state:null;
+   if(!session){
+     supPill.textContent="NO ACTIVE SESSION";
+     supDetails.append(node("p","No supervised AI session recorded for this mission.","text-on-surface-variant"));
+     if(supAdvanceBtn)supAdvanceBtn.disabled=true;
+     if(supStopBtn)supStopBtn.disabled=true;
+     return;
+   }
+   const st=String(session.status||"unknown");
+   supPill.textContent=st.toUpperCase()+" · STEP "+(session.current_step||0)+"/"+(session.max_steps||6);
+   supDetails.append(node("p","Session "+session.session_id+" · Phase: "+(session.phase||"recon")+" · Target: "+(session.target||"—"),"font-code-sm text-on-surface"));
+   if(session.awaiting_plan_id){
+     const linkWrap=document.createElement("p");
+     linkWrap.className="mt-1";
+     const link=document.createElement("a");
+     link.href="/ui-v2/run?plan_id="+encodeURIComponent(session.awaiting_plan_id);
+     link.className="underline text-secondary font-code-sm";
+     link.textContent="Review, approve & run plan "+session.awaiting_plan_id+" in Run & Orchestration";
+     linkWrap.append(link);
+     supDetails.append(linkWrap);
+   }
+   if(awaiting&&awaiting.next_action_hint){
+     supDetails.append(node("p",awaiting.next_action_hint,"mt-1 text-xs text-on-surface-variant"));
+   }
+   if(session.stop_reason){
+     supDetails.append(node("p","Reason: "+session.stop_reason,"mt-1 text-xs text-on-surface-variant"));
+   }
+   const isActive=st==="awaiting_approval"||st==="awaiting_phase_approval";
+   if(supStopBtn)supStopBtn.disabled=!isActive;
+   if(supAdvanceBtn){
+     const ready=st==="awaiting_phase_approval"||(st==="awaiting_approval"&&Boolean(awaiting&&awaiting.ready_to_advance));
+     supAdvanceBtn.disabled=!ready;
+   }
+ }
+ async function inspectSupervisedSession(missionId){
+   const id=(missionId||supMissionInput?.value||"").trim();
+   if(!id)return;
+   activeSupervisedMissionId=id;
+   if(supMissionInput)supMissionInput.value=id;
+   try{
+     const res=await fetch("/api/v2/missions/"+encodeURIComponent(id)+"/supervised-ai",{headers:{"Accept":"application/json"}});
+     const data=await res.json().catch(()=>({}));
+     if(!res.ok)throw new Error(data.error||("HTTP "+res.status));
+     renderSupervisedSession(data);
+   }catch(err){
+     if(supDetails){supDetails.replaceChildren();supDetails.append(node("p","Could not load supervised session: "+err.message,"text-error text-xs"));}
+   }
+ }
+ if(supLoadBtn)supLoadBtn.addEventListener("click",()=>{inspectSupervisedSession(supMissionInput?.value||"");});
+ if(supAdvanceBtn)supAdvanceBtn.addEventListener("click",async()=>{
+   const id=(activeSupervisedMissionId||supMissionInput?.value||"").trim();
+   if(!id)return;
+   supAdvanceBtn.disabled=true;
+   status.textContent="Drafting next bounded Engine V2 step from sealed evidence…";
+   try{
+     const body={};
+     const pendingPhase=activeSupervisedState?.session?.pending_phase;
+     if(activeSupervisedState?.session?.status==="awaiting_phase_approval"&&pendingPhase){
+       body.approve_phase=pendingPhase;
+     }
+     const res=await fetch("/api/v2/missions/"+encodeURIComponent(id)+"/supervised-ai/advance",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+     const data=await res.json().catch(()=>({}));
+     if(!res.ok)throw new Error(data.error||("HTTP "+res.status));
+     if(data.plan_id){
+       v2PlanResult.replaceChildren();
+       v2PlanResult.append(node("p","Drafted supervised step "+data.step+" · plan "+data.plan_id+" · digest "+data.digest,"font-code-sm text-primary"));
+       const reviewLink=document.createElement("a");
+       reviewLink.href="/ui-v2/run?plan_id="+encodeURIComponent(data.plan_id);
+       reviewLink.textContent="Review task, provider binding and approvals in Run & Orchestration";
+       reviewLink.className="mt-1 inline-block underline text-secondary";
+       v2PlanResult.append(reviewLink);
+       status.textContent="Supervised step "+data.step+" saved. No approval was granted and no execution was submitted.";
+     }else{
+       status.textContent="Supervised session status: "+(data.status||"updated")+(data.reason?" — "+data.reason:"")+". No approval or execution was submitted.";
+     }
+     await inspectSupervisedSession(id);
+   }catch(err){
+     status.textContent="Could not advance supervised session: "+err.message;
+   }
+ });
+ if(supStopBtn)supStopBtn.addEventListener("click",async()=>{
+   const id=(activeSupervisedMissionId||supMissionInput?.value||"").trim();
+   if(!id)return;
+   supStopBtn.disabled=true;
+   try{
+     const res=await fetch("/api/v2/missions/"+encodeURIComponent(id)+"/supervised-ai/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason:"stopped by operator in UI"})});
+     const data=await res.json().catch(()=>({}));
+     if(!res.ok)throw new Error(data.error||("HTTP "+res.status));
+     status.textContent="Supervised AI session for "+id+" stopped. Already-approved plans are unaffected.";
+     await inspectSupervisedSession(id);
+   }catch(err){
+     status.textContent="Could not stop supervised session: "+err.message;
+   }
+ });
  const proposalHeading=[...document.querySelectorAll("h2")].find(n=>textOf(n).startsWith("AI Planner proposes spawning"));
  const proposalIntro=proposalHeading?.parentElement?.querySelector("p");
  const waitingLabel=[...document.querySelectorAll("span")].find(n=>textOf(n)==="WAITING FOR OPERATOR AUTHORIZATION");
@@ -562,12 +681,17 @@
    const results=await Promise.allSettled([
      fetch("/api/ai/runs").then(r=>{if(!r.ok)throw new Error("runs HTTP "+r.status);return r.json();}),
      fetch("/api/ai/pending").then(r=>{if(!r.ok)throw new Error("pending HTTP "+r.status);return r.json();}),
-     fetch("/api/scope").then(r=>{if(!r.ok)throw new Error("scope HTTP "+r.status);return r.json();})
+     fetch("/api/scope").then(r=>{if(!r.ok)throw new Error("scope HTTP "+r.status);return r.json();}),
+     fetch("/api/v2/operation-mode").then(r=>{if(!r.ok)throw new Error("mode HTTP "+r.status);return r.json();})
    ]);
-   const rr=results[0],pr=results[1],sr=results[2];
+   const rr=results[0],pr=results[1],sr=results[2],mr=results[3];
    recordedRuns=rr.status==="fulfilled"&&Array.isArray(rr.value)?rr.value:[];
    pendingRuns=pr.status==="fulfilled"&&Array.isArray(pr.value)?pr.value:[];
    scopeData=sr.status==="fulfilled"?sr.value:null;
+   if(mr.status==="fulfilled"&&mr.value&&typeof mr.value.effective_mode==="string"){
+     globalOperationMode=mr.value.effective_mode;
+   }
+   syncModeUi();
    aiApiAvailable=rr.status==="fulfilled"&&pr.status==="fulfilled";
    if(runtimeStatus)runtimeStatus.textContent=aiApiAvailable?"AI STATE LOADED":"AI STATE UNAVAILABLE";
    if(rr.status!=="fulfilled"||pr.status!=="fulfilled"){
@@ -586,11 +710,14 @@
      document.querySelectorAll("header span,header div").forEach(n=>{if(textOf(n)==="(IN SCOPE)")n.textContent="(STATUS UNAVAILABLE)";if(textOf(n)==="SCOPE STATUS FROM LIVE CONFIGURATION")n.textContent="SCOPE STATUS UNAVAILABLE";});
    }
    neutralizeDemoClaims();renderRuns();renderPending();renderLedger();renderProposal();
+   if(activeSupervisedMissionId){inspectSupervisedSession(activeSupervisedMissionId).catch(()=>{});}
    document.documentElement.dataset.aiGateReady="true";
  }
  form.addEventListener("submit",async e=>{
    e.preventDefault();
    const target=targetInput.value.trim(),goal=goalInput.value.trim(),submit=form.querySelector("button[type=submit]");
+   const overrideMode=missionModeSelect?missionModeSelect.value:"inherit";
+   const effMode=overrideMode!=="inherit"?overrideMode:globalOperationMode;
    status.textContent="Checking target against current scope…";submit.disabled=true;v2PlanResult.replaceChildren();
    let missionId=null,missionRequestStarted=false,missionCreated=false,proposalRequestStarted=false;
    try{
@@ -601,7 +728,9 @@
      missionId="ai-mission-"+id();
      const planId="ai-plan-"+id();
      missionRequestStarted=true;
-     const missionResponse=await fetch("/api/v2/missions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:missionId,objective:goal})});
+     const missionBody={id:missionId,objective:goal};
+     if(overrideMode!=="inherit"){missionBody.operation_mode=overrideMode;}
+     const missionResponse=await fetch("/api/v2/missions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(missionBody)});
      const missionData=await missionResponse.json();
      if(!missionResponse.ok)throw new Error(missionData.error||("mission HTTP "+missionResponse.status));
      if(missionData.created!==true||missionData.mission_id!==missionId){
@@ -609,6 +738,29 @@
      }
      missionCreated=true;
      proposalRequestStarted=true;
+     if(effMode==="supervised"){
+       const maxSteps=Math.max(1,Math.min(12,Number(maxStepsInput?.value||6)||6));
+       const response=await fetch("/api/v2/missions/"+encodeURIComponent(missionId)+"/supervised-ai/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({goal,target,max_steps:maxSteps,plan_id:planId})});
+       const data=await response.json();
+       if(!response.ok)throw new Error(data.error||("supervised session HTTP "+response.status));
+       if(data.status!=="awaiting_approval"||!data.plan_id){
+         status.textContent="Mission "+missionId+" was created, but no supervised V2 plan was saved: "+
+           (data.reason||data.status||"the supervised session did not propose a plan")+
+           ". No approval or execution was submitted.";
+         await inspectSupervisedSession(missionId);
+         return;
+       }
+       const planLabel=node("p","Saved supervised Step 1 plan "+data.plan_id+" · digest "+data.digest,"font-code-sm text-primary");
+       const reviewLink=document.createElement("a");reviewLink.href="/ui-v2/run?plan_id="+encodeURIComponent(data.plan_id);reviewLink.textContent="Review task, provider binding and approvals in Run & Orchestration";reviewLink.className="mt-1 inline-block underline text-secondary";
+       v2PlanResult.append(planLabel,reviewLink);
+       form.reset();
+       if(missionModeSelect)missionModeSelect.value=overrideMode;
+       syncModeUi();
+       status.textContent="Supervised V2 AI session started ("+missionId+"). Step 1 saved; approve and execute it before drafting Step 2.";
+       await inspectSupervisedSession(missionId);
+       load().catch(()=>{});
+       return;
+     }
      const response=await fetch("/api/v2/ai/proposals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mission_id:missionId,id:planId,goal,target,save:true})});
      const data=await response.json();
      if(!response.ok)throw new Error(data.error||("proposal HTTP "+response.status));

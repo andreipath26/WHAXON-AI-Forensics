@@ -9,7 +9,7 @@ Legacy implementation modules remain in the repository, but exposed legacy `run 
 # Engine V2 legacy execution inventory
 
 This inventory records Python callsites that invoke `run_tool` or
-`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 115 API method/path bindings. It is guarded by
+`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 123 API method/path bindings. It is guarded by
 `tests/test_engine_v2_legacy_callsite_inventory.py`: adding, removing, or moving
 a callsite requires reviewing its execution path and updating the classification.
 
@@ -297,7 +297,7 @@ handler binding for all Flask `/api/*` routes, including read/status/export
 routes. The matrix below summarizes consequential ownership and authorization
 boundaries; it does not claim to guard UI controls.
 
-A static decorator census currently finds 115 `/api/*` method/path bindings,
+A static decorator census currently finds 123 `/api/*` method/path bindings,
 22 distinct `/ui-v2/*` page handlers with 23 route aliases, and five other
 health/root/settings/favicon routes in `interfaces/web/server.py`. The matrix below covers consequential
 execution, authorization-state, cancellation and provisioning routes. This census makes every method/path/handler binding reviewable. It does not replace the handler-family semantics, persistence, access-control or test evidence mapped below; those remain bounded and are not inferred from route registration.
@@ -334,7 +334,7 @@ is not UI acceptance or authorization to change the frozen pages.
 
 #### Exact Flask API method/path/handler census
 
-The following index lists every one of the **115** `/api/*` decorator bindings
+The following index lists every one of the **123** `/api/*` decorator bindings
 from the AST guard. It is a binding census, not a security approval: GET routes
 are reads/status/exports; POST and DELETE routes may mutate state or dispatch
 work, as classified in the family tables below. Handler source and the cited
@@ -409,6 +409,8 @@ test family remain authoritative for side effects and access-control limits.
 | `GET` | `/api/v2/capabilities` | `workflow_v2_capabilities` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/ai/proposals` | `workflow_v2_ai_proposal` | AI Action to V2 workflow proposal; optional immutable plan persistence; no approval or execution |
 | `POST` | `/api/v2/workflow-proposals` | `workflow_v2_workflow_proposal` | Fixed-argument tool or evidence-bound verification plan proposal; optional immutable plan persistence; no approval or execution |
+| `GET` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | Read global human-in-the-loop operation mode (`manual`, `assisted`, `supervised`) and policy catalog |
+| `POST` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | Persist global human-in-the-loop operation mode in `settings.json`; never approves or executes |
 | `GET` | `/api/v2/missions` | `workflow_v2_missions` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/missions` | `workflow_v2_missions` | Core workflow registry, stores and lifecycle services |
 | `GET` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | Core workflow registry, stores and lifecycle services |
@@ -416,12 +418,18 @@ test family remain authoritative for side effects and access-control limits.
 | `GET` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/missions/<mission_id>/deadline` | `workflow_v2_mission_deadline` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/missions/<mission_id>/mode` | `workflow_v2_mission_mode` | Read effective operation mode (per-mission override or global setting) |
+| `POST` | `/api/v2/missions/<mission_id>/mode` | `workflow_v2_mission_mode` | Set or clear per-mission operation mode override; never approves or executes |
 | `GET` | `/api/v2/missions/<mission_id>/plans` | `workflow_v2_mission_plans` | Core workflow registry, stores and lifecycle services |
 | `GET` | `/api/v2/missions/<mission_id>/report` | `workflow_v2_mission_report` | Ordered mission-level, evidence-bound report; partial status is preserved |
 | `GET` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | Core workflow registry, stores and lifecycle services |
 | `GET` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | Durable cumulative runtime budget across all plans in the mission |
 | `POST` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | Tightening-only durable runtime cap; dispatch and active async work recheck the barrier |
+| `GET` | `/api/v2/missions/<mission_id>/supervised-ai` | `workflow_v2_mission_supervised_ai` | Read durable iterative human-in-the-loop supervised AI session status and awaiting-plan evidence readiness |
+| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/start` | `workflow_v2_mission_supervised_ai_start` | Start iterative supervised AI session in `supervised` mode; saves Step 1 plan without approval or execution |
+| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/advance` | `workflow_v2_mission_supervised_ai_advance` | Draft next bounded V2 plan from sealed Engine V2 evidence; requires explicit human approval before execution |
+| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/stop` | `workflow_v2_mission_supervised_ai_stop` | Stop an active supervised AI session without mutating approved plans |
 | `GET` | `/api/v2/providers` | `workflow_v2_providers` | Core workflow registry, stores and lifecycle services |
 | `GET` | `/api/v2/providers/portfolio-audit` | `workflow_v2_portfolio_audit` | Core workflow registry, stores and lifecycle services |
 | `GET` | `/api/v2/workflow-runs/<request_id>` | `workflow_v2_run_request_status` | Core workflow registry, stores and lifecycle services |

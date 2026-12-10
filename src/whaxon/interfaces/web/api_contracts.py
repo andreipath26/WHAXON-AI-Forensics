@@ -158,12 +158,57 @@ class WorkflowPlanReconciliationRequest(BaseModel):
 
 
 class WorkflowMissionCreateRequest(BaseModel):
-    """Mission identity and objective accepted by the existing V2 route."""
+    """Mission identity, objective, and optional mode accepted by the V2 route."""
 
     model_config = ConfigDict(strict=True, extra="ignore")
 
     id: str
     objective: str
+    operation_mode: str | None = None
+
+
+class OperationModeUpdateRequest(BaseModel):
+    """Global human-in-the-loop operation mode update request."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    mode: Literal["manual", "assisted", "supervised"]
+
+
+class MissionOperationModeUpdateRequest(BaseModel):
+    """Per-mission operation mode override (or inherit/null to clear)."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    mode: Literal["manual", "assisted", "supervised", "inherit"] | None = None
+
+
+class SupervisedAISessionStartRequest(BaseModel):
+    """Start an iterative human-in-the-loop supervised AI session on a mission."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    goal: str = Field(min_length=1, max_length=10_000)
+    target: str = Field(min_length=1, max_length=2_048)
+    max_steps: int = Field(default=6, ge=1, le=12)
+    plan_id: str | None = None
+
+
+class SupervisedAISessionAdvanceRequest(BaseModel):
+    """Advance a supervised AI session to draft the next bounded V2 step."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    plan_id: str | None = None
+    approve_phase: Literal["recon", "enumeration", "vulnerability"] | None = None
+
+
+class SupervisedAISessionStopRequest(BaseModel):
+    """Stop an active supervised AI session without affecting approved plans."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    reason: str = Field(default="stopped by operator", max_length=500)
 
 
 class WorkflowPlanCreateRequest(BaseModel):
