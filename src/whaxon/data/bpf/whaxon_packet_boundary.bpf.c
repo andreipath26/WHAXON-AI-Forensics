@@ -51,6 +51,7 @@
 #define WHAXON_SELECTOR_IP_PROTOCOL 3
 #define WHAXON_FLAG_BROADCAST_APPROVED 1
 #define WHAXON_FLAG_MULTICAST_APPROVED 2
+#define WHAXON_FRAGMENT_TTL_NS 5000000000ULL
 
 struct whaxon_policy {
     __u32 mode;
@@ -71,6 +72,13 @@ struct whaxon_flow_key {
     __u8 destination[16];
 };
 
+struct whaxon_fragment_key {
+    __be32 source;
+    __be32 destination;
+    __be16 identification;
+    __u8 protocol;
+    __u8 padding;
+} __attribute__((packed));
 struct whaxon_l2_flow {
     __u8 destination[6];
     __u8 source[6];
@@ -112,6 +120,15 @@ struct {
     __type(value, __u8);
     __uint(pinning, LIBBPF_PIN_BY_NAME);
 } l3_flow_map SEC(".maps");
+/* Per-attempt association: only later fragments of a first fragment whose
+ * exact destination/protocol/port tuple already matched may pass. */
+struct {
+    __uint(type, BPF_MAP_TYPE_LRU_HASH);
+    __uint(max_entries, 4096);
+    __type(key, struct whaxon_fragment_key);
+    __type(value, __u64);
+    __uint(pinning, LIBBPF_PIN_BY_NAME);
+} fragment_map SEC(".maps");
 
 static __always_inline int bytes_equal(const __u8 *left, const __u8 *right, __u32 length)
 {
@@ -190,7 +207,9 @@ static __always_inline int match_l3(
      * selector (for example generic IP with protocol 6). That exact protocol
      * rule is a separate approved tuple and intentionally allows its ports.
      */
-    if (selector_kind != WHAXON_SELECTOR_IP_PROTOCOL) {
+    if (selector_kind != WHAXON_SELECTOR_IP_PROTOCOL
+        && protocol != IPPROTO_TCP && protocol != IPPROTO_UDP
+        && protocol != IPPROTO_ICMP && protocol != IPPROTO_ICMPV6) {
         key.selector_kind = WHAXON_SELECTOR_IP_PROTOCOL;
         key.selector_value = protocol;
         found = bpf_map_lookup_elem(&l3_flow_map, &key);
@@ -206,9 +225,11 @@ static __always_inline int parse_l3_v4(struct __sk_buff *skb, __u32 offset, __u3
     __u32 zero = 0;
     __u32 ihl;
     __u16 frag;
+    __u16 fragment_offset;
     __u16 selector = 0;
     __u16 selector_kind = WHAXON_SELECTOR_IP_PROTOCOL;
     __u8 protocol;
+    struct whaxon_fragment_key fragment = {};
 
     policy = (struct whaxon_policy *)bpf_map_lookup_elem(&policy_map, &zero);
     if (!policy || policy->mode != expected_mode || skb->len < offset + sizeof(ip))
@@ -221,10 +242,25 @@ static __always_inline int parse_l3_v4(struct __sk_buff *skb, __u32 offset, __u3
     if (bpf_ntohs(ip.tot_len) < ihl || skb->len < offset + bpf_ntohs(ip.tot_len))
         return 0;
     frag = bpf_ntohs(ip.frag_off);
-    if (frag & (IP_MF | IP_OFFSET))
-        return 0;
+    fragment_offset = frag & IP_OFFSET;
     protocol = ip.protocol;
     __builtin_memcpy(destination, &ip.daddr, 4);
+    if (fragment_offset != 0) {
+        __u64 *expiry;
+        __u64 now = bpf_ktime_get_ns();
+        fragment.source = ip.saddr;
+        fragment.destination = ip.daddr;
+        fragment.identification = ip.id;
+        fragment.protocol = protocol;
+        expiry = bpf_map_lookup_elem(&fragment_map, &fragment);
+        if (!expiry)
+            return 0;
+        if (*expiry < now) {
+            bpf_map_delete_elem(&fragment_map, &fragment);
+            return 0;
+        }
+        return consume_packet(policy);
+    }
 
     if (protocol == IPPROTO_TCP || protocol == IPPROTO_UDP) {
         __be16 port_be;
@@ -250,6 +286,15 @@ static __always_inline int parse_l3_v4(struct __sk_buff *skb, __u32 offset, __u3
     }
     if (!match_l3(AF_INET, protocol, selector_kind, selector, destination))
         return 0;
+    if (frag & IP_MF) {
+        __u64 expiry = bpf_ktime_get_ns() + WHAXON_FRAGMENT_TTL_NS;
+        fragment.source = ip.saddr;
+        fragment.destination = ip.daddr;
+        fragment.identification = ip.id;
+        fragment.protocol = protocol;
+        if (bpf_map_update_elem(&fragment_map, &fragment, &expiry, BPF_ANY) < 0)
+            return 0;
+    }
     return consume_packet(policy);
 }
 
