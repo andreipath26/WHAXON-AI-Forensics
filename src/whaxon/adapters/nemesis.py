@@ -307,6 +307,36 @@ def _append(argv: list[str], flag: str, value: Any | None) -> None:
         argv.extend([flag, str(value)])
 
 
+def nemesis_l2_policy(packet_spec: dict[str, Any], target: str, *, timeout_s: float) -> dict[str, Any]:
+    """Derive the kernel helper's exact L2 policy from approved typed inputs."""
+    spec = normalize_nemesis_packet_spec(packet_spec, target)
+    if spec["layer"] != "l2":
+        raise ValueError("L2 policy requires layer=l2")
+    protocol = spec["protocol"]
+    if protocol not in {"arp", "rarp", "ethernet"}:
+        raise ValueError("L2 policy supports ARP, RARP, or Ethernet only")
+    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or not 0 < timeout_s <= 20:
+        raise ValueError("L2 policy timeout must be from 0 to 20 seconds")
+    return {
+        "mode": "l2",
+        "target_ipv4": target,
+        "protocol": protocol,
+        "interface": spec["interface"],
+        "source_mac": spec["source_mac"],
+        "target_mac": spec["destination_mac"],
+        "arp_target_ipv4": target if protocol in {"arp", "rarp"} else None,
+        "ether_type": (
+            0x0806 if protocol == "arp" else
+            0x8035 if protocol == "rarp" else
+            spec["ethernet_type"]
+        ),
+        "broadcast_approved": bool(spec.get("allow_broadcast", False)),
+        "packet_budget": spec["packet_count"],
+        "interval_s": spec["interval_s"],
+        "timeout_s": float(timeout_s),
+    }
+
+
 def build_nemesis_argv(
     *, target: str, protocol: str | None = None,
     destination_port: int | None = None,
