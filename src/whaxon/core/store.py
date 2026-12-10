@@ -708,7 +708,7 @@ class JobStore:
             keys = _SENSITIVE_PRIMARY_KEYS[table]
             args = [repr(table), repr(column), source + "." + column]
             args.extend(source + "." + key for key in keys)
-            suffix = " " + match.group(4) if match.group(4) else ""
+            suffix = " " + match.group(4) if match.group(4) and alias not in reserved else ""
             return "(SELECT whaxon_decrypt(" + ", ".join(args) + ") FROM " + match.group(3) + suffix
         return pattern.sub(replace, sql)
 
