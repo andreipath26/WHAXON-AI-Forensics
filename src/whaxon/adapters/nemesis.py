@@ -197,7 +197,7 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
             "rip_next_hop", "ospf_router_id", "ospf_area_id",
             "ospf_neighbor", "ospf_link_state_id", "ospf_link_id",
             "ospf_link_data", "ospf_forward_address", "ospf_netmask",
-            "ospf_attached_router", "dhcp_gateway", "dhcp_server",
+            "ospf_attached_router", "ospf_advertising_router", "ospf_source_router_id", "dhcp_gateway", "dhcp_server",
             "dhcp_client", "dhcp_your_ip",
         }:
             spec[field] = _canonical_ipv4(spec[field], field)
@@ -354,6 +354,8 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         raise ValueError("OSPF requires an explicit packet type")
     if protocol == "ospf":
         packet_type = spec["ospf_type"]
+        if "ospf_router_id" in spec and "ospf_source_router_id" in spec:
+            raise ValueError("use only one OSPF source router ID field")
         if "ospf_sequence" in spec and packet_type != "D":
             raise ValueError("ospf_sequence applies only to database description packets")
         if "ospf_lsa_count" in spec and packet_type != "U":
@@ -571,7 +573,7 @@ def build_nemesis_argv(
         # -p takes the packet type as its argument (H/D/R/U/UR/UN/US/UE).
         argv.extend(["-p", packet_type])
         for field, flag in (
-            ("ospf_area_id", "-A"), ("ospf_router_id", "-R"),
+            ("ospf_area_id", "-A"),
             ("ospf_neighbor", "-N"), ("ospf_dead_interval", "-i"),
             ("ospf_interval", "-l"),
             ("ospf_max_datagram_length", "-z"),
@@ -587,6 +589,8 @@ def build_nemesis_argv(
             ("ospf_source_router_id", "-R"), ("ospf_summary_cost", "-c"),
         ):
             _append(argv, flag, spec.get(field))
+        source_router_id = spec.get("ospf_source_router_id", spec.get("ospf_router_id"))
+        _append(argv, "-R", source_router_id)
 
     if "ip_fragment_flags" in spec:
         for flag in spec["ip_fragment_flags"]:
