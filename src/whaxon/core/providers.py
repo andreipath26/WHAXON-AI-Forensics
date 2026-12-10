@@ -455,7 +455,6 @@ _HYDRA_INPUT_SCHEMA = {
     "type": "object",
     "properties": {
         "http_proxy_destination_url": {"type": "string", "maxLength": 2048, "x-whaxon-services": ["http-proxy"], "x-whaxon-required-when": {"service": "http-proxy"}},
-        "http_proxy_destination_url": {"type": "string", "maxLength": 2048, "x-whaxon-services": ["http-proxy"], "x-whaxon-required-when": {"service": "http-proxy"}},
         "http_path": {"type": "string", "maxLength": 512, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"], "x-whaxon-required-when": {"service": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]}},
         "http_form_fields": {"type": "string", "maxLength": 1024, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"], "x-whaxon-required-when": {"service": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]}},
         "http_failure_marker": {"type": "string", "maxLength": 128, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]},
