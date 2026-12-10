@@ -832,6 +832,79 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
 
 
 
+def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
+    """Encrypt complete raw Hydra output before any JobStore line is published."""
+    def capture(payload: dict[str, Any]) -> str:
+        import base64
+        import json
+
+        required = {"stdout", "stderr", "exit_code", "cancelled", "output_truncated"}
+        if (not isinstance(payload, dict) or set(payload) != required
+                or not isinstance(payload.get("stdout"), bytes)
+                or not isinstance(payload.get("stderr"), bytes)):
+            raise RuntimeError("Hydra sensitive output callback received an invalid payload")
+        attempt_id = getattr(task, "_attempt_id", None)
+        if not isinstance(attempt_id, str) or not attempt_id:
+            raise RuntimeError("Hydra output encryption requires an active workflow attempt")
+        attempt = store.workflow_attempt_context(attempt_id)
+        if (not isinstance(attempt, dict)
+                or attempt.get("attempt_id") != attempt_id
+                or attempt.get("task_id") != task.id
+                or attempt.get("target") != task.target):
+            raise RuntimeError("Hydra output encryption context does not match the active task")
+        raw = json.dumps({
+            "format": "whaxon.hydra.raw-output.v1",
+            "stdout_base64": base64.b64encode(payload["stdout"]).decode("ascii"),
+            "stderr_base64": base64.b64encode(payload["stderr"]).decode("ascii"),
+            "exit_code": payload.get("exit_code"),
+            "cancelled": bool(payload.get("cancelled")),
+            "output_truncated": bool(payload.get("output_truncated")),
+        }, sort_keys=True, separators=(",", ":")).encode("ascii")
+        from .sensitive_vault import SensitiveEvidenceVault
+
+        vault = SensitiveEvidenceVault(store.path.parent / "sensitive-evidence")
+        artifact = vault.store(
+            raw, job_id=job_id, plan_id=attempt["plan_id"], task_id=attempt["task_id"],
+            attempt_id=attempt["attempt_id"], target=attempt["target"],
+            purpose="hydra-credential-audit", provider_id=manifest.provider_id,
+            provider_version=manifest.provider_version,
+            manifest_fingerprint=manifest.fingerprint,
+        )
+        context = {
+            "job_id": job_id, "plan_id": attempt["plan_id"],
+            "task_id": attempt["task_id"], "task_key": attempt.get("task_key"),
+            "attempt_id": attempt["attempt_id"], "target": attempt["target"],
+            "capability_id": task.capability_id, "purpose": "hydra-credential-audit",
+            "provider_id": manifest.provider_id,
+            "provider_version": manifest.provider_version,
+            "manifest_fingerprint": manifest.fingerprint,
+        }
+        store.add_evidence(
+            job_id, "sensitive_evidence", artifact["artifact_id"],
+            path=artifact["path"],
+            note=json.dumps({"artifact": artifact, "context": context},
+                            sort_keys=True, separators=(",", ":")),
+        )
+        from ..adapters import get_adapter
+
+        adapter = get_adapter("hydra")
+        lines = []
+        for stream in ("stdout", "stderr"):
+            text = payload[stream].decode("utf-8", errors="replace")
+            lines.extend((stream, line) for line in text.splitlines())
+        findings = adapter.parse(lines, ctx={"target": task.target}) if adapter is not None else []
+        for seq, finding in enumerate(findings):
+            store.append_finding(job_id, finding, seq)
+        capture_status = "truncated" if payload.get("output_truncated") else (
+            "partial" if payload.get("cancelled") or payload.get("exit_code") not in (0, None)
+            else "complete"
+        )
+        return "hydra capture_status={} artifact={} ciphertext_sha256={} credential_findings={} exit_code={}".format(
+            capture_status, artifact["artifact_id"], artifact["ciphertext_sha256"],
+            len(findings), payload.get("exit_code"),
+        )
+    return capture
+
 class CatalogAdapterProvider:
     """Resolve bound catalog tools and execute through ToolRunner.
 
@@ -1226,6 +1299,9 @@ class CatalogAdapterProvider:
                 if tool_id == "hydra":
                     run_kwargs["task_context"] = task
                     run_kwargs["extra_readonly_paths"] = extra_readonly_paths
+                    run_kwargs["sensitive_output_handler"] = (
+                        _hydra_sensitive_output_handler(self.store, task, expected, job_id)
+                    )
                 returned_id = await self.runner.run_tool(**run_kwargs)
             finally:
                 if credential_stage_dir is not None:
