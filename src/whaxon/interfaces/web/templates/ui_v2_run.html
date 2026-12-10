@@ -866,6 +866,20 @@
       control.className = "w-full bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40";
       if (type === "boolean") control.className = "accent-primary h-4 w-4";
       wrapper.append(label, control);
+      if (selected.manifest.capability_id === "session.wmi.command" &&
+          (name === "rpc_port_min" || name === "rpc_port_max")) {
+        const hint = document.createElement("span");
+        hint.className = "text-outline text-xs";
+        hint.textContent = "Enter the target's configured Windows DCOM/RPC TCP range. The approved interval may span at most 16,384 ports.";
+        wrapper.append(hint);
+      }
+      if (selected.manifest.capability_id === "tool.hydra" && name === "secondary_targets") {
+        control.placeholder = "JSON array of exact in-scope URLs; required for HTTP proxy services";
+        const hint = document.createElement("span");
+        hint.className = "text-outline text-xs";
+        hint.textContent = "These URLs are plan-bound and scope-checked. A remote proxy's outbound requests cannot be constrained by WHAXON's local firewall.";
+        wrapper.append(hint);
+      }
       if (wrapper.dataset.v2ServiceHelp) {
         const help = document.createElement("span");
         help.className = "text-outline text-xs";
@@ -1032,7 +1046,7 @@
         ),
       ).length;
       v2CapabilitySelect.replaceChildren(new Option(
-        readyCount ? "Choose executable capability…" : "No executable V2 provider",
+        selectableCount ? "Choose executable capability…" : "No executable V2 provider",
         "",
       ));
       for (const [capabilityId, value] of v2Capabilities) {
@@ -1115,6 +1129,12 @@
       const verdict = await api("/api/v2/scope/check", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target, capability_id: selected.manifest.capability_id})});
       if (verdict.allowed !== true) throw new Error("Target is outside the configured scope. No mission or plan was created.");
       const inputs = v2ReadCapabilityInputs();
+      if (selected.manifest.capability_id === "session.wmi.command") {
+        const low = inputs.rpc_port_min, high = inputs.rpc_port_max;
+        if (!Number.isInteger(low) || !Number.isInteger(high) || low < 1 || high > 65535 || low > high || high - low + 1 > 16384) {
+          throw new Error("WMI requires the target's explicit DCOM/RPC TCP range, no wider than 16,384 ports.");
+        }
+      }
       missionId = v2NewId("ui-mission-");
       const planId = v2NewId("ui-plan-");
       await api("/api/v2/missions", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:missionId,objective})});
