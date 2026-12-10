@@ -658,7 +658,7 @@ class ToolRunner:
             or any(ch in host for ch in "/@\\r\\n\\0")
             or any(ch in domain for ch in "/:@\\r\\n\\0")
             or port != 445
-            or any(ch in password for ch in "\\r\\n\\0")
+            or any(ch in password for ch in "\r\n\0")
         ):
             return _SessionProcessResult("[error] invalid secretsdump identity or credentials", 2)
         if not password:
@@ -686,7 +686,7 @@ class ToolRunner:
                 start_new_session=(_os.name == "posix"),
             )
             stdout, stderr = await _asyncio.wait_for(
-                proc.communicate((password + "\\n").encode()), timeout=timeout_s,
+                proc.communicate((password + "\n").encode()), timeout=timeout_s,
             )
         except TimeoutError:
             if proc is not None:
@@ -698,7 +698,7 @@ class ToolRunner:
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err:
-            text = (text + "\\n" + err) if text else err
+            text = (text + "\n" + err) if text else err
         if not text and proc.returncode:
             text = "[error] impacket-secretsdump exited"
         return _SessionProcessResult(text, int(proc.returncode or 0))
