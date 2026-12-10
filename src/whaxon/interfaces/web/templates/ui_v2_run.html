@@ -168,10 +168,12 @@
       <input id="v2-mission-objective" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" placeholder="Assessment objective" maxlength="500" />
       <label class="sr-only" for="v2-capability-select">Executable Engine V2 capability</label>
       <select id="v2-capability-select" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" aria-label="Executable Engine V2 capability" disabled><option value="">Loading V2 provider inventory…</option></select>
+      <label class="sr-only" for="v2-provider-select">Implementation provider</label>
+      <select id="v2-provider-select" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" aria-label="Implementation provider" disabled><option value="">Choose a capability first</option></select>
       <button id="v2-create-plan" class="px-space-sm py-1 rounded bg-primary-container text-on-primary font-code-sm text-code-sm font-semibold" type="button" disabled>Create Mission &amp; Plan</button>
     </div>
     <div id="v2-input-fields" class="mt-space-sm grid grid-cols-1 md:grid-cols-2 gap-space-sm" aria-label="Selected capability inputs"></div>
-    <p id="v2-authoring-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">Select a V2 capability and supply the fields from its manifest. The server revalidates all inputs.</p>
+    <p id="v2-authoring-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">Select a V2 capability and implementation provider, then supply the fields from its manifest. Changing providers invalidates plans pinned to the previous provider; create a new plan and approval.</p>
     <details class="mt-space-sm rounded bg-surface-container-lowest p-space-sm">
       <summary class="cursor-pointer font-label-sm text-label-sm text-on-surface-variant">All registered V2 provider readiness</summary>
       <div id="v2-provider-inventory" class="mt-space-xs space-y-1 font-code-sm text-code-sm" aria-live="polite">Loading provider inventory…</div>
@@ -608,6 +610,7 @@
   const v2PlanSelect = $("v2-plan-select");
   const v2UsePlan = $("v2-use-plan");
   const v2CapabilitySelect = $("v2-capability-select");
+  const v2ProviderSelect = $("v2-provider-select");
   const v2ProviderInventory = $("v2-provider-inventory");
   const v2InputFields = $("v2-input-fields");
   const v2ObjectiveInput = $("v2-mission-objective");
@@ -627,6 +630,7 @@
   let v2RequestId = null;
   let v2PollTimer = null;
   let v2Capabilities = new Map();
+  let v2ProvidersByCapability = new Map();
   let v2CreateInProgress = false;
   const v2AuthoringSay = (message, error=false) => {
     if (!v2AuthoringMessage) return;
@@ -692,6 +696,49 @@
       v2SetControls();
       v2Say("Could not load plans: " + error.message, true);
       return false;
+    }
+  }
+  function v2RenderProviderOptions() {
+    if (!v2ProviderSelect) return;
+    const capabilityId = v2CapabilitySelect?.value;
+    const choices = v2ProvidersByCapability.get(capabilityId) || [];
+    const current = choices.find(item => item.selected_for_execution === true)?.provider_id || "";
+    v2ProviderSelect.replaceChildren(new Option(
+      choices.length ? "Choose implementation provider…" : "No provider implementations registered", "",
+    ));
+    for (const provider of choices) {
+      const ready = provider.executable === true;
+      const state = provider.selected_for_execution === true ? "selected" : "available to select";
+      const readiness = ready ? "ready" : (provider.readiness || "blocked") +
+        (provider.reason ? ": " + provider.reason : "");
+      const option = new Option(
+        String(provider.provider_id || "unknown") + " · " + state + " · " + readiness,
+        String(provider.provider_id || ""),
+      );
+      option.disabled = provider.registered !== true || !provider.provider_id;
+      v2ProviderSelect.add(option);
+    }
+    if (current) v2ProviderSelect.value = current;
+    v2ProviderSelect.disabled = choices.length === 0;
+  }
+  async function v2SelectProvider() {
+    const capabilityId = v2CapabilitySelect?.value;
+    const providerId = v2ProviderSelect?.value;
+    if (!capabilityId || !providerId) return;
+    v2ProviderSelect.disabled = true;
+    try {
+      const result = await api("/api/v2/providers/select", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({capability_id: capabilityId, provider_id: providerId}),
+      });
+      const bindingChanged = result?.plans_pinned_to_previous_provider_invalidated === true;
+      v2AuthoringSay(bindingChanged
+        ? "Provider selected. Plans pinned to " + String(result.previous_provider_id || "the previous provider") + " are invalid; re-propose and re-approve them."
+        : "Provider selected. Existing plan bindings were not changed.");
+      await v2LoadCapabilities(capabilityId);
+    } catch (error) {
+      v2AuthoringSay("Provider selection failed: " + error.message, true);
+      await v2LoadCapabilities(capabilityId);
     }
   }
   function v2RenderCapabilityInputs() {
@@ -911,14 +958,21 @@
     }
     return values;
   }
-  async function v2LoadCapabilities() {
+  async function v2LoadCapabilities(restoreCapability = "") {
     if (!v2CapabilitySelect) return;
+    const previousCapability = restoreCapability || v2CapabilitySelect.value;
     try {
       const [manifests, inventory] = await Promise.all([
         api("/api/v2/capabilities"), api("/api/v2/providers"),
       ]);
       if (!Array.isArray(manifests) || !Array.isArray(inventory)) {
         throw new Error("The server returned an invalid provider inventory.");
+      }
+      v2ProvidersByCapability = new Map();
+      for (const item of inventory) {
+        const rows = v2ProvidersByCapability.get(item.capability_id) || [];
+        rows.push(item);
+        v2ProvidersByCapability.set(item.capability_id, rows);
       }
       if (v2ProviderInventory) {
         v2ProviderInventory.replaceChildren();
@@ -986,6 +1040,8 @@
         v2CapabilitySelect.add(option);
       }
       v2CapabilitySelect.disabled = readyCount === 0;
+      if (previousCapability && v2Capabilities.has(previousCapability)) v2CapabilitySelect.value = previousCapability;
+      v2RenderProviderOptions();
       v2RenderCapabilityInputs();
       if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || readyCount === 0;
       v2AuthoringSay(readyCount
@@ -1547,7 +1603,8 @@
   $("v2-refresh-missions")?.addEventListener("click", v2LoadMissions);
   v2MissionSelect?.addEventListener("change", v2LoadMissionPlans);
   v2PlanSelect?.addEventListener("change", v2SetControls);
-  v2CapabilitySelect?.addEventListener("change", () => { v2RenderCapabilityInputs(); v2SetControls(); });
+  v2CapabilitySelect?.addEventListener("change", () => { v2RenderProviderOptions(); v2RenderCapabilityInputs(); v2SetControls(); });
+  v2ProviderSelect?.addEventListener("change", v2SelectProvider);
   v2InputFields?.addEventListener("change", v2UpdateConditionalFields);
   v2UsePlan?.addEventListener("click", v2ReviewSelectedPlan);
   v2CreateButton?.addEventListener("click", v2CreatePlan);
