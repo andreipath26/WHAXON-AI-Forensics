@@ -713,10 +713,6 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         source_id = inputs.get("url_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
             raise ValueError("Hydra URL source ID is invalid")
-    elif mode == "proxy_url_list":
-        source_id = inputs.get("url_source_id")
-        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
-            raise ValueError("Hydra URL source ID is invalid")
     if mode in {"single_user_password_list", "user_list_password_list"}:
         source_id = inputs.get("password_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
