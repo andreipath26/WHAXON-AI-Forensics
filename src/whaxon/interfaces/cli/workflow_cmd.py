@@ -382,6 +382,12 @@ def _parser() -> argparse.ArgumentParser:
     resolve_attempt.add_argument("--actor", required=True)
     resolve_attempt.add_argument("--evidence-ref", required=True)
     resolve_attempt.add_argument("--note", required=True)
+    recover_result = plan_commands.add_parser(
+        "recover-provider-result",
+        help="recover an exact persisted provider result for an uncertain attempt without replay",
+    )
+    recover_result.add_argument("--id", required=True)
+    recover_result.add_argument("--attempt-id", required=True)
     rate = plan_commands.add_parser("rate-limit", help="set a durable minimum claim interval")
     rate.add_argument("--id", required=True)
     rate.add_argument("--min-spacing-seconds", type=float, required=True)
@@ -919,6 +925,12 @@ def main(args: list[str] | None = None) -> int:
                 options.id, options.attempt_id,
                 disposition=options.disposition, actor=options.actor,
                 evidence_ref=options.evidence_ref, note=options.note,
+            )
+            print(json.dumps(result, sort_keys=True))
+            return 0
+        if options.command == "plan" and options.plan_command == "recover-provider-result":
+            result = core.recover_workflow_attempt_from_provider_job(
+                options.id, options.attempt_id,
             )
             print(json.dumps(result, sort_keys=True))
             return 0
