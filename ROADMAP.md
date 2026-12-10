@@ -26,7 +26,7 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 | **Phase 5** | Durable Lifecycle, Transactional SQLite Epochs, Crash Recovery | **Active; acceptance open** |
 | **Phase 6** | Cross-Client Parity (CLI, TUI, REST, Web) & Shared Service Seams | **Active; acceptance open** |
 | **Phase 7** | Complete Core Operator UI Wiring (7 Pages, Zero Mocks) | **Active; acceptance open** |
-| **Phase 8** | Solo-v1.0 Release Readiness, Security & Confinement Remediation, HOLD Lift | **Active; acceptance open** |
+| **Phase 8** | Full-Scope Release Readiness, Security & Confinement Remediation, Release Decision | **Active; acceptance open** |
 
 ---
 
