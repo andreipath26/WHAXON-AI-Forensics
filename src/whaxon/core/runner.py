@@ -978,7 +978,8 @@ class ToolRunner:
         return _SessionProcessResult(text, code, cancelled=cancelled, output_truncated=output_truncated)
 
     async def _run_wmi_session(self, session_id: str, command: str,
-                              timeout_s: float, *, network_lease=None) -> str:
+                              timeout_s: float, *, network_lease=None,
+                              job_id: str) -> str:
         """Run a command over WMI via impacket-wmiexec.
 
         session_id format: wmi:user@host[:port]. Credentials come from
@@ -1038,6 +1039,7 @@ class ToolRunner:
             network_lease=network_lease,
         )
         child_env = self._sanitize_tool_environment()
+        proc = None
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
@@ -1047,15 +1049,29 @@ class ToolRunner:
                 env=child_env,
                 start_new_session=(_os.name == "posix"),
             )
+            # Register the process group so revocation/cancellation can stop
+            # this exact WMI child and its descendants while the lease is live.
+            self._procs[job_id] = proc
+            self._proc_loops[job_id] = _asyncio.get_running_loop()
             stdout, stderr = await _asyncio.wait_for(
                 proc.communicate((password + "\n").encode()), timeout=timeout_s,
             )
+        except _asyncio.CancelledError:
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            raise
         except TimeoutError:
-            await self._kill_process_tree(proc)
-            await proc.wait()
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
             return _SessionProcessResult("[error] wmi timeout", 124)
         except FileNotFoundError:
             return _SessionProcessResult("[error] impacket-wmiexec not found", 127)
+        finally:
+            if self._procs.get(job_id) is proc:
+                self._procs.pop(job_id, None)
+                self._proc_loops.pop(job_id, None)
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err and not text:
@@ -1198,6 +1214,7 @@ class ToolRunner:
                 try:
                     result = await self._run_wmi_session(
                         session_id, command, timeout_s, network_lease=network_lease,
+                        job_id=job_id,
                     )
                 finally:
                     if not network_client.release(network_lease.lease_id):
