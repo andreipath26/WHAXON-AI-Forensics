@@ -1794,7 +1794,7 @@ Use the default credentials only for a local loopback instance. Never copy these
 
 ## Part 14 — Nemesis packet-probe integration
 
-**Implementation status: active in PR #323, pending CI and review.** [libnet/Nemesis](https://github.com/libnet/nemesis) is a command-line packet crafting and injection utility, not a capture or analysis engine. WHAXON integrates a bounded subset as an Engine V2 capability for explicitly approved IPv4 probes: one TCP SYN, one empty UDP datagram, or one ICMP echo request.
+**Implementation status: active in PR #324, pending CI and review.** [libnet/Nemesis](https://github.com/libnet/nemesis) is a command-line packet crafting and injection utility, not a capture or analysis engine. WHAXON integrates a bounded subset as an Engine V2 capability for explicitly approved IPv4 probes: one TCP SYN, one empty UDP datagram, or one ICMP echo request.
 
 ### Operator flow
 
