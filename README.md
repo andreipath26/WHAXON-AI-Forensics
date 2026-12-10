@@ -128,7 +128,7 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-WHAXON's current codebase spans **60 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
+WHAXON's current codebase spans **62 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
 
 ### 1. Engine V2 durable orchestration and governance
 
@@ -215,7 +215,7 @@ The packaged `src/whaxon/data/tools.json` contains 25 tool entries. The current 
 - `hydra`: add an approved, typed credential-audit provider with explicit service, credential-source, rate, attempt, scope, and evidence controls.
 - `impacket`: expose supported modules through typed provider operations, including secretsdump, with credential references kept outside task inputs and full plan-bound audit.
 - `ssh_cmd` and `wmi_exec`: integrate through typed, plan-approved session operations with credential isolation, host identity checks, command policy, timeouts, process lifecycle and evidence.
-- `echo`: retain as a fixture and complete its provider-path coverage so catalog-to-provider reconciliation has no unexplained entry.
+- `echo`: now admitted as `tool.echo` and `testing.fixture.echo`; its parser records a non-security local fixture result for execution-pipeline qualification.
 - Existing import/offline adapters include Burp Suite XML, HAR, offline NTLM cracking, and pivot tracking; each requires an explicit V2 ingestion or analysis workflow if it is part of the advertised product surface.
 
 ### 4. Scope enforcement, confinement, and forensic integrity
