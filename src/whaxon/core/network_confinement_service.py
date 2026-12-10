@@ -265,12 +265,11 @@ def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, 
             for protocol, ports in ((6, policy["tcp_ports"]), (17, policy["udp_ports"])):
                 for port in ports:
                     flows.append((family, protocol, 1, port, dest))
-            if protocol == 6:
-                for low, high in policy.get("tcp_port_ranges", []):
-                    if high - low + 1 > 16384:
-                        raise RuntimeError("BPF TCP port range exceeds its approved hard cap")
-                    for port in range(low, high + 1):
-                        flows.append((family, 6, 1, port, dest))
+            for low, high in policy.get("tcp_port_ranges", []):
+                if high - low + 1 > 16384:
+                    raise RuntimeError("BPF TCP port range exceeds its approved hard cap")
+                for port in range(low, high + 1):
+                    flows.append((family, 6, 1, port, dest))
             for icmp_type in policy["icmp_types"]:
                 proto = 1 if address.version == 4 else 58
                 flows.append((family, proto, 2, icmp_type, dest))
