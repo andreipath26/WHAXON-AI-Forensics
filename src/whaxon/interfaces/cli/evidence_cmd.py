@@ -55,6 +55,12 @@ def main(args: list[str] | None = None) -> None:
                 raise ValueError("no trusted sealed attempt context matches this artifact")
             if context.get("capability_id") != "session.smb.secretsdump":
                 raise ValueError("artifact is not bound to the secretsdump capability")
+            outcome_status = context.get("outcome_status")
+            seal_status = context.get("seal_status")
+            if seal_status not in {"success", "partial_terminal"}:
+                raise ValueError("artifact has no supported terminal evidence seal")
+            if (seal_status == "success") != (outcome_status == "succeeded"):
+                raise ValueError("provider outcome and evidence seal status disagree")
             context = {
                 "job_id": context["job_id"],
                 "plan_id": context["plan_id"],
@@ -70,7 +76,9 @@ def main(args: list[str] | None = None) -> None:
                 raise ValueError("artifact reference does not match the trusted attempt context")
             print(
                 f"Decrypt encrypted evidence {artifact['artifact_id']} for "
-                f"{context['target']} / {context['purpose']}? Type the artifact ID to continue: ",
+                f"{context['target']} / {context['purpose']} "
+                f"(outcome={outcome_status}, seal={seal_status})? "
+                f"Type the artifact ID to continue: ",
                 end="", flush=True,
             )
             if input().strip() != artifact["artifact_id"]:
@@ -90,6 +98,8 @@ def main(args: list[str] | None = None) -> None:
                     "provider_id": context["provider_id"],
                     "provider_version": context["provider_version"],
                     "manifest_fingerprint": context["manifest_fingerprint"],
+                    "outcome_status": outcome_status,
+                    "seal_status": seal_status,
                 })
                 from whaxon.core.installer import record_sensitive_evidence_access_event
 
