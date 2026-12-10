@@ -189,7 +189,7 @@ class HashcatCapabilityProvider:
                 ],
             },
             limitations=(
-                "Uses only NTLM hash findings from the explicitly selected finished source job, whose target must equal the approved task target.",
+                "Uses only NTLM hash findings from the explicitly selected finished V2 source job with an intact evidence seal and a target equal to the approved task target.",
                 "Hash mode 1000 and dictionary attack mode 0 are fixed; no raw argv, mask, or arbitrary path is accepted.",
                 "The dictionary must be registered by the operator in WHAXON_HASHCAT_WORDLISTS_JSON under an ID.",
                 "Plaintext recoveries are written only to a mode-0600 sensitive artifact; ordinary job output and findings contain no plaintext password.",
@@ -208,6 +208,8 @@ class HashcatCapabilityProvider:
             raise ValueError("selected Hashcat source job does not exist")
         if source.get("status") != "finished" or source.get("target") != task.target:
             raise ValueError("source job must be finished and match the approved target")
+        if not self.store.has_valid_workflow_evidence_seal(source_id):
+            raise ValueError("source job must have an intact Engine V2 evidence seal")
         findings = self.store.get_findings(source_id)
         if not isinstance(findings, list):
             raise ValueError("selected source job has no readable findings")
@@ -546,7 +548,7 @@ class HashcatCapabilityProvider:
             "executable": installed,
             "readiness": "installed" if ready else "registered",
             "reason": (
-                "requires_selected_finished_source_job_registered_wordlist_scope_and_approval"
+                "requires_selected_sealed_source_job_registered_wordlist_scope_and_approval"
                 if ready else "hashcat_or_registered_wordlist_missing"
             ),
             "registered_wordlist_ids": wordlists,
