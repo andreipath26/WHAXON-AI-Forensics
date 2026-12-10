@@ -349,12 +349,24 @@ class MsfSessionCapabilityProvider:
         }
 
     def inventory(self) -> list[dict[str, Any]]:
+        rpc_reachable = False
+        active_session_count = 0
+        failure_reason = ""
+        try:
+            self._assert_loopback_rpc()
+            rpc_reachable = bool(self.msf.is_up())
+            if rpc_reachable:
+                sessions = self.msf.sessions()
+                active_session_count = len(sessions) if isinstance(sessions, dict) else 0
+        except Exception as exc:
+            failure_reason = type(exc).__name__
+        runtime_ready = rpc_reachable and active_session_count > 0
         return [
             {
                 "capability_id": manifest.capability_id,
                 "catalog_tool_id": {
-                    self.SHARES: "smb_shares", self.LIST: "smb_ls",
-                    self.SECRETS_DUMP: "impacket", self.IMPACKET_ALIAS: "impacket",
+                    self.SYSINFO: "msf_sysinfo", self.GETUID: "msf_getuid",
+                    self.HASHDUMP: "msf_hashdump",
                 }.get(manifest.capability_id, ""),
                 "provider_id": manifest.provider_id,
                 "provider_version": manifest.provider_version,
@@ -363,10 +375,17 @@ class MsfSessionCapabilityProvider:
                 "target_types": list(manifest.target_types),
                 "registry_digest": self.registry.digest,
                 "registered": True,
-                "installed": True,
-                "executable": True,
-                "readiness": "registered",
-                "reason": "requires_loopback_msf_rpc_active_session_scope_and_approval",
+                "installed": rpc_reachable,
+                "executable": runtime_ready,
+                "readiness": "installed" if runtime_ready else "registered" if rpc_reachable else "blocked",
+                "reason": (
+                    "loopback_msf_rpc_ready_with_active_sessions" if runtime_ready
+                    else "metasploit_rpc_reachable_no_active_sessions" if rpc_reachable
+                    else "metasploit_rpc_unavailable_or_not_loopback"
+                ),
+                "rpc_reachable": rpc_reachable,
+                "active_session_count": active_session_count,
+                "readiness_error_type": failure_reason,
                 "authorization_required": True,
                 "smoke_tested": False,
                 "lab_validated": False,
@@ -861,6 +880,10 @@ class SmbSessionCapabilityProvider:
         return [
             {
                 "capability_id": manifest.capability_id,
+                "catalog_tool_id": {
+                    self.SHARES: "smb_shares", self.LIST: "smb_ls",
+                    self.SECRETS_DUMP: "impacket", self.IMPACKET_ALIAS: "impacket",
+                }.get(manifest.capability_id, ""),
                 "provider_id": manifest.provider_id,
                 "provider_version": manifest.provider_version,
                 "manifest_fingerprint": manifest.fingerprint,
@@ -875,9 +898,6 @@ class SmbSessionCapabilityProvider:
             }
             for manifest in self.bindings()
         ]
-
-
-_COMMAND_USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
 class CommandSessionCapabilityProvider:
