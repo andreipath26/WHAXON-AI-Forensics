@@ -1,4 +1,4 @@
-"""whaxon evidence <job_id> [--add FILE] [--note TEXT] [--list] [--rm SEQ] [--decrypt SEQ --stdout]."""
+"""whaxon evidence <job_id> [--add FILE] [--note TEXT] [--list] [--rm SEQ] [--decrypt SEQ --stdout] [--key-file PATH]."""
 from __future__ import annotations
 
 import hashlib
@@ -20,11 +20,13 @@ def main(args: list[str] | None = None) -> None:
         return
     job_id = args[0]
     data_dir = Path("data")
+    key_file = None
     action, add_file, note, rm_seq, decrypt_seq, decrypt_stdout = "list", None, None, None, None, False
     i = 1
     while i < len(args):
         a = args[i]
         if a == "--data" and i + 1 < len(args): data_dir = Path(args[i + 1]); i += 2
+        elif a == "--key-file" and i + 1 < len(args): key_file = Path(args[i + 1]); i += 2
         elif a == "--add" and i + 1 < len(args): action, add_file = "add", Path(args[i + 1]); i += 2
         elif a == "--note" and i + 1 < len(args): note = args[i + 1]; i += 2
         elif a == "--list": action = "list"; i += 1
@@ -107,7 +109,7 @@ def main(args: list[str] | None = None) -> None:
             actor = f"uid:{os.getuid()} ({pwd.getpwuid(os.getuid()).pw_name})"
             from whaxon.core.sensitive_vault import SensitiveEvidenceVault
 
-            vault = SensitiveEvidenceVault(data_dir / "sensitive-evidence")
+            vault = SensitiveEvidenceVault(data_dir / "sensitive-evidence", key_file=key_file)
 
             def audit(event):
                 event.update({
