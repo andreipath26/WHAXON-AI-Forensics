@@ -1366,6 +1366,8 @@ def propose_capability_workflow_plan(
         manifest = core.providers.manifest_for(capability_id)
         if manifest.capability_id != capability_id:
             raise ValueError("provider capability does not match the request")
+        from .providers import pin_hydra_credential_sources
+        inputs = pin_hydra_credential_sources(capability_id, inputs)
         task_id = "task-1"
         task = WorkflowTask(
             id=task_id,
