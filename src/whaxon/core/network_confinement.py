@@ -27,6 +27,8 @@ class NetworkLease:
     lease_id: str
     namespace_path: str
     policy_digest: str
+    unit_name: str
+    interface_name: str = ""
 
 
 class NetworkConfinementClient:
@@ -92,15 +94,38 @@ class NetworkConfinementClient:
             "attempt_id": attempt_id,
         })
         lease_id = result.get("lease_id")
-        namespace_path = result.get("namespace_path")
+        namespace_path = result.get("namespace_path", "")
         policy_digest = result.get("policy_digest")
+        unit_name = result.get("unit_name")
+        interface_name = result.get("interface_name", "")
         if (
             not isinstance(lease_id, str) or len(lease_id) != 32
-            or not isinstance(namespace_path, str) or not namespace_path.startswith("/run/netns/")
+            or not isinstance(namespace_path, str)
+            or (namespace_path and not namespace_path.startswith("/run/netns/"))
             or not isinstance(policy_digest, str) or len(policy_digest) != 64
+            or not isinstance(unit_name, str)
+            or not __import__("re").fullmatch(r"whaxon-v2-[0-9a-f]{12}\\.slice", unit_name)
+            or not isinstance(interface_name, str)
         ):
             raise RuntimeError("network confinement service returned an invalid lease")
-        return NetworkLease(lease_id, namespace_path, policy_digest)
+        return NetworkLease(lease_id, namespace_path, policy_digest, unit_name, interface_name)
+
+    def consume(self, lease_id: str, *, packet_count: int = 1) -> bool:
+        if not isinstance(lease_id, str) or len(lease_id) != 32:
+            raise ValueError("lease_id must be a 32-character token")
+        if type(packet_count) is not int or packet_count < 1:
+            raise ValueError("packet_count must be a positive integer")
+        return self._post("/v1/consume", {
+            "lease_id": lease_id, "packet_count": packet_count,
+        }).get("consumed") is True
+
+    def revoke(self, *, plan_id: str, task_id: str, attempt_id: str) -> int:
+        for name, value in (("plan_id", plan_id), ("task_id", task_id), ("attempt_id", attempt_id)):
+            if not isinstance(value, str) or not value:
+                raise ValueError(f"{name} is required")
+        return int(self._post("/v1/revoke", {
+            "plan_id": plan_id, "task_id": task_id, "attempt_id": attempt_id,
+        }).get("terminated", 0))
 
     def release(self, lease_id: str) -> bool:
         if not isinstance(lease_id, str) or len(lease_id) != 32:
