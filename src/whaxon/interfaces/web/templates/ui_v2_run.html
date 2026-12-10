@@ -1113,16 +1113,28 @@
     v2SetControls();
     v2ShowEvidence("Loading persisted evidence report…");
     try {
-      const report = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/report?limit=100");
+      const [report, evidence] = await Promise.all([
+        api("/api/v2/workflows/" + encodeURIComponent(planId) + "/report?limit=100"),
+        api("/api/v2/workflows/" + encodeURIComponent(planId) + "/evidence?limit=100"),
+      ]);
       if (v2Plan?.id !== planId) return;
-      const evidence = report.evidence || {};
-      const attempts = Array.isArray(evidence.attempts) ? evidence.attempts.length : 0;
+      const reportEvidence = report.evidence || {};
+      const attempts = Array.isArray(evidence.attempts) ? evidence.attempts : [];
       const findings = Array.isArray(report.findings) ? report.findings.length : 0;
+      const detail = attempts.map(item =>
+        JSON.stringify({
+          task_key: item.task_key, attempt_id: item.attempt_id, target: item.target,
+          attempt_status: item.attempt_status, evidence_status: item.evidence_status,
+          integrity_status: item.integrity_status, finding_count: item.finding_count,
+          findings: item.findings,
+        })
+      ).join("\\n");
       v2ShowEvidence(
         "Plan " + planId + " — report status: " + (report.status || "unavailable") +
-        "; recorded attempts: " + attempts + "; findings: " + findings +
-        "; evidence integrity verified: " + (evidence.all_evidence_integrity_verified === true ? "yes" : "no / not established") +
-        ". A partial report is not an accepted assessment."
+        "; recorded attempts: " + attempts.length + "; findings: " + findings +
+        "; evidence integrity verified: " + (reportEvidence.all_evidence_integrity_verified === true ? "yes" : "no / not established") +
+        (evidence.truncated ? "; attempt evidence list truncated" : "") +
+        ". A partial report is not an accepted assessment." + (detail ? "\\n" + detail : "")
       );
     } catch (error) {
       if (v2Plan?.id === planId) v2ShowEvidence("Evidence report unavailable: " + error.message, true);
@@ -1276,6 +1288,7 @@
           v2RequestId = null;
           sessionStorage.removeItem("whaxon.v2.run_request_id");
         } else {
+          if (v2Plan) await v2LoadRecovery(v2Plan.id);
           v2Say(`Run ${request.id} is uncertain and requires operator reconciliation. Automatic replay is disabled; polling has paused.`);
         }
         v2SetControls();
