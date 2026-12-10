@@ -73,7 +73,9 @@ Do not derive a project-completion percentage from test counts, page counts, old
 7. CLI/API/headless services own behavior; clients do not own durable jobs or implement independent authorization rules. Preserve tested parsers, scope checks and data compatibility during migration.
 8. No universal zero-false-positive, unlimited-scale, fully air-gapped or production-ready claims without evidence for the stated scope.
 
-## 1. Where the project stands
+## 1. Where the project stands — prior-main baseline snapshot
+
+> **Historical baseline notice:** The following workstream table and status narrative describe the earlier main-branch baseline, not the current open PR #326. They are retained for traceability. The authoritative current implementation state and active gaps are in the 2026-12-10 status block at the top of this document; all roadmap requirements remain active until implemented and accepted.
 
 The product has substantial implementation. The remaining release work is correctness, consolidation, durable shared lifecycle and integrated acceptance—not rebuilding the existing Trust Layer or replacing the supplied UI.
 
