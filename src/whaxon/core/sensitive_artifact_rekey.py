@@ -188,7 +188,7 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file):
             "vault_name TEXT NOT NULL, artifact_id TEXT NOT NULL, path TEXT NOT NULL, "
             "old_digest TEXT NOT NULL, new_digest TEXT NOT NULL, old_cipher TEXT NOT NULL, "
             "new_cipher TEXT NOT NULL, old_key TEXT NOT NULL, new_key TEXT NOT NULL, "
-            "context_sha TEXT NOT NULL, context_json TEXT NOT NULL, stage_name TEXT NOT NULL, "
+            "context_sha TEXT NOT NULL, stage_name TEXT NOT NULL, "
             "state TEXT NOT NULL, updated_at REAL NOT NULL, PRIMARY KEY(vault_name,artifact_id))"
         )
         raw.commit()
@@ -246,14 +246,14 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file):
                     "old_cipher": ref["ciphertext_sha256"], "new_cipher": hashlib.sha256(ciphertext).hexdigest(),
                     "old_key": old_id, "new_key": new_id,
                     "context_sha": hashlib.sha256(context_json.encode("ascii")).hexdigest(),
-                    "context_json": context_json, "stage_name": stage_path.name, "state": "prepared",
+                    "stage_name": stage_path.name, "state": "prepared",
                 }
                 jdb = sqlite3.connect(db, timeout=30.0)
                 try:
                     jdb.execute(
                         "INSERT INTO sensitive_artifact_rekey_journal VALUES "
                         "(:vault_name,:artifact_id,:path,:old_digest,:new_digest,:old_cipher,:new_cipher,"
-                        ":old_key,:new_key,:context_sha,:context_json,:stage_name,'prepared',:updated)",
+                        ":old_key,:new_key,:context_sha,:stage_name,'prepared',:updated)",
                         {**rec, "updated": time.time()},
                     )
                     jdb.commit()
@@ -279,7 +279,8 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file):
             if digest != rec["new_digest"]:
                 raise SensitiveVaultError("artifact matches neither journaled envelope digest")
             _, context, checked = new_vault._authenticated_plaintext(path, None)
-            if context != json.loads(rec["context_json"]) or checked["envelope_sha256"] != rec["new_digest"]:
+            context_json = json.dumps(context, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+            if hashlib.sha256(context_json.encode("ascii")).hexdigest() != rec["context_sha"] or checked["envelope_sha256"] != rec["new_digest"]:
                 raise SensitiveVaultError("new artifact context or digest validation failed")
             rec["context"] = context
             _commit_refs(db, new_key_file, rec)
