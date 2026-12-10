@@ -574,3 +574,210 @@ class SmbSessionCapabilityProvider:
             }
             for manifest in self.bindings()
         ]
+
+
+_COMMAND_USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
+
+class CommandSessionCapabilityProvider:
+    """Plan-bound SSH and WMI command execution with durable output evidence.
+
+    Each command is part of the immutable workflow plan and requires exact task
+    approval. SSH keys/agent state and WMI passwords remain in the operator
+    environment; credential values are never accepted as workflow inputs.
+    """
+
+    SSH = "session.ssh.command"
+    WMI = "session.wmi.command"
+    PROVIDER_ID = "whaxon.session.command"
+    PROVIDER_VERSION = "v2-command-session.1"
+    _TOOLS = {
+        SSH: ("ssh_cmd", "ssh", "ssh"),
+        WMI: ("wmi_exec", "wmi", "impacket-wmiexec"),
+    }
+
+    def __init__(self, *, store, registry: CapabilityRegistry, scope, runner) -> None:
+        self.store = store
+        self.registry = registry
+        self.scope = scope
+        self.runner = runner
+        self._manifests = {}
+        for capability_id, (_tool, transport, _binary) in self._TOOLS.items():
+            input_schema = {
+                "type": "object",
+                "properties": {
+                    "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
+                    "command": {"type": "string", "minLength": 1, "maxLength": 8192},
+                    "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+                },
+                "required": ["username", "command"],
+                "additionalProperties": False,
+            }
+            manifest = CapabilityManifest(
+                capability_id=capability_id,
+                provider_id=self.PROVIDER_ID,
+                provider_version=self.PROVIDER_VERSION,
+                transports=(transport,),
+                target_types=("hostname", "ip"),
+                permissions=("session.command",),
+                side_effects=(
+                    "network_traffic", "remote_command_execution",
+                    "target_system_state", "target_service_logs",
+                ),
+                impact="critical",
+                readiness="registered",
+                timeout_s=300.0,
+                input_schema=input_schema,
+                output_schema={
+                    "type": "object",
+                    "required": [
+                        "job_id", "tool_id", "session_id", "target", "command",
+                        "findings", "provider_id", "provider_version",
+                        "manifest_fingerprint", "registry_digest", "transport",
+                    ],
+                },
+                limitations=(
+                    "Executes the exact command bound into the approved workflow plan.",
+                    "Requires current scope, exact task approval, and operator-managed credentials.",
+                    "SSH uses the operator's configured OpenSSH credentials; WMI reads WHAXON_WMI_PASS or WHAXON_SMB_PASS from the process environment.",
+                    "Commands can change remote system state; output and command provenance are retained as evidence.",
+                ),
+            )
+            registry.register(manifest)
+            self._manifests[capability_id] = manifest
+
+    def bindings(self) -> tuple[CapabilityManifest, ...]:
+        return tuple(self._manifests[key] for key in sorted(self._manifests))
+
+    def resolve_task(self, task: WorkflowTask, *, require_installed: bool = False):
+        if not isinstance(task, WorkflowTask):
+            raise TypeError("session command task must be a WorkflowTask")
+        expected = self._manifests.get(task.capability_id)
+        if expected is None:
+            raise CapabilityUnavailable(task.capability_id, ("unsupported command session operation",))
+        if _target_type(task.target) not in expected.target_types:
+            raise ValueError("session command requires a hostname or IP target")
+        if not isinstance(task.inputs, dict):
+            raise ValueError("session command inputs must be an object")
+        username = task.inputs.get("username")
+        command = task.inputs.get("command")
+        port = task.inputs.get("port")
+        if not isinstance(username, str) or not _COMMAND_USERNAME_RE.fullmatch(username):
+            raise ValueError("session command username is invalid")
+        if not isinstance(command, str) or not command.strip() or len(command) > 8192 or "\0" in command:
+            raise ValueError("session command must be non-empty text of at most 8192 characters")
+        if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+            raise ValueError("session command port must be an integer from 1 to 65535")
+        if set(task.inputs) - {"username", "command", "port"}:
+            raise ValueError("unexpected session command input")
+        if task.impact != expected.impact or set(task.permissions) != set(expected.permissions):
+            raise CapabilityUnavailable(task.capability_id, ("task permissions/impact differ from session manifest",))
+        current = next((
+            item for item in self.registry.list(task.capability_id)
+            if item.provider_id == expected.provider_id
+            and item.provider_version == expected.provider_version
+        ), None)
+        if current is None or current.fingerprint != expected.fingerprint:
+            raise CapabilityUnavailable(task.capability_id, ("session command manifest binding changed",))
+        resolution = self.registry.resolve(
+            task.capability_id,
+            CapabilityRequirements(
+                transport=expected.transports[0],
+                target_type=_target_type(task.target),
+                required_permissions=expected.permissions,
+                maximum_impact=expected.impact,
+                allowed_providers=(expected.provider_id,),
+                allowed_versions=(expected.provider_version,),
+                allowed_fingerprints=(expected.fingerprint,),
+                allowed_side_effects=expected.side_effects,
+            ),
+        )
+        tool_id, _transport, binary = self._TOOLS[task.capability_id]
+        if require_installed and shutil.which(binary) is None:
+            raise RuntimeError(f"required tool is not installed: {binary}")
+        return resolution
+
+    async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
+        resolution = self.resolve_task(task, require_installed=True)
+        expected = resolution.manifest
+        self.scope.load()
+        decision = self.scope.check_for_execution(task.target)
+        if not decision.allowed:
+            raise PermissionError(f"session command target is out of scope: {decision.reason}")
+        host = _canonical_host(task.target)
+        username = task.inputs["username"]
+        port = task.inputs.get("port")
+        transport = expected.transports[0]
+        session_id = f"{transport}:{username}@{host}" + (f":{port}" if port is not None else "")
+        tool_id = self._TOOLS[task.capability_id][0]
+        command = task.inputs["command"]
+        job_id = provider_execution_job_id(task)
+        if self.store.get(job_id) is not None:
+            raise RuntimeError("session command evidence job id collision")
+        self.store.mark_engine_v2_execution_job(job_id, expected)
+        timeout_s = min(float(task.timeout_s), expected.timeout_s)
+        returned_id = await self.runner.run_in_session(
+            tool_id=tool_id,
+            session_id=session_id,
+            job_id=job_id,
+            timeout_s=timeout_s,
+            extra_args=command,
+        )
+        if returned_id != job_id:
+            raise RuntimeError("session runner returned a mismatched execution identity")
+        await asyncio.sleep(0)
+        job = self.store.get(job_id)
+        target_label = f"session:{session_id}"
+        if (
+            not isinstance(job, dict) or job.get("id") != job_id
+            or job.get("tool") != tool_id or job.get("target") != target_label
+        ):
+            raise RuntimeError("persisted session command job identity does not match the approved task")
+        if job.get("error"):
+            raise RuntimeError(f"session command failed: {job['error']}")
+        findings = self.store.get_findings(job_id)
+        if not isinstance(findings, list):
+            raise RuntimeError("session command findings could not be read from durable storage")
+        if not self.store.seal_engine_v2_provider_result(job_id):
+            raise RuntimeError("session command result could not be sealed")
+        return {
+            "job_id": job_id,
+            "tool_id": tool_id,
+            "session_id": session_id,
+            "target": task.target,
+            "command": command,
+            "exit_code": job.get("exit_code"),
+            "duration_s": job.get("duration_s"),
+            "findings": findings,
+            "provider_id": expected.provider_id,
+            "provider_version": expected.provider_version,
+            "manifest_fingerprint": expected.fingerprint,
+            "registry_digest": resolution.registry_digest,
+            "transport": transport,
+        }
+
+    def inventory(self) -> list[dict[str, Any]]:
+        rows = []
+        for capability_id, manifest in sorted(self._manifests.items()):
+            binary = self._TOOLS[capability_id][2]
+            installed = shutil.which(binary) is not None
+            rows.append({
+                "capability_id": capability_id,
+                "provider_id": manifest.provider_id,
+                "provider_version": manifest.provider_version,
+                "manifest_fingerprint": manifest.fingerprint,
+                "transport": manifest.transports[0],
+                "target_types": list(manifest.target_types),
+                "registry_digest": self.registry.digest,
+                "registered": True,
+                "installed": installed,
+                "executable": installed,
+                "readiness": "installed" if installed else "registered",
+                "reason": "installed_unverified" if installed else "binary_not_installed",
+                "authorization_required": True,
+                "smoke_tested": False,
+                "lab_validated": False,
+                "end_to_end_verified": False,
+                "qualification_status": "not_qualified",
+            })
+        return rows
