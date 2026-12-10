@@ -374,7 +374,7 @@ class SmbSessionCapabilityProvider:
     PROVIDER_VERSION = "v2-smb-session.2"
     TRANSPORT = "smb_session"
     BINARY = "impacket-smbclient"
-    SECRESDUMP_BINARY = "impacket-secretsdump"
+    SECRETSDUMP_BINARY = "impacket-secretsdump"
 
     def __init__(self, *, store, registry: CapabilityRegistry, scope, runner) -> None:
         self.store = store
@@ -467,7 +467,8 @@ class SmbSessionCapabilityProvider:
         if task.capability_id == self.SECRETS_DUMP:
             if set(task.inputs) != {"username", "mode"}:
                 raise ValueError("secretsdump accepts only username and a fixed mode")
-            if task.inputs.get("mode") not in {"sam_lsa", "ntds_ntlm"}:
+            mode = task.inputs.get("mode")
+            if not isinstance(mode, str) or mode not in {"sam_lsa", "ntds_ntlm"}:
                 raise ValueError("secretsdump mode must be sam_lsa or ntds_ntlm")
         else:
             port = task.inputs.get("port")
@@ -507,7 +508,7 @@ class SmbSessionCapabilityProvider:
         )
         if require_installed:
             binary = (
-                self.SECRESDUMP_BINARY if task.capability_id == self.SECRETS_DUMP
+                self.SECRETSDUMP_BINARY if task.capability_id == self.SECRETS_DUMP
                 else self.BINARY
             )
             if shutil.which(binary) is None:
@@ -631,26 +632,26 @@ class SmbSessionCapabilityProvider:
                 "registered": True,
                 "installed": (
                     shutil.which(
-                        self.SECRESDUMP_BINARY
+                        self.SECRETSDUMP_BINARY
                         if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
                     ) is not None
                 ),
                 "executable": (
                     shutil.which(
-                        self.SECRESDUMP_BINARY
+                        self.SECRETSDUMP_BINARY
                         if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
                     ) is not None
                 ),
                 "readiness": (
                     "installed" if shutil.which(
-                        self.SECRESDUMP_BINARY
+                        self.SECRETSDUMP_BINARY
                         if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
                     ) else "registered"
                 ),
                 "reason": (
                     "requires_smb_credentials_scope_and_approval"
                     if shutil.which(
-                        self.SECRESDUMP_BINARY
+                        self.SECRETSDUMP_BINARY
                         if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
                     ) else "binary_not_installed"
                 ),
