@@ -399,10 +399,39 @@ class _SensitiveRow:
 
 class _SensitiveCursor(sqlite3.Cursor):
     def execute(self, sql, parameters=()):
-        sql = self.connection._store._include_identity_columns(sql)
+        store = self.connection._store
+        sql = store._include_identity_columns(sql)
         self._store_sql = sql
         self._store_params = parameters
-        protected = self.connection._store._protect_sensitive_write(self.connection, sql, parameters)
+        deferred_index = store._defer_autoincrement_sensitive_insert(sql, parameters)
+        if deferred_index is not None:
+            values = list(parameters)
+            plaintext = values[deferred_index]
+            values[deferred_index] = ""
+            own_tx = not self.connection.in_transaction
+            savepoint = "whaxon_sensitive_insert"
+            if own_tx:
+                super().execute("BEGIN IMMEDIATE")
+            else:
+                super().execute("SAVEPOINT " + savepoint)
+            try:
+                super().execute(sql, tuple(values))
+                event_id = self.lastrowid
+                sealed = store._seal_sensitive_cell("workflow_events", "detail_json", {"id": event_id}, plaintext)
+                super().execute("UPDATE workflow_events SET detail_json=? WHERE id=?", (sealed, event_id))
+                if own_tx:
+                    super().execute("COMMIT")
+                else:
+                    super().execute("RELEASE SAVEPOINT " + savepoint)
+                return self
+            except Exception:
+                if own_tx:
+                    super().execute("ROLLBACK")
+                else:
+                    super().execute("ROLLBACK TO SAVEPOINT " + savepoint)
+                    super().execute("RELEASE SAVEPOINT " + savepoint)
+                raise
+        protected = store._protect_sensitive_write(self.connection, sql, parameters)
         return super().execute(sql, protected)
 
     def executemany(self, sql, seq_of_parameters):
@@ -686,6 +715,19 @@ class JobStore:
         if actual != identity:
             raise SensitiveVaultError("Encrypted database column row binding mismatch")
         return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
+    def _defer_autoincrement_sensitive_insert(self, sql, parameters):
+        match = re.match(r"\\s*INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO\\s+workflow_events\\s*\\(([^)]*)\\)\\s*VALUES\\s*\\(([^)]*)\\)", sql, re.IGNORECASE | re.DOTALL)
+        if not match or not isinstance(parameters, (tuple, list)):
+            return None
+        columns = [part.strip().strip('"[]') for part in match.group(1).split(",")]
+        expressions = [part.strip() for part in match.group(2).split(",")]
+        if "id" in columns or "detail_json" not in columns or len(columns) != len(expressions):
+            return None
+        detail_index = columns.index("detail_json")
+        if expressions[detail_index] != "?":
+            raise ValueError("Sensitive workflow event detail must use a bound value")
+        param_index = sum(expression.count("?") for expression in expressions[:detail_index])
+        return param_index
     def _protect_sensitive_write(self, connection, sql, parameters):
         write = re.match(r"\s*(INSERT|REPLACE|UPDATE)\s+(?:OR\s+\w+\s+)?(?:INTO\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
         if not write or write.group(2).lower() not in _SENSITIVE_COLUMNS:
@@ -747,7 +789,7 @@ class JobStore:
                     sensitive.append((offset, column))
                 offset += expression.count("?")
             if not sensitive:
-                raise ValueError(f"Sensitive-table UPDATE to {table} has no safely handled value")
+                return parameters
             where = update.group(3).rstrip(";")
             rows = connection.execute(f"SELECT {', '.join(_SENSITIVE_PRIMARY_KEYS[table])} FROM {table} WHERE {where}", tuple(params[offset:])).fetchall()
             if len(rows) != 1:
