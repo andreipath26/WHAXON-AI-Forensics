@@ -1631,6 +1631,7 @@ class Core:
                     and task.capability_id in {
                         "session.smb.shares",
                         "session.smb.list",
+                        "session.smb.secretsdump",
                     }
                 )
             )
