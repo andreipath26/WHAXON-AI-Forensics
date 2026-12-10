@@ -499,7 +499,7 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if any(type(value) is not bool for value in (force_tls, user_order, stop_after_first_success)):
         raise ValueError("Hydra boolean options must be booleans")
     if mode not in {"catalog_wordlist", "single_user_password_list",
-                    "user_list_password_list", "combo_file", "generated_mask"}:
+                    "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key"}:
         raise ValueError("Hydra credential mode is unsupported")
     mode_fields = {
         "catalog_wordlist": {"username"},
