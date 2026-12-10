@@ -198,7 +198,7 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 
 - **Typed packet workflow:** `network.packet.inject` (`whaxon.nemesis`, `high`) binds a canonical IPv4 target and accepts typed DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP fields. Payload, IP-option, TCP-option, and L2 frame fields are validated and task-staged; the CLI accepts a UTF-8 JSON packet spec with a 100 KB input cap.
 - **Confinement and evidence:** The branch provisions a task-specific systemd slice and BPF egress boundary with a kernel packet counter for supported exact flow policies. L2 ARP/RARP policies pin interface, MACs, EtherType, ARP target and operation. Per-packet invocation rechecks the approved task immediately before dispatch. Findings record generator activity and never claim target receipt or response.
-- **Active implementation gaps:** Exact L2 IPv4 protocol/port enforcement is still being completed. Reconcile all upstream Nemesis modes and options against typed plans, policy, UI and evidence; target-host BPF/systemd runtime qualification remains open.
+- **Active implementation gaps:** Source now attaches exact L2 IPv4 protocol/port tuples and ARP/RARP operation rules to the shared kernel packet budget. Reconcile all upstream Nemesis modes and options against typed plans, policy, UI and evidence; target-host BPF/systemd runtime qualification remains open.
 
 #### V2 session providers (8 capabilities)
 
