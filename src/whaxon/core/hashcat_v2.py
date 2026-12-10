@@ -29,7 +29,7 @@ from .workflow import WorkflowTask
 
 CAPABILITY_ID = "tool.hashcat"
 PROVIDER_ID = "whaxon.hashcat"
-PROVIDER_VERSION = "v2-hashcat-1"
+PROVIDER_VERSION = "v2-hashcat-2"
 _WORDLISTS_ENV = "WHAXON_HASHCAT_WORDLISTS_JSON"
 _WORDLIST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 _JOB_ID_RE = re.compile(r"^(?:[a-f0-9]{12}|[a-f0-9]{32})$")
@@ -37,6 +37,24 @@ _NT_HASH_RE = re.compile(r"^[0-9a-fA-F]{32}$")
 _MAX_HASHES = 50_000
 _MAX_WORDLIST_BYTES = 4 * 1024 * 1024 * 1024
 _MAX_RUNTIME_S = 1800
+_MAX_MASK_LENGTH = 128
+_HASHCAT_MASK_CHARS = frozenset("ludsa")
+
+
+def _validate_mask(mask: Any) -> str:
+    if not isinstance(mask, str) or not 1 <= len(mask) <= _MAX_MASK_LENGTH or not mask.isascii():
+        raise ValueError("Hashcat mask must be 1..128 ASCII characters")
+    index = 0
+    while index < len(mask):
+        if mask[index] != "?":
+            if not mask[index].isalnum():
+                raise ValueError("Hashcat masks accept only alphanumeric literals and built-in ?l/?u/?d/?s/?a/?? tokens")
+            index += 1
+            continue
+        if index + 1 >= len(mask) or mask[index + 1] not in (_HASHCAT_MASK_CHARS | {"?"}):
+            raise ValueError("Hashcat mask contains an unsupported or incomplete token")
+        index += 2
+    return mask
 
 
 def _safe_identity_text(value: Any, limit: int) -> str:
@@ -221,12 +239,18 @@ class HashcatCapabilityProvider:
                 "type": "object",
                 "properties": {
                     "source_job_id": {"type": "string", "pattern": _JOB_ID_RE.pattern},
+                    "attack_mode": {"type": "string", "enum": ["dictionary", "mask"]},
                     "wordlist_id": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
+                    "mask": {"type": "string", "minLength": 1, "maxLength": _MAX_MASK_LENGTH},
                     "max_runtime_s": {
                         "type": "integer", "minimum": 1, "maximum": _MAX_RUNTIME_S,
                     },
                 },
-                "required": ["source_job_id", "wordlist_id", "max_runtime_s"],
+                "required": ["source_job_id", "max_runtime_s"],
+                "oneOf": [
+                    {"required": ["wordlist_id"], "not": {"required": ["mask"]}},
+                    {"required": ["mask"], "not": {"required": ["wordlist_id"]}},
+                ],
                 "additionalProperties": False,
             },
             output_schema={
@@ -240,7 +264,7 @@ class HashcatCapabilityProvider:
             },
             limitations=(
                 "Uses only NTLM hash findings from the explicitly selected finished V2 source job with an intact evidence seal and a target equal to the approved task target.",
-                "Hash mode 1000 and dictionary attack mode 0 are fixed; no raw argv, mask, or arbitrary path is accepted.",
+                "Only NTLM source findings are accepted. Attack modes are the typed dictionary mode or the typed built-in-character mask mode; raw argv, custom charsets, and arbitrary paths are rejected.",
                 "The dictionary must be registered by the operator in WHAXON_HASHCAT_WORDLISTS_JSON under an ID.",
                 "Plaintext recoveries are stored only as task-bound AES-256-GCM ciphertext; all Hashcat scratch files stay in a verified private tmpfs and ordinary job output/findings contain no plaintext password.",
                 "Critical-impact exact plan approval is required even though execution is offline.",
@@ -300,10 +324,17 @@ class HashcatCapabilityProvider:
         target_type = _target_type(task.target)
         if target_type not in self.manifest.target_types:
             raise ValueError("Hashcat source target type is unsupported")
-        if not isinstance(task.inputs, dict) or set(task.inputs) != {
-            "source_job_id", "wordlist_id", "max_runtime_s",
-        }:
-            raise ValueError("Hashcat requires source_job_id, wordlist_id, max_runtime_s")
+        if not isinstance(task.inputs, dict):
+            raise ValueError("Hashcat inputs must be an object")
+        mode = task.inputs.get("attack_mode")
+        if mode is None:
+            mode = "mask" if "mask" in task.inputs else "dictionary"
+        base_keys = {"source_job_id", "max_runtime_s"}
+        mode_key = "wordlist_id" if mode == "dictionary" else "mask" if mode == "mask" else ""
+        if not mode_key or set(task.inputs) not in (base_keys | {mode_key}, base_keys | {mode_key, "attack_mode"}):
+            raise ValueError("Hashcat requires one typed dictionary wordlist or built-in-character mask mode")
+        if mode == "mask":
+            _validate_mask(task.inputs.get("mask"))
         source_job_id = task.inputs.get("source_job_id")
         wordlist_id = task.inputs.get("wordlist_id")
         runtime = task.inputs.get("max_runtime_s")
@@ -326,10 +357,13 @@ class HashcatCapabilityProvider:
                 task.capability_id, ("task permissions/impact differ from the bound provider",),
             )
         selected = self._selected_hashes(task)
-        if wordlist_id not in _wordlist_mapping():
-            raise ValueError("wordlist_id is not registered by the operator")
-        if not _wordlist_is_ready(wordlist_id):
-            raise RuntimeError("registered Hashcat wordlist is missing or unsafe")
+        if mode == "dictionary":
+            if not isinstance(wordlist_id, str) or not _WORDLIST_ID_RE.fullmatch(wordlist_id):
+                raise ValueError("wordlist_id is invalid")
+            if wordlist_id not in _wordlist_mapping():
+                raise ValueError("wordlist_id is not registered by the operator")
+            if not _wordlist_is_ready(wordlist_id):
+                raise RuntimeError("registered Hashcat wordlist is missing or unsafe")
         if require_installed and shutil.which("hashcat") is None:
             raise RuntimeError("Hashcat binary is not installed")
         current = next((
@@ -386,6 +420,7 @@ class HashcatCapabilityProvider:
         source_hashes_sha256 = self._hash_selection_digest(hashes)
         if float(task.timeout_s) < 1:
             raise ValueError("Hashcat task timeout must be at least one second")
+        attack_mode = task.inputs.get("attack_mode") or ("mask" if "mask" in task.inputs else "dictionary")
         runtime = min(
             task.inputs["max_runtime_s"],
             int(resolution.manifest.timeout_s),
@@ -427,10 +462,12 @@ class HashcatCapabilityProvider:
                     encoding="ascii",
                 )
                 os.chmod(hash_file, 0o400)
+                wordlist_info: dict[str, Any] = {}
                 wordlist_file = work / "wordlist.txt"
-                wordlist_info = _copy_registered_wordlist(
-                    task.inputs["wordlist_id"], wordlist_file,
-                )
+                if attack_mode == "dictionary":
+                    wordlist_info = _copy_registered_wordlist(
+                        task.inputs["wordlist_id"], wordlist_file,
+                    )
                 outfile = work / "cracked.txt"
                 binary = shutil.which("hashcat")
                 if not binary:
@@ -444,13 +481,14 @@ class HashcatCapabilityProvider:
                     "TEMP": str(work),
                 }
                 command = [
-                    binary, "-m", "1000", "-a", "0",
+                    binary, "-m", "1000", "-a", "0" if attack_mode == "dictionary" else "3",
                     "--quiet", "--potfile-disable", "--restore-disable",
                     "--workload-profile", "1",
                     f"--runtime={runtime}",
                     "--outfile-format=1",
                     "--outfile", str(outfile),
-                    str(hash_file), str(wordlist_file),
+                    str(hash_file),
+                    str(wordlist_file) if attack_mode == "dictionary" else _validate_mask(task.inputs["mask"]),
                 ]
                 current_hashes = self._selected_hashes(task)
                 if self._hash_selection_digest(current_hashes) != source_hashes_sha256:
@@ -559,7 +597,8 @@ class HashcatCapabilityProvider:
                         data={
                             "hash_count": len(hashes),
                             "cracked_count": 0,
-                            "wordlist_sha256": wordlist_info["sha256"],
+                            "attack_mode": attack_mode,
+                            "wordlist_sha256": wordlist_info.get("sha256", ""),
                         },
                         raw_line=f"Hashcat completed with no recovery among {len(hashes)} selected NTLM hashes.",
                     ))
@@ -589,9 +628,10 @@ class HashcatCapabilityProvider:
             "target": task.target,
             "hash_count": len(hashes),
             "cracked_count": len(cracked),
-            "wordlist_id": task.inputs["wordlist_id"],
-            "wordlist_sha256": wordlist_info["sha256"],
-            "wordlist_size_bytes": wordlist_info["size_bytes"],
+            "attack_mode": attack_mode,
+            "wordlist_id": task.inputs.get("wordlist_id", ""),
+            "wordlist_sha256": wordlist_info.get("sha256", ""),
+            "wordlist_size_bytes": wordlist_info.get("size_bytes", 0),
             "sensitive_artifact": result_artifact,
             "exit_code": hashcat_exit_code,
             "duration_s": duration_s,
@@ -609,7 +649,7 @@ class HashcatCapabilityProvider:
             wordlist_id for wordlist_id in _wordlist_mapping()
             if _wordlist_is_ready(wordlist_id)
         )
-        ready = installed and bool(wordlists)
+        ready = installed
         return [{
             "capability_id": CAPABILITY_ID,
             "provider_id": PROVIDER_ID,
@@ -623,9 +663,10 @@ class HashcatCapabilityProvider:
             "executable": installed,
             "readiness": "installed" if ready else "registered",
             "reason": (
-                "requires_selected_sealed_source_job_registered_wordlist_scope_and_approval"
-                if ready else "hashcat_or_registered_wordlist_missing"
+                "supports_typed_ntlm_dictionary_and_mask_attacks;_dictionary_requires_registered_wordlist"
+                if ready else "hashcat_binary_missing"
             ),
+            "supported_attack_modes": ["dictionary", "mask"],
             "registered_wordlist_ids": wordlists,
             "authorization_required": True,
             "smoke_tested": False,
