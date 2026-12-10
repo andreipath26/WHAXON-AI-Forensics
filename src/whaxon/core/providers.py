@@ -584,8 +584,11 @@ def _hydra_source_text(source_id: str, expected: dict[str, Any]) -> list[str]:
     descriptor = os.open(entry["path"], os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
     try:
         metadata = os.fstat(descriptor)
-        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > _HYDRA_CREDENTIAL_SOURCE_LIMIT:
-            raise ValueError("Hydra credential source is not a bounded regular file")
+        if (not stat.S_ISREG(metadata.st_mode) or metadata.st_size <= 0
+                or metadata.st_size > _HYDRA_CREDENTIAL_SOURCE_LIMIT
+                or metadata.st_uid not in (os.getuid(), 0)
+                or metadata.st_mode & 0o077):
+            raise ValueError("Hydra credential source is not a private bounded regular file")
         digest = hashlib.sha256()
         chunks = []
         total = 0
