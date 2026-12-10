@@ -188,8 +188,16 @@ def _parser() -> argparse.ArgumentParser:
     nemesis_propose.add_argument("--mission-id", required=True)
     nemesis_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
     nemesis_propose.add_argument("--target", required=True, help="in-scope IPv4 literal")
-    nemesis_propose.add_argument("--protocol", required=True, choices=("tcp", "udp", "icmp"))
-    nemesis_propose.add_argument("--port", type=int, help="required for tcp/udp; forbidden for icmp")
+    nemesis_propose.add_argument(
+        "--protocol",
+        choices=("tcp", "udp", "icmp", "dns", "dhcp", "igmp", "ip", "ospf", "rip", "arp", "rarp", "ethernet"),
+        help="legacy shorthand; use --packet-spec-file for protocol-specific fields",
+    )
+    nemesis_propose.add_argument("--port", type=int, help="legacy shorthand destination port")
+    nemesis_propose.add_argument(
+        "--packet-spec-file", type=Path,
+        help="UTF-8 JSON packet specification; max 100 KB, protocol fields validated before planning",
+    )
     nemesis_propose.add_argument("--save", action="store_true",
                                  help="persist only; approval and execution remain separate")
 
@@ -631,10 +639,22 @@ def main(args: list[str] | None = None) -> int:
             return 0 if proposal.get("status") == "proposed" else 1
         if options.command == "plan" and options.plan_command == "propose-nemesis":
             from whaxon.core.nemesis_provider import propose_nemesis_workflow_plan
+            packet_spec = None
+            if options.packet_spec_file is not None:
+                if options.protocol is not None or options.port is not None:
+                    raise ValueError("--packet-spec-file cannot be combined with --protocol or --port")
+                raw_spec = options.packet_spec_file.read_bytes()
+                if len(raw_spec) > 100_000:
+                    raise ValueError("Nemesis packet spec file exceeds the 100 KB limit")
+                packet_spec = json.loads(raw_spec.decode("utf-8"))
+                if not isinstance(packet_spec, dict):
+                    raise ValueError("Nemesis packet spec file must contain a JSON object")
+            elif options.protocol is None:
+                raise ValueError("specify --packet-spec-file or --protocol")
             proposal = propose_nemesis_workflow_plan(
                 core, mission_id=options.mission_id, plan_id=options.id,
                 target=options.target, protocol=options.protocol,
-                destination_port=options.port,
+                destination_port=options.port, packet_spec=packet_spec,
             )
             created = False
             if options.save and proposal.get("status") == "proposed":
