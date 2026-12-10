@@ -1189,6 +1189,11 @@ class ToolRunner:
             if len(raw) > max_line_bytes:
                 raw = raw[:max_line_bytes] + b" ...[line truncated]"
             text = raw.decode(errors="replace").rstrip("\r")
+            if tool_id == "hydra":
+                # Hydra prints recovered passwords on success lines. Redact
+                # before JobOutput or the durable line store sees the output.
+                from ..adapters.hydra import redact_success_line
+                text = redact_success_line(text)
             self._lines_by_job[job_id].append((name, text))
             self._bus.publish(JobOutput(job_id=job_id, stream=name, line=text, lease_token=lease_token))
 
