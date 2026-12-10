@@ -499,14 +499,21 @@ class ToolRunner:
                 shutil.rmtree(outdir, ignore_errors=True)
 
     async def run_nemesis(
-        self, *, target: str, protocol: str, destination_port: int | None,
-        job_id: str, timeout_s: float = 20.0, phase: str = "workflow",
+        self, *, target: str, job_id: str, packet_spec: dict | None = None,
+        protocol: str | None = None, destination_port: int | None = None,
+        timeout_s: float = 20.0, phase: str = "workflow",
         lease_token: str | None = None,
     ) -> str:
-        """Run one reviewed TCP SYN, UDP, or ICMP echo packet via Nemesis."""
+        """Run one reviewed, typed Nemesis packet under an IPv4 systemd boundary."""
+        import base64
         import ipaddress
+        import os
+        import tempfile
+        from pathlib import Path
 
-        from ..adapters.nemesis import build_nemesis_argv
+        from ..adapters.nemesis import (
+            build_nemesis_argv, normalize_nemesis_packet_spec,
+        )
 
         if not isinstance(job_id, str) or not job_id:
             raise ValueError("a durable V2 execution identity is required for Nemesis")
@@ -524,14 +531,55 @@ class ToolRunner:
         decision = checker(target)
         if not getattr(decision, "allowed", False):
             raise OutOfScopeError(target, getattr(decision, "reason", "scope denied"))
-        argv = build_nemesis_argv(
-            target=target, protocol=protocol, destination_port=destination_port,
+
+        if packet_spec is None:
+            packet_spec = {"protocol": protocol}
+            if destination_port is not None:
+                packet_spec["destination_port"] = destination_port
+        spec = normalize_nemesis_packet_spec(packet_spec, target)
+        if spec["layer"] == "l2":
+            raise RuntimeError("Nemesis L2 injection is unavailable until kernel-level egress confinement is implemented")
+        argv = build_nemesis_argv(target=target, packet_spec=spec)
+        runtime_dir = os.environ.get(
+            "WHAXON_SCANNER_RUNTIME_DIR",
+            os.environ.get("WHAXON_CORE_RUNTIME_DIR", ""),
         )
-        return await self._run_process(
-            tool_id="nemesis", job_id=job_id, argv=argv, target=target,
-            timeout_s=min(float(timeout_s), 20.0), phase=phase,
-            lease_token=lease_token,
-        )
+        runtime_path = Path(runtime_dir)
+        try:
+            st = runtime_path.stat()
+        except OSError as exc:
+            raise RuntimeError("Nemesis requires a protected shared runtime directory") from exc
+        if (not runtime_path.is_dir() or st.st_uid != os.getuid()
+                or st.st_mode & 0o027):
+            raise RuntimeError("Nemesis runtime directory has unsafe ownership or mode")
+        task_dir = Path(tempfile.mkdtemp(prefix="whaxon-nemesis-", dir=runtime_dir))
+        os.chmod(task_dir, 0o700)
+        paths: dict[str, str] = {}
+        try:
+            for field, cap in (("payload_b64", 65415), ("ip_options_b64", 40), ("tcp_options_b64", 40)):
+                encoded = spec.get(field)
+                if encoded is None:
+                    continue
+                raw = base64.b64decode(encoded, validate=True)
+                if len(raw) > cap:
+                    raise ValueError(f"{field} exceeds its {cap}-byte limit")
+                file_path = task_dir / field.removesuffix("_b64")
+                fd = os.open(file_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400)
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(raw)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.chmod(file_path, 0o400)
+                paths[field] = str(file_path)
+            return await self._run_process(
+                tool_id="nemesis", job_id=job_id, argv=argv, target=target,
+                timeout_s=min(float(timeout_s), 20.0), phase=phase,
+                lease_token=lease_token, nemesis_packet_spec=spec,
+                nemesis_materialized_paths=paths,
+            )
+        finally:
+            import shutil
+            shutil.rmtree(task_dir, ignore_errors=True)
 
     def _run_msf_session(
         self, session_id: str, command: str, timeout_s: float,
@@ -1093,22 +1141,33 @@ class ToolRunner:
                 except FileNotFoundError:
                     pass
 
-    def _sandbox_nemesis_argv(self, argv: Sequence[str], target: str) -> list[str]:
-        """Confine one typed Nemesis packet to one authorized IPv4 target."""
+    def _sandbox_nemesis_argv(
+        self, argv: Sequence[str], target: str, *,
+        packet_spec: dict, materialized_paths: dict[str, str],
+    ) -> list[str]:
+        """Confine typed IPv4 packet generation to one approved target."""
         import ipaddress
         import pwd
         import shutil
         import uuid
+        from ..adapters.nemesis import (
+            materialize_placeholders, validate_nemesis_argv,
+        )
 
-        from ..adapters.nemesis import validate_nemesis_argv
-
-        _, destination_port = validate_nemesis_argv(tuple(argv), target)
+        if packet_spec.get("layer") == "l2":
+            raise RuntimeError("Nemesis L2 injection is unavailable without kernel-level egress confinement")
+        validate_nemesis_argv(tuple(argv), target, packet_spec)
+        materialized_argv = materialize_placeholders(list(argv), materialized_paths)
+        validate_nemesis_argv(
+            tuple(materialized_argv), target, packet_spec,
+            materialized_paths=materialized_paths,
+        )
         if self._scope is None or getattr(self._scope, "enabled", False) is not True:
-            raise RuntimeError("Nemesis requires enabled WHAXON scope enforcement")
+            raise RuntimeError("Nemesis requires enabled WHAX scope enforcement")
         resolver = getattr(self._scope, "resolve_for_execution", None)
         if not callable(resolver):
             raise RuntimeError("Nemesis requires pinned target scope resolution")
-        resolution = resolver(target, port=destination_port or 1)
+        resolution = resolver(target, port=packet_spec.get("destination_port") or 1)
         if not getattr(resolution, "allowed", False):
             match = getattr(resolution, "match", None)
             raise RuntimeError(getattr(match, "reason", "") or "Nemesis target denied by pinned scope")
@@ -1135,6 +1194,8 @@ class ToolRunner:
             "--property=ProtectSystem=strict", "--property=ProtectHome=yes",
             "--property=RestrictSUIDSGID=yes",
         ]
+        for file_path in materialized_paths.values():
+            command.append(f"--property=BindReadOnlyPaths={file_path}")
         try:
             operator = pwd.getpwuid(os.getuid()).pw_name
             if os.getuid() == 0:
@@ -1142,7 +1203,7 @@ class ToolRunner:
         except KeyError as exc:
             raise RuntimeError("Nemesis sandbox requires a dedicated unprivileged account") from exc
         command.append(f"--property=User={operator}")
-        command.extend(["--", *argv])
+        command.extend(["--", *materialized_argv])
         return command
 
     def _sandbox_tool_argv(
@@ -1301,6 +1362,8 @@ class ToolRunner:
         outfile: Path | None = None,
         phase: str = "",
         lease_token: str | None = None,
+        nemesis_packet_spec: dict | None = None,
+        nemesis_materialized_paths: dict[str, str] | None = None,
     ) -> str:
         if job_id is None:
             job_id = uuid.uuid4().hex[:12]
@@ -1310,7 +1373,12 @@ class ToolRunner:
         sandbox_argv: Sequence[str] = ()
         try:
             if tool_id == "nemesis":
-                argv = self._sandbox_nemesis_argv(argv, target)
+                if nemesis_packet_spec is None or nemesis_materialized_paths is None:
+                    raise RuntimeError("Nemesis requires its approved packet specification and private files")
+                argv = self._sandbox_nemesis_argv(
+                    argv, target, packet_spec=nemesis_packet_spec,
+                    materialized_paths=nemesis_materialized_paths,
+                )
             else:
                 argv = self._sandbox_tool_argv(argv, target, tool_id=tool_id)
             sandbox_argv = argv
