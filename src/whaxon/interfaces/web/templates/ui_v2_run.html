@@ -166,12 +166,16 @@
     <div class="mt-space-sm flex flex-wrap gap-space-sm">
       <label class="sr-only" for="v2-mission-objective">Mission objective</label>
       <input id="v2-mission-objective" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" placeholder="Assessment objective" maxlength="500" />
-      <label class="sr-only" for="v2-capability-select">Installed Engine V2 capability</label>
-      <select id="v2-capability-select" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" aria-label="Installed Engine V2 capability" disabled><option value="">Loading installed V2 providers…</option></select>
+      <label class="sr-only" for="v2-capability-select">Executable Engine V2 capability</label>
+      <select id="v2-capability-select" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" aria-label="Executable Engine V2 capability" disabled><option value="">Loading V2 provider inventory…</option></select>
       <button id="v2-create-plan" class="px-space-sm py-1 rounded bg-primary-container text-on-primary font-code-sm text-code-sm font-semibold" type="button" disabled>Create Mission &amp; Plan</button>
     </div>
     <div id="v2-input-fields" class="mt-space-sm grid grid-cols-1 md:grid-cols-2 gap-space-sm" aria-label="Selected capability inputs"></div>
     <p id="v2-authoring-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">Select a V2 capability and supply the fields from its manifest. The server revalidates all inputs.</p>
+    <details class="mt-space-sm rounded bg-surface-container-lowest p-space-sm">
+      <summary class="cursor-pointer font-label-sm text-label-sm text-on-surface-variant">All registered V2 provider readiness</summary>
+      <div id="v2-provider-inventory" class="mt-space-xs space-y-1 font-code-sm text-code-sm" aria-live="polite">Loading provider inventory…</div>
+    </details>
   </div>
   <div class="mt-space-xs flex flex-wrap gap-space-sm">
     <label class="sr-only" for="v2-plan-id">Workflow plan ID</label>
@@ -604,6 +608,7 @@
   const v2PlanSelect = $("v2-plan-select");
   const v2UsePlan = $("v2-use-plan");
   const v2CapabilitySelect = $("v2-capability-select");
+  const v2ProviderInventory = $("v2-provider-inventory");
   const v2InputFields = $("v2-input-fields");
   const v2ObjectiveInput = $("v2-mission-objective");
   const v2CreateButton = $("v2-create-plan");
