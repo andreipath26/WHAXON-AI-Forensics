@@ -20,13 +20,14 @@ def main(args: list[str] | None = None) -> int:
             print("Usage: whaxon sensitive-vault-key rotate DATABASE OLD_KEY NEW_KEY", file=sys.stderr)
             return 2
         try:
-            from whaxon.core.sensitive_rekey import rotate_sensitive_database_key
-            result = rotate_sensitive_database_key(args[1], args[2], args[3])
+            from whaxon.core.sensitive_rekey import rotate_sensitive_key
+            result = rotate_sensitive_key(args[1], args[2], args[3])
         except Exception as exc:
             print(f"sensitive database key rotation failed: {type(exc).__name__}: {exc}", file=sys.stderr)
             return 1
         print(f"Re-encrypted {result['cells_reencrypted']} classified cells.")
         print(f"Database key ID changed from {result['old_key_id']} to {result['new_key_id']}.")
+        print(f"Artifacts rotated or recovered: {result.get('artifacts_rotated_or_resumed', 0)}.")
         return 0
     if len(args) != 2 or args[0] != "create":
         print("Usage: whaxon sensitive-vault-key create PATH", file=sys.stderr)
