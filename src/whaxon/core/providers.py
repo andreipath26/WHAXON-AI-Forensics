@@ -904,7 +904,7 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
         for seq, finding in enumerate(findings):
             store.append_finding(job_id, finding, seq)
         capture_status = "truncated" if payload.get("output_truncated") else (
-            "partial" if payload.get("cancelled") or payload.get("exit_code") not in (0, None)
+            "partial" if payload.get("cancelled") or payload.get("exit_code") != 0
             else "complete"
         )
         return "hydra capture_status={} artifact={} ciphertext_sha256={} credential_findings={} exit_code={}".format(
