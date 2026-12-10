@@ -596,11 +596,12 @@ class CommandSessionCapabilityProvider:
         WMI: ("wmi_exec", "wmi", "impacket-wmiexec"),
     }
 
-    def __init__(self, *, store, registry: CapabilityRegistry, scope, runner) -> None:
+    def __init__(self, *, store, registry: CapabilityRegistry, scope, runner, suppress_legacy_followup=None) -> None:
         self.store = store
         self.registry = registry
         self.scope = scope
         self.runner = runner
+        self._suppress_legacy_followup = suppress_legacy_followup
         self._manifests = {}
         for capability_id, (_tool, transport, _binary) in self._TOOLS.items():
             input_schema = {
@@ -716,6 +717,8 @@ class CommandSessionCapabilityProvider:
             raise RuntimeError("session command evidence job id collision")
         self.store.mark_engine_v2_execution_job(job_id, expected)
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
+        if self._suppress_legacy_followup is not None:
+            self._suppress_legacy_followup(job_id)
         returned_id = await self.runner.run_in_session(
             tool_id=tool_id,
             session_id=session_id,
