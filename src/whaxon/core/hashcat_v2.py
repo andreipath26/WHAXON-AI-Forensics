@@ -182,7 +182,7 @@ class HashcatCapabilityProvider:
             output_schema={
                 "type": "object",
                 "required": [
-                    "job_id", "source_job_id", "target", "hash_count",
+                    "job_id", "source_job_id", "source_hashes_sha256", "target", "hash_count",
                     "cracked_count", "wordlist_id", "wordlist_sha256",
                     "provider_id", "provider_version", "manifest_fingerprint",
                     "registry_digest", "transport",
@@ -200,6 +200,13 @@ class HashcatCapabilityProvider:
 
     def bindings(self) -> tuple[CapabilityManifest, ...]:
         return (self.manifest,)
+
+    @staticmethod
+    def _hash_selection_digest(hashes: list[dict[str, str]]) -> str:
+        encoded = json.dumps(
+            hashes, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+        ).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
 
     def _selected_hashes(self, task: WorkflowTask) -> list[dict[str, str]]:
         source_id = task.inputs["source_job_id"]
@@ -338,6 +345,7 @@ class HashcatCapabilityProvider:
     async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
         resolution = self.resolve_task(task, require_installed=True)
         hashes = self._selected_hashes(task)
+        source_hashes_sha256 = self._hash_selection_digest(hashes)
         if float(task.timeout_s) < 1:
             raise ValueError("Hashcat task timeout must be at least one second")
         runtime = min(
@@ -388,6 +396,13 @@ class HashcatCapabilityProvider:
                     "--outfile", str(outfile),
                     str(hash_file), str(wordlist_file),
                 ]
+                current_hashes = self._selected_hashes(task)
+                if self._hash_selection_digest(current_hashes) != source_hashes_sha256:
+                    raise RuntimeError("selected source job changed before Hashcat dispatch")
+                self.scope.load()
+                scope_decision = self.scope.check_for_execution(task.target)
+                if not getattr(scope_decision, "allowed", False):
+                    raise PermissionError("selected hash source target is no longer in scope")
                 process = await asyncio.create_subprocess_exec(
                     *command,
                     stdin=asyncio.subprocess.DEVNULL,
@@ -511,6 +526,7 @@ class HashcatCapabilityProvider:
         return {
             "job_id": job_id,
             "source_job_id": task.inputs["source_job_id"],
+            "source_hashes_sha256": source_hashes_sha256,
             "target": task.target,
             "hash_count": len(hashes),
             "cracked_count": len(cracked),
