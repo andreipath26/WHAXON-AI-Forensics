@@ -20,6 +20,7 @@ SEMANTIC_OPERATION_TO_TOOL = {
     "web.parameters.discover": "arjun",
     "network.smb.enumerate": "netexec",
     "testing.fixture.echo": "echo",
+    "credentials.authentication.audit": "hydra",
 }
 
 # Built-in first-party providers persist jobs with their capability ID as tool ID.
