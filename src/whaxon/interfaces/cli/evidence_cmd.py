@@ -44,15 +44,29 @@ def main(args: list[str] | None = None) -> None:
         try:
             metadata = json.loads(item.get("note") or "")
             artifact = metadata["artifact"]
-            context = metadata["context"]
-            required = {
-                "job_id", "plan_id", "task_id", "attempt_id", "target", "purpose",
-                "provider_id", "provider_version", "manifest_fingerprint",
-            }
-            if not isinstance(context, dict) or set(context) != required:
-                raise ValueError("artifact context is incomplete")
-            if context["job_id"] != job_id or item.get("path") != artifact.get("path"):
+            if not isinstance(artifact, dict) or item.get("path") != artifact.get("path"):
                 raise ValueError("artifact does not match the selected evidence row")
+            attempt_id = artifact.get("attempt_id")
+            if not isinstance(attempt_id, str) or not attempt_id:
+                raise ValueError("artifact attempt identity is missing")
+            context = core.store.workflow_attempt_evidence_context(attempt_id)
+            if not isinstance(context, dict) or context.get("job_id") != job_id:
+                raise ValueError("no trusted sealed attempt context matches this artifact")
+            if context.get("capability_id") != "session.smb.secretsdump":
+                raise ValueError("artifact is not bound to the secretsdump capability")
+            context = {
+                "job_id": context["job_id"],
+                "plan_id": context["plan_id"],
+                "task_id": context["task_id"],
+                "attempt_id": context["attempt_id"],
+                "target": context["target"],
+                "purpose": "impacket-secretsdump",
+                "provider_id": context["provider_id"],
+                "provider_version": context["provider_version"],
+                "manifest_fingerprint": context["manifest_fingerprint"],
+            }
+            if any(artifact.get(key) != value for key, value in context.items()):
+                raise ValueError("artifact reference does not match the trusted attempt context")
             print(
                 f"Decrypt encrypted evidence {artifact['artifact_id']} for "
                 f"{context['target']} / {context['purpose']}? Type the artifact ID to continue: ",
