@@ -128,7 +128,7 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-WHAXON's current codebase spans **66 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
+WHAXON's current codebase spans **67 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
 
 ### 1. Engine V2 durable orchestration and governance
 
@@ -139,7 +139,7 @@ WHAXON's current codebase spans **66 registered Engine V2 capabilities**, **25 c
 - **Tightening-only execution budgets:** Monotonic micro-USD cost caps, cumulative runtime limits, absolute deadlines, and claim rate-limit spacing.
 - **Transactional outbox and tamper-evident audit trail:** Event inbox/outbox with durable acknowledgements (`event-inbox`, `event-ack`) and verifiable append-only audit snapshots (`audit`, `audit-snapshot`, `audit-verify`).
 
-### 2. Registered Engine V2 capabilities (63 currently enumerated below)
+### 2. Registered Engine V2 capabilities (64 currently enumerated below)
 
 Every capability is registered in the V2 provider registry (`whaxon workflow capabilities`) with explicit target types, input schemas, impact levels, and scope policies. **WHAXON does not bundle or guarantee every external tool listed in its catalog**—external CLI scanners require separate installation and explicit approval.
 
@@ -200,10 +200,10 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 - **Required full integration:** Nemesis upstream supports ARP/RARP, DNS, Ethernet, ICMP, IGMP, IP, OSPF, RIP, TCP, UDP, DHCP, Layer 2/Layer 3 modes, payload files, IP/TCP option files, and repeated sends. Those capabilities are not authorized exclusions; they remain implementation work in the V2 plan/provider, task schemas, confinement, evidence, UI and tests.
 - **Current gap:** WHAXON's provider and Linux systemd confinement have not yet been extended to the full protocol and link-layer surface. Until that work is implemented, readiness must describe the individual mode as unavailable rather than imply full Nemesis support.
 
-#### V2 session providers (7 capabilities)
+#### V2 session providers (8 capabilities)
 
 - **Metasploit fixed session operations (`whaxon.session.msf`):** `session.msf.sysinfo` (`high`, meterpreter), `session.msf.getuid` (`high`), and `session.msf.hashdump` (`critical`, meterpreter). Requires loopback-bound Metasploit RPC, matching live peer host, active scope, exact plan approval, and manual reconciliation.
-- **SMB fixed/bounded session operations (`whaxon.session.smb`):** `session.smb.shares` (`high`) and `session.smb.list` (`high`, strict share-name allowlist regex). Requires `impacket-smbclient`, environment-only `WHAXON_SMB_PASS` (never in workflow plan inputs), active scope, exact plan approval, and manual reconciliation.
+- **SMB fixed/bounded session operations (`whaxon.session.smb`):** `session.smb.shares` and `session.smb.list` (`high`, strict share-name allowlist regex), plus `session.smb.secretsdump` (`critical`, fixed `sam_lsa` or `ntds_ntlm` mode). The password stays in `WHAXON_SMB_PASS` and is sent over stdin; the domain stays in `WHAXON_SMB_DOMAIN`; neither appears in plan inputs or argv. Secretsdump is pinned to approved TCP/445 and requires exact critical-impact approval. Sensitive extracted hashes remain task-linked forensic evidence.
 - **Plan-bound command sessions (`whaxon.session.command`):** `session.ssh.command` and `session.wmi.command` (`critical`). Commands are immutable plan inputs and require exact task approval; SSH/WMI dispatch is scope-checked and confined to the pinned target through transient systemd egress rules. SSH agent/key configuration and WMI passwords remain operator-managed, never in the plan. Command/output provenance is sealed as remote-command observation evidence.
 
 #### Controlled-lab initial access provider (1 gated capability)
@@ -215,7 +215,7 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 The packaged `src/whaxon/data/tools.json` contains 25 tool entries. Each registered provider must be separately installed and qualified before it can run; these requirements are not owner-approved exclusions:
 
 - `hydra`: V2 capability `tool.hydra` and semantic operation `credentials.authentication.audit` are now registered with typed target/service/port/runtime inputs, pinned scope, critical impact, a one-worker/stop-after-success command, required local wordlist readiness, secret redaction, and wordlist digest evidence. Multi-user and alternate credential-source modes remain active implementation work.
-- `impacket`: expose supported modules through typed provider operations, including secretsdump, with credential references kept outside task inputs and full plan-bound audit.
+- `impacket`: `session.smb.secretsdump` is now plan-bound with fixed SAM/LSA and NTDS NTLM modes, environment-only credentials, TCP/445 scope, and evidence linkage. Other Impacket modules remain active implementation requirements and must each receive typed operation inputs, authorization, confinement, output handling, and evidence.
 - `ssh_cmd` and `wmi_exec`: now route through `session.ssh.command` and `session.wmi.command`; remaining work is complete UI/API lifecycle parity and lab/end-to-end qualification.
 - `echo`: now admitted as `tool.echo` and `testing.fixture.echo`; its parser records a non-security local fixture result for execution-pipeline qualification.
 - Existing import/offline adapters include Burp Suite XML, HAR, offline NTLM cracking, and pivot tracking; each requires an explicit V2 ingestion or analysis workflow if it is part of the advertised product surface.
