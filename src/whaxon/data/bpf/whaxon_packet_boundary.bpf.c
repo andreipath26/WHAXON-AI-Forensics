@@ -59,7 +59,7 @@ struct whaxon_policy {
     __u16 ether_type;       /* host byte order */
     __u16 flags;
     __be32 arp_tpa_be;      /* exact approved ARP/RARP target protocol address */
-    __u32 reserved;
+    __u32 arp_operation;     /* host byte order: ARP/RARP opcode */
 } __attribute__((packed));
 
 struct whaxon_flow_key {
@@ -335,7 +335,8 @@ int whaxon_l2_egress(struct __sk_buff *skb)
             || bpf_ntohs(arp.protocol_type) != ETH_P_IP
             || arp.hardware_len != 6 || arp.protocol_len != 4
             || !bytes_equal(arp.sender_hardware, policy->source_mac, 6)
-            || arp.target_protocol != policy->arp_tpa_be)
+            || arp.target_protocol != policy->arp_tpa_be
+            || bpf_ntohs(arp.operation) != policy->arp_operation)
             return TC_ACT_SHOT;
     }
     if (is_broadcast_mac(policy->target_mac)) {
