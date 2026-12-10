@@ -701,14 +701,16 @@ class JobStore:
         def replace(match):
             column = match.group(2).lower()
             table = match.group(3).lower()
-            alias = (match.group(4) or table).lower()
-            if alias in reserved or table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+            raw_alias = (match.group(4) or "").lower()
+            has_alias = bool(raw_alias and raw_alias not in reserved)
+            alias = raw_alias if has_alias else table
+            if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
                 return match.group(0)
             source = match.group(1).rstrip(".") if match.group(1) else alias
             keys = _SENSITIVE_PRIMARY_KEYS[table]
             args = [repr(table), repr(column), source + "." + column]
             args.extend(source + "." + key for key in keys)
-            suffix = " " + match.group(4) if match.group(4) and alias not in reserved else ""
+            suffix = " " + match.group(4) if has_alias else ""
             return "(SELECT whaxon_decrypt(" + ", ".join(args) + ") FROM " + match.group(3) + suffix
         return pattern.sub(replace, sql)
 
