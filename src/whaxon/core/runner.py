@@ -290,7 +290,21 @@ class ToolRunner:
                 for label in labels
             )
 
-        if any(_looks_like_target_token(token) for token in extra_tokens):
+        target_scan_tokens = extra_tokens
+        if tool_id == "hydra":
+            # Hydra's required username/port values may resemble hostnames;
+            # they are validated by the V2 provider schema before reaching here.
+            target_scan_tokens = []
+            skip_value = False
+            for token in extra_tokens:
+                if skip_value:
+                    skip_value = False
+                    continue
+                if token in {"-l", "-s", "-t", "-W"}:
+                    skip_value = True
+                    continue
+                target_scan_tokens.append(token)
+        if any(_looks_like_target_token(token) for token in target_scan_tokens):
             raise ValueError(
                 "extra_args cannot include a second target or target network; "
                 "pass the authorized target as the positional target argument"
