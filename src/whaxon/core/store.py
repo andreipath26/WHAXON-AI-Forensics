@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import math
+import re
 import sqlite3
 import threading
 import time
@@ -448,6 +449,7 @@ class JobStore:
         self.path = Path(db_path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
+        self._vault = None
         c = self._conn()
         try:
             c.executescript(SCHEMA)
@@ -642,9 +644,13 @@ class JobStore:
             return tuple(params)
         return parameters
     def _conn(self):
-        c = sqlite3.connect(self.path, timeout=10.0, isolation_level=None)
+        c = sqlite3.connect(
+            self.path, timeout=10.0, isolation_level=None, factory=_SensitiveConnection
+        )
+        c._store = self
         c.execute("PRAGMA journal_mode=WAL")
         c.execute("PRAGMA synchronous=NORMAL")
+        c.execute("PRAGMA secure_delete=ON")
         c.row_factory = sqlite3.Row
         return c
     def mark_engine_v2_execution_job(self, job_id: str, manifest=None) -> None:
