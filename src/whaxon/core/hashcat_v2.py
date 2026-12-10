@@ -97,6 +97,56 @@ def _wordlist_is_ready(wordlist_id: str) -> bool:
         return False
 
 
+def _require_private_tmpfs() -> Path:
+    """Require the fixed system tmpfs mount used for all Hashcat scratch data."""
+    root = Path("/dev/shm")
+    try:
+        metadata = root.lstat()
+        mountinfo = Path("/proc/self/mountinfo").read_text(encoding="utf-8")
+    except OSError as exc:
+        raise RuntimeError("Hashcat requires an inspectable /dev/shm tmpfs") from exc
+    if not stat.S_ISDIR(metadata.st_mode) or stat.S_ISLNK(metadata.st_mode):
+        raise RuntimeError("Hashcat tmpfs root must be a real directory")
+    if not (
+        (metadata.st_uid == 0 and bool(metadata.st_mode & stat.S_ISVTX)
+         and bool(metadata.st_mode & stat.S_IWOTH))
+        or (metadata.st_uid == os.geteuid() and metadata.st_mode & 0o077 == 0)
+    ):
+        raise RuntimeError("Hashcat tmpfs root ownership or permissions are unsafe")
+    decoded_mount = None
+    for line in mountinfo.splitlines():
+        fields = line.split()
+        if "-" not in fields:
+            continue
+        separator = fields.index("-")
+        if separator + 1 >= len(fields) or len(fields) <= 4:
+            continue
+        mount_point = fields[4]
+        for encoded, decoded in ((r"\\040", " "), (r"\\011", "\t"), (r"\\134", "\\")):
+            mount_point = mount_point.replace(encoded, decoded)
+        if os.path.realpath(mount_point) == os.path.realpath(root):
+            decoded_mount = fields[separator + 1]
+            break
+    if decoded_mount != "tmpfs":
+        raise RuntimeError("Hashcat scratch storage requires /dev/shm to be a tmpfs mount")
+    return root
+
+
+def _verify_private_scratch(path: Path, root: Path) -> None:
+    try:
+        metadata = path.lstat()
+    except OSError as exc:
+        raise RuntimeError("Hashcat private scratch directory is unavailable") from exc
+    if (
+        path.parent != root
+        or stat.S_ISLNK(metadata.st_mode)
+        or not stat.S_ISDIR(metadata.st_mode)
+        or metadata.st_uid != os.geteuid()
+        or stat.S_IMODE(metadata.st_mode) != 0o700
+    ):
+        raise RuntimeError("Hashcat scratch directory must be service-owned mode 0700")
+
+
 def _copy_registered_wordlist(wordlist_id: str, destination: Path) -> dict[str, Any]:
     source = _wordlist_mapping().get(wordlist_id)
     if source is None:
@@ -192,7 +242,7 @@ class HashcatCapabilityProvider:
                 "Uses only NTLM hash findings from the explicitly selected finished V2 source job with an intact evidence seal and a target equal to the approved task target.",
                 "Hash mode 1000 and dictionary attack mode 0 are fixed; no raw argv, mask, or arbitrary path is accepted.",
                 "The dictionary must be registered by the operator in WHAXON_HASHCAT_WORDLISTS_JSON under an ID.",
-                "Plaintext recoveries are stored only as task-bound AES-256-GCM ciphertext; ordinary job output and findings contain no plaintext password.",
+                "Plaintext recoveries are stored only as task-bound AES-256-GCM ciphertext; all Hashcat scratch files stay in a verified private tmpfs and ordinary job output/findings contain no plaintext password.",
                 "Critical-impact exact plan approval is required even though execution is offline.",
             ),
         )
@@ -367,8 +417,10 @@ class HashcatCapabilityProvider:
             raise PermissionError("Hashcat execution job does not match active attempt identity")
         hashcat_exit_code = 0
         try:
-            with tempfile.TemporaryDirectory(prefix="whaxon-hashcat-") as temp_name:
+            tmpfs_root = _require_private_tmpfs()
+            with tempfile.TemporaryDirectory(prefix="whaxon-hashcat-", dir=tmpfs_root) as temp_name:
                 work = Path(temp_name)
+                _verify_private_scratch(work, tmpfs_root)
                 hash_file = work / "hashes.ntlm"
                 hash_file.write_text(
                     "\n".join(item["nt_hash"] for item in hashes) + "\n",
@@ -387,6 +439,9 @@ class HashcatCapabilityProvider:
                     "PATH": os.defpath,
                     "LANG": os.environ.get("LANG", "C.UTF-8"),
                     "HOME": str(work),
+                    "TMPDIR": str(work),
+                    "TMP": str(work),
+                    "TEMP": str(work),
                 }
                 command = [
                     binary, "-m", "1000", "-a", "0",
