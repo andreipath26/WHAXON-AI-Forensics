@@ -1,0 +1,576 @@
+"""Bounded Engine V2 providers for fixed Metasploit and SMB session capabilities.
+
+These providers expose fixed, non-arbitrary post-exploitation inspection
+operations under Engine V2's plan, scope, approval, and evidence-sealing
+guarantees. Arbitrary shell execution remains intentionally excluded.
+"""
+from __future__ import annotations
+
+import asyncio
+import ipaddress
+import re
+import shutil
+import time
+from typing import Any
+
+from .capabilities import (
+    CapabilityManifest,
+    CapabilityRegistry,
+    CapabilityRequirements,
+    CapabilityResolution,
+    CapabilityUnavailable,
+)
+from .provider_execution import provider_execution_job_id
+from .providers import _target_type
+from .workflow import WorkflowTask
+
+_SESSION_ID_RE = re.compile(r"^[0-9]{1,10}$")
+_SMB_USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_SMB_SHARE_RE = re.compile(r"^[A-Za-z0-9_.$-]{1,128}$")
+
+
+def _canonical_host(value: str) -> str:
+    raw = str(value or "").strip()
+    if raw.startswith("[") and "]" in raw:
+        raw = raw[1:raw.index("]")]
+    elif raw.count(":") == 1:
+        host, port = raw.rsplit(":", 1)
+        if port.isdigit():
+            raw = host
+    try:
+        return ipaddress.ip_address(raw).compressed
+    except ValueError:
+        return raw.rstrip(".").lower()
+
+
+class MsfSessionCapabilityProvider:
+    """Bounded Engine V2 provider for fixed Metasploit session inspection.
+
+    Accepts only fixed commands (``sysinfo``, ``getuid``, ``hashdump``) over
+    loopback Metasploit RPC, re-verifies live target scope and session peer
+    identity before dispatch, parses findings through ``SessionAdapter``, and
+    seals the resulting evidence job.
+    """
+
+    SYSINFO = "session.msf.sysinfo"
+    GETUID = "session.msf.getuid"
+    HASHDUMP = "session.msf.hashdump"
+    PROVIDER_ID = "whaxon.session.msf"
+    PROVIDER_VERSION = "v2-msf-session.1"
+    TRANSPORT = "msf_rpc_loopback"
+
+    _OPERATIONS: dict[str, dict[str, Any]] = {
+        SYSINFO: {
+            "tool_id": "msf_sysinfo",
+            "command": "sysinfo",
+            "required_session_type": "meterpreter",
+            "impact": "high",
+            "permissions": ("session.inspect",),
+            "side_effects": ("remote_session_query", "target_service_logs"),
+            "description": "fixed Metasploit meterpreter sysinfo collection",
+        },
+        GETUID: {
+            "tool_id": "msf_getuid",
+            "command": "getuid",
+            "required_session_type": "",
+            "impact": "high",
+            "permissions": ("session.inspect",),
+            "side_effects": ("remote_session_query", "target_service_logs"),
+            "description": "fixed Metasploit session current-user inspection",
+        },
+        HASHDUMP: {
+            "tool_id": "msf_hashdump",
+            "command": "hashdump",
+            "required_session_type": "meterpreter",
+            "impact": "critical",
+            "permissions": ("session.credential_access",),
+            "side_effects": ("remote_credential_access", "target_service_logs"),
+            "description": "fixed Metasploit meterpreter local hashdump",
+        },
+    }
+
+    def __init__(self, *, store, registry: CapabilityRegistry, scope, msf) -> None:
+        self.store = store
+        self.registry = registry
+        self.scope = scope
+        self.msf = msf
+        self._manifests: dict[str, CapabilityManifest] = {}
+        input_schema = {
+            "type": "object",
+            "properties": {
+                "session_id": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,10}$",
+                },
+            },
+            "required": ["session_id"],
+            "additionalProperties": False,
+        }
+        output_schema = {
+            "type": "object",
+            "required": [
+                "job_id", "tool_id", "session_id", "target", "exit_code",
+                "findings", "provider_id", "provider_version",
+                "manifest_fingerprint", "registry_digest", "transport",
+            ],
+        }
+        for capability_id, spec in self._OPERATIONS.items():
+            manifest = CapabilityManifest(
+                capability_id=capability_id,
+                provider_id=self.PROVIDER_ID,
+                provider_version=self.PROVIDER_VERSION,
+                transports=(self.TRANSPORT,),
+                target_types=("hostname", "ip"),
+                permissions=spec["permissions"],
+                side_effects=spec["side_effects"],
+                impact=spec["impact"],
+                readiness="registered",
+                timeout_s=60.0,
+                input_schema=input_schema,
+                output_schema=output_schema,
+                limitations=(
+                    f"Executes only {spec['description']} on an existing Metasploit session.",
+                    "Requires loopback-bound Metasploit RPC, matching live session peer host, active scope, and exact plan approval.",
+                    "No arbitrary session commands are accepted; uncertain outcomes require manual reconciliation.",
+                ),
+            )
+            registry.register(manifest)
+            self._manifests[capability_id] = manifest
+
+    def bindings(self) -> tuple[CapabilityManifest, ...]:
+        return tuple(self._manifests[key] for key in sorted(self._manifests))
+
+    def _assert_loopback_rpc(self) -> None:
+        rpc_host = str(getattr(getattr(self.msf, "config", None), "host", "127.0.0.1"))
+        host_norm = rpc_host.strip("[]").lower().rstrip(".")
+        if host_norm in {"localhost", "127.0.0.1", "::1"}:
+            return
+        try:
+            if ipaddress.ip_address(host_norm).is_loopback:
+                return
+        except ValueError:
+            pass
+        raise ValueError("Metasploit RPC must bind to loopback")
+
+    def resolve_task(
+        self, task: WorkflowTask, *, require_installed: bool = False,
+    ) -> CapabilityResolution:
+        if not isinstance(task, WorkflowTask):
+            raise TypeError("session task must be a WorkflowTask")
+        expected = self._manifests.get(task.capability_id)
+        if expected is None:
+            raise CapabilityUnavailable(task.capability_id, ("unsupported MSF session operation",))
+        target_type = _target_type(task.target)
+        if target_type not in expected.target_types:
+            raise ValueError("MSF session capability requires a hostname or IP target")
+        if (
+            not isinstance(task.inputs, dict)
+            or set(task.inputs) != {"session_id"}
+            or not isinstance(task.inputs.get("session_id"), str)
+            or not _SESSION_ID_RE.fullmatch(task.inputs["session_id"])
+        ):
+            raise ValueError("MSF session capability requires a numeric session_id input")
+        if task.impact != expected.impact or set(task.permissions) != set(expected.permissions):
+            raise CapabilityUnavailable(
+                task.capability_id, ("task permissions/impact differ from session manifest",),
+            )
+        current = next((
+            item for item in self.registry.list(task.capability_id)
+            if item.provider_id == expected.provider_id
+            and item.provider_version == expected.provider_version
+        ), None)
+        if current is None or current.fingerprint != expected.fingerprint:
+            raise CapabilityUnavailable(task.capability_id, ("session manifest binding changed",))
+        return self.registry.resolve(
+            task.capability_id,
+            CapabilityRequirements(
+                transport=self.TRANSPORT,
+                target_type=target_type,
+                required_permissions=tuple(task.permissions),
+                maximum_impact=task.impact,
+                allowed_providers=(expected.provider_id,),
+                allowed_versions=(expected.provider_version,),
+                allowed_fingerprints=(expected.fingerprint,),
+                allowed_side_effects=expected.side_effects,
+            ),
+        )
+
+    async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
+        resolution = self.resolve_task(task, require_installed=True)
+        expected = resolution.manifest
+        spec = self._OPERATIONS[task.capability_id]
+        session_id = task.inputs["session_id"]
+
+        self._assert_loopback_rpc()
+        self.scope.load()
+        decision = self.scope.check_for_execution(task.target)
+        if not decision.allowed:
+            raise PermissionError(f"MSF session target is out of scope: {decision.reason}")
+
+        is_up = await asyncio.to_thread(self.msf.is_up)
+        if not is_up:
+            raise RuntimeError("Metasploit RPC is not reachable")
+        sessions = await asyncio.to_thread(self.msf.sessions)
+        if not isinstance(sessions, dict) or session_id not in sessions:
+            raise ValueError(f"Metasploit session {session_id} not found")
+        info = sessions[session_id] or {}
+        live_host = (
+            info.get("target_host") or info.get("session_host")
+            or info.get("tunnel_peer") or info.get("peer_host")
+        )
+        if not live_host:
+            raise ValueError(f"Metasploit session {session_id} has no verifiable peer host")
+        if _canonical_host(str(live_host)) != _canonical_host(task.target):
+            raise ValueError(
+                f"Metasploit session {session_id} peer host does not match task target"
+            )
+        live_decision = self.scope.check_for_execution(_canonical_host(str(live_host)))
+        if not live_decision.allowed:
+            raise PermissionError(f"Metasploit session peer is out of scope: {live_decision.reason}")
+
+        required_type = spec["required_session_type"]
+        actual_type = str(info.get("type") or "")
+        if required_type and actual_type != required_type:
+            raise ValueError(
+                f"Metasploit session {session_id} is type {actual_type!r}; "
+                f"{task.capability_id} requires {required_type!r}"
+            )
+
+        job_id = provider_execution_job_id(task)
+        if self.store.get(job_id) is not None:
+            raise RuntimeError("session evidence job id collision")
+        self.store.create(job_id)
+        if not self.store.set_started(job_id, task.capability_id, task.target):
+            raise RuntimeError("could not start MSF session evidence job")
+        self.store.mark_engine_v2_execution_job(job_id, expected)
+        started = time.monotonic()
+        timeout_s = min(float(task.timeout_s), expected.timeout_s)
+
+        try:
+            output = await asyncio.to_thread(
+                lambda: self.msf.session_exec(
+                    session_id, spec["command"], timeout=timeout_s,
+                ),
+            )
+            text = str(output or "")
+            from ..adapters import get_adapter
+
+            adapter = get_adapter(spec["tool_id"])
+            lines = [("stdout", line) for line in text.splitlines()]
+            for _stream, line in lines:
+                self.store.append_line(job_id, "stdout", line)
+            parsed_findings = (
+                adapter.parse(lines, ctx={"session_id": session_id, "target": task.target})
+                if adapter is not None else []
+            )
+            for seq, finding in enumerate(parsed_findings):
+                self.store.append_finding(job_id, finding, seq)
+            persisted = self.store.get_findings(job_id)
+            if not isinstance(persisted, list) or len(persisted) != len(parsed_findings):
+                raise RuntimeError("MSF session findings did not persist completely")
+            duration_s = time.monotonic() - started
+            if not self.store.set_finished(job_id, 0, duration_s):
+                raise RuntimeError("could not finish MSF session evidence job")
+            if not self.store.seal_engine_v2_provider_result(job_id):
+                raise RuntimeError("could not seal complete MSF session output")
+        except asyncio.CancelledError:
+            try:
+                self.store.set_failed(job_id, "MSF session task cancelled before sealing evidence")
+            except Exception:
+                pass
+            raise
+        except Exception as exc:
+            try:
+                self.store.set_failed(job_id, f"MSF session task failed: {type(exc).__name__}: {exc}")
+            except Exception:
+                pass
+            raise
+        return {
+            "job_id": job_id,
+            "tool_id": task.capability_id,
+            "session_id": session_id,
+            "target": task.target,
+            "exit_code": 0,
+            "duration_s": duration_s,
+            "findings": persisted,
+            "provider_id": expected.provider_id,
+            "provider_version": expected.provider_version,
+            "manifest_fingerprint": expected.fingerprint,
+            "registry_digest": resolution.registry_digest,
+            "transport": self.TRANSPORT,
+        }
+
+    def inventory(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "capability_id": manifest.capability_id,
+                "provider_id": manifest.provider_id,
+                "provider_version": manifest.provider_version,
+                "manifest_fingerprint": manifest.fingerprint,
+                "transport": self.TRANSPORT,
+                "target_types": list(manifest.target_types),
+                "registry_digest": self.registry.digest,
+                "registered": True,
+                "installed": True,
+                "executable": True,
+                "readiness": "registered",
+                "reason": "requires_loopback_msf_rpc_active_session_scope_and_approval",
+                "authorization_required": True,
+                "smoke_tested": False,
+                "lab_validated": False,
+                "end_to_end_verified": False,
+            }
+            for manifest in self.bindings()
+        ]
+
+
+class SmbSessionCapabilityProvider:
+    """Bounded Engine V2 provider for fixed SMB share enumeration and listing.
+
+    Delegates subprocess invocation to ``ToolRunner._run_smb_session`` so
+    credentials stay strictly in ``WHAXON_SMB_PASS`` (never in plan inputs or
+    argv), rechecks target scope before dispatch, parses findings through
+    ``SmbSessionAdapter``, and seals the evidence job.
+    """
+
+    SHARES = "session.smb.shares"
+    LIST = "session.smb.list"
+    PROVIDER_ID = "whaxon.session.smb"
+    PROVIDER_VERSION = "v2-smb-session.1"
+    TRANSPORT = "smb_session"
+    BINARY = "impacket-smbclient"
+
+    def __init__(self, *, store, registry: CapabilityRegistry, scope, runner) -> None:
+        self.store = store
+        self.registry = registry
+        self.scope = scope
+        self.runner = runner
+        self._manifests: dict[str, CapabilityManifest] = {}
+        output_schema = {
+            "type": "object",
+            "required": [
+                "job_id", "tool_id", "session_id", "target", "exit_code",
+                "findings", "provider_id", "provider_version",
+                "manifest_fingerprint", "registry_digest", "transport",
+            ],
+        }
+        specs = (
+            (
+                self.SHARES,
+                "fixed SMB share enumeration",
+                {
+                    "type": "object",
+                    "properties": {
+                        "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
+                        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+                    },
+                    "required": ["username"],
+                    "additionalProperties": False,
+                },
+            ),
+            (
+                self.LIST,
+                "bounded SMB share root directory listing",
+                {
+                    "type": "object",
+                    "properties": {
+                        "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
+                        "share": {"type": "string", "pattern": "^[A-Za-z0-9_.$-]{1,128}$"},
+                        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+                    },
+                    "required": ["username", "share"],
+                    "additionalProperties": False,
+                },
+            ),
+        )
+        for capability_id, description, input_schema in specs:
+            manifest = CapabilityManifest(
+                capability_id=capability_id,
+                provider_id=self.PROVIDER_ID,
+                provider_version=self.PROVIDER_VERSION,
+                transports=(self.TRANSPORT,),
+                target_types=("hostname", "ip"),
+                permissions=("session.inspect",),
+                side_effects=("network_traffic", "remote_session_query", "target_service_logs"),
+                impact="high",
+                readiness="registered",
+                timeout_s=60.0,
+                input_schema=input_schema,
+                output_schema=output_schema,
+                limitations=(
+                    f"Executes only {description} via impacket-smbclient.",
+                    "Requires impacket-smbclient installed, WHAXON_SMB_PASS set in environment (never in workflow plan inputs), active scope, and exact plan approval.",
+                    "Uncertain outcomes require manual reconciliation.",
+                ),
+            )
+            registry.register(manifest)
+            self._manifests[capability_id] = manifest
+
+    def bindings(self) -> tuple[CapabilityManifest, ...]:
+        return tuple(self._manifests[key] for key in sorted(self._manifests))
+
+    def _binary_installed(self) -> bool:
+        return shutil.which(self.BINARY) is not None
+
+    def resolve_task(
+        self, task: WorkflowTask, *, require_installed: bool = False,
+    ) -> CapabilityResolution:
+        if not isinstance(task, WorkflowTask):
+            raise TypeError("SMB session task must be a WorkflowTask")
+        expected = self._manifests.get(task.capability_id)
+        if expected is None:
+            raise CapabilityUnavailable(task.capability_id, ("unsupported SMB session operation",))
+        target_type = _target_type(task.target)
+        if target_type not in expected.target_types:
+            raise ValueError("SMB session capability requires a hostname or IP target")
+        if not isinstance(task.inputs, dict):
+            raise ValueError("SMB session inputs must be an object")
+        username = task.inputs.get("username")
+        if not isinstance(username, str) or not _SMB_USERNAME_RE.fullmatch(username):
+            raise ValueError("SMB session username is invalid")
+        port = task.inputs.get("port")
+        if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+            raise ValueError("SMB session port must be an integer between 1 and 65535")
+        if task.capability_id == self.LIST:
+            share = task.inputs.get("share")
+            if not isinstance(share, str) or not _SMB_SHARE_RE.fullmatch(share):
+                raise ValueError("SMB share name is invalid")
+            if set(task.inputs) - {"username", "share", "port"}:
+                raise ValueError("unexpected inputs for SMB share list")
+        elif set(task.inputs) - {"username", "port"}:
+            raise ValueError("unexpected inputs for SMB share enumeration")
+        if task.impact != expected.impact or set(task.permissions) != set(expected.permissions):
+            raise CapabilityUnavailable(
+                task.capability_id, ("task permissions/impact differ from SMB manifest",),
+            )
+        current = next((
+            item for item in self.registry.list(task.capability_id)
+            if item.provider_id == expected.provider_id
+            and item.provider_version == expected.provider_version
+        ), None)
+        if current is None or current.fingerprint != expected.fingerprint:
+            raise CapabilityUnavailable(task.capability_id, ("SMB session manifest binding changed",))
+        resolution = self.registry.resolve(
+            task.capability_id,
+            CapabilityRequirements(
+                transport=self.TRANSPORT,
+                target_type=target_type,
+                required_permissions=tuple(task.permissions),
+                maximum_impact=task.impact,
+                allowed_providers=(expected.provider_id,),
+                allowed_versions=(expected.provider_version,),
+                allowed_fingerprints=(expected.fingerprint,),
+                allowed_side_effects=expected.side_effects,
+            ),
+        )
+        if require_installed and not self._binary_installed():
+            raise RuntimeError(f"required tool is not installed: {self.BINARY}")
+        return resolution
+
+    async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
+        resolution = self.resolve_task(task, require_installed=True)
+        expected = resolution.manifest
+        self.scope.load()
+        decision = self.scope.check_for_execution(task.target)
+        if not decision.allowed:
+            raise PermissionError(f"SMB session target is out of scope: {decision.reason}")
+
+        username = task.inputs["username"]
+        port = task.inputs.get("port")
+        host = _canonical_host(task.target)
+        session_id = f"smb:{username}@{host}" + (f":{port}" if port is not None else "")
+        if task.capability_id == self.SHARES:
+            command = "shares"
+            adapter_id = "smb_shares"
+        else:
+            share = task.inputs["share"]
+            command = f"use {share}\nls"
+            adapter_id = "smb_ls"
+
+        job_id = provider_execution_job_id(task)
+        if self.store.get(job_id) is not None:
+            raise RuntimeError("SMB session evidence job id collision")
+        self.store.create(job_id)
+        if not self.store.set_started(job_id, task.capability_id, task.target):
+            raise RuntimeError("could not start SMB session evidence job")
+        self.store.mark_engine_v2_execution_job(job_id, expected)
+        started = time.monotonic()
+        timeout_s = min(float(task.timeout_s), expected.timeout_s)
+
+        try:
+            text = str(await self.runner._run_smb_session(session_id, command, timeout_s) or "")
+            if text.startswith("[error]"):
+                raise RuntimeError(text)
+            from ..adapters import get_adapter
+
+            adapter = get_adapter(adapter_id)
+            lines = [("stdout", line) for line in text.splitlines()]
+            for _stream, line in lines:
+                self.store.append_line(job_id, "stdout", line)
+            parsed_findings = (
+                adapter.parse(lines, ctx={"session_id": session_id, "target": task.target})
+                if adapter is not None else []
+            )
+            for seq, finding in enumerate(parsed_findings):
+                self.store.append_finding(job_id, finding, seq)
+            persisted = self.store.get_findings(job_id)
+            if not isinstance(persisted, list) or len(persisted) != len(parsed_findings):
+                raise RuntimeError("SMB session findings did not persist completely")
+            duration_s = time.monotonic() - started
+            if not self.store.set_finished(job_id, 0, duration_s):
+                raise RuntimeError("could not finish SMB session evidence job")
+            if not self.store.seal_engine_v2_provider_result(job_id):
+                raise RuntimeError("could not seal complete SMB session output")
+        except asyncio.CancelledError:
+            try:
+                self.store.set_failed(job_id, "SMB session task cancelled before sealing evidence")
+            except Exception:
+                pass
+            raise
+        except Exception as exc:
+            try:
+                self.store.set_failed(job_id, f"SMB session task failed: {type(exc).__name__}: {exc}")
+            except Exception:
+                pass
+            raise
+        return {
+            "job_id": job_id,
+            "tool_id": task.capability_id,
+            "session_id": session_id,
+            "target": task.target,
+            "exit_code": 0,
+            "duration_s": duration_s,
+            "findings": persisted,
+            "provider_id": expected.provider_id,
+            "provider_version": expected.provider_version,
+            "manifest_fingerprint": expected.fingerprint,
+            "registry_digest": resolution.registry_digest,
+            "transport": self.TRANSPORT,
+        }
+
+    def inventory(self) -> list[dict[str, Any]]:
+        installed = self._binary_installed()
+        return [
+            {
+                "capability_id": manifest.capability_id,
+                "provider_id": manifest.provider_id,
+                "provider_version": manifest.provider_version,
+                "manifest_fingerprint": manifest.fingerprint,
+                "transport": self.TRANSPORT,
+                "target_types": list(manifest.target_types),
+                "registry_digest": self.registry.digest,
+                "registered": True,
+                "installed": installed,
+                "executable": installed,
+                "readiness": "installed" if installed else "registered",
+                "reason": (
+                    "requires_smb_credentials_scope_and_approval"
+                    if installed else "binary_not_installed"
+                ),
+                "authorization_required": True,
+                "smoke_tested": False,
+                "lab_validated": False,
+                "end_to_end_verified": False,
+            }
+            for manifest in self.bindings()
+        ]

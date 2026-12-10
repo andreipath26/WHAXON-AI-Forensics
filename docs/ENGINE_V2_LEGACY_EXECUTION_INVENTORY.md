@@ -156,8 +156,8 @@ is supported or authorized.
 | --- | --- | --- | --- |
 | Target-tool process: `core/runner.py::run`; callers in `core/providers.py`, `core/worker.py`, `interfaces/cli/run_cmd.py`, `ai/executor.py`, `core/ai_bridge.py`, `interfaces/web/server.py`, and dormant `interfaces/gui/main_window.py` | V2 provider dispatch follows persisted plan policy, approval, current scope and worker checks. Legacy callers retain their separate explicit legacy or gated boundaries. | V2 attempts and sealed evidence belong to workflow stores; legacy jobs/AI runs remain legacy records. This is the only supported catalog process family for admitted tools. | AST runner and external-sink inventories; `test_runner.py`, workflow/provider tests, legacy-callsite tests. |
 | Session subprocesses: `core/runner.py::_run_smb_session`, `_run_wmi_session`, `_run_ssh_session` | Legacy session identity, live target scope, and session-specific checks apply; no V2 session provider is admitted. | Legacy job output only; unsupported as V2 task/attempt work in solo V1.0. | AST runner and external-sink inventories; runner session/scope regressions. |
-| Direct target probes: `core/validator.py`, `core/recon_checks.py`, `core/tls_cert_v2.py`, `core/headers_v2.py`, `core/http_recon_v2.py`, `core/redirect_recon_v2.py`, `core/robots_recon_v2.py`, `core/security_txt_v2.py` | Legacy validator/recon callers recheck current scope; V2 verifier/recon operations require fixed provider contracts, validated/pinned destinations, exact-plan approval and dispatch-time scope checks. A provider response remains untrusted observation data. | Legacy job/finding state for old callers; V2 attempt/evidence references for scheduler-owned providers. Redirect and hostname-verification limits remain as stated in the provider entries above. | External-sink and service-call AST guards; `test_validator_security_regressions.py`, V2 recon/verifier scope and transport tests. |
-| Metasploit RPC: `core/msf.py` (`requests.post`, socket probe), `core/portfwd.py`, `core/lab_access.py`, `adapters/msf.py` | Legacy route gates and session/target scope checks govern assessment calls; port-forward cleanup remains a separate cleanup operation. | MSF jobs/sessions/pivots are legacy-owned; no V2 attempt/evidence lifecycle. Excluded from V2 release transports. | External-sink and service-call AST guards; `test_server_msf.py`, `test_server_portfwd.py`, scope regressions. |
+| Direct target probes: `core/validator.py`, `core/recon_checks.py`, `core/tls_cert_v2.py`, `core/headers_v2.py`, `core/http_recon_v2.py`, `core/redirect_recon_v2.py`, `core/robots_recon_v2.py`, `core/security_txt_v2.py`, `core/web_recon_checks_v2.py` | Legacy validator/recon callers recheck current scope; V2 verifier/recon operations require fixed provider contracts, validated/pinned destinations, exact-plan approval and dispatch-time scope checks. A provider response remains untrusted observation data. | Legacy job/finding state for old callers; V2 attempt/evidence references for scheduler-owned providers. Redirect and hostname-verification limits remain as stated in the provider entries above. | External-sink and service-call AST guards; `test_validator_security_regressions.py`, V2 recon/verifier scope and transport tests. |
+| Metasploit RPC: `core/msf.py` (`requests.post`, socket probe), `core/portfwd.py`, `core/lab_access.py`, `core/session_v2.py`, `adapters/msf.py` | Legacy route gates and session/target scope checks govern assessment calls; V2 fixed session operations (`session.msf.*`) require loopback RPC, matching live peer host, active scope, and high/critical plan approval; port-forward cleanup remains a separate cleanup operation. | MSF legacy jobs/sessions/pivots are legacy-owned; fixed V2 session capabilities produce attempt-bound sealed evidence with manual reconciliation. | External-sink and service-call AST guards; `test_server_msf.py`, `test_server_portfwd.py`, `test_engine_v2_added_capabilities.py`, scope regressions. |
 | Provider egress broker and authorization IPC: `core/provider_egress_broker.py`, `core/provider_authorization_ipc.py` | External provider requests route strictly through the isolated broker with signed single-request capability validation, destination pinning, and connect-time scope rechecks. Internal capability queries route over dedicated local IPC sockets. | Provider broker exchanges are AI-run/proposal records, not target evidence. Only a later approved V2 plan creates attempts. | External-sink AST guard; provider egress broker and capability tests. |
 | Hardened security launcher: `security_launcher.py::run_hardened_entrypoint` | Launches CLI/app entry points under deny-by-default systemd network confinement with scrubbed environment and dropped ambient proxies. | Process execution only; outside target workflow execution. | External-sink AST guard; standalone sandbox regressions. |
 | Authorization, ingestion, and metadata network access: `core/scope.py`, `core/bounty_ingest.py`, `core/vulndb.py`, `interfaces/cli/cve_cmd.py`, `interfaces/tui/app.py`, `interfaces/tui/screens/main.py` | Scope DNS resolution is part of fail-closed authorization. Bounty ingestion is pinned HTTPS and creates an inert review draft. CVE/VulnDB/TUI requests are lookups or presentation data, not target execution. | Scope decisions, imported drafts, local vulnerability data, or UI state only; no V2 target attempt. | External-sink AST guard; scope fail-closed, bounty-ingest, lookup and TUI regressions. |
@@ -174,9 +174,9 @@ must be reviewed at both levels when it can reach a target.
 
 ## Packaged catalog and Engine V2 admission
 
-The packaged catalog contains 24 tool IDs across five declared transports:
-17 `cli`, three `msf_session`, two `smb`, one `ssh`, and one `wmi`. The V2
-catalog bridge admits 12 of the CLI entries. For each admitted entry it creates
+The packaged catalog contains 25 tool IDs across five declared transports:
+18 `cli`, three `msf_session`, two `smb`, one `ssh`, and one `wmi`. The V2
+catalog bridge admits 15 of the CLI entries. For each admitted entry it creates
 both a `tool.<id>` compatibility capability and one stable semantic operation
 alias. These aliases share the same local-process provider, fixed catalog argv,
 `network.scan` permission, moderate impact, network-traffic/service-log side
@@ -186,8 +186,8 @@ verification.
 
 | Catalog IDs | V2 status | Transport and reason |
 | --- | --- | --- |
-| `arjun`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
-| `commix`, `echo`, `hydra`, `impacket`, `netexec` | Not admitted | `cli`; no Engine V2 provider admission. Some have legacy adapters. |
+| `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
+| `echo`, `hydra`, `impacket` | Not admitted | `cli`; no Engine V2 provider admission. Some have legacy adapters. |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Unsupported in V2 | `msf_session`; requires a separately accepted session provider. |
 | `smb_ls`, `smb_shares` | Unsupported in V2 | `smb`; requires a separately accepted session provider. |
 | `ssh_cmd` | Unsupported in V2 | `ssh`; no registered adapter in the inspected runtime. |
@@ -197,12 +197,12 @@ The non-admitted entries have these explicit solo-V1.0 dispositions:
 
 | Catalog IDs | Release disposition | Compatibility behavior and owner |
 | --- | --- | --- |
-| `commix` | Excluded from the V2 release surface; no V2 provider migration in solo V1.0. | Retained only through separately selected legacy execution where available; V2 plan proposals, approvals and workers cannot dispatch it. Capability owner: provider registry; reassess only with a bounded command-injection contract, impact policy and independent evidence rules. |
 | `echo` | Test-only; not a supported assessment capability and not admitted to V2. | Keep only where repository tests or compatibility fixtures require it; do not advertise it as an assessment action. Catalog cleanup requires fixture/default-catalog compatibility review. |
 | `hydra` | Excluded from solo-V1.0 V2; credential-attack support is not promised. | Any remaining legacy use is explicitly legacy and outside V2 plan/attempt guarantees. No V2 migration in this release; a future proposal would need credential-specific authorization, rate/budget controls and evidence policy. |
-| `impacket`, `netexec` | Excluded from the V2 catalog bridge in solo V1.0. | Existing legacy catalog compatibility remains separate from V2 and must not be surfaced as V2 actions. A future migration requires per-operation capability contracts rather than a broad protocol toolbox entry. |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session transports are excluded from the V2 release surface. | Existing gated legacy Metasploit routes remain separately classified; no V2 task/attempt evidence is produced. Migration requires a session-provider contract and accepted session identity, pivot, cancellation and recovery checks. |
-| `smb_ls`, `smb_shares`, `ssh_cmd`, `wmi_exec` | SMB, SSH and WMI session transports are excluded from the V2 release surface. | Any existing explicit legacy session path remains outside the V2 guarantee. Migration requires a separately accepted transport provider, identity/scope rechecks, bounded command semantics, cancellation and durable evidence. |
+| `impacket` | Excluded from the V2 catalog bridge in solo V1.0. | Existing legacy catalog compatibility remains separate from V2 and must not be surfaced as V2 actions. A future migration requires credentialed per-operation capability contracts rather than an unconfigured binary entry. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session catalog bridge entries are excluded; fixed V2 operations (`session.msf.getuid`, `session.msf.hashdump`, `session.msf.sysinfo`) are provided separately by `MsfSessionCapabilityProvider`. | Separate loopback-only Metasploit session provider requires matching peer host, active scope, and exact high/critical plan approval; manual reconciliation only. |
+| `smb_ls`, `smb_shares` | SMB catalog bridge entries are excluded; fixed/bounded V2 operations (`session.smb.shares`, `session.smb.list`) are provided separately by `SmbSessionCapabilityProvider`. | Separate SMB session provider keeps credentials strictly in `WHAXON_SMB_PASS`, enforces share-name regex bounds, active scope, and exact high-impact approval; manual reconciliation only. |
+| `ssh_cmd`, `wmi_exec` | Arbitrary-command SSH and WMI session transports are excluded from the V2 release surface. | Any existing explicit legacy session path remains outside the V2 guarantee and produces no V2 task/attempt evidence. Migration requires bounded command allowlists, identity/scope rechecks, cancellation and durable evidence. |
 
 These are release-surface dispositions, not authorization to perform legacy
 execution. Legacy compatibility gates and CLI `--legacy` selection remain
@@ -214,45 +214,52 @@ Exact V2 operation aliases and declared target types:
 | Tool | Compatibility capability | Semantic capability | Target types |
 | --- | --- | --- | --- |
 | `arjun` | `tool.arjun` | `web.parameters.discover` | URL |
+| `commix` | `tool.commix` | `web.command_injection.assess` | URL |
 | `dig` | `tool.dig` | `dns.records.query` | Hostname |
 | `dnsrecon` | `tool.dnsrecon` | `dns.records.enumerate` | Hostname |
 | `ffuf` | `tool.ffuf` | `web.paths.fuzz` | URL |
 | `gobuster` | `tool.gobuster` | `web.directories.enumerate` | Hostname, IP |
+| `netexec` | `tool.netexec` | `network.smb.enumerate` | Hostname, IP |
 | `nikto` | `tool.nikto` | `web.server.audit` | Hostname, IP, URL |
 | `nmap` | `tool.nmap` | `network.services.discover` | Hostname, IP |
 | `nuclei` | `tool.nuclei` | `web.templates.assess` | URL |
 | `sqlmap` | `tool.sqlmap` | `web.sql_injection.assess` | URL |
 | `theharvester` | `tool.theharvester` | `osint.domain.contacts.search` | Hostname |
+| `whatweb` | `tool.whatweb` | `web.technologies.fingerprint` | URL |
 | `whois` | `tool.whois` | `domain.registration.lookup` | Hostname, IP |
 | `wpscan` | `tool.wpscan` | `web.wordpress.audit` | URL |
 
-The separately bound HTTP verifier adds five V2-only operations outside the
+The separately bound HTTP verifier adds twelve V2-only operations outside the
 local-process catalog table:
 
 | Capability | Provider | Target and permission | Supported contract | Readiness |
 | --- | --- | --- | --- | --- |
-| `tool.verify_sqli` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 SQLi finding with an intact workflow evidence seal; separate exact-plan approval; fixed quote probe; scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.retest_sqli` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_sqli`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.verify_xss` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 reflected-XSS finding with an intact workflow evidence seal; separate exact-plan approval; unique non-destructive SVG console probe; scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.retest_xss` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_xss`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.verify_http_observation` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `http_header_missing` or `cookie_insecure` finding with an intact evidence seal; separate exact-plan approval; one bounded GET; exact-path scope recheck before dispatch; redirects blocked; result stored as a separate sealed job. The result verifies current observation only; it is not a retest and never claims a remediation is fixed. | Registered; focused fixture acceptance passes; CI smoke, independent lab, and release end-to-end flags remain false. |
-| `tool.retest_http_observation` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior same-target Engine V2 verified header/cookie observation; separate exact-plan approval; one bounded GET; exact-path scope recheck before dispatch; redirects blocked; result stored as a separate sealed job. Reports `fixed` only when the previously missing header is present or the named cookie now includes the previously missing flag; a missing cookie is inconclusive. | Registered; focused fixed/inconclusive fixture acceptance passes; CI smoke, independent lab, and release end-to-end flags remain false. |
+| `tool.verify_sqli` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 SQLi finding with an intact workflow evidence seal; separate exact-plan approval; fixed quote probe; scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.retest_sqli` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_sqli`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.verify_xss` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 reflected-XSS finding with an intact workflow evidence seal; separate exact-plan approval; unique non-destructive SVG console probe; scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.retest_xss` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_xss`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.verify_http_observation` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `http_header_missing` or `cookie_insecure` finding with an intact evidence seal; separate exact-plan approval; one bounded GET; exact-path scope recheck before dispatch; redirects blocked; result stored as a separate sealed job. The result verifies current observation only; it is not a retest and never claims a remediation is fixed. | Registered; focused fixture acceptance passes; CI smoke, independent lab, and release end-to-end flags remain false. |
+| `tool.retest_http_observation` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior same-target Engine V2 verified header/cookie observation; separate exact-plan approval; one bounded GET; exact-path scope recheck before dispatch; redirects blocked; result stored as a separate sealed job. Reports `fixed` only when the previously missing header is present or the named cookie now includes the previously missing flag; a missing cookie is inconclusive. | Registered; focused fixed/inconclusive fixture acceptance passes; CI smoke, independent lab, and release end-to-end flags remain false. |
+| `tool.verify_cmdi` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `command_injection` finding with an intact workflow evidence seal; separate exact-plan approval; shell-evaluated canary probe (`whaxon_cmdi_<hex>`); scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.retest_cmdi` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_cmdi`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.verify_open_port` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP literal or IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `open_port` finding with an intact workflow evidence seal; separate exact-plan approval; single bounded TCP connect check on the finding's pinned IP and port; scope reload before connecting; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.retest_open_port` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP literal or IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_open_port`; reports `still_vulnerable` or `inconclusive`; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.verify_tls_observation` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP literal or IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `ssl_cert_invalid` finding with an intact workflow evidence seal; separate exact-plan approval; single bounded TLS certificate validation check on the finding's pinned IP and port; scope reload before connecting; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.retest_tls_observation` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP literal or IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_tls_observation`; reports `still_vulnerable` or `inconclusive`; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
 
 These operations require separate plans because their source job and finding
 sequence must already exist when each task is authorized. The provider supports
-SQLi, reflected-XSS, and bounded HTTP header/cookie verification and retesting;
-timing validation remains unsupported. Every outbound
-observation probe invokes the request authorization callback before connecting.
-IP literals avoid DNS rebinding in the current urllib transport; hostname
-verification remains unsupported until the transport pins the validated
-destination address.
+SQLi, reflected-XSS, command-injection, HTTP header/cookie, TCP open-port, and
+TLS certificate verification and retesting; timing validation remains
+unsupported. Every outbound observation probe invokes the request authorization
+callback before connecting. IP literals avoid DNS rebinding in the current
+transport; hostname verification remains unsupported until the transport pins
+the validated destination address.
 
-The built-in adapter registry also reports four adapter-only IDs—`burp`,
-`hashcat`, `msf`, and `whatweb`—without packaged catalog entries. The prior
-V2 allowlist declared `whatweb` even though no catalog item could bind it. The
-allowlist and semantic alias map now exclude that stale declaration; the
-catalog/transport guard will fail if the shipped catalog or admitted set drifts
-without explicit G01 review. `echo` and `ssh_cmd` are catalog entries without a
+The built-in adapter registry reports four adapter-only IDs—`burp`, `hashcat`,
+`msf`, and `nemesis`—without packaged catalog entries (`whatweb` is cataloged
+and admitted in V2; `nemesis` is registered separately via `NemesisProvider`
+for `network.packet.inject`). `echo` and `ssh_cmd` are catalog entries without a
 registered adapter. Portfolio classification for non-admitted tools does not
 replace this separate adapter-presence fact.
 

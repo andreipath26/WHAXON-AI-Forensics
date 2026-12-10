@@ -32,34 +32,41 @@ EXPECTED_CATALOG_TRANSPORTS = {
     "smb_ls": "smb",
     "netexec": "cli",
     "arjun": "cli",
+    "whatweb": "cli",
     "hydra": "cli",
     "wmi_exec": "wmi",
 }
 EXPECTED_V2_TARGET_TYPES = {
     "arjun": ("url",),
+    "commix": ("url",),
     "dig": ("hostname",),
     "dnsrecon": ("hostname",),
     "ffuf": ("url",),
     "gobuster": ("hostname", "ip"),
+    "netexec": ("hostname", "ip"),
     "nikto": ("hostname", "ip", "url"),
     "nmap": ("hostname", "ip"),
     "nuclei": ("url",),
     "sqlmap": ("url",),
     "theharvester": ("hostname",),
+    "whatweb": ("url",),
     "whois": ("hostname", "ip"),
     "wpscan": ("url",),
 }
 EXPECTED_V2_SEMANTIC_OPERATIONS = {
     "arjun": "web.parameters.discover",
+    "commix": "web.command_injection.assess",
     "dig": "dns.records.query",
     "dnsrecon": "dns.records.enumerate",
     "ffuf": "web.paths.fuzz",
     "gobuster": "web.directories.enumerate",
+    "netexec": "network.smb.enumerate",
     "nikto": "web.server.audit",
     "nmap": "network.services.discover",
     "nuclei": "web.templates.assess",
     "sqlmap": "web.sql_injection.assess",
     "theharvester": "osint.domain.contacts.search",
+    "whatweb": "web.technologies.fingerprint",
     "whois": "domain.registration.lookup",
     "wpscan": "web.wordpress.audit",
 }
@@ -92,6 +99,7 @@ EXPECTED_SERVICE_CALLS = Counter(
         ("interfaces/web/server.py", "create_app.msf_run._do_run", "adapter.run_module"): 1,
         ("interfaces/web/server.py", "create_app.msf_session_exec", "client.session_exec"): 1,
         ("core/runner.py", "_run_msf_session", "client.session_exec"): 1,
+        ("core/session_v2.py", "dispatch", "self.msf.session_exec"): 1,
         ("adapters/msf.py", "run_module", "self._client.execute"): 2,
         ("core/validator.py", "revalidate", "self.validate"): 1,
         ("core/providers.py", "_finding_verification_process", "validator.validate"): 1,
@@ -141,6 +149,7 @@ EXPECTED_EXTERNAL_SINKS = Counter(
         ("core/redirect_recon_v2.py", "_worker", "connection.request"): 1,
         ("core/robots_recon_v2.py", "_request_fixed_path", "connection.request"): 1,
         ("core/security_txt_v2.py", "_worker", "connection.request"): 1,
+        ("core/web_recon_checks_v2.py", "_run_single_check_worker", "connection.request"): 1,
         ("core/setup_installers.py", "_run_bounded_package_command", "subprocess.Popen"): 1,
         ("core/tls_cert_v2.py", "_socket_connect", "socket.socket"): 1,
         ("core/tls_cert_v2.py", "_socket_connect", "raw.connect"): 1,
@@ -500,7 +509,7 @@ def test_direct_external_effect_sinks_are_classified() -> None:
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    assert len(EXPECTED_EXTERNAL_SINKS) == 63
+    assert len(EXPECTED_EXTERNAL_SINKS) == 64
     for source_path in {path for path, _scope, _call in EXPECTED_EXTERNAL_SINKS}:
         assert Path(source_path).name in inventory, source_path
 
@@ -656,7 +665,7 @@ def test_catalog_and_v2_operation_crosswalk_are_documented():
             documented_catalog[tool_id] = (cells[1], cells[2])
 
     admitted = set(EXPECTED_V2_TARGET_TYPES)
-    not_admitted = {"commix", "echo", "hydra", "impacket", "netexec"}
+    not_admitted = {"echo", "hydra", "impacket"}
     unsupported = set(EXPECTED_CATALOG_TRANSPORTS) - admitted - not_admitted
     expected_catalog = {
         tool_id: (

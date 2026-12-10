@@ -595,11 +595,17 @@ def propose_finding_verification_plan(
         ("verify", "xss"): "tool.verify_xss",
         ("verify", "http_header_missing"): "tool.verify_http_observation",
         ("verify", "cookie_insecure"): "tool.verify_http_observation",
+        ("verify", "command_injection"): "tool.verify_cmdi",
+        ("verify", "open_port"): "tool.verify_open_port",
+        ("verify", "ssl_cert_invalid"): "tool.verify_tls_observation",
         ("retest", "sqli"): "tool.retest_sqli",
         ("retest", "sql_injection"): "tool.retest_sqli",
         ("retest", "xss"): "tool.retest_xss",
         ("retest", "http_header_missing"): "tool.retest_http_observation",
         ("retest", "cookie_insecure"): "tool.retest_http_observation",
+        ("retest", "command_injection"): "tool.retest_cmdi",
+        ("retest", "open_port"): "tool.retest_open_port",
+        ("retest", "ssl_cert_invalid"): "tool.retest_tls_observation",
     }
     capability_id = capability_by_kind.get((mode, kind))
     if capability_id is None:
@@ -999,6 +1005,110 @@ def propose_passive_headers_recon_plan(
         "provider_id": manifest.provider_id,
             "provider_version": manifest.provider_version, "manifest_fingerprint": manifest.fingerprint,
         "execution_submitted": False, "approval_granted": False}
+
+
+def _propose_single_pinned_https_recon_plan(
+    core,
+    *,
+    mission_id: str,
+    plan_id: str,
+    target: str,
+    capability_id: str,
+    label: str,
+    task_id: str,
+) -> dict:
+    from .http_recon_v2 import _valid_target
+
+    for name, value in (("mission_id", mission_id), ("plan_id", plan_id),
+                        ("target", target)):
+        if not isinstance(value, str) or not value.strip() or value != value.strip():
+            return {"status": "blocked", "reason": f"{name} must be normalized non-empty text"}
+    if not _valid_target(target):
+        return {"status": "blocked", "reason": "target must be a bare hostname or IP literal"}
+    if core.store.get_mission(mission_id) is None:
+        return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
+    try:
+        reload_scope = getattr(core.scope, "load", None)
+        if callable(reload_scope):
+            reload_scope()
+        scope = core.scope.check_for_pinned_execution(target)
+    except Exception:
+        return {"status": "blocked", "reason": f"pinned {label} scope evaluation failed; no plan was created"}
+    if not getattr(scope, "allowed", False):
+        return {"status": "blocked", "reason": f"target is outside current pinned-network scope: {getattr(scope, 'reason', '')}"}
+    try:
+        manifest = core.providers.manifest_for(capability_id)
+    except (LookupError, ValueError, TypeError, RuntimeError):
+        return {"status": "blocked", "reason": f"no V2 {label} provider is registered"}
+    target_type = "ip" if _is_ip_literal(target) else "hostname"
+    if (manifest.capability_id != capability_id or manifest.scope_mode != "pinned_network"
+            or "https" not in manifest.protocols or manifest.impact != "moderate"
+            or target_type not in manifest.target_types
+            or manifest.input_schema.get("properties") != {}
+            or bool(manifest.input_schema.get("required"))
+            or manifest.input_schema.get("additionalProperties") is not False):
+        return {"status": "blocked", "reason": f"{label} provider contract differs from the fixed HTTPS operation"}
+    readiness = next((item for item in core.capability_inventory()
+        if isinstance(item, dict) and item.get("capability_id") == capability_id
+        and item.get("provider_id") == manifest.provider_id), None)
+    if not readiness or any(readiness.get(key) is not True
+            for key in ("selected_for_execution", "installed", "executable")):
+        return {"status": "blocked", "reason": f"V2 {label} provider is not selected and ready"}
+    task = WorkflowTask(id=task_id, capability_id=capability_id, target=target, inputs={},
+        permissions=manifest.permissions, impact=manifest.impact, timeout_s=manifest.timeout_s,
+        idempotency_key=uuid.uuid5(uuid.NAMESPACE_URL,
+            f"whaxon:passive-{label}-recon:{mission_id}:{plan_id}").hex)
+    try:
+        core.providers.resolve_task(task, require_installed=True)
+    except (LookupError, ValueError, TypeError, RuntimeError):
+        return {"status": "blocked", "reason": f"V2 {label} provider or target compatibility check failed"}
+    plan = WorkflowPlan(mission_id=mission_id, metadata={"provider_bindings": {task_id: {
+        "provider_id": manifest.provider_id,
+        "provider_version": manifest.provider_version,
+        "manifest_fingerprint": manifest.fingerprint,
+    }}}, tasks=(task,))
+    return {"status": "proposed", "plan_id": plan_id, "plan": plan.to_dict(),
+        "digest": plan.digest, "capability_id": capability_id,
+        "provider_id": manifest.provider_id,
+        "provider_version": manifest.provider_version,
+        "manifest_fingerprint": manifest.fingerprint,
+        "execution_submitted": False, "approval_granted": False}
+
+
+def propose_passive_tech_recon_plan(
+    core, *, mission_id: str, plan_id: str, target: str,
+) -> dict:
+    """Prepare one fixed root-response technology fingerprinting request for review."""
+    from .web_recon_checks_v2 import TECH_CAPABILITY_ID
+
+    return _propose_single_pinned_https_recon_plan(
+        core, mission_id=mission_id, plan_id=plan_id, target=target,
+        capability_id=TECH_CAPABILITY_ID, label="tech", task_id="tech-1",
+    )
+
+
+def propose_passive_cookies_recon_plan(
+    core, *, mission_id: str, plan_id: str, target: str,
+) -> dict:
+    """Prepare one fixed root-response Set-Cookie flag audit request for review."""
+    from .web_recon_checks_v2 import COOKIES_CAPABILITY_ID
+
+    return _propose_single_pinned_https_recon_plan(
+        core, mission_id=mission_id, plan_id=plan_id, target=target,
+        capability_id=COOKIES_CAPABILITY_ID, label="cookies", task_id="cookies-1",
+    )
+
+
+def propose_passive_waf_recon_plan(
+    core, *, mission_id: str, plan_id: str, target: str,
+) -> dict:
+    """Prepare one fixed root-response WAF/CDN fingerprinting request for review."""
+    from .web_recon_checks_v2 import WAF_CAPABILITY_ID
+
+    return _propose_single_pinned_https_recon_plan(
+        core, mission_id=mission_id, plan_id=plan_id, target=target,
+        capability_id=WAF_CAPABILITY_ID, label="waf", task_id="waf-1",
+    )
 
 
 def propose_passive_recon_plan(

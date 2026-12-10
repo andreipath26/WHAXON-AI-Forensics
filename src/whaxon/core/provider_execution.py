@@ -11,11 +11,14 @@ SEMANTIC_OPERATION_TO_TOOL = {
     "web.templates.assess": "nuclei",
     "web.wordpress.audit": "wpscan",
     "web.sql_injection.assess": "sqlmap",
+    "web.command_injection.assess": "commix",
+    "web.technologies.fingerprint": "whatweb",
     "domain.registration.lookup": "whois",
     "dns.records.query": "dig",
     "osint.domain.contacts.search": "theharvester",
     "dns.records.enumerate": "dnsrecon",
     "web.parameters.discover": "arjun",
+    "network.smb.enumerate": "netexec",
 }
 
 # Built-in first-party providers persist jobs with their capability ID as tool ID.
@@ -25,11 +28,19 @@ FIRST_PARTY_PROVIDER_CAPABILITY_IDS = frozenset({
     "dns.recon.full",
     "web.recon.passive",
     "web.recon.headers",
+    "web.recon.tech",
+    "web.recon.cookies",
+    "web.recon.waf",
     "web.recon.robots",
     "web.recon.security_txt",
     "web.recon.redirect_observe",
     "tls.certificate.inspect",
     "lab.initial_access.samba_usermap",
+    "session.msf.sysinfo",
+    "session.msf.getuid",
+    "session.msf.hashdump",
+    "session.smb.shares",
+    "session.smb.list",
 })
 
 
@@ -46,19 +57,22 @@ def provider_capability_identity_is_known(capability_id: str) -> bool:
 
 
 # Positive recovery policy: additions require an explicit reviewed contract.
-# Verification probes, SQL injection checks, the Samba lab provider and
-# unknown tool aliases intentionally remain manual-reconciliation-only.
+# Verification probes, SQL/command injection checks, session operations, the
+# Samba lab provider, and unknown tool aliases intentionally remain
+# manual-reconciliation-only.
 RESULT_ONLY_RECOVERY_CAPABILITY_IDS = frozenset({
     "tool.nmap", "tool.nikto", "tool.gobuster", "tool.ffuf", "tool.nuclei",
     "tool.wpscan", "tool.whois", "tool.dig", "tool.theharvester",
-    "tool.dnsrecon", "tool.arjun",
+    "tool.dnsrecon", "tool.arjun", "tool.whatweb", "tool.netexec",
     "network.services.discover", "web.server.audit", "web.directories.enumerate",
     "web.paths.fuzz", "web.templates.assess", "web.wordpress.audit",
+    "web.technologies.fingerprint", "network.smb.enumerate",
     "domain.registration.lookup", "dns.records.query",
     "osint.domain.contacts.search", "dns.records.enumerate",
     "web.parameters.discover",
     "dns.recon.passive", "dns.recon.full", "web.recon.passive",
-    "web.recon.headers", "web.recon.robots", "web.recon.security_txt",
+    "web.recon.headers", "web.recon.tech", "web.recon.cookies",
+    "web.recon.waf", "web.recon.robots", "web.recon.security_txt",
     "web.recon.redirect_observe", "tls.certificate.inspect",
 })
 

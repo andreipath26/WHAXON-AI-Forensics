@@ -137,7 +137,16 @@ class Core:
         from .redirect_recon_v2 import RedirectObservationProvider
         from .robots_recon_v2 import RobotsReconProvider
         from .security_txt_v2 import SecurityTxtReconProvider
+        from .session_v2 import (
+            MsfSessionCapabilityProvider,
+            SmbSessionCapabilityProvider,
+        )
         from .tls_cert_v2 import TlsCertificateProvider
+        from .web_recon_checks_v2 import (
+            CookiesReconProvider,
+            TechReconProvider,
+            WafReconProvider,
+        )
         self.capabilities = CapabilityRegistry(self.store)
         catalog_provider = CatalogAdapterProvider(
             catalog=self.catalog,
@@ -153,6 +162,12 @@ class Core:
         lab_access_provider = MetasploitableLabAccessProvider(
             store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
         )
+        msf_session_provider = MsfSessionCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
+        )
+        smb_session_provider = SmbSessionCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope, runner=self.runner,
+        )
         passive_dns_provider = PassiveDnsReconProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
         )
@@ -163,6 +178,15 @@ class Core:
             store=self.store, registry=self.capabilities, scope=self.scope,
         )
         headers_recon_provider = HeadersReconProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope,
+        )
+        tech_recon_provider = TechReconProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope,
+        )
+        cookies_recon_provider = CookiesReconProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope,
+        )
+        waf_recon_provider = WafReconProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
         )
         https_recon_provider = PassiveHttpsReconProvider(
@@ -188,10 +212,15 @@ class Core:
             SemanticOperationProvider(catalog_provider, self.capabilities),
             verification_provider,
             lab_access_provider,
+            msf_session_provider,
+            smb_session_provider,
             passive_dns_provider,
             redirect_observation_provider,
             dns_full_provider,
             headers_recon_provider,
+            tech_recon_provider,
+            cookies_recon_provider,
+            waf_recon_provider,
             https_recon_provider,
             robots_recon_provider,
             security_txt_provider,
@@ -577,8 +606,11 @@ class Core:
             if isinstance(persisted_tasks, list):
                 verifier_capabilities = {
                     "tool.verify_sqli", "tool.verify_xss",
-                    "tool.verify_http_observation", "tool.retest_sqli",
-                    "tool.retest_xss", "tool.retest_http_observation",
+                    "tool.verify_http_observation", "tool.verify_cmdi",
+                    "tool.verify_open_port", "tool.verify_tls_observation",
+                    "tool.retest_sqli", "tool.retest_xss",
+                    "tool.retest_http_observation", "tool.retest_cmdi",
+                    "tool.retest_open_port", "tool.retest_tls_observation",
                 }
                 allowed_outcome_statuses = {
                     "not_requested", "pending", "in_progress", "recorded",
@@ -951,11 +983,13 @@ class Core:
             "initial_access": {"lab.initial_access.samba_usermap"},
             "verification": {
                 "tool.verify_sqli", "tool.verify_xss",
-                "tool.verify_http_observation",
+                "tool.verify_http_observation", "tool.verify_cmdi",
+                "tool.verify_open_port", "tool.verify_tls_observation",
             },
             "retest": {
                 "tool.retest_sqli", "tool.retest_xss",
-                "tool.retest_http_observation",
+                "tool.retest_http_observation", "tool.retest_cmdi",
+                "tool.retest_open_port", "tool.retest_tls_observation",
             },
         }
         for plan_id in selected_ids:
@@ -1027,13 +1061,15 @@ class Core:
                     accepted_statuses = {"verified"}
                     accepted_capabilities = {
                         "tool.verify_sqli", "tool.verify_xss",
-                        "tool.verify_http_observation",
+                        "tool.verify_http_observation", "tool.verify_cmdi",
+                        "tool.verify_open_port", "tool.verify_tls_observation",
                     }
                 else:
                     accepted_statuses = {"still_vulnerable", "fixed"}
                     accepted_capabilities = {
                         "tool.retest_sqli", "tool.retest_xss",
-                        "tool.retest_http_observation",
+                        "tool.retest_http_observation", "tool.retest_cmdi",
+                        "tool.retest_open_port", "tool.retest_tls_observation",
                     }
                 stage_evidence_ok = stage_evidence_ok and any(
                     attempt.get("capability_id") in accepted_capabilities
@@ -1041,6 +1077,7 @@ class Core:
                     and finding.get("kind") in {
                         "sqli", "sql_injection", "xss",
                         "http_header_missing", "cookie_insecure",
+                        "command_injection", "open_port", "ssl_cert_invalid",
                     }
                     and finding.get("verification_status") in accepted_statuses
                     and finding.get("verified_by") == "engine-v2"
@@ -1568,16 +1605,40 @@ class Core:
         if task.impact != manifest.impact or set(task.permissions) != set(manifest.permissions):
             return False
         if impact_rank[task.impact] > impact_rank["moderate"]:
-            # A single narrowly bound critical exception exists for the
-            # explicitly enabled repository Metasploitable2 lab. Provider
-            # resolution has already checked its fixed IP/module/input
-            # contract; plan authorization below still requires exact consent.
-            if not (
+            # Narrowly bound high/critical exceptions:
+            # 1) Explicitly enabled repository Metasploitable2 lab exploit.
+            # 2) Bounded fixed-command MSF/SMB session inspection providers
+            #    (provider resolution has already enforced fixed commands,
+            #    input schemas, and manifest pins; plan approval still applies).
+            bounded_session_allowed = (
+                (
+                    manifest.provider_id == "whaxon.session.msf"
+                    and task.capability_id in {
+                        "session.msf.sysinfo",
+                        "session.msf.getuid",
+                        "session.msf.hashdump",
+                    }
+                )
+                or (
+                    manifest.provider_id == "whaxon.session.smb"
+                    and task.capability_id in {
+                        "session.smb.shares",
+                        "session.smb.list",
+                    }
+                )
+            )
+            nemesis_allowed = (
+                manifest.provider_id == "whaxon.nemesis"
+                and task.capability_id == "network.packet.inject"
+                and task.impact == "high"
+            )
+            lab_allowed = (
                 task.capability_id == "lab.initial_access.samba_usermap"
                 and task.impact == "critical"
                 and os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
                 and task.target == "172.28.0.10"
-            ):
+            )
+            if not (lab_allowed or bounded_session_allowed or nemesis_allowed):
                 return False
         # Provider scope mode selects the actual network authorization
         # boundary: unpinned providers may connect only to literal IPs while
