@@ -50,6 +50,7 @@
 #define WHAXON_SELECTOR_ICMP_TYPE 2
 #define WHAXON_SELECTOR_IP_PROTOCOL 3
 #define WHAXON_FLAG_BROADCAST_APPROVED 1
+#define WHAXON_FLAG_MULTICAST_APPROVED 2
 
 struct whaxon_policy {
     __u32 mode;
@@ -345,9 +346,10 @@ int whaxon_l2_egress(struct __sk_buff *skb)
             return TC_ACT_SHOT;
     }
     if (is_broadcast_mac(policy->target_mac)) {
-        if ((policy->flags & WHAXON_FLAG_BROADCAST_APPROVED) == 0
-            || (policy->ether_type != ETH_P_ARP && policy->ether_type != ETH_P_RARP
-                && policy->ether_type != ETH_P_IP))
+        if ((policy->flags & WHAXON_FLAG_BROADCAST_APPROVED) == 0)
+            return TC_ACT_SHOT;
+    } else if (policy->target_mac[0] & 1) {
+        if ((policy->flags & WHAXON_FLAG_MULTICAST_APPROVED) == 0)
             return TC_ACT_SHOT;
     }
     return consume_packet(policy) ? TC_ACT_OK : TC_ACT_SHOT;
