@@ -39,7 +39,7 @@ WHAXON is designed for security practitioners, maintainers, and researchers who 
 | **Findings** | Normalized observations, correlation, severity data, evidence references, and lifecycle tracking | A detected candidate is not automatically verified; verdicts: FIXED, STILL_VULNERABLE, INCONCLUSIVE |
 | **Validation and retesting** | Supported deterministic checks, remediation outcomes, and re-queue capabilities | Unsupported cases remain uncertain or inconclusive |
 | **Reports** | Assessment outputs including Markdown, HTML, PDF, and JSON evidence bundles with SHA-256 seal verification | Report completeness depends on captured evidence and actual assessment coverage |
-| **Interfaces** | Full-featured CLI, live 7-page V2 browser workspace, optional TUI and desktop UI | Enterprise SaaS/PTaaS features remain open implementation work |
+| **Interfaces** | CLI, V2 web pages/routes, TUI and desktop shells | Full control wiring, parity, accessibility, and enterprise/PTaaS workflows remain active implementation work |
 | **Engine V2** | Durable missions, plans, worker queues, provider routing, budgets, approvals, audit, and recovery controls | Transactional SQLite epochs, fail-closed transient unit isolation, and egress boundary filtering |
 | **AI advisory** | Review-only plan suggestions and a durable mission-linked advisory ledger | An MCP relay is **not** model inference; AI cannot authorize or dispatch scans |
 
@@ -196,9 +196,9 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 
 #### Nemesis packet crafting and injection — implementation active
 
-- **Implemented V2 L3 modes:** `network.packet.inject` (`whaxon.nemesis`, `high`) accepts typed IPv4 packet fields for DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP. The task binds one canonical IPv4 target and bounded fields; payload, IP option, and TCP option files are size-capped and mounted read-only for the task. The CLI accepts the complete typed packet specification from a UTF-8 JSON file via `whaxon workflow plan propose-nemesis --packet-spec-file` (100 KB input cap).
-- **Confinement and evidence:** Exact plan approval and current scope are rechecked before execution. Linux `systemd-run` limits the process to one IPv4 destination, `AF_INET`, `CAP_NET_RAW`, and an unprivileged user. Findings record generator activity and never claim target receipt or response.
-- **Active implementation gaps:** ARP/RARP and Ethernet require a per-task kernel link-layer boundary and fail closed until it exists. Repeated sends for DNS, ICMP, RIP, and OSPF remain unavailable because upstream Nemesis reuses their count/interval option letters for protocol fields. Other typed L3 modes support bounded repeated sends where upstream options are unambiguous.
+- **Typed packet workflow:** `network.packet.inject` (`whaxon.nemesis`, `high`) binds a canonical IPv4 target and accepts typed DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP fields. Payload, IP-option, TCP-option, and L2 frame fields are validated and task-staged; the CLI accepts a UTF-8 JSON packet spec with a 100 KB input cap.
+- **Confinement and evidence:** The branch provisions a task-specific systemd slice and BPF egress boundary with a kernel packet counter for supported exact flow policies. L2 ARP/RARP policies pin interface, MACs, EtherType, ARP target and operation. Per-packet invocation rechecks the approved task immediately before dispatch. Findings record generator activity and never claim target receipt or response.
+- **Active implementation gaps:** Exact L2 IPv4 protocol/port enforcement is still being completed. Reconcile all upstream Nemesis modes and options against typed plans, policy, UI and evidence; target-host BPF/systemd runtime qualification remains open.
 
 #### V2 session providers (8 capabilities)
 
@@ -214,9 +214,9 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 
 The packaged `src/whaxon/data/tools.json` contains 25 tool entries. Each registered provider must be separately installed and qualified before it can run; these requirements are not owner-approved exclusions:
 
-- `hydra`: V2 capability `tool.hydra` and semantic operation `credentials.authentication.audit` are now registered with typed target/service/port/runtime/attempt-interval inputs, pinned scope, critical impact, a one-worker/stop-after-success command, required local wordlist readiness, secret redaction, and wordlist digest evidence. Multi-user and alternate credential-source modes remain active implementation work.
-- `impacket`: `session.smb.secretsdump` is now plan-bound with fixed default remote and NTDS NTLM modes, environment-only credentials, TCP/445 scope, and evidence linkage. Other Impacket modules remain active implementation requirements and must each receive typed operation inputs, authorization, confinement, output handling, and evidence.
-- `ssh_cmd` and `wmi_exec`: now route through `session.ssh.command` and `session.wmi.command`; remaining work is complete UI/API lifecycle parity and lab/end-to-end qualification.
+- `hydra`: V2 capability `tool.hydra` and semantic operation `credentials.authentication.audit` now include typed service-specific module options, bounded runtime/attempts, secret-source pinning, redaction, and digest evidence. Credential modes include catalog wordlist, single-user/password-list, user/password lists, combo file, generated mask, and SSH private key. Complete upstream module parity and explicit plan-bound HTTP proxy destination scope remain active work.
+- `impacket`: `session.smb.secretsdump` is plan-bound with default remote and NTDS NTLM modes, environment-only credentials, TCP/445 scope, encrypted task-linked output, and partial-output evidence. Named SMB share/list operations are also registered. Complete remaining named Impacket operations, including bounded WMI DCOM/RPC port handling, with typed inputs, authorization, confinement, output handling, and evidence.
+- `ssh_cmd` and `wmi_exec`: route through `session.ssh.command` and `session.wmi.command` with provider inventory and operator lifecycle controls. WMI's dynamic DCOM/RPC port must be bound to an explicit plan-approved range under the per-attempt network boundary; cross-client and end-to-end qualification remain open.
 - `echo`: now admitted as `tool.echo` and `testing.fixture.echo`; its parser records a non-security local fixture result for execution-pipeline qualification.
 - Existing import/offline adapters include Burp Suite XML, HAR, offline NTLM cracking, and pivot tracking; each requires an explicit V2 ingestion or analysis workflow if it is part of the advertised product surface.
 
