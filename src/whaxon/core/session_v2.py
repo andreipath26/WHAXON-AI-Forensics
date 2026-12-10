@@ -360,12 +360,11 @@ class MsfSessionCapabilityProvider:
 
 
 class SmbSessionCapabilityProvider:
-    """Bounded Engine V2 provider for fixed SMB share enumeration and listing.
+    """Bounded Engine V2 provider for SMB shares, directory listing, and secretsdump.
 
-    Delegates subprocess invocation to ``ToolRunner._run_smb_session`` so
-    credentials stay strictly in ``WHAXON_SMB_PASS`` (never in plan inputs or
-    argv), rechecks target scope before dispatch, parses findings through
-    ``SmbSessionAdapter``, and seals the evidence job.
+    Uses ToolRunner transports with credentials kept out of plan inputs and argv,
+    rechecks exact target/port scope, parses findings through registered adapters,
+    and seals task-linked evidence.
     """
 
     SHARES = "session.smb.shares"
@@ -620,7 +619,6 @@ class SmbSessionCapabilityProvider:
         }
 
     def inventory(self) -> list[dict[str, Any]]:
-        installed = self._binary_installed()
         return [
             {
                 "capability_id": manifest.capability_id,
@@ -631,12 +629,30 @@ class SmbSessionCapabilityProvider:
                 "target_types": list(manifest.target_types),
                 "registry_digest": self.registry.digest,
                 "registered": True,
-                "installed": installed,
-                "executable": installed,
-                "readiness": "installed" if installed else "registered",
+                "installed": (
+                    shutil.which(
+                        self.SECRESDUMP_BINARY
+                        if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
+                    ) is not None
+                ),
+                "executable": (
+                    shutil.which(
+                        self.SECRESDUMP_BINARY
+                        if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
+                    ) is not None
+                ),
+                "readiness": (
+                    "installed" if shutil.which(
+                        self.SECRESDUMP_BINARY
+                        if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
+                    ) else "registered"
+                ),
                 "reason": (
                     "requires_smb_credentials_scope_and_approval"
-                    if installed else "binary_not_installed"
+                    if shutil.which(
+                        self.SECRESDUMP_BINARY
+                        if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
+                    ) else "binary_not_installed"
                 ),
                 "authorization_required": True,
                 "smoke_tested": False,
