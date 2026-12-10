@@ -451,3 +451,112 @@ def test_ai_strategy_gate_reports_uncertain_mission_write_without_proposing(page
         "async () => await (await fetch('/api/v2/missions?limit=100')).json()"
     )
     assert any(item["id"] == mission_id for item in missions)
+
+
+def test_ai_strategy_gate_supervised_mode_starts_hitl_session_without_executing(page, live_server):
+    submitted = {"mission": None, "start": None, "stop": None}
+    forbidden_calls = []
+
+    page.route(
+        "**/api/scope/check",
+        lambda route: route.fulfill(
+            status=200,
+            content_type="application/json",
+            body='{"allowed":true,"reason":"matched local loopback rule"}',
+        ),
+    )
+
+    def create_mission(route):
+        payload = route.request.post_data_json
+        submitted["mission"] = payload
+        route.fulfill(
+            status=201,
+            content_type="application/json",
+            body='{"mission_id":"' + payload["id"] + '","created":true,"operation_mode":"supervised"}',
+        )
+
+    def start_supervised(route):
+        payload = route.request.post_data_json
+        submitted["start"] = payload
+        mission_id = submitted["mission"]["id"]
+        plan_id = payload["plan_id"]
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=(
+                '{"status":"awaiting_approval","session_id":"sup-ui-1","mission_id":"' + mission_id + '",'
+                '"step":1,"plan_id":"' + plan_id + '","digest":"sup-digest-1","created":true,'
+                '"approval_granted":false,"execution_submitted":false}'
+            ),
+        )
+
+    def get_supervised(route):
+        mission_id = submitted["mission"]["id"]
+        plan_id = submitted["start"]["plan_id"]
+        if submitted["stop"] is not None:
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=(
+                    '{"mission_id":"' + mission_id + '","session":{"session_id":"sup-ui-1",'
+                    '"status":"stopped","phase":"recon","target":"127.0.0.1","current_step":1,'
+                    '"max_steps":4,"awaiting_plan_id":null,"stop_reason":"stopped by operator in UI"},'
+                    '"awaiting_plan_state":null,"approval_granted":false,"execution_submitted":false}'
+                ),
+            )
+            return
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=(
+                '{"mission_id":"' + mission_id + '","session":{"session_id":"sup-ui-1",'
+                '"status":"awaiting_approval","phase":"recon","target":"127.0.0.1","current_step":1,'
+                '"max_steps":4,"awaiting_plan_id":"' + plan_id + '"},'
+                '"awaiting_plan_state":{"plan_id":"' + plan_id + '","ready_to_advance":false,'
+                '"next_action_hint":"Plan is waiting for human review, approval, and execution."},'
+                '"approval_granted":false,"execution_submitted":false}'
+            ),
+        )
+
+    def stop_supervised(route):
+        submitted["stop"] = route.request.post_data_json
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body='{"status":"stopped","approval_granted":false,"execution_submitted":false}',
+        )
+
+    page.route("**/api/v2/missions", create_mission)
+    page.route("**/api/v2/missions/*/supervised-ai/start", start_supervised)
+    page.route("**/api/v2/missions/*/supervised-ai/stop", stop_supervised)
+    page.route("**/api/v2/missions/*/supervised-ai", get_supervised)
+    page.route("**/api/v2/workflows/*/approvals", lambda route: forbidden_calls.append(route.request.url) or route.abort())
+    page.route("**/api/v2/workflows/*/run", lambda route: forbidden_calls.append(route.request.url) or route.abort())
+    page.route("**/api/ai/runs", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
+    page.route("**/api/ai/pending", lambda route: route.fulfill(status=200, content_type="application/json", body="[]"))
+
+    page.goto(f"{live_server}/ui-v2/ai")
+    page.wait_for_function("() => document.documentElement.dataset.aiGateReady === 'true'", timeout=8000)
+    page.locator("#ai-mission-mode").select_option("supervised")
+    assert "SUPERVISED" in page.locator("#ai-operation-mode-badge").inner_text()
+    page.locator("#ai-supervised-max-steps").fill("4")
+    page.locator("#ai-target").fill("127.0.0.1")
+    page.locator("#ai-goal").fill("Run supervised recon on authorized target")
+    page.locator("#ai-run-form button[type=submit]").click()
+    page.wait_for_function(
+        "() => document.querySelector('#ai-run-status')?.textContent.includes('Supervised V2 AI session started')",
+        timeout=8000,
+    )
+    assert submitted["mission"]["operation_mode"] == "supervised"
+    assert submitted["start"]["max_steps"] == 4
+    assert page.locator("#ai-supervised-advance").is_disabled()
+    assert not page.locator("#ai-supervised-stop").is_disabled()
+    assert forbidden_calls == []
+
+    page.locator("#ai-supervised-stop").click()
+    page.wait_for_function(
+        "() => document.querySelector('#ai-supervised-status-pill')?.textContent.includes('STOPPED')",
+        timeout=8000,
+    )
+    assert submitted["stop"] is not None
+    assert forbidden_calls == []

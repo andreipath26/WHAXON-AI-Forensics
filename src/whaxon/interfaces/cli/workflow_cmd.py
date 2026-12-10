@@ -94,6 +94,23 @@ def _parser() -> argparse.ArgumentParser:
     create = mission_commands.add_parser("create", help="create a mission")
     create.add_argument("--id", required=True)
     create.add_argument("--objective", required=True)
+    create.add_argument(
+        "--mode",
+        choices=("manual", "assisted", "supervised"),
+        default=None,
+        help="optional per-mission operation mode override (manual, assisted, supervised)",
+    )
+    mission_mode = mission_commands.add_parser(
+        "mode", help="inspect or set a per-mission operation mode override",
+    )
+    mission_mode.add_argument("--id", required=True)
+    mission_mode.add_argument(
+        "--set",
+        dest="set_mode",
+        choices=("manual", "assisted", "supervised", "inherit"),
+        default=None,
+        help="set per-mission override (or 'inherit' to use global setting)",
+    )
     mission_plans = mission_commands.add_parser(
         "plans", help="list persisted plans for a mission",
     )
@@ -464,8 +481,29 @@ def main(args: list[str] | None = None) -> int:
             ), indent=2, sort_keys=True))
             return 0
         if options.command == "mission" and options.mission_command == "create":
-            created = core.create_mission(options.id, options.objective)
-            print(json.dumps({"mission_id": options.id, "created": bool(created)}))
+            metadata = (
+                {"operation_mode": options.mode}
+                if getattr(options, "mode", None)
+                else None
+            )
+            created = (
+                core.create_mission(options.id, options.objective, metadata=metadata)
+                if metadata is not None
+                else core.create_mission(options.id, options.objective)
+            )
+            result_payload = {"mission_id": options.id, "created": bool(created)}
+            if metadata is not None:
+                result_payload["operation_mode"] = options.mode
+            print(json.dumps(result_payload))
+            return 0
+        if options.command == "mission" and options.mission_command == "mode":
+            if options.set_mode is not None:
+                mode_info = core.set_mission_operation_mode(
+                    options.id, options.set_mode,
+                )
+            else:
+                mode_info = core.get_operation_mode(mission_id=options.id)
+            print(json.dumps(mode_info, indent=2, sort_keys=True))
             return 0
         if options.command == "mission" and options.mission_command == "plans":
             print(json.dumps(

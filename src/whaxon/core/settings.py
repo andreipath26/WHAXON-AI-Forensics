@@ -10,12 +10,15 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from .operation_mode import DEFAULT_OPERATION_MODE, OPERATION_MODES, normalize_operation_mode
+
 _LOCK = threading.Lock()
 
 _DEFAULTS: dict[str, Any] = {
     "theme": "system",
     "autochain": False,
     "confirm_destructive": True,
+    "operation_mode": DEFAULT_OPERATION_MODE,
     # Recorded by whaxon init's nuclei preflight so template drift is visible.
     "nuclei_version": "",
     "nuclei_templates_dir": "",
@@ -35,6 +38,8 @@ class Settings:
                 if isinstance(raw, dict):
                     merged = dict(_DEFAULTS)
                     merged.update(raw)
+                    if merged.get("operation_mode") not in OPERATION_MODES:
+                        merged["operation_mode"] = DEFAULT_OPERATION_MODE
                     self._data = merged
             except Exception:
                 pass
@@ -45,6 +50,8 @@ class Settings:
             current = dict(self._data)
             for k, v in (data or {}).items():
                 if k in _DEFAULTS:
+                    if k == "operation_mode":
+                        v = normalize_operation_mode(v)
                     current[k] = v
             self._data = current
             self.path.parent.mkdir(parents=True, exist_ok=True)
