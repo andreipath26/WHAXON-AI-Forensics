@@ -1313,3 +1313,98 @@ def propose_passive_recon_plan(
         "approval_granted": False,
     }
 
+
+
+def propose_capability_workflow_plan(
+    core,
+    *,
+    mission_id: str,
+    plan_id: str,
+    capability_id: str,
+    target: str,
+    inputs: dict | None = None,
+) -> dict:
+    """Prepare one typed V2 capability plan from its registered input contract.
+
+    The provider's own resolver revalidates exact target, schema, installation,
+    authorization mode, and manifest binding. This helper does not save,
+    approve, queue, or execute the plan.
+    """
+    for name, value in (
+        ("mission_id", mission_id), ("plan_id", plan_id),
+        ("capability_id", capability_id), ("target", target),
+    ):
+        if not isinstance(value, str) or not value.strip() or value != value.strip():
+            return {"status": "blocked", "reason": f"{name} must be normalized non-empty text"}
+    if len(target) > 2048:
+        return {"status": "blocked", "reason": "target exceeds allowed limits"}
+    if inputs is None:
+        inputs = {}
+    if not isinstance(inputs, dict):
+        return {"status": "blocked", "reason": "inputs must be a JSON object"}
+    if core.store.get_mission(mission_id) is None:
+        return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
+
+    try:
+        reload_scope = getattr(core.scope, "load", None)
+        if not callable(reload_scope):
+            return {"status": "blocked", "reason": "scope refresh is unavailable"}
+        reload_scope()
+        check_scope = getattr(core.scope, "check_for_execution", None)
+        if not callable(check_scope):
+            return {"status": "blocked", "reason": "execution scope check is unavailable"}
+        decision = check_scope(target)
+    except Exception:
+        return {"status": "blocked", "reason": "scope evaluation failed; no plan was created"}
+    if not getattr(decision, "allowed", False):
+        return {
+            "status": "blocked",
+            "reason": f"target is outside current scope: {getattr(decision, 'reason', '')}",
+        }
+
+    try:
+        manifest = core.providers.manifest_for(capability_id)
+        if manifest.capability_id != capability_id:
+            raise ValueError("provider capability does not match the request")
+        task_id = "task-1"
+        task = WorkflowTask(
+            id=task_id,
+            capability_id=capability_id,
+            target=target,
+            inputs=inputs,
+            permissions=manifest.permissions,
+            impact=manifest.impact,
+            timeout_s=manifest.timeout_s,
+            idempotency_key=uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                f"whaxon:capability-proposal:{mission_id}:{plan_id}",
+            ).hex,
+        )
+        resolution = core.providers.resolve_task(task, require_installed=True)
+        if resolution.manifest.fingerprint != manifest.fingerprint:
+            raise ValueError("provider manifest binding changed during proposal")
+    except (LookupError, ValueError, TypeError, RuntimeError) as exc:
+        return {"status": "blocked", "reason": f"capability is not ready for this task: {str(exc)[:512]}"}
+
+    plan = WorkflowPlan(
+        mission_id=mission_id,
+        metadata={"provider_bindings": {task_id: {
+            "provider_id": manifest.provider_id,
+            "provider_version": manifest.provider_version,
+            "manifest_fingerprint": manifest.fingerprint,
+        }}},
+        tasks=(task,),
+    )
+    return {
+        "status": "proposed",
+        "plan_id": plan_id,
+        "plan": plan.to_dict(),
+        "digest": plan.digest,
+        "capability_id": capability_id,
+        "provider_id": manifest.provider_id,
+        "provider_version": manifest.provider_version,
+        "manifest_fingerprint": manifest.fingerprint,
+        "registry_digest": resolution.registry_digest,
+        "execution_submitted": False,
+        "approval_granted": False,
+    }
