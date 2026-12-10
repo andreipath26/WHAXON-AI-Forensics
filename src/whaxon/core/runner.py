@@ -654,13 +654,39 @@ class ToolRunner:
                     os.fsync(stream.fileno())
                 os.chmod(file_path, 0o400)
                 paths[field] = str(file_path)
-            return await self._run_process(
-                tool_id="nemesis", job_id=job_id, argv=argv, target=target,
-                timeout_s=min(float(timeout_s), 20.0), phase=phase,
-                lease_token=lease_token, nemesis_packet_spec=spec,
-                nemesis_materialized_paths=paths, nemesis_network_lease=lease,
-                nemesis_task_context=task_context,
-            )
+            self._active_nemesis_jobs.add(job_id)
+            invocation_ids = []
+            single_spec = dict(spec)
+            single_spec["packet_count"] = 1
+            single_argv = build_nemesis_argv(target=target, packet_spec=single_spec)
+            for packet_index in range(spec["packet_count"]):
+                if job_id in self._cancelled_jobs:
+                    raise asyncio.CancelledError
+                if packet_index:
+                    remaining = float(spec["interval_s"])
+                    while remaining > 0:
+                        if job_id in self._cancelled_jobs:
+                            raise asyncio.CancelledError
+                        step = min(0.1, remaining)
+                        await asyncio.sleep(step)
+                        remaining -= step
+                if job_id in self._cancelled_jobs:
+                    raise asyncio.CancelledError
+                if not confinement.consume(lease.lease_id, packet_count=1):
+                    raise RuntimeError("Nemesis approval revoked or packet budget exhausted")
+                invocation_id = (
+                    job_id if spec["packet_count"] == 1
+                    else f"{job_id}-nemesis-{packet_index + 1:05d}"
+                )
+                invocation_ids.append(invocation_id)
+                await self._run_process(
+                    tool_id="nemesis", job_id=invocation_id, argv=single_argv, target=target,
+                    timeout_s=min(float(timeout_s), 20.0), phase=phase,
+                    lease_token=lease_token, nemesis_packet_spec=single_spec,
+                    nemesis_materialized_paths=paths, nemesis_network_lease=lease,
+                    nemesis_task_context=task_context,
+                )
+            return job_id if len(invocation_ids) == 1 else ",".join(invocation_ids)
         finally:
             try:
                 confinement.release(lease.lease_id)
@@ -668,6 +694,8 @@ class ToolRunner:
                 if task_dir is not None:
                     import shutil
                     shutil.rmtree(task_dir, ignore_errors=True)
+                self._cancelled_jobs.discard(job_id)
+                self._active_nemesis_jobs.discard(job_id)
 
 
     def _run_msf_session(
@@ -1274,6 +1302,15 @@ class ToolRunner:
             tuple(materialized_argv), target, packet_spec,
             materialized_paths=materialized_paths,
         )
+        if packet_spec["layer"] == "l2":
+            interface_name = getattr(network_lease, "interface_name", "")
+            if not isinstance(interface_name, str) or not interface_name:
+                raise RuntimeError("Nemesis L2 lease has no task-owned interface")
+            try:
+                device_index = materialized_argv.index("-d")
+                materialized_argv[device_index + 1] = interface_name
+            except (ValueError, IndexError) as exc:
+                raise RuntimeError("Nemesis L2 argv has no valid interface selector") from exc
         if self._scope is None or getattr(self._scope, "enabled", False) is not True:
             raise RuntimeError("Nemesis requires enabled WHAX scope enforcement")
         resolver = getattr(self._scope, "resolve_for_execution", None)
@@ -1644,6 +1681,8 @@ class ToolRunner:
             self._procs.pop(job_id, None)
             self._proc_loops.pop(job_id, None)
             self._lines_by_job.pop(job_id, None)
+            if tool_id == "nemesis":
+                raise TimeoutError("Nemesis packet invocation timed out")
             return job_id
         except asyncio.CancelledError:
             # Scheduler/worker shutdown must not orphan a scanner process.
@@ -1716,6 +1755,8 @@ class ToolRunner:
             nemesis_network_lease=nemesis_network_lease,
             exit_code=proc.returncode,
         )
+        if tool_id == "nemesis" and proc.returncode:
+            raise RuntimeError(f"Nemesis generator invocation failed with exit code {proc.returncode}")
         return job_id
 
     def _publish_findings(
@@ -1794,10 +1835,13 @@ class ToolRunner:
             pass
 
     async def cancel(self, job_id: str) -> None:
-        proc = self._procs.get(job_id)
-        if proc is not None:
-            # The leader may have exited while a descendant still holds pipes
-            # open. Kill the isolated process group regardless of leader status.
+        if job_id in self._active_nemesis_jobs:
+            self._cancelled_jobs.add(job_id)
+        matching = [
+            (key, proc) for key, proc in list(self._procs.items())
+            if key == job_id or key.startswith(job_id + "-nemesis-")
+        ]
+        for _, proc in matching:
             await self._kill_process_tree(proc)
 
     @staticmethod
