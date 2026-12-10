@@ -1,0 +1,549 @@
+"""Plan-bound offline NTLM analysis through Hashcat."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import shutil
+import signal
+import stat
+import tempfile
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+from .capabilities import (
+    CapabilityManifest,
+    CapabilityRegistry,
+    CapabilityRequirements,
+    CapabilityResolution,
+    CapabilityUnavailable,
+)
+from .findings import Finding
+from .provider_execution import provider_execution_job_id
+from .workflow import WorkflowTask
+
+CAPABILITY_ID = "tool.hashcat"
+PROVIDER_ID = "whaxon.hashcat"
+PROVIDER_VERSION = "v2-hashcat-1"
+_WORDLISTS_ENV = "WHAXON_HASHCAT_WORDLISTS_JSON"
+_WORDLIST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+_JOB_ID_RE = re.compile(r"^(?:[a-f0-9]{12}|[a-f0-9]{32})$")
+_NT_HASH_RE = re.compile(r"^[0-9a-fA-F]{32}$")
+_MAX_HASHES = 50_000
+_MAX_WORDLIST_BYTES = 4 * 1024 * 1024 * 1024
+_MAX_RUNTIME_S = 1800
+
+
+def _target_type(target: str) -> str:
+    if not isinstance(target, str) or not target or target != target.strip():
+        raise ValueError("Hashcat target must be normalized source-target text")
+    if any(ord(ch) < 33 or ord(ch) == 127 for ch in target):
+        raise ValueError("Hashcat target contains whitespace or control characters")
+    if "://" in target:
+        from urllib.parse import urlsplit
+        try:
+            parsed = urlsplit(target)
+            host, port = parsed.hostname, parsed.port
+        except ValueError as exc:
+            raise ValueError("Hashcat source target URL is invalid") from exc
+        if (
+            parsed.scheme not in {"http", "https"} or not host or not parsed.netloc
+            or parsed.username is not None or parsed.password is not None
+            or parsed.fragment or (port is not None and not 1 <= port <= 65535)
+        ):
+            raise ValueError("Hashcat source target URL is invalid")
+        return "url"
+    try:
+        ipaddress.ip_address(target.strip("[]"))
+        return "ip"
+    except ValueError:
+        if not re.fullmatch(
+            r"(?=.{1,253}\Z)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*\.?",
+            target,
+        ):
+            raise ValueError("Hashcat target must match the source evidence target")
+        return "hostname"
+
+
+def _wordlist_mapping() -> dict[str, str]:
+    raw = os.environ.get(_WORDLISTS_ENV, "")
+    if not raw:
+        return {}
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(value, dict):
+        return {}
+    return {
+        key: path
+        for key, path in value.items()
+        if isinstance(key, str)
+        and _WORDLIST_ID_RE.fullmatch(key)
+        and isinstance(path, str)
+        and os.path.isabs(path)
+        and "\0" not in path
+    }
+
+
+def _open_regular_nofollow(path: str) -> tuple[int, os.stat_result]:
+    descriptor = os.open(
+        path,
+        os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0),
+    )
+    try:
+        metadata = os.fstat(descriptor)
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError("registered wordlist must be a regular file")
+        if metadata.st_size <= 0 or metadata.st_size > _MAX_WORDLIST_BYTES:
+            raise ValueError("registered wordlist size is outside the supported bound")
+        return descriptor, metadata
+    except Exception:
+        os.close(descriptor)
+        raise
+
+
+def _copy_registered_wordlist(wordlist_id: str, destination: Path) -> dict[str, Any]:
+    source = _wordlist_mapping().get(wordlist_id)
+    if source is None:
+        raise RuntimeError("wordlist ID is not configured by the operator")
+    descriptor, before = _open_regular_nofollow(source)
+    digest = hashlib.sha256()
+    copied = 0
+    try:
+        with os.fdopen(descriptor, "rb", closefd=False) as reader:
+            fd = os.open(
+                destination,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0),
+                0o400,
+            )
+            try:
+                with os.fdopen(fd, "wb", closefd=True) as writer:
+                    while True:
+                        chunk = reader.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        copied += len(chunk)
+                        if copied > _MAX_WORDLIST_BYTES:
+                            raise ValueError("registered wordlist exceeds size limit")
+                        digest.update(chunk)
+                        writer.write(chunk)
+                    writer.flush()
+                    os.fsync(writer.fileno())
+            except Exception:
+                try:
+                    destination.unlink()
+                except OSError:
+                    pass
+                raise
+        after = os.fstat(descriptor)
+        if (
+            copied != before.st_size
+            or before.st_size != after.st_size
+            or before.st_mtime_ns != after.st_mtime_ns
+        ):
+            destination.unlink(missing_ok=True)
+            raise RuntimeError("registered wordlist changed while it was copied")
+    finally:
+        os.close(descriptor)
+    os.chmod(destination, 0o400)
+    return {
+        "sha256": digest.hexdigest(),
+        "size_bytes": copied,
+    }
+
+
+class HashcatCapabilityProvider:
+    """Fixed NTLM mode with a task-selected evidence source and registered dictionary."""
+
+    def __init__(self, *, store, registry: CapabilityRegistry, scope) -> None:
+        self.store = store
+        self.registry = registry
+        self.scope = scope
+        self.manifest = CapabilityManifest(
+            capability_id=CAPABILITY_ID,
+            provider_id=PROVIDER_ID,
+            provider_version=PROVIDER_VERSION,
+            transports=("local_process",),
+            target_types=("hostname", "ip", "url"),
+            permissions=("local.credential_audit",),
+            side_effects=("local_cpu", "sensitive_data_access", "sensitive_evidence"),
+            impact="critical",
+            scope_mode="network",
+            readiness="registered",
+            timeout_s=float(_MAX_RUNTIME_S),
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "source_job_id": {"type": "string", "pattern": _JOB_ID_RE.pattern},
+                    "wordlist_id": {"type": "string", "pattern": _WORDLIST_ID_RE.pattern},
+                    "max_runtime_s": {
+                        "type": "integer", "minimum": 1, "maximum": _MAX_RUNTIME_S,
+                    },
+                },
+                "required": ["source_job_id", "wordlist_id", "max_runtime_s"],
+                "additionalProperties": False,
+            },
+            output_schema={
+                "type": "object",
+                "required": [
+                    "job_id", "source_job_id", "target", "hash_count",
+                    "cracked_count", "wordlist_id", "wordlist_sha256",
+                    "provider_id", "provider_version", "manifest_fingerprint",
+                    "registry_digest", "transport",
+                ],
+            },
+            limitations=(
+                "Uses only NTLM hashes from the explicitly selected finished source job.",
+                "Hash mode 1000 and dictionary attack mode 0 are fixed; no raw argv, mask, or arbitrary path is accepted.",
+                "The dictionary must be registered by the operator in WHAXON_HASHCAT_WORDLISTS_JSON under an ID.",
+                "Plaintext recoveries are written only to a mode-0600 sensitive artifact; ordinary job output and findings contain no plaintext password.",
+                "Critical-impact exact plan approval is required even though execution is offline.",
+            ),
+        )
+        self.registry.register(self.manifest)
+
+    def bindings(self) -> tuple[CapabilityManifest, ...]:
+        return (self.manifest,)
+
+    def _selected_hashes(self, task: WorkflowTask) -> list[dict[str, str]]:
+        source_id = task.inputs["source_job_id"]
+        source = self.store.get(source_id)
+        if not isinstance(source, dict) or source.get("id") != source_id:
+            raise ValueError("selected Hashcat source job does not exist")
+        if source.get("status") != "finished" or source.get("target") != task.target:
+            raise ValueError("source job must be finished and match the approved target")
+        findings = self.store.get_findings(source_id)
+        if not isinstance(findings, list):
+            raise ValueError("selected source job has no readable findings")
+        selected: dict[str, dict[str, str]] = {}
+        for finding in findings:
+            if not isinstance(finding, dict) or finding.get("kind") != "ntlm_hash":
+                continue
+            data = finding.get("data")
+            if not isinstance(data, dict):
+                continue
+            nt_hash = data.get("nt_hash")
+            if not isinstance(nt_hash, str) or not _NT_HASH_RE.fullmatch(nt_hash):
+                continue
+            key = nt_hash.lower()
+            selected.setdefault(key, {
+                "nt_hash": key,
+                "user": str(data.get("user") or "")[:128],
+                "uid": str(data.get("uid") or "")[:32],
+            })
+        if not selected:
+            raise ValueError("selected source job contains no usable NTLM hash findings")
+        if len(selected) > _MAX_HASHES:
+            raise ValueError(f"source job exceeds the {_MAX_HASHES} hash per task limit")
+        return list(selected.values())
+
+    def resolve_task(
+        self, task: WorkflowTask, *, require_installed: bool = False,
+    ) -> CapabilityResolution:
+        if not isinstance(task, WorkflowTask) or task.capability_id != CAPABILITY_ID:
+            raise ValueError("task does not select the Hashcat capability")
+        target_type = _target_type(task.target)
+        if target_type not in self.manifest.target_types:
+            raise ValueError("Hashcat source target type is unsupported")
+        if not isinstance(task.inputs, dict) or set(task.inputs) != {
+            "source_job_id", "wordlist_id", "max_runtime_s",
+        }:
+            raise ValueError("Hashcat requires source_job_id, wordlist_id, max_runtime_s")
+        source_job_id = task.inputs.get("source_job_id")
+        wordlist_id = task.inputs.get("wordlist_id")
+        runtime = task.inputs.get("max_runtime_s")
+        if not isinstance(source_job_id, str) or not _JOB_ID_RE.fullmatch(source_job_id):
+            raise ValueError("source_job_id is invalid")
+        if not isinstance(wordlist_id, str) or not _WORDLIST_ID_RE.fullmatch(wordlist_id):
+            raise ValueError("wordlist_id is invalid")
+        if type(runtime) is not int or not 1 <= runtime <= _MAX_RUNTIME_S:
+            raise ValueError("max_runtime_s must be from 1 to 1800")
+        if task.impact != self.manifest.impact or set(task.permissions) != set(
+            self.manifest.permissions
+        ):
+            raise CapabilityUnavailable(
+                task.capability_id, ("task permissions/impact differ from the bound provider",),
+            )
+        selected = self._selected_hashes(task)
+        if wordlist_id not in _wordlist_mapping():
+            raise ValueError("wordlist_id is not registered by the operator")
+        if require_installed and shutil.which("hashcat") is None:
+            raise RuntimeError("Hashcat binary is not installed")
+        current = next((
+            item for item in self.registry.list(CAPABILITY_ID)
+            if item.provider_id == PROVIDER_ID
+            and item.provider_version == PROVIDER_VERSION
+        ), None)
+        if current is None or current.fingerprint != self.manifest.fingerprint:
+            raise CapabilityUnavailable(CAPABILITY_ID, ("Hashcat provider binding changed",))
+        if self.scope is None:
+            raise ValueError("Hashcat requires active target scope authorization")
+        self.scope.load()
+        decision = self.scope.check_for_execution(task.target)
+        if not getattr(decision, "allowed", False):
+            raise PermissionError("selected hash source target is outside current scope")
+        return self.registry.resolve(
+            CAPABILITY_ID,
+            CapabilityRequirements(
+                transport="local_process",
+                target_type=target_type,
+                required_permissions=self.manifest.permissions,
+                maximum_impact="critical",
+                allowed_providers=(PROVIDER_ID,),
+                allowed_versions=(PROVIDER_VERSION,),
+                allowed_fingerprints=(self.manifest.fingerprint,),
+                allowed_side_effects=self.manifest.side_effects,
+            ),
+        )
+
+    def _sensitive_dir(self) -> Path:
+        root = Path(self.store.path).parent / "sensitive-artifacts"
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        metadata = os.lstat(root)
+        if (
+            not stat.S_ISDIR(metadata.st_mode)
+            or metadata.st_uid != os.getuid()
+            or metadata.st_mode & 0o077
+        ):
+            raise RuntimeError("sensitive artifact directory must be owner-only")
+        return root
+
+    @staticmethod
+    async def _stop_process(process) -> None:
+        if process.returncode is not None:
+            return
+        try:
+            if os.name == "posix":
+                os.killpg(process.pid, signal.SIGTERM)
+            else:
+                process.terminate()
+            await asyncio.wait_for(process.wait(), timeout=1.0)
+        except (ProcessLookupError, asyncio.TimeoutError):
+            if process.returncode is None:
+                try:
+                    if os.name == "posix":
+                        os.killpg(process.pid, signal.SIGKILL)
+                    else:
+                        process.kill()
+                except ProcessLookupError:
+                    pass
+                await process.wait()
+
+    async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
+        resolution = self.resolve_task(task, require_installed=True)
+        hashes = self._selected_hashes(task)
+        runtime = min(task.inputs["max_runtime_s"], int(resolution.manifest.timeout_s))
+        job_id = provider_execution_job_id(task)
+        if self.store.get(job_id) is not None:
+            raise RuntimeError("Hashcat evidence job ID collision")
+        self.store.create(job_id)
+        if not self.store.set_started(job_id, CAPABILITY_ID, task.target):
+            raise RuntimeError("could not start Hashcat evidence job")
+        self.store.mark_engine_v2_execution_job(job_id, resolution.manifest)
+        started = time.monotonic()
+        result_artifact: dict[str, Any] | None = None
+        temp_root = self._sensitive_dir()
+        try:
+            with tempfile.TemporaryDirectory(prefix="whaxon-hashcat-", dir=temp_root) as temp_name:
+                work = Path(temp_name)
+                hash_file = work / "hashes.ntlm"
+                hash_file.write_text(
+                    "\n".join(item["nt_hash"] for item in hashes) + "\n",
+                    encoding="ascii",
+                )
+                os.chmod(hash_file, 0o400)
+                wordlist_file = work / "wordlist.txt"
+                wordlist_info = _copy_registered_wordlist(
+                    task.inputs["wordlist_id"], wordlist_file,
+                )
+                outfile = work / "cracked.txt"
+                binary = shutil.which("hashcat")
+                if not binary:
+                    raise RuntimeError("Hashcat binary is not installed")
+                env = {
+                    "PATH": os.defpath,
+                    "LANG": os.environ.get("LANG", "C.UTF-8"),
+                    "HOME": str(work),
+                }
+                command = [
+                    binary, "-m", "1000", "-a", "0",
+                    "--quiet", "--potfile-disable", "--restore-disable",
+                    "--workload-profile", "1",
+                    f"--runtime={runtime}",
+                    "--outfile-format=1",
+                    "--outfile", str(outfile),
+                    str(hash_file), str(wordlist_file),
+                ]
+                process = await asyncio.create_subprocess_exec(
+                    *command,
+                    stdin=asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    cwd=str(work),
+                    env=env,
+                    start_new_session=(os.name == "posix"),
+                )
+                try:
+                    stdout, stderr = await asyncio.wait_for(
+                        process.communicate(), timeout=runtime + 5.0,
+                    )
+                except asyncio.TimeoutError:
+                    await self._stop_process(process)
+                    raise TimeoutError(f"Hashcat exceeded {runtime} seconds")
+                except asyncio.CancelledError:
+                    await asyncio.shield(self._stop_process(process))
+                    raise
+                del stdout, stderr
+                if process.returncode not in (0, 2):
+                    raise RuntimeError(f"Hashcat exited with status {process.returncode}")
+                found_by_hash = {item["nt_hash"]: item for item in hashes}
+                cracked: list[dict[str, str]] = []
+                if outfile.exists():
+                    for line in outfile.read_text(encoding="utf-8", errors="replace").splitlines():
+                        digest, sep, password = line.partition(":")
+                        record = found_by_hash.get(digest.lower()) if sep else None
+                        if record is not None:
+                            cracked.append({
+                                **record,
+                                "password": password,
+                            })
+                if cracked:
+                    artifact_id = uuid.uuid4().hex
+                    artifact_path = temp_root / f"hashcat-{artifact_id}.jsonl"
+                    payload = "".join(
+                        json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n"
+                        for item in cracked
+                    ).encode("utf-8")
+                    descriptor = os.open(
+                        artifact_path,
+                        os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                        | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0),
+                        0o600,
+                    )
+                    try:
+                        with os.fdopen(descriptor, "wb") as stream:
+                            stream.write(payload)
+                            stream.flush()
+                            os.fsync(stream.fileno())
+                    except Exception:
+                        artifact_path.unlink(missing_ok=True)
+                        raise
+                    artifact_sha256 = hashlib.sha256(payload).hexdigest()
+                    self.store.add_evidence(
+                        job_id, "sensitive_credential_material",
+                        "Hashcat recovered credential material",
+                        path=str(artifact_path),
+                        note=f"mode=0600; sha256={artifact_sha256}; plaintext is not in job output",
+                    )
+                    result_artifact = {
+                        "artifact_id": artifact_id,
+                        "sha256": artifact_sha256,
+                        "size_bytes": len(payload),
+                    }
+                findings: list[Finding] = []
+                for item in cracked:
+                    findings.append(Finding(
+                        kind="hashcat_crack",
+                        severity="critical",
+                        source="hashcat",
+                        data={
+                            "nt_hash": item["nt_hash"],
+                            "user": item["user"],
+                            "uid": item["uid"],
+                            "password_recovered": True,
+                            "password_artifact_id": (
+                                result_artifact["artifact_id"] if result_artifact else ""
+                            ),
+                        },
+                        raw_line=f"Hashcat recovered a password for {item['user'] or 'an account'}; plaintext is stored only in a sensitive artifact.",
+                        remediation="Rotate the recovered account credential and review authentication activity.",
+                        impact="An NTLM password was recovered from the explicitly selected evidence source.",
+                        cvss=9.8,
+                        cwe="CWE-521",
+                    ))
+                if not findings:
+                    findings.append(Finding(
+                        kind="hashcat_complete",
+                        severity="info",
+                        source="hashcat",
+                        data={
+                            "hash_count": len(hashes),
+                            "cracked_count": 0,
+                            "wordlist_sha256": wordlist_info["sha256"],
+                        },
+                        raw_line=f"Hashcat completed with no recovery among {len(hashes)} selected NTLM hashes.",
+                    ))
+                for sequence, finding in enumerate(findings):
+                    self.store.append_finding(job_id, finding, sequence)
+                self.store.append_line(
+                    job_id, "stdout",
+                    f"Hashcat completed: {len(hashes)} selected hashes; {len(cracked)} recovered; plaintext held in a mode-0600 sensitive artifact.",
+                )
+                duration_s = time.monotonic() - started
+                if not self.store.set_finished(job_id, 0, duration_s):
+                    raise RuntimeError("could not finish Hashcat evidence job")
+                if not self.store.seal_engine_v2_provider_result(job_id):
+                    raise RuntimeError("could not seal complete Hashcat result")
+        except asyncio.CancelledError:
+            self.store.set_failed(job_id, "Hashcat task cancelled; process group terminated")
+            raise
+        except Exception as exc:
+            self.store.set_failed(
+                job_id, f"Hashcat task failed: {type(exc).__name__}: {exc}",
+            )
+            raise
+        return {
+            "job_id": job_id,
+            "source_job_id": task.inputs["source_job_id"],
+            "target": task.target,
+            "hash_count": len(hashes),
+            "cracked_count": len(cracked),
+            "wordlist_id": task.inputs["wordlist_id"],
+            "wordlist_sha256": wordlist_info["sha256"],
+            "wordlist_size_bytes": wordlist_info["size_bytes"],
+            "sensitive_artifact": result_artifact,
+            "exit_code": 0,
+            "duration_s": duration_s,
+            "findings": self.store.get_findings(job_id),
+            "provider_id": PROVIDER_ID,
+            "provider_version": PROVIDER_VERSION,
+            "manifest_fingerprint": resolution.manifest.fingerprint,
+            "registry_digest": resolution.registry_digest,
+            "transport": "local_process",
+        }
+
+    def inventory(self) -> list[dict[str, Any]]:
+        installed = shutil.which("hashcat") is not None
+        wordlists = sorted(_wordlist_mapping())
+        ready = installed and bool(wordlists)
+        return [{
+            "capability_id": CAPABILITY_ID,
+            "provider_id": PROVIDER_ID,
+            "provider_version": PROVIDER_VERSION,
+            "manifest_fingerprint": self.manifest.fingerprint,
+            "transport": "local_process",
+            "target_types": list(self.manifest.target_types),
+            "registry_digest": self.registry.digest,
+            "registered": True,
+            "installed": installed,
+            "executable": installed,
+            "readiness": "installed" if ready else "registered",
+            "reason": (
+                "requires_selected_sealed_source_job_registered_wordlist_scope_and_approval"
+                if ready else "hashcat_or_registered_wordlist_missing"
+            ),
+            "registered_wordlist_ids": wordlists,
+            "authorization_required": True,
+            "smoke_tested": False,
+            "lab_validated": False,
+            "end_to_end_verified": False,
+            "qualification_status": "not_qualified",
+            "readiness_basis": "binary_and_operator_registered_wordlist_presence_only",
+        }]
