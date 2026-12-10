@@ -282,35 +282,79 @@ class Core:
         revoked = self.store.revoke_workflow_approval(
             plan_id, approval_id, actor=actor,
         )
-        if revoked:
-            from .provider_authorization import PROVIDER_BROKER_SOCKET
-            from .provider_egress_broker import ProviderBrokerClient, ProviderEgressBroker
+        if not revoked:
+            return {
+                "revoked": False,
+                "termination": {"stopped": False, "attempts": [], "reason": "approval was not newly revoked"},
+            }
+
+        from .provider_authorization import PROVIDER_BROKER_SOCKET
+        from .provider_egress_broker import ProviderBrokerClient, ProviderEgressBroker
+
+        termination_errors = []
+        try:
             ProviderEgressBroker.terminate_all_connections(plan_id)
             ProviderEgressBroker.terminate_all_connections(approval_id)
-            if Path(PROVIDER_BROKER_SOCKET).exists():
+        except Exception as exc:
+            termination_errors.append(f"provider egress connections: {type(exc).__name__}: {exc}")
+        if Path(PROVIDER_BROKER_SOCKET).exists():
+            try:
+                ProviderBrokerClient(PROVIDER_BROKER_SOCKET).terminate(
+                    plan_id=plan_id, approval_id=approval_id,
+                )
+            except Exception as exc:
+                termination_errors.append(f"provider broker connections: {type(exc).__name__}: {exc}")
+        if hasattr(self, "_provider_egress_broker") and self._provider_egress_broker:
+            try:
+                self._provider_egress_broker.terminate_connections(plan_id)
+                self._provider_egress_broker.terminate_connections(approval_id)
+            except Exception as exc:
+                termination_errors.append(f"in-process provider broker connections: {type(exc).__name__}: {exc}")
+
+        active_ids = self.store.get_active_attempt_ids_for_plan(plan_id)
+        if active_ids:
+            if not hasattr(self, "runner") or not self.runner:
+                process_result = {
+                    "stopped": False, "attempts": [
+                        {"job_id": item, "stopped": False, "error": "runner is unavailable"}
+                        for item in active_ids
+                    ],
+                }
+            else:
                 try:
-                    ProviderBrokerClient(PROVIDER_BROKER_SOCKET).terminate(
-                        plan_id=plan_id, approval_id=approval_id,
-                    )
-                except Exception:
-                    pass
-            if hasattr(self, "_provider_egress_broker") and self._provider_egress_broker:
-                try:
-                    self._provider_egress_broker.terminate_connections(plan_id)
-                    self._provider_egress_broker.terminate_connections(approval_id)
-                except Exception:
-                    pass
-            active_ids = self.store.get_active_attempt_ids_for_plan(plan_id)
-            if hasattr(self, "runner") and self.runner:
-                try:
-                    self.runner.terminate_plan_processes(active_ids)
-                except Exception:
-                    pass
-            if self.store.workflow_execution_stop_reason(plan_id) == "approval_revoked":
-                # Reuse the bounded source-linked cancellation walk so descendants
-                # also receive the durable stop barrier after active consent is pulled.
+                    process_result = self.runner.terminate_plan_processes(active_ids)
+                except Exception as exc:
+                    process_result = {
+                        "stopped": False, "attempts": [
+                            {"job_id": item, "stopped": False,
+                             "error": f"{type(exc).__name__}: {exc}"}
+                            for item in active_ids
+                        ],
+                    }
+        else:
+            process_result = {
+                "stopped": True, "attempts": [], "reason": "no active task attempts at revocation",
+            }
+
+        termination = {
+            **process_result,
+            "active_attempt_ids": list(active_ids),
+            "provider_connection_errors": termination_errors,
+        }
+        termination["stopped"] = bool(termination.get("stopped")) and not termination_errors
+
+        if self.store.workflow_execution_stop_reason(plan_id) == "approval_revoked":
+            # The stop barrier is durable already; this propagates it to descendants.
+            try:
                 self.cancel_workflow_plan(plan_id)
-        return revoked
+            except Exception as exc:
+                termination["stopped"] = False
+                termination.setdefault("errors", []).append(
+                    f"plan cancellation propagation: {type(exc).__name__}: {exc}"
+                )
+
+        self.store.record_workflow_revocation_termination(plan_id, approval_id, termination)
+        return {"revoked": True, "termination": termination}
 
     def workflow_approvals(self, plan_id: str):
         return self.store.list_workflow_approvals(plan_id)
