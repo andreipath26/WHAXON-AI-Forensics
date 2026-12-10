@@ -405,6 +405,7 @@ class _SensitiveBatch:
 class _SensitiveCursor(sqlite3.Cursor):
     def execute(self, sql, parameters=()):
         store = self.connection._store
+        sql = store._rewrite_sensitive_scalar_subqueries(sql)
         sql = store._include_identity_columns(sql)
         self._store_sql = sql
         self._store_params = parameters
