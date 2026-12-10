@@ -288,12 +288,15 @@ static __always_inline int parse_l3_v4(struct __sk_buff *skb, __u32 offset, __u3
         return 0;
     if (frag & IP_MF) {
         __u64 expiry = bpf_ktime_get_ns() + WHAXON_FRAGMENT_TTL_NS;
+        if (!consume_packet(policy))
+            return 0;
         fragment.source = ip.saddr;
         fragment.destination = ip.daddr;
         fragment.identification = ip.id;
         fragment.protocol = protocol;
         if (bpf_map_update_elem(&fragment_map, &fragment, &expiry, BPF_ANY) < 0)
             return 0;
+        return 1;
     }
     return consume_packet(policy);
 }
