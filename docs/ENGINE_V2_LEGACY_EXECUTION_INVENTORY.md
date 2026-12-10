@@ -37,11 +37,7 @@ ready; those readiness states remain separate.
 | Legacy direct execution | Retired at exposed web and CLI entry points; implementation callsites remain inventoried. | Web `/api/run` and `/api/ai/run` return 410; `run --legacy` and `recon --legacy` exit before dispatch; `ai --legacy` and legacy resume exit before state/provider access. None can be presented as V2 workflows. |
 | Session transports | Metasploit, SMB, SSH, and WMI have typed V2 providers; coverage and client parity are still in progress. | Providers use exact plan approval, scope rechecks and sealed task evidence. Web Metasploit mutation/port-forward routes remain disabled and are separate integration gaps. |
 
-This is a release-boundary statement about current implementation, not a claim
-that the V2 release is accepted. Any legacy path needed by the solo proof must
-either be migrated to the shared lifecycle or be explicitly excluded from that
-proof and remain visibly legacy-only. Do not widen the admitted set by changing
-documentation alone.
+This inventory records current implementation but does not limit the requested scope. Every legacy path and adapter must be migrated through the shared V2 lifecycle with typed plans, current authorization, bounded execution, cancellation, durable evidence, and client parity. No capability is excluded from the complete V2 implementation by this inventory. Documentation alone does not establish completion.
 
 | Source | Caller | Classification | Notes |
 | --- | --- | --- | --- |
@@ -136,13 +132,7 @@ separate capability mapping and migration with rollback evidence is accepted.
 
 ## Adapter subprocess ownership
 
-`HashcatAdapter.run_module` and `ImpacketAdapter.run_module` contain direct
-subprocess hooks, but repository callsite search found no callers for either
-hook. The only direct `adapter.run_module(...)` invocation is in the MSF route,
-which resolves the MSF adapter. Do not treat the Hashcat/Impacket hooks as
-reachable execution paths until a caller is added and its authorization owner
-is reviewed. Current Impacket catalog and SMB/WMI session execution goes through
-`ToolRunner`, which applies target/scope checks before dispatch.
+`HashcatAdapter.run_module` and `ImpacketAdapter.run_module` contain direct subprocess hooks, but the inspected runtime has no authorized V2 dispatch for these operations. The Impacket catalog and SMB/WMI paths currently use `ToolRunner`; the adapter hooks must be replaced or wrapped by typed V2 providers with exact task authorization, scoped execution, bounded inputs, secret isolation, and attempt-linked evidence. Hashcat and every Impacket operation remain active integration work.
 
 ### Direct process and network effect sinks
 
@@ -165,7 +155,7 @@ is supported or authorized.
 | Authorization, ingestion, and metadata network access: `core/scope.py`, `core/bounty_ingest.py`, `core/vulndb.py`, `interfaces/cli/cve_cmd.py`, `interfaces/tui/app.py`, `interfaces/tui/screens/main.py` | Scope DNS resolution is part of fail-closed authorization. Bounty ingestion is pinned HTTPS and creates an inert review draft. CVE/VulnDB/TUI requests are lookups or presentation data, not target execution. | Scope decisions, imported drafts, local vulnerability data, or UI state only; no V2 target attempt. | External-sink AST guard; scope fail-closed, bounty-ingest, lookup and TUI regressions. |
 | Approved host setup and service control: `core/dependencies.py`, `core/installer.py`, `core/setup_installers.py`, `interfaces/cli/init_cmd.py`, `install_cmd.py`, `up_cmd.py`, `down_cmd.py`, `interfaces/gui/embed.py` | Dependency changes require a current approved install plan and applicable OS elevation; service/container commands are explicit local operator actions. They are not target-scope approvals. | Dependency operation/history state and local process/container state; outside workflow task attempts. | External-sink AST guard; dependency/installer, CLI setup, GUI entrypoint, systemd and Docker tests. |
 | Reporting and helper processes: `core/report.py`, `interfaces/cli/lookup_cmd.py`, `report_cmd.py`, `tools/state.py` | SearchSploit lookup, PDF rendering, clipboard/open-file helpers and local state helpers do not authorize target execution. Report inputs remain evidence-bound by their originating stores. | Report bytes and local helper effects; no new target attempt. | External-sink AST guard; report/PDF, CLI helper and state tests. |
-| Uncalled adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | AST callsite search finds no production caller for either direct `run_module` hook; no release authorization owner is assigned until a caller is proposed and reviewed. | Not reachable product actions in the inspected runtime; exclude from V2 admission. | External-sink guard pins the hook locations; runner/service callsite census catches a new dispatch caller. |
+| Adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | Current direct hooks lack a V2 plan/attempt owner. | Active integration gap: bind each operation through typed, scoped V2 providers and remove direct untracked dispatch. | External-sink guard; provider, scope, evidence and lifecycle coverage. |
 
 `core/recon.py` temporarily wraps socket connect/receive calls for its legacy
 recon context; its public caller and authorization boundary are classified in
@@ -261,12 +251,7 @@ callback before connecting. IP literals avoid DNS rebinding in the current
 transport; hostname verification remains unsupported until the transport pins
 the validated destination address.
 
-The built-in adapter registry reports four adapter-only IDs—`burp`, `hashcat`,
-`msf`, and `nemesis`—without packaged catalog entries (`whatweb` is cataloged
-and admitted in V2; `nemesis` is registered separately via `NemesisProvider`
-for `network.packet.inject`). `echo` and `ssh_cmd` are catalog entries without a
-registered adapter. Portfolio classification for non-admitted tools does not
-replace this separate adapter-presence fact.
+The built-in adapter registry and catalog relationships have since changed: `echo`, `ssh_cmd`, and `wmi_exec` have registered V2 adapter paths; `whatweb` remains cataloged; Nemesis remains separately registered through `NemesisProvider`. Treat the prior adapter-only list and provider counts below as a dated snapshot, not a current implementation inventory. Hydra and Impacket still require their typed, operation-specific V2 provider integrations.
 
 ### Read-only live snapshot
 
