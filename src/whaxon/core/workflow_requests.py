@@ -235,11 +235,20 @@ class WorkflowRunQueue:
                 return None
             request = self._public_record(row)
             progress = self.store._get_workflow_progress_tx(conn, row["plan_id"])
+            termination_row = conn.execute(
+                "SELECT detail_json FROM workflow_events WHERE plan_id=? "
+                "AND event_type='approval_revocation_termination' ORDER BY id DESC LIMIT 1",
+                (row["plan_id"],),
+            ).fetchone()
+            revocation_termination = (
+                json.loads(termination_row["detail_json"]) if termination_row else None
+            )
             conn.execute("COMMIT")
             return {
                 "schema_version": "whaxon.workflow-run-snapshot.v1",
                 "request": request,
                 "progress": progress,
+                "approval_revocation_termination": revocation_termination,
                 "worker_liveness_verified": False,
                 "automatic_uncertain_replay": False,
             }
