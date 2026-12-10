@@ -202,6 +202,14 @@ CREATE TABLE IF NOT EXISTS workflow_evidence_seals (
     version INTEGER NOT NULL DEFAULT 1, sealed_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_workflow_evidence_seals_job ON workflow_evidence_seals(job_id);
+CREATE TABLE IF NOT EXISTS workflow_partial_evidence_seals (
+    attempt_id TEXT PRIMARY KEY, job_id TEXT NOT NULL, artifact_id TEXT NOT NULL,
+    envelope_sha256 TEXT NOT NULL, context_digest TEXT NOT NULL,
+    seal_status TEXT NOT NULL CHECK(seal_status='partial_terminal'),
+    sealed_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_workflow_partial_evidence_job
+    ON workflow_partial_evidence_seals(job_id);
 """
 
 
