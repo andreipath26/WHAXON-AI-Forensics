@@ -1163,7 +1163,7 @@
     title.textContent = "Attempt recovery and reconciliation";
     v2RecoveryPanel.append(title);
     try {
-      const attempts = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/attempts?limit=100");
+      const attempts = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/attempts?limit=1000");
       if (!Array.isArray(attempts)) throw new Error("The server returned an invalid attempt list.");
       const uncertain = attempts.filter(item => item.status === "uncertain");
       if (!uncertain.length) {
@@ -1259,8 +1259,8 @@
     v2ShowEvidence("Loading persisted evidence report…");
     try {
       const [report, evidence] = await Promise.all([
-        api("/api/v2/workflows/" + encodeURIComponent(planId) + "/report?limit=100"),
-        api("/api/v2/workflows/" + encodeURIComponent(planId) + "/evidence?limit=100"),
+        api("/api/v2/workflows/" + encodeURIComponent(planId) + "/report?limit=1000"),
+        api("/api/v2/workflows/" + encodeURIComponent(planId) + "/evidence?limit=1000"),
       ]);
       if (v2Plan?.id !== planId) return;
       const reportEvidence = report.evidence || {};
