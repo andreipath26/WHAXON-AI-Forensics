@@ -636,7 +636,7 @@ class ToolRunner:
         import os as _os
         import re
 
-        if mode not in {"sam_lsa", "ntds_ntlm"}:
+        if mode not in {"default_remote", "ntds_ntlm"}:
             return _SessionProcessResult("[error] unsupported secretsdump mode", 2)
         if not str(session_id).startswith("smb:"):
             return _SessionProcessResult("[error] secretsdump requires an SMB identity", 2)
