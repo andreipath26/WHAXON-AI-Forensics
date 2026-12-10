@@ -246,6 +246,12 @@ class HashcatCapabilityProvider:
             raise ValueError("wordlist_id is invalid")
         if type(runtime) is not int or not 1 <= runtime <= _MAX_RUNTIME_S:
             raise ValueError("max_runtime_s must be from 1 to 1800")
+        if (
+            isinstance(task.timeout_s, bool)
+            or not isinstance(task.timeout_s, (int, float))
+            or not 1 <= task.timeout_s <= self.manifest.timeout_s
+        ):
+            raise ValueError("Hashcat task timeout must be from 1 to 1800 seconds")
         if task.impact != self.manifest.impact or set(task.permissions) != set(
             self.manifest.permissions
         ):
