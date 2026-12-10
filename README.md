@@ -194,11 +194,11 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 - **TLS certificate observations:** `tool.verify_tls_observation`, `tool.retest_tls_observation` (IP literal or IP-literal URL)
 - **Execution model:** Runs in isolated, killable child processes with per-request parent IPC scope/authorization checks, curated reference payloads (`sql_injection`, `xss`, `command_injection`, `lfi_rfi`, `ssrf`, `crlf`), request-context replay, and explicit verdicts (`verified`, `still_vulnerable`, `fixed`, `candidate` / `inconclusive`). A process exit code, scanner alert label, or AI confidence score alone is never treated as proof.
 
-#### Nemesis packet crafting and injection — full integration in progress
+#### Nemesis packet crafting and injection — implementation active
 
-- **Current V2 implementation:** `network.packet.inject` (`whaxon.nemesis`, `high`) currently dispatches one IPv4 TCP SYN, UDP datagram, or ICMP echo packet per approved task and records generator output without claiming target receipt.
-- **Required full integration:** Nemesis upstream supports ARP/RARP, DNS, Ethernet, ICMP, IGMP, IP, OSPF, RIP, TCP, UDP, DHCP, Layer 2/Layer 3 modes, payload files, IP/TCP option files, and repeated sends. Those capabilities are not authorized exclusions; they remain implementation work in the V2 plan/provider, task schemas, confinement, evidence, UI and tests.
-- **Current gap:** WHAXON's provider and Linux systemd confinement have not yet been extended to the full protocol and link-layer surface. Until that work is implemented, readiness must describe the individual mode as unavailable rather than imply full Nemesis support.
+- **Implemented V2 L3 modes:** `network.packet.inject` (`whaxon.nemesis`, `high`) accepts typed IPv4 packet fields for DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP. The task binds one canonical IPv4 target and bounded fields; payload, IP option, and TCP option files are size-capped and mounted read-only for the task.
+- **Confinement and evidence:** Exact plan approval and current scope are rechecked before execution. Linux `systemd-run` limits the process to one IPv4 destination, `AF_INET`, `CAP_NET_RAW`, and an unprivileged user. Findings record generator activity and never claim target receipt or response.
+- **Active implementation gaps:** ARP/RARP and Ethernet require a per-task kernel link-layer boundary and fail closed until it exists. Repeated sends for DNS, ICMP, RIP, and OSPF remain unavailable because upstream Nemesis reuses their count/interval option letters for protocol fields. Other typed L3 modes support bounded repeated sends where upstream options are unambiguous.
 
 #### V2 session providers (8 capabilities)
 
