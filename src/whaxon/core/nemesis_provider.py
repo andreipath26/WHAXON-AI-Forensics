@@ -14,7 +14,7 @@ from .workflow import WorkflowPlan, WorkflowTask
 CAPABILITY_ID = "network.packet.inject"
 PROVIDER_ID = "whaxon.nemesis"
 _PROVIDER_VERSION = "1.0.0"
-_PROTOCOLS = ("tcp", "udp", "icmp")
+_PROTOCOLS = ("tcp", "udp", "icmp", "dns", "dhcp", "igmp", "ip", "ospf", "rip", "arp", "rarp", "ethernet")
 _UPSTREAM_PROTOCOLS = (
     "arp", "dns", "dhcp", "ethernet", "icmp", "igmp", "ip", "ospf", "rip",
     "tcp", "udp",
@@ -55,16 +55,16 @@ class NemesisProvider:
             capability_id=CAPABILITY_ID, provider_id=PROVIDER_ID,
             provider_version=_PROVIDER_VERSION, transports=("local_process",),
             target_types=("ip",),
-            protocols=("ipv4/tcp", "ipv4/udp", "ipv4/icmp-echo"),
+            protocols=("ipv4/tcp", "ipv4/udp", "ipv4/icmp", "ipv4/dns", "ipv4/dhcp", "ipv4/igmp", "ipv4/ip", "ipv4/ospf", "ipv4/rip", "ipv4/arp", "ipv4/rarp", "ethernet"),
             permissions=("network.packet_inject",),
             side_effects=("network_traffic", "target_service_logs"),
             impact="high", readiness="registered", timeout_s=20.0,
             input_schema=_MANIFEST_INPUT, output_schema={"type": "object"},
             limitations=(
-                "Current executable profile generates one IPv4 TCP SYN, UDP packet, or ICMP echo per approved task.",
+                "Typed packet specifications expose Nemesis upstream protocol fields; execution is limited to the supported IPv4 systemd confinement path.",
                 "Requires systemd-run with a destination-IP egress boundary and CAP_NET_RAW.",
                 "Does not capture packets or verify target receipt/response.",
-                "Remaining active upstream modes are ARP/RARP, DNS, DHCP, Ethernet/L2, IGMP, custom IP, OSPF, RIP, TCP options/flags, UDP payloads, repeated sends, IP fragmentation/options, TCP options, and bounded source/MAC controls.",
+                "L2 ARP/RARP and Ethernet packet execution remains an active gap until a per-task kernel egress boundary exists; unsupported combinations are refused explicitly.",
             ),
         )
         self.registry.register(self.manifest)
@@ -156,7 +156,7 @@ class NemesisProvider:
             "upstream_protocols": list(_UPSTREAM_PROTOCOLS),
             "active_protocol_gaps": [
                 protocol for protocol in _UPSTREAM_PROTOCOLS
-                if protocol not in {"tcp", "udp", "icmp"}
+                if protocol not in _PROTOCOLS
             ] + [
                 "tcp_flags_and_options", "udp_payloads", "packet_payloads",
                 "ip_options_and_fragmentation", "ethernet_link_layer",
