@@ -19,6 +19,7 @@ SEMANTIC_OPERATION_TO_TOOL = {
     "dns.records.enumerate": "dnsrecon",
     "web.parameters.discover": "arjun",
     "network.smb.enumerate": "netexec",
+    "testing.fixture.echo": "echo",
 }
 
 # Built-in first-party providers persist jobs with their capability ID as tool ID.
