@@ -707,24 +707,36 @@
     const schema = selected.manifest.input_schema || {};
     const properties = schema.properties || {};
     const required = new Set(schema.required || []);
+    const hydraSourceKinds = {
+      username_source_id: "username_file",
+      password_source_id: "password_file",
+      combo_source_id: "combo_file",
+      ssh_key_source_id: "ssh_private_key",
+    };
     for (const [name, property] of Object.entries(properties)) {
       if (property["x-whaxon-auto-pin"] === true) continue;
       const wrapper = document.createElement("div");
       wrapper.className = "flex flex-col gap-1 min-w-0";
+      if (Array.isArray(property["x-whaxon-modes"])) {
+        wrapper.dataset.v2Modes = JSON.stringify(property["x-whaxon-modes"]);
+      }
+      if (Array.isArray(property["x-whaxon-services"])) {
+        wrapper.dataset.v2Services = JSON.stringify(property["x-whaxon-services"]);
+      }
+      if (property["x-whaxon-required-when"] &&
+          typeof property["x-whaxon-required-when"] === "object") {
+        wrapper.dataset.v2RequiredWhen = JSON.stringify(property["x-whaxon-required-when"]);
+      }
       const label = document.createElement("label");
       label.className = "font-label-sm text-label-sm text-on-surface-variant";
-      label.textContent = name + (required.has(name) ? " · required" : " · optional");
       const type = property.type || "string";
       let control;
-      const hydraSourceKinds = {
-        username_source_id: "username_file",
-        password_source_id: "password_file",
-        combo_source_id: "combo_file",
-        ssh_key_source_id: "ssh_private_key",
-      };
       const sourceKind = selected.manifest.capability_id === "tool.hydra"
         ? hydraSourceKinds[name] : null;
       const credentialSources = selected.provider.credential_sources;
+      const wordlistIds = selected.manifest.capability_id === "tool.hashcat" &&
+        name === "wordlist_id" && Array.isArray(selected.provider.registered_wordlist_ids)
+        ? selected.provider.registered_wordlist_ids : null;
       if (sourceKind && Array.isArray(credentialSources)) {
         const choices = credentialSources.filter(source =>
           source && source.kind === sourceKind && source.available === true &&
@@ -739,6 +751,11 @@
           ));
         }
         control.disabled = choices.length === 0;
+      } else if (wordlistIds) {
+        control = document.createElement("select");
+        control.add(new Option(wordlistIds.length ? "Choose registered wordlist…" : "No registered wordlists", ""));
+        for (const id of wordlistIds) control.add(new Option(String(id), String(id)));
+        control.disabled = wordlistIds.length === 0;
       } else if (Array.isArray(property.enum)) {
         control = document.createElement("select");
         control.add(new Option(required.has(name) ? "Choose " + name + "…" : "Leave unset", ""));
@@ -766,20 +783,59 @@
       }
       control.dataset.v2Input = name;
       control.dataset.v2Type = type;
-      control.dataset.v2Required = required.has(name) ? "true" : "false";
+      control.dataset.v2BaseRequired = required.has(name) ? "true" : "false";
+      control.dataset.v2Required = control.dataset.v2BaseRequired;
       control.id = "v2-input-" + name;
       control.autocomplete = "off";
-      control.setAttribute("aria-label", label.textContent);
+      label.htmlFor = control.id;
+      control.setAttribute("aria-label", name);
       control.className = "w-full bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40";
       if (type === "boolean") control.className = "accent-primary h-4 w-4";
-      label.htmlFor = control.id;
       wrapper.append(label, control);
       v2InputFields.append(wrapper);
+    }
+    v2UpdateConditionalFields();
+  }
+  function v2UpdateConditionalFields() {
+    if (!v2InputFields) return;
+    const valueFor = name => v2InputFields.querySelector(`[data-v2-input="${name}"]`)?.value || "";
+    const mode = valueFor("credential_mode");
+    const service = valueFor("service");
+    for (const wrapper of v2InputFields.children) {
+      const control = wrapper.querySelector("[data-v2-input]");
+      const label = wrapper.querySelector("label");
+      if (!control || !label) continue;
+      let visible = true;
+      if (wrapper.dataset.v2Modes) {
+        try { visible = visible && JSON.parse(wrapper.dataset.v2Modes).includes(mode); }
+        catch (_) { visible = false; }
+      }
+      if (wrapper.dataset.v2Services) {
+        try { visible = visible && JSON.parse(wrapper.dataset.v2Services).includes(service); }
+        catch (_) { visible = false; }
+      }
+      wrapper.hidden = !visible;
+      let required = control.dataset.v2BaseRequired === "true";
+      if (wrapper.dataset.v2RequiredWhen) {
+        try {
+          const conditions = JSON.parse(wrapper.dataset.v2RequiredWhen);
+          required = required || Object.entries(conditions).every(([key, expected]) => {
+            const actual = key === "credential_mode" ? mode : key === "service" ? service : valueFor(key);
+            return actual === expected;
+          });
+        } catch (_) {
+          required = true;
+        }
+      }
+      control.dataset.v2Required = required ? "true" : "false";
+      const name = control.dataset.v2Input;
+      label.textContent = name + (required ? " · required" : " · optional");
     }
   }
   function v2ReadCapabilityInputs() {
     const values = {};
     for (const control of v2InputFields?.querySelectorAll("[data-v2-input]") || []) {
+      if (control.closest("[data-v2-modes], [data-v2-services]")?.hidden) continue;
       const name = control.dataset.v2Input;
       const type = control.dataset.v2Type;
       const required = control.dataset.v2Required === "true";
@@ -1390,6 +1446,7 @@
   v2MissionSelect?.addEventListener("change", v2LoadMissionPlans);
   v2PlanSelect?.addEventListener("change", v2SetControls);
   v2CapabilitySelect?.addEventListener("change", () => { v2RenderCapabilityInputs(); v2SetControls(); });
+  v2InputFields?.addEventListener("change", v2UpdateConditionalFields);
   v2UsePlan?.addEventListener("click", v2ReviewSelectedPlan);
   v2CreateButton?.addEventListener("click", v2CreatePlan);
   v2Submit?.addEventListener("click", v2SubmitRun);
