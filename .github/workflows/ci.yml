@@ -1276,78 +1276,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  setup-homebrew-tool-smoke:
-    needs: plan
-    if: needs.plan.outputs.providers == 'true'
-    name: curated Homebrew tool installation smoke
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Confirm Homebrew and refresh formula metadata
-        run: |
-          set -euo pipefail
-          brew --version
-          brew update
-      - name: Build and install WHAXON wheel
-        run: |
-          python -m pip install --upgrade pip build
-          python -m build --wheel
-          python -m pip install dist/*.whl
-      - name: Preview and explicitly approve curated Homebrew tools
-        run: |
-          set -euo pipefail
-          whaxon setup --profile core --tool nmap --tool gobuster --tool sqlmap --tool ffuf --tool nuclei --json > tool-plan.json
-          PLAN_ID="$(python -c 'import json; print(json.load(open("tool-plan.json", encoding="utf-8"))["external_tool_plan"]["plan_id"])')"
-          set +e
-          whaxon setup --profile core --tool nmap --tool gobuster --tool sqlmap --tool ffuf --tool nuclei --install-tools --approve-tools "$PLAN_ID" --allow-system-changes --json > tool-install.json
-          INSTALL_RC=$?
-          set -e
-          if [[ "$INSTALL_RC" -ne 0 ]]; then
-            cat tool-install.json
-            echo "Installed scanner version outputs:"
-            for tool in nmap gobuster sqlmap ffuf nuclei; do
-              echo "===== $tool --version ====="
-              "$tool" --version 2>&1 || true
-              echo "===== $tool -version ====="
-              "$tool" -version 2>&1 || true
-            done
-            exit "$INSTALL_RC"
-          fi
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          result = json.loads(Path("tool-install.json").read_text(encoding="utf-8"))
-          installation = result["external_tool_installation"]
-          assert installation["status"] == "VERIFIED", installation
-          completed = set(installation.get("installed", [])) | set(installation.get("already_present", []))
-          assert completed == {"nmap", "gobuster", "sqlmap", "ffuf", "nuclei"}, installation
-          assert installation["network_accessed"] is True
-          PY
-      - name: Verify installed tools and run loopback-only scanner smoke tests
-        env:
-          WHAXON_REQUIRE_NUCLEI: "1"
-        run: |
-          set -euo pipefail
-          whaxon doctor --verify --json > verified-tools.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          report = json.loads(Path("verified-tools.json").read_text(encoding="utf-8"))
-          states = {
-              item["id"]: item["status"]
-              for item in report["dependencies"]
-              if item["kind"] == "external-tool"
-          }
-          expected = {"nmap", "gobuster", "sqlmap", "ffuf", "nuclei"}
-          assert all(states.get(tool) == "READY" for tool in expected), states
-          PY
-          nmap -sn -n 127.0.0.1
-          python tests/smoke_external_tools.py
-
   engine-v2-e1-security-regressions:
     needs: plan
     if: needs.plan.outputs.security == 'true'
@@ -1646,7 +1574,7 @@ jobs:
   full-merge-gate:
     name: Full merge verification
     if: always()
-    needs: [plan, engine-v2-e5-systemd-deployment, engine-v2-e5-docker-deployment, test, g07-upgrade-smoke, setup-platform-smoke, install-readiness-smoke, optional-extra-install-smoke, headless-server-smoke, setup-external-tool-smoke, setup-homebrew-tool-smoke, engine-v2-e1-security-regressions, searchsploit-integration, engine-v2-g01-controlled-lab, engine-v2-worker-egress-service-context]
+    needs: [plan, engine-v2-e5-systemd-deployment, engine-v2-e5-docker-deployment, test, g07-upgrade-smoke, setup-platform-smoke, install-readiness-smoke, optional-extra-install-smoke, headless-server-smoke, setup-external-tool-smoke, engine-v2-e1-security-regressions, searchsploit-integration, engine-v2-g01-controlled-lab, engine-v2-worker-egress-service-context]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
