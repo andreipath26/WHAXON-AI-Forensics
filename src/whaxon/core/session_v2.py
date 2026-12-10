@@ -9,8 +9,10 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import json
+import os
 import re
 import shutil
+import stat
 import time
 import uuid
 from typing import Any
@@ -544,28 +546,51 @@ class SmbSessionCapabilityProvider:
                 )
         return resolution
 
+    def _sensitive_vault_key_ready(self) -> bool:
+        key_name = os.environ.get("WHAXON_SENSITIVE_VAULT_KEY_FILE")
+        if not key_name:
+            return False
+        try:
+            key_path = os.path.abspath(key_name)
+            info = os.stat(key_path, follow_symlinks=False)
+        except OSError:
+            return False
+        return (
+            stat.S_ISREG(info.st_mode)
+            and info.st_uid == os.geteuid()
+            and info.st_nlink == 1
+            and stat.S_IMODE(info.st_mode) in {0o400, 0o600}
+            and info.st_size == 32
+        )
+
     def _readiness(self, manifest: CapabilityManifest) -> dict[str, Any]:
         binary = (
             self.SECRETSDUMP_BINARY
             if manifest.capability_id == self.SECRETS_DUMP else self.BINARY
         )
         installed = shutil.which(binary) is not None
-        credentials_configured = (
-            self._credentials_ready()
-            if manifest.capability_id == self.SECRETS_DUMP else None
+        is_secretsdump = manifest.capability_id == self.SECRETS_DUMP
+        credentials_configured = self._credentials_ready() if is_secretsdump else None
+        sensitive_evidence_ready = self._sensitive_vault_key_ready() if is_secretsdump else None
+        operational = (
+            installed
+            and credentials_configured is not False
+            and sensitive_evidence_ready is not False
         )
-        operational = installed and credentials_configured is not False
         return {
             "installed": installed,
             "executable": installed,
             "credentials_configured": credentials_configured,
+            "sensitive_evidence_key_ready": sensitive_evidence_ready,
             "readiness": (
                 "installed" if operational
                 else "blocked" if installed else "registered"
             ),
             "reason": (
-                "requires_smb_credentials_scope_and_approval"
-                if installed and credentials_configured is not False
+                "requires_smb_credentials_scope_approval_and_sensitive_vault_key"
+                if installed and operational
+                else "sensitive_evidence_key_missing_or_unsafe"
+                if installed and sensitive_evidence_ready is False
                 else "credential_missing_or_invalid"
                 if installed and credentials_configured is False
                 else "binary_not_installed"
