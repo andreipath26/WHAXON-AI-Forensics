@@ -134,7 +134,7 @@ def main(args: list[str] | None = None) -> None:
             actor = f"uid:{os.getuid()} ({pwd.getpwuid(os.getuid()).pw_name})"
             from whaxon.core.sensitive_vault import SensitiveEvidenceVault
 
-            vault = SensitiveEvidenceVault(data_dir / "sensitive-evidence", key_file=key_file)
+            vault = SensitiveEvidenceVault(data_dir / ("sensitive-artifacts" if purpose == "hashcat_recovered_credentials" else "sensitive-evidence"), key_file=key_file)
 
             def audit(event):
                 event.update({
