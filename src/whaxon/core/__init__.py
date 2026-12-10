@@ -278,15 +278,18 @@ class Core:
             expires_at=expires_at, policy_version=policy_version,
         )
 
-    def revoke_workflow_approval(self, plan_id: str, approval_id: str, *, actor: str):
+    def revoke_workflow_approval(
+        self, plan_id: str, approval_id: str, *, actor: str, return_details: bool = False,
+    ):
         revoked = self.store.revoke_workflow_approval(
             plan_id, approval_id, actor=actor,
         )
         if not revoked:
-            return {
+            result = {
                 "revoked": False,
                 "termination": {"stopped": False, "attempts": [], "reason": "approval was not newly revoked"},
             }
+            return result if return_details else False
 
         from .provider_authorization import PROVIDER_BROKER_SOCKET
         from .provider_egress_broker import ProviderBrokerClient, ProviderEgressBroker
@@ -354,7 +357,8 @@ class Core:
                 )
 
         self.store.record_workflow_revocation_termination(plan_id, approval_id, termination)
-        return {"revoked": True, "termination": termination}
+        result = {"revoked": True, "termination": termination}
+        return result if return_details else True
 
     def workflow_approvals(self, plan_id: str):
         return self.store.list_workflow_approvals(plan_id)
