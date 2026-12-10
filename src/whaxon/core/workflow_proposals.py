@@ -1383,6 +1383,10 @@ def propose_capability_workflow_plan(
             ).hex,
         )
         resolution = core.providers.resolve_task(task, require_installed=True)
+        if capability_id == "tool.hydra":
+            authorize_secondary = getattr(core, "_authorize_hydra_secondary_targets", None)
+            if not callable(authorize_secondary) or authorize_secondary(task) is not True:
+                raise ValueError("Hydra proxy URL effects are outside current exact scope or cannot be pinned")
         if resolution.manifest.fingerprint != manifest.fingerprint:
             raise ValueError("provider manifest binding changed during proposal")
     except (LookupError, ValueError, TypeError, RuntimeError) as exc:
