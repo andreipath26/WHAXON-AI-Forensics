@@ -1109,17 +1109,31 @@ To restore, restore the exact key file before restoring the encrypted evidence d
 
 ### Key rotation
 
+The database key can be rotated in place with a transactional re-encryption. Keep both keys available and stop the web service and workflow worker for the entire operation so no process writes with the old key while the database is being rekeyed.
+
 Create a new, versioned key file without replacing the old one:
 
 ```sh
 sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key create /var/lib/whaxon/keys/sensitive-vault-2027.key
 ```
 
-Update `WHAXON_SENSITIVE_VAULT_KEY_FILE` for both systemd units through matching drop-ins, run `systemctl daemon-reload`, and restart both units. New evidence uses the new key. The current JobStore does not rekey existing encrypted database columns in place; keep the active database key unchanged until a verified rekey migration is available. Existing evidence artifacts can still be decrypted by selecting their matching key explicitly. Keep every prior key in restricted encrypted backup for as long as artifacts created with it must remain retrievable. Retrieve an older artifact by selecting its evidence row and supplying the matching key file explicitly:
+Stop both services, then re-encrypt classified columns and securely compact the database:
 
 ```sh
-WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/data/sensitive-vault-2027.key \
-  /opt/whaxon/.venv/bin/whaxon evidence JOB_ID --decrypt SEQ --stdout --data /var/lib/whaxon/data
+sudo systemctl stop whaxon.service whaxon-workflow-worker.service
+sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key rotate \
+  /var/lib/whaxon/data/whaxon.db \
+  /var/lib/whaxon/keys/sensitive-vault.key \
+  /var/lib/whaxon/keys/sensitive-vault-2027.key
 ```
 
-To use an older key, first restore it as a mode-0600 file owned by `whaxon` inside `/var/lib/whaxon/data`, then add `--key-file /var/lib/whaxon/keys/sensitive-vault-2026.key` to the same command. Supply `--data /var/lib/whaxon/data` when running the CLI outside the service working directory. Decryption requires a local interactive terminal, OS account identity, typed artifact-ID confirmation, and successful writes to both the tamper-evident audit chain and the plan-scoped workflow event log before plaintext is written to the explicitly requested terminal. Never delete an old key while evidence encrypted under its key ID remains in retention.
+The command verifies the old key against the stored key ID, authenticates every row-bound envelope, re-encrypts all classified cells under the new key in one exclusive transaction, updates durable key state, and vacuums SQLite/WAL remnants. If re-encryption fails, the transaction rolls back. If compaction fails after commit, the migration marker remains pending and startup retries it; keep services stopped until compaction succeeds.
+
+After successful rotation, update `WHAXON_SENSITIVE_VAULT_KEY_FILE` for both systemd units to `/var/lib/whaxon/keys/sensitive-vault-2027.key`, run `systemctl daemon-reload`, and restart both units. New evidence uses the new key. Existing encrypted evidence artifacts are not re-encrypted by the database command, so retain every prior key in restricted encrypted backup for as long as artifacts created with those keys must remain retrievable. Retrieve an older artifact by selecting its evidence row and supplying the matching key file explicitly:
+
+```sh
+/opt/whaxon/.venv/bin/whaxon evidence JOB_ID --decrypt SEQ --stdout --data /var/lib/whaxon/data \
+  --key-file /var/lib/whaxon/keys/sensitive-vault-2026.key
+```
+
+Decryption requires a local interactive terminal, OS account identity, typed artifact-ID confirmation, and successful writes to both the tamper-evident audit chain and the plan-scoped workflow event log before plaintext is written to the explicitly requested terminal. Never delete an old key while evidence encrypted under its key ID remains in retention.
