@@ -1002,7 +1002,7 @@ Reference paths: `scripts/benchmark/`, `agent/`, `server/`, `db/`, `traffic/`.
 | A279 | AI inference cost measurement | Deferred |
 | A280 | Context consumption measurement | Deferred |
 | A281 | Regression benchmark reporting | Deferred |
-| A282 | Scoped, approval-bound Nemesis IPv4 TCP SYN, UDP and ICMP echo probes | In progress (PR #323; pending CI) |
+| A282 | Scoped, approval-bound Nemesis IPv4 TCP SYN, UDP and ICMP echo probes | In progress (PR #324; pending CI) |
 
 ### Deferred delivery sequence (not active)
 
@@ -1016,7 +1016,7 @@ Reference paths: `scripts/benchmark/`, `agent/`, `server/`, `db/`, `traffic/`.
 
 Highest-value study topics (qualitative, not benchmarks): dual graphs; evidence provenance; shared memory; isolation; evidence-backed coverage; context optimization; historical lessons; provider pooling/budgets; traffic evidence; durable archives. The future architecture is operator workspace → AI intelligence → persistent knowledge → deterministic trust/authorization → Engine V2 → evidence acquisition → forensic verification → platform infrastructure. These are conceptual layers, not new release claims.
 
-**Acceptance rule:** no candidate may be marked implemented or accepted without code-level crosswalk, tests and retained evidence appropriate to its scope. A282 is in progress in PR #323 and remains unaccepted pending CI; the other 281 candidates remain deferred.
+**Acceptance rule:** no candidate may be marked implemented or accepted without code-level crosswalk, tests and retained evidence appropriate to its scope. A282 is in progress in PR #324 and remains unaccepted pending CI; the other 281 candidates remain deferred.
 
 
 
