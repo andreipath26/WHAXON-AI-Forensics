@@ -541,7 +541,10 @@ class ToolRunner:
         spec = normalize_nemesis_packet_spec(packet_spec, target)
         if task_context is None or getattr(task_context, "target", None) != target:
             raise RuntimeError("Nemesis requires scheduler-owned plan-bound task context")
-        if normalize_nemesis_packet_spec(getattr(task_context, "inputs", {}), target) != spec:
+        context_inputs = getattr(task_context, "inputs", {})
+        if isinstance(context_inputs, dict) and set(context_inputs) == {"packet_spec"}:
+            context_inputs = context_inputs["packet_spec"]
+        if normalize_nemesis_packet_spec(context_inputs, target) != spec:
             raise RuntimeError("Nemesis packet spec differs from approved task inputs")
         plan_id, task_id = getattr(task_context, "_plan_id", None), getattr(task_context, "id", None)
         attempt_id = getattr(task_context, "_attempt_id", None)
@@ -1569,6 +1572,9 @@ class ToolRunner:
         self._publish_findings(
             tool_id, job_id, self._lines_by_job.pop(job_id, []),
             argv=argv, target=target, outfile=outfile, lease_token=lease_token,
+            nemesis_packet_spec=nemesis_packet_spec,
+            nemesis_network_lease=nemesis_network_lease,
+            exit_code=proc.returncode,
         )
         return job_id
 
@@ -1582,6 +1588,9 @@ class ToolRunner:
         target: str = "",
         outfile: Path | None = None,
         lease_token: str | None = None,
+        nemesis_packet_spec: dict | None = None,
+        nemesis_network_lease=None,
+        exit_code: int | None = None,
     ) -> None:
         findings = []
         # Try adapter first (richer output)
@@ -1595,6 +1604,18 @@ class ToolRunner:
                     "argv": list(argv),
                     "target": target,
                     "outfile": str(outfile) if outfile else "",
+                    "nemesis_packet_spec": nemesis_packet_spec,
+                    "nemesis_invocation_count": (
+                        nemesis_packet_spec.get("packet_count")
+                        if tool_id == "nemesis" and nemesis_packet_spec else None
+                    ),
+                    "network_confinement_lease": (
+                        getattr(nemesis_network_lease, "lease_id", None)
+                    ),
+                    "network_policy_digest": (
+                        getattr(nemesis_network_lease, "policy_digest", None)
+                    ),
+                    "exit_code": exit_code,
                 })
         except Exception as e:
             import sys
