@@ -1113,20 +1113,20 @@ The database key and all referenced Hydra, secretsdump, and Hashcat evidence art
 
 Create a new, versioned key file without replacing the old one:
 
-\`\`\`sh
+```sh
 sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key create /var/lib/whaxon/keys/sensitive-vault-2027.key
-\`\`\`
+```
 
 Stop both services, then re-encrypt classified columns and evidence artifacts:
 
-\`\`\`sh
+```sh
 sudo systemctl stop whaxon.service whaxon-workflow-worker.service
-sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key rotate \\
-  /var/lib/whaxon/data/whaxon.db \\
-  /var/lib/whaxon/keys/sensitive-vault.key \\
+sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key rotate \
+  /var/lib/whaxon/data/whaxon.db \
+  /var/lib/whaxon/keys/sensitive-vault.key \
   /var/lib/whaxon/keys/sensitive-vault-2027.key
-\`\`\`
+```
 
 The command verifies the old key against the stored key ID, authenticates every row-bound database envelope and artifact, and re-encrypts them under the new key. Database cells change in one exclusive transaction. Artifact replacement uses a durable journal and atomic file replacement; the original artifact ID and task/attempt AAD context are preserved. Evidence metadata, partial seals and provider-result seals are rebound to the new ciphertext digest, and a plan-scoped event records the old-to-new digest transition. The command can be rerun with the same arguments after interruption; it resumes from the journal. Keep the old key file until the command reports success.
 
-After successful rotation, update \`WHAXON_SENSITIVE_VAULT_KEY_FILE\` for both systemd units to \`/var/lib/whaxon/keys/sensitive-vault-2027.key\`, run \`systemctl daemon-reload\`, and restart both units. Keep the old key in restricted encrypted backup for as long as backups containing artifacts or database snapshots encrypted under that key remain in retention.
+After successful rotation, update `WHAXON_SENSITIVE_VAULT_KEY_FILE` for both systemd units to `/var/lib/whaxon/keys/sensitive-vault-2027.key`, run `systemctl daemon-reload`, and restart both units. Keep the old key in restricted encrypted backup for as long as backups containing artifacts or database snapshots encrypted under that key remain in retention.
