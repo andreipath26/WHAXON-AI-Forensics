@@ -434,6 +434,9 @@ _HYDRA_INPUT_SCHEMA = {
         "attempt_interval_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "response_timeout_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "ip_family": {"type": "string", "enum": ["auto", "ipv4", "ipv6"]},
+        "force_tls": {"type": "boolean"},
+        "user_order": {"type": "boolean"},
+        "stop_after_first_success": {"type": "boolean"},
         "extra_tries": {"type": "string", "enum": ["none", "n", "s", "r", "nsr"]},
     },
     "required": ["credential_mode", "service", "port", "max_runtime_s",
@@ -492,6 +495,11 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     response_timeout = inputs.get("response_timeout_s", 5)
     ip_family = inputs.get("ip_family", "auto")
     extra_tries = inputs.get("extra_tries", "none")
+    force_tls = inputs.get("force_tls", False)
+    user_order = inputs.get("user_order", False)
+    stop_after_first_success = inputs.get("stop_after_first_success", True)
+    if any(type(value) is not bool for value in (force_tls, user_order, stop_after_first_success)):
+        raise ValueError("Hydra boolean options must be booleans")
     if mode not in {"catalog_wordlist", "single_user_password_list",
                     "user_list_password_list", "combo_file", "generated_mask"}:
         raise ValueError("Hydra credential mode is unsupported")
@@ -563,6 +571,8 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         "port": port, "max_runtime_s": runtime, "max_attempts": attempts,
         "attempt_interval_s": interval, "response_timeout_s": response_timeout,
         "ip_family": ip_family, "extra_tries": extra_tries,
+        "force_tls": force_tls, "user_order": user_order,
+        "stop_after_first_success": stop_after_first_success,
         "module_options": options,
     }
 
@@ -749,11 +759,17 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         raise ValueError("Hydra credential mode is unsupported")
     args.extend(["-t", "1", "-W", str(values["attempt_interval_s"]),
                  "-w", str(values["response_timeout_s"]),
-                 "-c", str(values["attempt_interval_s"]), "-f"])
+                 "-c", str(values["attempt_interval_s"])])
     if values["ip_family"] == "ipv4":
         args.append("-4")
     elif values["ip_family"] == "ipv6":
         args.append("-6")
+    if values["force_tls"] or values["service"].startswith("https-"):
+        args.append("-S")
+    if values["user_order"]:
+        args.append("-u")
+    if values["stop_after_first_success"]:
+        args.append("-f")
     if values["extra_tries"] != "none":
         args.extend(["-e", values["extra_tries"]])
     options = values["module_options"]
