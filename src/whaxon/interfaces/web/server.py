@@ -618,12 +618,14 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.post("/api/v2/workflow-proposals")
     @limiter.limit("20 per minute")
     def workflow_v2_workflow_proposal():
-        """Prepare a fixed tool or evidence-bound verification plan for review."""
+        """Prepare a typed provider/evidence plan for review and approval."""
         from whaxon.core.workflow import WorkflowPlan
         from whaxon.core.workflow_proposals import (
             propose_finding_verification_plan,
             propose_tool_workflow_plan,
         )
+        from whaxon.core.nemesis_provider import propose_nemesis_workflow_plan
+        from whaxon.core.session_v2 import propose_session_command_workflow_plan
 
         payload = request.get_json(silent=True)
         if not isinstance(payload, dict):
@@ -633,6 +635,9 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         if type(save) is not bool:
             return jsonify({"error": "save must be a boolean"}), 400
 
+        proposal_fn = None
+        proposal_args = {}
+        plan_id = ""
         if kind == "tool":
             try:
                 tool_request = WorkflowToolProposalRequest.model_validate(payload)
@@ -650,6 +655,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             if len(tool_request.target) > 2048:
                 return jsonify({"error": "target exceeds allowed limits"}), 400
             plan_id = tool_request.id
+            proposal_fn = propose_tool_workflow_plan
             proposal_args = {
                 "mission_id": tool_request.mission_id,
                 "plan_id": tool_request.id,
@@ -673,6 +679,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             if finding_request.mode not in {"verify", "retest"}:
                 return jsonify({"error": "mode must be verify or retest"}), 400
             plan_id = finding_request.id
+            proposal_fn = propose_finding_verification_plan
             proposal_args = {
                 "mission_id": finding_request.mission_id,
                 "plan_id": finding_request.id,
@@ -680,15 +687,56 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "finding_seq": finding_request.finding_seq,
                 "mode": finding_request.mode,
             }
+        elif kind == "session_command":
+            required = ("mission_id", "id", "target", "transport", "username", "command")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "session_command requires mission_id, id, target, transport, username and command",
+                }), 400
+            if len(payload["target"]) > 2048 or len(payload["command"]) > 8192:
+                return jsonify({"error": "target or command exceeds allowed limits"}), 400
+            port = payload.get("port")
+            if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+                return jsonify({"error": "port must be an integer from 1 to 65535"}), 400
+            if set(payload) - {"kind", "save", *required, "port"}:
+                return jsonify({"error": "unexpected session_command property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_session_command_workflow_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "transport": payload["transport"],
+                "username": payload["username"], "command": payload["command"],
+                "port": port,
+            }
+        elif kind == "nemesis":
+            required = ("mission_id", "id", "target", "protocol")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "nemesis requires mission_id, id, target and protocol",
+                }), 400
+            if len(payload["target"]) > 64:
+                return jsonify({"error": "target exceeds allowed limits"}), 400
+            port = payload.get("destination_port")
+            if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+                return jsonify({"error": "destination_port must be an integer from 1 to 65535"}), 400
+            if set(payload) - {"kind", "save", *required, "destination_port"}:
+                return jsonify({"error": "unexpected nemesis property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_nemesis_workflow_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "protocol": payload["protocol"],
+                "destination_port": port,
+            }
         else:
-            return jsonify({"error": "kind must be tool or verification"}), 400
+            return jsonify({
+                "error": "kind must be tool, verification, session_command or nemesis",
+            }), 400
 
         try:
-            proposal = (
-                propose_tool_workflow_plan(core, **proposal_args)
-                if kind == "tool"
-                else propose_finding_verification_plan(core, **proposal_args)
-            )
+            proposal = proposal_fn(core, **proposal_args)
             created = False
             if save and proposal.get("status") == "proposed":
                 created = core.save_workflow_plan(
