@@ -186,16 +186,16 @@ def test_catalog_adapter_provider_refuses_missing_binary(monkeypatch):
         ))
 
 
-def test_provider_does_not_register_exploit_or_credential_tools(monkeypatch):
+def test_provider_registers_echo_fixture_without_changing_credential_tool_admission(monkeypatch):
     import whaxon.adapters
 
     monkeypatch.setattr(whaxon.adapters, "get_adapter", lambda tool_id: object())
     registry = CapabilityRegistry()
     CatalogAdapterProvider(
-        catalog=_Catalog([_tool("hydra"), _tool("impacket"), _tool("nmap")]),
+        catalog=_Catalog([_tool("hydra"), _tool("impacket"), _tool("echo"), _tool("nmap")]),
         runner=_Runner(), store=_Store(), registry=registry,
     )
-    assert [item.capability_id for item in registry.list()] == ["tool.nmap"]
+    assert [item.capability_id for item in registry.list()] == ["tool.echo", "tool.nmap"]
 
 
 def test_core_default_workflow_policy_requires_scope_permission_and_matching_impact():
@@ -991,6 +991,7 @@ def test_catalog_portfolio_reconciles_unsupported_tools_without_registering(monk
     catalog = _Catalog([
         _tool("nmap"),
         _tool("hydra"),
+        _tool("echo"),
         SimpleNamespace(id="ssh_cmd", available=True, transport="ssh", binary=""),
     ])
     registry = CapabilityRegistry()
@@ -999,11 +1000,12 @@ def test_catalog_portfolio_reconciles_unsupported_tools_without_registering(monk
     )
     rows = {item["capability_id"]: item for item in BoundProviderRouter((bridge,)).inventory()}
     assert rows["tool.nmap"]["registered"] is True
+    assert rows["tool.echo"]["registered"] is True
     assert rows["tool.hydra"]["reason"] == "not_admitted_for_engine_v2"
     assert rows["tool.ssh_cmd"]["reason"] == "unsupported_transport"
     assert rows["tool.hydra"]["executable"] is False
     assert rows["tool.ssh_cmd"]["executable"] is False
-    assert [x.capability_id for x in registry.list()] == ["tool.nmap"]
+    assert [x.capability_id for x in registry.list()] == ["tool.echo", "tool.nmap"]
 
 
 def test_router_refuses_changed_catalog_and_unbound_provider_impostor(monkeypatch):
