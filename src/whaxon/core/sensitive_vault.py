@@ -66,10 +66,22 @@ class SensitiveEvidenceVault:
             raise SensitiveVaultError(f"Cannot prepare sensitive evidence directory: {exc}") from exc
         if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
             raise SensitiveVaultError("Sensitive evidence root must be a real directory")
-        if st.st_uid != os.geteuid() or stat.S_IMODE(st.st_mode) & 0o077:
+        if st.st_uid != os.geteuid() or stat.S_IMODE(st.st_mode) != 0o700:
             raise SensitiveVaultError("Sensitive evidence root must be service-owned and mode 0700")
-        if stat.S_IMODE(st.st_mode) != 0o700:
-            raise SensitiveVaultError("Sensitive evidence root must have mode 0700")
+        current = self.root_dir.parent
+        while True:
+            try:
+                parent_stat = current.lstat()
+            except OSError as exc:
+                raise SensitiveVaultError("Sensitive evidence root has an inaccessible parent") from exc
+            if stat.S_ISLNK(parent_stat.st_mode) or not stat.S_ISDIR(parent_stat.st_mode):
+                raise SensitiveVaultError("Sensitive evidence root path must not traverse symlinks")
+            mode = stat.S_IMODE(parent_stat.st_mode)
+            if mode & 0o022 and not (mode & stat.S_ISVTX):
+                raise SensitiveVaultError("Sensitive evidence root parent is writable by other users")
+            if current.parent == current:
+                break
+            current = current.parent
 
     def _read_key(self) -> bytes:
         flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
@@ -122,10 +134,26 @@ class SensitiveEvidenceVault:
                 or st.st_uid != os.geteuid() or st.st_nlink != 1
                 or stat.S_IMODE(st.st_mode) != 0o600):
             raise SensitiveVaultError("Sensitive evidence artifact ownership or permissions are unsafe")
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
         try:
-            raw = path.read_bytes()
+            fd = os.open(path, flags)
+            try:
+                opened = os.fstat(fd)
+                if (not stat.S_ISREG(opened.st_mode) or opened.st_uid != os.geteuid()
+                        or opened.st_nlink != 1 or stat.S_IMODE(opened.st_mode) != 0o600
+                        or opened.st_dev != st.st_dev or opened.st_ino != st.st_ino):
+                    raise SensitiveVaultError("Sensitive evidence artifact changed during secure open")
+                chunks = []
+                while True:
+                    chunk = os.read(fd, 1024 * 1024)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                raw = b"".join(chunks)
+            finally:
+                os.close(fd)
         except OSError as exc:
-            raise SensitiveVaultError(f"Cannot read sensitive evidence artifact: {exc}") from exc
+            raise SensitiveVaultError(f"Cannot securely open sensitive evidence artifact: {exc}") from exc
         envelope_digest = hashlib.sha256(raw).hexdigest()
         if expected_digest is not None and not secrets.compare_digest(str(expected_digest), envelope_digest):
             raise SensitiveVaultError("Sensitive evidence envelope digest mismatch")
