@@ -1,9 +1,10 @@
 """whaxon evidence <job_id> [--add FILE] [--note TEXT] [--list] [--rm SEQ] [--decrypt SEQ --stdout]."""
 from __future__ import annotations
 
-import pwd
+import hashlib
 import json
 import os
+import pwd
 import shutil
 import sys
 import uuid
@@ -40,7 +41,7 @@ def main(args: list[str] | None = None) -> None:
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             print("decrypt requires an interactive local terminal"); sys.exit(2)
         item = next((x for x in core.store.list_evidence(job_id) if x.get("seq") == decrypt_seq), None)
-        if not item or item.get("kind") != "sensitive_ciphertext":
+        if not item or item.get("kind") != "sensitive_evidence":
             print("no encrypted sensitive artifact at that evidence sequence"); sys.exit(1)
         try:
             metadata = json.loads(item.get("note") or "")
@@ -61,6 +62,25 @@ def main(args: list[str] | None = None) -> None:
                 raise ValueError("artifact has no supported terminal evidence seal")
             if (seal_status == "success") != (outcome_status == "succeeded"):
                 raise ValueError("provider outcome and evidence seal status disagree")
+            if seal_status == "partial_terminal":
+                if (
+                    context.get("partial_artifact_id") != artifact.get("artifact_id")
+                    or context.get("partial_envelope_sha256") != artifact.get("envelope_sha256")
+                ):
+                    raise ValueError("partial evidence seal does not match the selected artifact")
+                seal_context = {
+                    key: context[key]
+                    for key in (
+                        "attempt_id", "job_id", "plan_id", "task_id", "task_key",
+                        "target", "capability_id", "provider_id", "provider_version",
+                        "manifest_fingerprint",
+                    )
+                }
+                seal_digest = hashlib.sha256(json.dumps(
+                    seal_context, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                ).encode("utf-8")).hexdigest()
+                if context.get("partial_context_digest") != seal_digest:
+                    raise ValueError("partial evidence seal context digest mismatch")
             context = {
                 "job_id": context["job_id"],
                 "plan_id": context["plan_id"],
