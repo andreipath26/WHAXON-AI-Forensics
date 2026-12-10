@@ -682,17 +682,24 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
             source_rows[field] = rows
             evidence.append({key: value for key, value in pinned.items() if key != "source_id"})
         if mode == "single_user_password_list":
-            candidates = source_rows["password_source_id"][:max(1, budget - extra_count)]
+            candidates = source_rows["password_source_id"][:budget - extra_count]
             paths.append(_hydra_write_staged_file(directory, "passwords.txt", candidates))
             args = ["-l", values["username"], "-P", str(paths[-1])]
         elif mode == "user_list_password_list":
             passwords = source_rows["password_source_id"]
-            per_user = max(1, len(passwords) + extra_count)
-            user_limit = max(1, budget // per_user)
+            if len(passwords) + extra_count > budget:
+                passwords = passwords[:budget - extra_count]
+                user_limit = 1
+            else:
+                user_limit = max(1, budget // (len(passwords) + extra_count))
             users = source_rows["username_source_id"][:user_limit]
-            if len(users) * (min(len(passwords), max(1, budget // len(users) - extra_count)) + extra_count) > budget:
-                per_user_passwords = max(1, budget // len(users) - extra_count)
-                passwords = passwords[:per_user_passwords]
+            if not users:
+                raise ValueError("Hydra username source is empty")
+            for username in users:
+                if not _HYDRA_USERNAME_RE.fullmatch(username):
+                    raise ValueError("Hydra username source contains an invalid entry")
+            if len(users) * (len(passwords) + extra_count) > budget:
+                raise ValueError("Hydra credential set exceeds max_attempts")
             paths.append(_hydra_write_staged_file(directory, "users.txt", users))
             paths.append(_hydra_write_staged_file(directory, "passwords.txt", passwords))
             args = ["-L", str(paths[0]), "-P", str(paths[1])]
@@ -704,7 +711,7 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
                 login, password = combo.split(":", 1)
                 if not _HYDRA_USERNAME_RE.fullmatch(login) or not password:
                     raise ValueError("Hydra combo row contains an invalid credential")
-            combos = combos[:max(1, budget // (1 + extra_count))]
+            combos = combos[:budget // (1 + extra_count)]
             paths.append(_hydra_write_staged_file(directory, "combos.txt", combos))
             args = ["-C", str(paths[0])]
     else:
