@@ -122,7 +122,7 @@ def _require_private_tmpfs() -> Path:
         if separator + 1 >= len(fields) or len(fields) <= 4:
             continue
         mount_point = fields[4]
-        for encoded, decoded in ((r"\\040", " "), (r"\\011", "\t"), (r"\\134", "\\")):
+        for encoded, decoded in ((r"\040", " "), (r"\011", "\t"), (r"\134", "\\")):
             mount_point = mount_point.replace(encoded, decoded)
         if os.path.realpath(mount_point) == os.path.realpath(root):
             decoded_mount = fields[separator + 1]
