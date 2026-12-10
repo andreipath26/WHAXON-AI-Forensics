@@ -168,9 +168,103 @@ def _create_systemd_slice(slice_name: str) -> None:
     _run(["systemctl", "start", slice_name])
 
 
+def _bytes_hex(value: bytes) -> list[str]:
+    return [f"{byte:02x}" for byte in value]
+
+
+def _bpftool_map_update(path: Path, key: bytes, value: bytes) -> None:
+    _run(["bpftool", "map", "update", "pinned", str(path), "key", "hex", *_bytes_hex(key), "value", "hex", *_bytes_hex(value), "any"])
+
+
+def _bpf_policy(policy: dict[str, Any]) -> bytes:
+    import ipaddress
+    import struct
+
+    if policy["mode"] == "l3":
+        return struct.pack("<II6s6sHHII", 1, policy["packet_budget"], b"\0" * 6, b"\0" * 6, 0, 0, 0, 0)
+    source = bytes.fromhex(policy["source_mac"].replace(":", ""))
+    target = bytes.fromhex(policy["target_mac"].replace(":", ""))
+    tpa = ipaddress.IPv4Address(policy["arp_target_ipv4"]).packed
+    operation = int(policy.get("arp_operation", 0))
+    flags = 1 if policy.get("broadcast_approved") else 0
+    return struct.pack("<II6s6sHH4sI", 2, policy["packet_budget"], source, target, policy["ether_type"], flags, tpa, operation)
+
+
+def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, *, namespace: str = "", interface: str = "") -> Path:
+    import ipaddress
+    import shutil
+    import struct
+
+    clang = shutil.which("clang")
+    bpftool = shutil.which("bpftool")
+    if not clang or not bpftool:
+        raise RuntimeError("clang and bpftool are required for packet-count enforcement")
+    source = Path(__file__).resolve().parents[1] / "data" / "bpf" / "whaxon_packet_boundary.bpf.c"
+    if not source.is_file():
+        raise RuntimeError("WHAXON packet boundary BPF source is missing")
+    root = Path("/sys/fs/bpf/whaxon")
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    work = root / lease_id
+    work.mkdir(mode=0o700)
+    obj = work / "boundary.o"
+    _run([clang, "-O2", "-g", "-target", "bpf", "-c", str(source), "-o", str(obj)])
+    programs = work / "programs"
+    maps = work / "maps"
+    programs.mkdir(mode=0o700)
+    maps.mkdir(mode=0o700)
+    _run([bpftool, "prog", "loadall", str(obj), str(programs), "pinmaps", str(maps)])
+    policy_map = maps / "policy_map"
+    counter_map = maps / "packet_count_map"
+    flow_map = maps / "l3_flow_map"
+    if not policy_map.exists() or not counter_map.exists() or not flow_map.exists():
+        raise RuntimeError("BPF object did not pin the required policy and budget maps")
+    _bpftool_map_update(policy_map, b"\0\0\0\0", _bpf_policy(policy))
+    _bpftool_map_update(counter_map, b"\0\0\0\0", b"\0" * 8)
+    if policy["mode"] == "l3":
+        flows = []
+        for address_text in policy["target_ips"]:
+            address = ipaddress.ip_address(address_text)
+            dest = address.packed + (b"\0" * (16 - len(address.packed)))
+            family = 2 if address.version == 4 else 10
+            for protocol, ports in ((6, policy["tcp_ports"]), (17, policy["udp_ports"])):
+                for port in ports:
+                    flows.append((family, protocol, 1, port, dest))
+            for icmp_type in policy["icmp_types"]:
+                proto = 1 if address.version == 4 else 58
+                flows.append((family, proto, 2, icmp_type, dest))
+            for proto in policy.get("ip_protocols", []):
+                flows.append((family, proto, 3, proto, dest))
+        if not flows:
+            raise RuntimeError("BPF policy has no exact L3 flow tuples")
+        for family, protocol, selector, value, dest in flows:
+            key = struct.pack("<IBBH16s", family, protocol, selector, value, dest)
+            _bpftool_map_update(flow_map, key, b"\1")
+        cgroup = Path("/sys/fs/cgroup") / _cgroup_path(slice_name)
+        if not cgroup.is_dir():
+            raise RuntimeError("per-task systemd cgroup is unavailable for BPF attachment")
+        _run([bpftool, "cgroup", "attach", str(cgroup), "egress", "pinned", str(programs / "whaxon_l3_egress")])
+        attached = _run([bpftool, "cgroup", "show", str(cgroup)])
+        if "egress" not in attached:
+            raise RuntimeError("BPF egress program attachment could not be verified")
+        return work
+    if not namespace or not interface:
+        raise RuntimeError("L2 BPF attachment requires its isolated interface")
+    _run(["ip", "netns", "exec", namespace, "tc", "qdisc", "add", "dev", interface, "clsact"])
+    _run(["ip", "netns", "exec", namespace, "tc", "filter", "add", "dev", interface, "egress", "bpf", "direct-action", "pinned", str(programs / "whaxon_l2_egress")])
+    show = _run(["ip", "netns", "exec", namespace, "tc", "filter", "show", "dev", interface, "egress"])
+    if "bpf" not in show:
+        raise RuntimeError("L2 BPF egress filter attachment could not be verified")
+    return work
+
+
 def _create_l3(policy: dict[str, Any], lease_id: str, slice_name: str) -> dict[str, str]:
     _create_systemd_slice(slice_name)
-    _run(["nft", "-f", "-"], input_text=_nft_l3_script(policy, slice_name, lease_id))
+    try:
+        _run(["nft", "-f", "-"], input_text=_nft_l3_script(policy, slice_name, lease_id))
+        _compile_attach_bpf(policy, lease_id, slice_name)
+    except Exception:
+        _kill_slice(slice_name)
+        raise
     return {"namespace_path": "", "interface_name": ""}
 
 
