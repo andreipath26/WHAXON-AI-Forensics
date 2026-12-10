@@ -621,14 +621,15 @@ class SmbSessionCapabilityProvider:
                 result = await self.runner._run_smb_session(session_id, command, timeout_s)
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
-            if text.startswith("[error]") or exit_code != 0:
-                raise RuntimeError(text or f"SMB provider exited with status {exit_code}")
+            failed_process = text.startswith("[error]") or exit_code != 0
             from ..adapters import get_adapter
 
             adapter = get_adapter(adapter_id)
             lines = [("stdout", line) for line in text.splitlines()]
             for _stream, line in lines:
                 self.store.append_line(job_id, "stdout", line)
+            if failed_process:
+                raise RuntimeError(text or f"SMB provider exited with status {exit_code}")
             parsed_findings = (
                 adapter.parse(
                     lines,
