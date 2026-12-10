@@ -393,7 +393,7 @@ class _SensitiveCursor(sqlite3.Cursor):
     def execute(self, sql, parameters=()):
         self._store_sql = sql
         self._store_params = parameters
-        protected = self.connection._store._protect_sensitive_write(sql, parameters)
+        protected = self.connection._store._protect_sensitive_write(self.connection, sql, parameters)
         return super().execute(sql, protected)
 
     def executemany(self, sql, seq_of_parameters):
@@ -633,7 +633,7 @@ class JobStore:
 
     @staticmethod
     def _table_for_query(sql):
-        match = re.search(r"\\bFROM\\s+([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
+        match = re.search(r"\bFROM\s+([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
         return match.group(1).lower() if match else None
 
     def _decrypt_sensitive_cell(self, value, *, selected_table, selected_column, row_values):
@@ -661,7 +661,7 @@ class JobStore:
         if not isinstance(parameters, (tuple, list)):
             return parameters
         params = list(parameters)
-        insert = re.match(r"\\s*INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\(([^)]*)\\)\\s*VALUES\\s*\\(", sql, re.IGNORECASE)
+        insert = re.match(r"\s*INSERT(?:\s+OR\s+\w+)?\s+INTO\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*VALUES\s*\(", sql, re.IGNORECASE)
         if insert:
             table = insert.group(1).lower()
             columns = [part.strip().strip('"[]') for part in insert.group(2).split(",")]
@@ -675,7 +675,7 @@ class JobStore:
                 if column in _SENSITIVE_COLUMNS[table]:
                     params[i] = self._seal_sensitive_cell(table, column, row, params[i])
             return tuple(params)
-        update = re.match(r"\\s*UPDATE\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+SET\\s+(.+?)\\s+WHERE\\s+(.+?)\\s*;?\\s*$", sql, re.IGNORECASE | re.DOTALL)
+        update = re.match(r"\s*UPDATE\\s+([A-Za-z_][A-Za-z0-9_]*)\s+SET\s+(.+?)\s+WHERE\s+(.+?)\s*;?\s*$", sql, re.IGNORECASE | re.DOTALL)
         if update:
             table = update.group(1).lower()
             if table not in _SENSITIVE_COLUMNS:
