@@ -1533,6 +1533,7 @@ class CatalogAdapterProvider:
             raise RuntimeError("Hydra default wordlist is missing or unsafe")
         credential_stage_dir = None
         credential_evidence = {}
+        hydra_output_handler = None
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
             extra_args = ""
             extra_readonly_paths = ()
@@ -1559,9 +1560,10 @@ class CatalogAdapterProvider:
                 if tool_id == "hydra":
                     run_kwargs["task_context"] = task
                     run_kwargs["extra_readonly_paths"] = extra_readonly_paths
-                    run_kwargs["sensitive_output_handler"] = (
-                        _hydra_sensitive_output_handler(self.store, task, expected, job_id)
+                    hydra_output_handler = _hydra_sensitive_output_handler(
+                        self.store, task, expected, job_id,
                     )
+                    run_kwargs["sensitive_output_handler"] = hydra_output_handler
                 returned_id = await self.runner.run_tool(**run_kwargs)
             finally:
                 if credential_stage_dir is not None:
@@ -1581,6 +1583,14 @@ class CatalogAdapterProvider:
             or job.get("target") != task.target
         ):
             raise RuntimeError("persisted provider job identity does not match dispatched task")
+        if tool_id == "hydra" and job.get("status") == "failed":
+            artifact_ref = getattr(hydra_output_handler, "artifact_ref", None)
+            partial_context = getattr(hydra_output_handler, "context", None)
+            if isinstance(artifact_ref, dict) and isinstance(partial_context, dict):
+                if not self.store.record_terminal_partial_evidence_seal(
+                    getattr(task, "_attempt_id", ""), job_id, artifact_ref, partial_context,
+                ):
+                    raise RuntimeError("could not seal terminal Hydra output evidence")
         if job.get("error") == "timeout":
             raise TimeoutError(f"{tool_id} exceeded {timeout_s:g}s")
         if job.get("status") != "finished" or job.get("exit_code") != 0:
