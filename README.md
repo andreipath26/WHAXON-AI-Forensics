@@ -126,21 +126,109 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-### Tool-assisted discovery and assessment
+WHAXON's current codebase spans **39 registered Engine V2 capabilities**, **24 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
 
-WHAXON combines a capability catalog, adapters, and a shared execution/evidence pipeline. Supported integrations can use external tools to collect observations; each adapter has its own prerequisites and support limitations. **WHAXON does not bundle or guarantee every tool listed in its catalog.**
+### 1. Engine V2 durable orchestration and governance
 
-### Findings, independent validation, and retesting
+- **Immutable DAG workflow plans:** SHA-256 content-hashed plans (`workflow.py`, `scheduler.py`, `store.py`) with task dependency graphs, persistent missions, and deterministic plan proposals.
+- **Evidence-bound follow-up proposals:** Structured follow-up suggestions linked to observed findings, with cascading cancellation when upstream tasks change or are revoked.
+- **Per-task approval binding and revocation:** Approvals bind to `(plan_id, task_key, plan_digest)` plus the active scope authorization epoch, with immediate mid-flight cancellation and process termination on revocation.
+- **Durable worker queue and crash recovery:** Persistent SQLite run queue (`claim`, `heartbeat`, fencing tokens, `finish`, `serve-requests` daemon) with recovery from sealed outputs and conservative manual-reconciliation requirements for uncertain side-effecting tools (such as `sqlmap`).
+- **Tightening-only execution budgets:** Monotonic micro-USD cost caps, cumulative runtime limits, absolute deadlines, and claim rate-limit spacing.
+- **Transactional outbox and tamper-evident audit trail:** Event inbox/outbox with durable acknowledgements (`event-inbox`, `event-ack`) and verifiable append-only audit snapshots (`audit`, `audit-snapshot`, `audit-verify`).
 
-Stored findings can be correlated, examined with context, and carried through reporting and supported retest flows. A validator should be able to explain the evidence for a decision; a successful process exit, an alert label, or model confidence alone is insufficient.
+### 2. Registered Engine V2 capabilities (39 total)
 
-### Reports and evidence
+Every capability is registered in the V2 provider registry (`whaxon workflow capabilities`) with explicit target types, input schemas, impact levels, and scope policies. **WHAXON does not bundle or guarantee every external tool listed in its catalog**—external CLI scanners require separate installation and explicit approval.
 
-WHAXON provides multiple report formats (Markdown, HTML, PDF, JSON evidence bundles) and preserved workflow information to help reconstruct what was attempted, what completed, and where coverage is incomplete. Every report bundle includes a verifiable cryptographic manifest seal (SHA-256 chain-of-custody).
+#### Admitted CLI scanner providers (12 tools · 24 capability IDs)
 
-### Operator interfaces
+Each admitted CLI scanner is registered under both its `tool.<id>` identifier and its semantic operation ID:
 
-The headless CLI and shared service make the underlying workflows inspectable without a browser. The **V2 web workspace** provides seven fully functional operator workflows: Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, and Reports.
+| Tool | Semantic Capability ID | Accepted Targets | Network Scope Mode |
+| --- | --- | --- | --- |
+| `nmap` (`tool.nmap`) | `network.services.discover` | `hostname`, `ip` | `pinned_network` supported |
+| `nikto` (`tool.nikto`) | `web.server.audit` | `hostname`, `ip`, `url` | `pinned_network` supported |
+| `gobuster` (`tool.gobuster`) | `web.directories.enumerate` | `hostname`, `ip` | `pinned_network` supported |
+| `ffuf` (`tool.ffuf`) | `web.paths.fuzz` | `url` | `pinned_network` supported |
+| `nuclei` (`tool.nuclei`) | `web.templates.assess` | `url` | `pinned_network` supported |
+| `sqlmap` (`tool.sqlmap`) | `web.sql_injection.assess` | `url` | `pinned_network` supported |
+| `wpscan` (`tool.wpscan`) | `web.wordpress.audit` | `url` | `pinned_network` supported |
+| `arjun` (`tool.arjun`) | `web.parameters.discover` | `url` | `pinned_network` supported |
+| `whois` (`tool.whois`) | `domain.registration.lookup` | `hostname`, `ip` | Standard scoped network |
+| `dig` (`tool.dig`) | `dns.records.query` | `hostname` | Standard scoped network |
+| `dnsrecon` (`tool.dnsrecon`) | `dns.records.enumerate` | `hostname` | Standard scoped network |
+| `theharvester` (`tool.theharvester`) | `osint.domain.contacts.search` | `hostname` | Standard scoped network |
+
+#### Native built-in V2 recon providers (8 capabilities — no external scanner binary required)
+
+| Capability ID | Provider | Accepted Targets | Scope Mode |
+| --- | --- | --- | --- |
+| `dns.recon.passive` | `whaxon.recon.dns` | `hostname` | `dns_query` |
+| `dns.recon.full` | `whaxon.recon.dns_full` | `hostname` | `dns_query` |
+| `tls.certificate.inspect` | `whaxon.recon.tls_cert` | `hostname` | `pinned_network` |
+| `web.recon.passive` | `whaxon.recon.https` | `hostname`, `ip` | `pinned_network` |
+| `web.recon.headers` | `whaxon.recon.headers` | `hostname`, `ip` | `pinned_network` |
+| `web.recon.redirect_observe` | `whaxon.recon.redirect_observe` | `hostname`, `ip` | `pinned_network` |
+| `web.recon.robots` | `whaxon.recon.robots` | `hostname`, `ip` | `pinned_network` |
+| `web.recon.security_txt` | `whaxon.recon.security_txt` | `hostname`, `ip` | `pinned_network` |
+
+In addition, the standalone `ReconRunner` (`whaxon recon`) provides 10 built-in protocol checks (`dns`, `dns_full`, `ssl`, `headers`, `redirects`, `robots`, `security_txt`, `tech`, `cookies`, `waf`).
+
+#### Independent HTTP verification and retest providers (6 capabilities)
+
+- **SQL injection:** `tool.verify_sqli`, `tool.retest_sqli`
+- **Cross-site scripting (XSS):** `tool.verify_xss`, `tool.retest_xss` (with executable-context verification)
+- **HTTP observation replay:** `tool.verify_http_observation`, `tool.retest_http_observation`
+- **Execution model:** Runs in isolated, killable child processes with per-request parent IPC scope/authorization checks, curated reference payloads (`sql_injection`, `xss`, `command_injection`, `lfi_rfi`, `ssrf`, `crlf`), request-context replay, and explicit verdicts (`verified`, `still_vulnerable`, `fixed`, `candidate` / `inconclusive`). A process exit code, scanner alert label, or AI confidence score alone is never treated as proof.
+
+#### Controlled-lab initial access provider (1 gated capability)
+
+- `lab.initial_access.samba_usermap` (`whaxon.msf.metasploitable-lab`): Disabled by default; strictly gated behind `WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1` and pinned to the fixed controlled-lab target `172.28.0.10`.
+
+### 3. Additional catalog tools, session transports, and import adapters
+
+Beyond the 12 admitted V2 CLI scanners, `src/whaxon/data/tools.json` (24 total tool entries) and `src/whaxon/adapters/` include:
+
+- **Unadmitted CLI catalog entries (tracked in portfolio audit, not admitted for automated V2 dispatch):** `commix`, `hydra`, `impacket` (`impacket-secretsdump`), `netexec`, and `echo`.
+- **Import and parser adapters:** Burp Suite XML (`burp` / `whaxon burp-import`), HTTP Archive (`har`), `hashcat`, and `whatweb`.
+- **Session and lateral-movement transports:** Metasploit RPC (`msf_sysinfo`, `msf_getuid`, `msf_hashdump`, session/module inspection, portfwd list/delete; web MSF run/exec/POST portfwd are hard-disabled), SSH (`ssh_cmd`), SMB (`smb_shares`, `smb_ls`), WMI (`wmi_exec`), and attack-chain pivot graph tracking (`pivot.py`).
+
+### 4. Scope enforcement, confinement, and forensic integrity
+
+- **Fail-closed `ScopeManager`:** Defaults to RFC 1918 + loopback rules; supports IP/CIDR, exact and wildcard hostnames, out-of-scope precedence, DNS pinning (`resolve_for_execution`), non-public IP denial for hostname-only rules, canonicalization, authorization epochs, and a tamper-evident override audit log.
+- **Linux systemd scanner confinement:** Runs pinned CLI scanners inside transient `systemd-run --system` units with `IPAddressDeny=any`, exact `IPAddressAllow` pinned targets, explicit port-tuple enforcement (`port_filter.py`), `RestrictAddressFamilies=AF_INET AF_INET6`, bind-mounted per-task `/etc/hosts` and `/dev/null:/etc/resolv.conf`, `InaccessiblePaths`, `NoNewPrivileges=yes`, empty `CapabilityBoundingSet`, unprivileged user execution, and sanitized child environments.
+- **Isolated AI Provider Egress Broker:** Routes external LLM requests through a Unix domain socket enforcing `SO_PEERCRED` UID checks, single-use HMAC capability tokens backed by a SQLite nonce store, request SHA-256 digests, public-IP pinning, connect-time Core IPC revalidation, 16 MiB payload and wall-clock bounds, and immediate socket termination on revocation.
+- **Cryptographic evidence sealing:** Deterministic SHA-256 sealing of job/provider outputs, evidence chain-of-custody verification, and verifiable report manifests.
+
+### 5. AI advisory, finding correlation, and vulnerability intelligence
+
+- **5 AI backends (advisory-only):** Offline deterministic rule-based planner (`rules`) plus broker-authorized LLM backends for OpenAI, Anthropic, Google Gemini, and Ollama.
+- **Reviewable kill-chain planning:** Phase-gated planning with `ask_human` checkpoints, token/cost estimation, objective feasibility analysis, prior-run context loading, and conversion into Engine V2 plan proposals (AI cannot authorize or dispatch scans directly).
+- **8 deterministic correlation rules:** `web_service`, `exposed_service`, `weak_credential`, `web_vuln`, `weak_tls`, `recon_activity_burst`, `vulnerable_service`, and `web_login_surface`.
+- **Enrichment and vulnerability utilities:** CVSS severity resolution with explicit `severity_source`, CWE/remediation/business-impact enrichment, local SQLite VulnDB (`whaxon vulndb`), CVE lookup (`whaxon cve`), `searchsploit` lookup (`whaxon lookup`), tool suggestions (`whaxon suggest`), and SSRF-hardened pinned-HTTPS YesWeHack bug bounty policy ingestion (`whaxon bounty`).
+
+### 6. Forensic reporting and evidence exports
+
+- **Multi-format report generation (`whaxon report`):** Markdown, JSON, self-contained HTML with charts, and PDF (via `pandoc` + `weasyprint`).
+- **Granular exports:** Per-job CSV, JSON, and raw stdout/stderr downloads; sealed single-finding JSON export; and evidence-bound V2 plan and multi-stage mission reports.
+- **Coverage and chain-of-custody verification:** Explicit coverage gap tracking (`whaxon coverage`) and deterministic SHA-256 report manifest generation and verification (`whaxon evidence`).
+
+### 7. Operator interfaces
+
+- **CLI (30 top-level commands):** `workflow`, `setup`, `doctor`, `install`, `init`, `up`, `down`, `serve`, `web`, `tui`, `gui`, `state`, `scope`, `bounty`, `recon`, `run`, `jobs`, `findings`, `evidence`, `coverage`, `validate`, `retest`, `report`, `burp-import`, `ai`, `suggest`, `msf`, `cve`, `vulndb`, and `lookup`.
+- **Web UI V2 (`/ui-v2`, 23 page routes):**
+  - *Live-wired operator workspaces:* `dashboard`, `scope`, `run`, `approvals`, `findings`, `history`, `reports` (`report`), `evidence`, `retest`, `chains`, `diagnostics`, `adapters`, `audit`, `ai`, `settings`, and `bug-bounty`.
+  - *Intentionally gated / read-only enterprise surfaces (deferred post-v1.0):* `monitoring`, `bas`, `compliance`, `ptaas`, and `threat-intel`.
+  - *Security posture:* Retired legacy mutation endpoints return HTTP 410/409; fail-closed non-loopback authentication, rate limiting, and optional TLS enforcement.
+- **Terminal UI (TUI):** Textual interface (`whaxon tui` / `whaxon-tui`) with V2 workflow management, AI runs viewer, scope confirmation, and report export picker.
+- **Desktop GUI:** PySide6 shell (`whaxon gui` / `whaxon-gui`) with embedded server management and legacy direct execution disabled by default.
+
+### 8. Setup, diagnostics, and deployment
+
+- **Environment and tool readiness:** `whaxon doctor --verify`, dependency drift/snapshot auditing, and an approval-gated curated tool installer (`whaxon install` / `whaxon setup`).
+- **Production Linux deployment:** Hardened systemd units (`whaxon.service`, `whaxon-workflow-worker.service`, `whaxon-provider-egress.service`) and paired E5 Docker Compose web/worker stack (`docker-compose.e5.yml`).
+- **Controlled-lab validation:** Fixed G01 Docker Compose lab harness (`docker-compose.g01-lab.yml`) for end-to-end Engine V2 verification.
 
 ## Engine V2
 
