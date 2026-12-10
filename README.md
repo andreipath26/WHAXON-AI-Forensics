@@ -196,7 +196,7 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 
 #### Nemesis packet crafting and injection — implementation active
 
-- **Implemented V2 L3 modes:** `network.packet.inject` (`whaxon.nemesis`, `high`) accepts typed IPv4 packet fields for DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP. The task binds one canonical IPv4 target and bounded fields; payload, IP option, and TCP option files are size-capped and mounted read-only for the task.
+- **Implemented V2 L3 modes:** `network.packet.inject` (`whaxon.nemesis`, `high`) accepts typed IPv4 packet fields for DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP. The task binds one canonical IPv4 target and bounded fields; payload, IP option, and TCP option files are size-capped and mounted read-only for the task. The CLI accepts the complete typed packet specification from a UTF-8 JSON file via `whaxon workflow plan propose-nemesis --packet-spec-file` (100 KB input cap).
 - **Confinement and evidence:** Exact plan approval and current scope are rechecked before execution. Linux `systemd-run` limits the process to one IPv4 destination, `AF_INET`, `CAP_NET_RAW`, and an unprivileged user. Findings record generator activity and never claim target receipt or response.
 - **Active implementation gaps:** ARP/RARP and Ethernet require a per-task kernel link-layer boundary and fail closed until it exists. Repeated sends for DNS, ICMP, RIP, and OSPF remain unavailable because upstream Nemesis reuses their count/interval option letters for protocol fields. Other typed L3 modes support bounded repeated sends where upstream options are unambiguous.
 
