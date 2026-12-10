@@ -42,6 +42,8 @@ FIRST_PARTY_PROVIDER_CAPABILITY_IDS = frozenset({
     "session.msf.hashdump",
     "session.smb.shares",
     "session.smb.list",
+    "session.ssh.command",
+    "session.wmi.command",
 })
 
 
