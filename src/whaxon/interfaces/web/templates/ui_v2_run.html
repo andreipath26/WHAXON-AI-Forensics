@@ -881,8 +881,11 @@
             item.capability_id || "unknown capability",
             item.provider_id || "unknown provider",
             item.selected_for_execution === true ? "selected" : "not selected",
-            item.executable === true ? "executable" : (item.readiness || "blocked"),
+            item.executable === true ? "executable" : "not executable",
+            item.readiness ? "readiness: " + item.readiness : "",
             item.reason || "",
+            Array.isArray(item.registered_wordlist_ids) && item.registered_wordlist_ids.length
+              ? "registered wordlists: " + item.registered_wordlist_ids.join(", ") : "",
             sourceSummary ? "credential sources: " + sourceSummary : "",
           ].filter(Boolean);
           row.textContent = detail.join(" · ");
@@ -904,8 +907,10 @@
             !provider.manifest_fingerprint || provider.provider_version !== manifest.provider_version ||
             schema.type !== "object" || !properties || Array.isArray(properties) ||
             schema.additionalProperties !== false) continue;
+        const wordlistReady = manifest.capability_id !== "tool.hashcat" ||
+          (Array.isArray(provider.registered_wordlist_ids) && provider.registered_wordlist_ids.length > 0);
         v2Capabilities.set(manifest.capability_id, {
-          manifest, provider, ready: provider.executable === true,
+          manifest, provider, ready: provider.executable === true && wordlistReady,
         });
       }
       const readyCount = [...v2Capabilities.values()].filter(item => item.ready).length;
