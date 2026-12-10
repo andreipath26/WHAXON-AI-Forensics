@@ -499,6 +499,8 @@ class NemesisAdapter(Adapter):
                 packet_count = int(command_argv[command_argv.index("-c") + 1])
             except (ValueError, IndexError):
                 packet_count = None
+        elif protocol in {"icmp", "rip"}:
+            packet_count = 1
         raw = "\n".join(output)[:2000]
         return [Finding(
             kind="packet_probe_activity", severity="info", source="nemesis",
