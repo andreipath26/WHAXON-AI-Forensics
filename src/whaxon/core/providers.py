@@ -407,7 +407,20 @@ _HYDRA_INPUT_SCHEMA = {
             "x-whaxon-auto-pin": True,
         },
         "service": {"type": "string", "enum": list(dict.fromkeys(_HYDRA_MODULES))},
-        "module_options": {"type": "object", "additionalProperties": False},
+        "module_options": {
+    "type": "object",
+    "properties": {
+        "http_path": {"type": "string", "maxLength": 512},
+        "http_form_fields": {"type": "string", "maxLength": 1024},
+        "http_failure_marker": {"type": "string", "maxLength": 128},
+        "http_success_marker": {"type": "string", "maxLength": 128},
+        "smb_method": {"type": "string", "enum": ["Local", "Domain", "Hash", "Machine", "NTLMV2", "NTLM", "LMV2", "LM"]},
+        "smb2_workgroup": {"type": "string", "maxLength": 64},
+        "smb2_netbios": {"type": "string", "maxLength": 64},
+        "smb2_nthash": {"type": "boolean"},
+    },
+    "additionalProperties": False,
+},
         "port": {"type": "integer", "minimum": 1, "maximum": 65535},
         "max_runtime_s": {"type": "integer", "minimum": 1, "maximum": 300},
         "max_attempts": {"type": "integer", "minimum": 1, "maximum": 10000},
@@ -424,6 +437,42 @@ _HYDRA_INPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
+
+def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dict[str, Any]:
+    form_services = {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}
+    allowed = set()
+    if service in form_services:
+        allowed = {"http_path", "http_form_fields", "http_failure_marker", "http_success_marker"}
+        if not {"http_path", "http_form_fields"} <= set(options):
+            raise ValueError("Hydra HTTP form modules require path and form fields")
+        if ("http_failure_marker" in options) == ("http_success_marker" in options):
+            raise ValueError("provide exactly one Hydra HTTP failure or success marker")
+        path, fields = options["http_path"], options["http_form_fields"]
+        marker = options.get("http_failure_marker", options.get("http_success_marker"))
+        if (not isinstance(path, str) or not path.startswith("/") or ":" in path
+                or any(ord(char) < 33 or ord(char) == 127 for char in path)
+                or not isinstance(fields, str) or ":" in fields
+                or "^USER^" not in fields or "^PASS^" not in fields
+                or any(ord(char) < 32 or ord(char) == 127 for char in fields)
+                or not isinstance(marker, str) or not marker or ":" in marker
+                or any(ord(char) < 32 or ord(char) == 127 for char in marker)):
+            raise ValueError("Hydra HTTP form syntax is invalid or missing placeholders")
+    elif service == "smb":
+        allowed = {"smb_method"}
+        methods = {"Local", "Domain", "Hash", "Machine", "NTLMV2", "NTLM", "LMV2", "LM"}
+        if options.get("smb_method") not in methods:
+            raise ValueError("Hydra SMB requires a supported authentication method")
+    elif service == "smb2":
+        allowed = {"smb2_workgroup", "smb2_netbios", "smb2_nthash"}
+        for field in ("smb2_workgroup", "smb2_netbios"):
+            value = options.get(field)
+            if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", value)):
+                raise ValueError("Hydra SMB2 identity option is invalid")
+        if "smb2_nthash" in options and type(options["smb2_nthash"]) is not bool:
+            raise ValueError("Hydra SMB2 nthash option must be boolean")
+    if set(options) - allowed:
+        raise ValueError("Hydra module options do not match selected service")
+    return options
 
 def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(inputs, dict):
@@ -484,8 +533,9 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     if extra_tries not in {"none", "n", "s", "r", "nsr"}:
         raise ValueError("Hydra extra-try mode is unsupported")
     options = inputs.get("module_options", {})
-    if not isinstance(options, dict) or options:
-        raise ValueError("typed options for this Hydra module are not yet implemented")
+    if not isinstance(options, dict):
+        raise ValueError("Hydra module_options must be an object")
+    options = _validate_hydra_module_options(service, options)
     _validate_hydra_credential_pins(inputs)
     return {
         **inputs,
@@ -669,7 +719,23 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         args.append("-6")
     if values["extra_tries"] != "none":
         args.extend(["-e", values["extra_tries"]])
+    options = values["module_options"]
+    if values["service"] == "smb":
+        args.extend(["-m", options["smb_method"]])
     args.append(values["service"])
+    if values["service"] in {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}:
+        marker = "F=" + options["http_failure_marker"] if "http_failure_marker" in options else "S=" + options["http_success_marker"]
+        args.append(options["http_path"] + ":" + options["http_form_fields"] + ":" + marker)
+    elif values["service"] == "smb2":
+        module_values = []
+        if "smb2_workgroup" in options:
+            module_values.append("workgroup:" + options["smb2_workgroup"])
+        if "smb2_netbios" in options:
+            module_values.append("netbios:" + options["smb2_netbios"])
+        if "smb2_nthash" in options:
+            module_values.append("nthash:" + ("true" if options["smb2_nthash"] else "false"))
+        if module_values:
+            args.append(",".join(module_values))
     return shlex.join(args), tuple(str(path) for path in paths), evidence
 
 
