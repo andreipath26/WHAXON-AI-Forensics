@@ -564,14 +564,15 @@ def _hydra_mask_characters(spec: str) -> str:
     return chars
 
 
-def _hydra_prepare_credentials(inputs: dict[str, Any], tool, runner, job_id: str) -> tuple[str, tuple[str, ...], Path, dict[str, Any]]:
+def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) -> tuple[str, tuple[str, ...], dict[str, Any]]:
     """Copy the pinned, bounded credential set into runner-owned private tmpfs."""
     values = _validate_hydra_inputs(inputs)
-    directory = Path(runner.create_provider_staging_dir(job_id, prefix="hydra"))
     paths = []
     mode = values["credential_mode"]
     extra_count = len(values["extra_tries"]) if values["extra_tries"] != "none" else 0
     budget = values["max_attempts"]
+    if budget < extra_count + 1:
+        raise ValueError("Hydra max_attempts is below the selected extra-try budget")
     if mode == "catalog_wordlist":
         info = _hydra_wordlist_info(tool)
         if not info:
@@ -641,7 +642,7 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, runner, job_id: str
     if values["extra_tries"] != "none":
         args.extend(["-e", values["extra_tries"]])
     args.append(values["service"])
-    return shlex.join(args), tuple(str(path) for path in paths), directory, evidence
+    return shlex.join(args), tuple(str(path) for path in paths), evidence
 
 
 def _hydra_extra_args(inputs: dict[str, Any]) -> str:
@@ -1007,17 +1008,37 @@ class CatalogAdapterProvider:
         )
         if tool_id == "hydra" and not wordlist_before:
             raise RuntimeError("Hydra's configured wordlist is missing or unsafe")
+        credential_stage_dir = None
+        credential_evidence = {}
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
-            extra_args = _hydra_extra_args(task.inputs) if tool_id == "hydra" else ""
-            returned_id = await self.runner.run_tool(
-                tool_id=tool_id,
-                target=task.target,
-                job_id=job_id,
-                extra_args=extra_args,
-                timeout_s=timeout_s,
-                env=_provider_process_environment(isolated_home=isolated_home),
-                phase="workflow",
-            )
+            extra_args = ""
+            extra_readonly_paths = ()
+            if tool_id == "hydra":
+                credential_stage_dir = Path(
+                    self.runner.create_provider_staging_dir(job_id, prefix="hydra")
+                )
+                extra_args, extra_readonly_paths, credential_evidence = (
+                    _hydra_prepare_credentials(
+                        task.inputs, self.catalog.get(tool_id), credential_stage_dir,
+                    )
+                )
+            try:
+                run_kwargs = {
+                    "tool_id": tool_id,
+                    "target": task.target,
+                    "job_id": job_id,
+                    "extra_args": extra_args,
+                    "timeout_s": timeout_s,
+                    "env": _provider_process_environment(isolated_home=isolated_home),
+                    "phase": "workflow",
+                }
+                if tool_id == "hydra":
+                    run_kwargs["task_context"] = task
+                    run_kwargs["extra_readonly_paths"] = extra_readonly_paths
+                returned_id = await self.runner.run_tool(**run_kwargs)
+            finally:
+                if credential_stage_dir is not None:
+                    shutil.rmtree(credential_stage_dir, ignore_errors=True)
         if returned_id != job_id:
             raise RuntimeError("provider runner returned a mismatched execution identity")
         if tool_id == "hydra" and _hydra_wordlist_info(self.catalog.get(tool_id)) != wordlist_before:
@@ -1057,9 +1078,7 @@ class CatalogAdapterProvider:
             "registry_digest": resolution.registry_digest,
             "transport": "local_process",
             **({
-                "credential_source": {
-                    key: value for key, value in wordlist_before.items() if key != "path"
-                }
+                "credential_source": credential_evidence
             } if tool_id == "hydra" else {}),
         }
 
