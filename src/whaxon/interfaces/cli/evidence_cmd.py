@@ -66,6 +66,7 @@ def main(args: list[str] | None = None) -> None:
                 if (
                     context.get("partial_artifact_id") != artifact.get("artifact_id")
                     or context.get("partial_envelope_sha256") != artifact.get("envelope_sha256")
+                    or context.get("partial_artifact_path") != artifact.get("path")
                 ):
                     raise ValueError("partial evidence seal does not match the selected artifact")
                 seal_context = {
