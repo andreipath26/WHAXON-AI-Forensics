@@ -212,7 +212,7 @@ class HashcatCapabilityProvider:
                 ],
             },
             limitations=(
-                "Uses only NTLM hashes from the explicitly selected finished source job.",
+                "Uses only NTLM hash findings from the explicitly selected finished source job, whose target must equal the approved task target.",
                 "Hash mode 1000 and dictionary attack mode 0 are fixed; no raw argv, mask, or arbitrary path is accepted.",
                 "The dictionary must be registered by the operator in WHAXON_HASHCAT_WORDLISTS_JSON under an ID.",
                 "Plaintext recoveries are written only to a mode-0600 sensitive artifact; ordinary job output and findings contain no plaintext password.",
@@ -560,7 +560,7 @@ class HashcatCapabilityProvider:
             "executable": installed,
             "readiness": "installed" if ready else "registered",
             "reason": (
-                "requires_selected_sealed_source_job_registered_wordlist_scope_and_approval"
+                "requires_selected_finished_source_job_registered_wordlist_scope_and_approval"
                 if ready else "hashcat_or_registered_wordlist_missing"
             ),
             "registered_wordlist_ids": wordlists,
