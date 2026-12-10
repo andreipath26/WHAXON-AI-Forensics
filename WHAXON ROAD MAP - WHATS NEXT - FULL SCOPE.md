@@ -65,7 +65,7 @@ Do not derive a project-completion percentage from test counts, page counts, old
 3. Bounded, allowlisted execution with least privilege, time/output/resource/rate ceilings, cancellation and fail-closed scope checks at dispatch and follow-up boundaries.
 4. Independent verification. Tool output, exit zero, an installer result, a model assertion or a rendered page is not proof of success.
 5. Attributable, timestamped, durable and tamper-evident evidence linking proposal, approval, action, observation, verification and recovery with stable operation/event IDs, plan/policy versions and digests, actor/approval identity and evidence hashes. Provide export and integrity checking through a verifiable hash chain or equivalent with an explicit trust anchor and stated limitations. Record denial, cancellation, timeout, crash, audit failure and uncertain effects. Hash chaining without an independent trust anchor is not immutability.
-6. ZERO REDESIGN. Use the supplied `web ui files and rendering/` design inputs; preserve layout, typography, colors, spacing, components, icons, navigation and animations on supported desktop targets. Keep unsupported features hidden/disabled without deleting distinct supplied reference designs or inventing backend success. Preserve legacy design source unchanged.
+6. ZERO REDESIGN. Use the supplied `web ui files and rendering/` design inputs; preserve layout, typography, colors, spacing, components, icons, navigation and animations on supported desktop targets. Keep unimplemented controls visible as active gaps, mark them unavailable until their real backend path exists, and never delete distinct supplied reference designs or invent backend success. Preserve legacy design source unchanged.
 7. CLI/API/headless services own behavior; clients do not own durable jobs or implement independent authorization rules. Preserve tested parsers, scope checks and data compatibility during migration.
 8. No universal zero-false-positive, unlimited-scale, fully air-gapped or production-ready claims without evidence for the stated scope.
 
@@ -1016,7 +1016,7 @@ Reference paths: `scripts/benchmark/`, `agent/`, `server/`, `db/`, `traffic/`.
 
 Highest-value study topics (qualitative, not benchmarks): dual graphs; evidence provenance; shared memory; isolation; evidence-backed coverage; context optimization; historical lessons; provider pooling/budgets; traffic evidence; durable archives. The future architecture is operator workspace → AI intelligence → persistent knowledge → deterministic trust/authorization → Engine V2 → evidence acquisition → forensic verification → platform infrastructure. These are conceptual layers, not new release claims.
 
-**Acceptance rule:** no candidate may be marked implemented or accepted without code-level crosswalk, tests and retained evidence appropriate to its scope. A282 currently has only the one-packet IPv4 subset implemented; full upstream Nemesis protocol and link-layer integration remains open. A01–A281 remain active requirements and must not be dropped or deferred.
+**Acceptance rule:** no candidate may be marked implemented or accepted without code-level crosswalk, tests and retained evidence appropriate to its scope. A282 currently has only the one-packet IPv4 subset implemented; full upstream Nemesis protocol and link-layer integration remains open. A01–A282 remain active requirements and must not be dropped or deferred.
 
 
 
