@@ -27,7 +27,6 @@ from .network_policy import (
     network_policy_digest,
     validate_network_policy,
 )
-from .provider_authorization import _peer_uid as _unused_peer_uid
 from .provider_authorization_ipc import CoreAuthorizationIPCClient
 
 RUNTIME_DIR = Path("/run/whaxon-net")
@@ -212,8 +211,21 @@ def _create_l2(policy: dict[str, Any], lease_id: str, slice_name: str) -> dict[s
         _create_systemd_slice(slice_name)
         return {"namespace_path": namespace_path, "interface_name": iface_name}
     except Exception:
+        # The macvlan may still be in the host namespace if moving it failed.
+        try:
+            _run(["ip", "link", "del", iface_name])
+        except Exception:
+            pass
+        try:
+            _run(["ip", "netns", "exec", ns_name, "ip", "link", "del", iface_name])
+        except Exception:
+            pass
         try:
             _run(["ip", "netns", "del", ns_name])
+        except Exception:
+            pass
+        try:
+            _kill_slice(slice_name)
         except Exception:
             pass
         raise
@@ -296,9 +308,10 @@ class ConfinementServer(HTTPServer):
         os.chmod(self.bind_path, 0o660)
         import grp
         try:
-            os.chown(self.bind_path, 0, grp.getgrnam("whaxon-egress").gr_gid)
-        except KeyError:
-            pass
+            group_id = grp.getgrnam("whaxon-egress").gr_gid
+        except KeyError as exc:
+            raise RuntimeError("required whaxon-egress socket group is missing") from exc
+        os.chown(self.bind_path, 0, group_id)
         self.server_activate()
 
     def get_request(self):
