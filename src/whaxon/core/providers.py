@@ -484,28 +484,171 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _hydra_extra_args(inputs: dict[str, Any]) -> str:
-    import shlex
+def _hydra_source_text(source_id: str, expected: dict[str, Any]) -> list[str]:
+    """Read a pinned source once, checking metadata and content on that descriptor."""
+    import stat
+    entry = _hydra_source_registry_entry(source_id)
+    descriptor = os.open(entry["path"], os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
+    try:
+        metadata = os.fstat(descriptor)
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > _HYDRA_CREDENTIAL_SOURCE_LIMIT:
+            raise ValueError("Hydra credential source is not a bounded regular file")
+        digest = hashlib.sha256()
+        chunks = []
+        total = 0
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > _HYDRA_CREDENTIAL_SOURCE_LIMIT:
+                    raise ValueError("Hydra credential source exceeds 64 MiB")
+                digest.update(chunk)
+                chunks.append(chunk)
+        actual = {"source_id": source_id, "kind": entry["kind"],
+                  "sha256": digest.hexdigest(), "size_bytes": total}
+        if actual != expected:
+            raise ValueError("Hydra credential source changed after plan approval")
+        raw = b"".join(chunks)
+    finally:
+        os.close(descriptor)
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("Hydra credential source must be UTF-8 text") from exc
+    if "\x00" in text or any(ord(char) < 32 and char not in "\r\n\t" for char in text):
+        raise ValueError("Hydra credential source contains control characters")
+    rows = text.splitlines()
+    if not rows or any(not row for row in rows):
+        raise ValueError("Hydra credential source contains an empty entry")
+    return rows
 
+
+def _hydra_source_registry_entry(source_id: str) -> dict[str, str]:
+    raw_registry = os.environ.get(_HYDRA_CREDENTIAL_SOURCE_ENV, "")
+    try:
+        registry = json.loads(raw_registry)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Hydra credential source registry is invalid") from exc
+    entry = registry.get(source_id) if isinstance(registry, dict) else None
+    if not isinstance(entry, dict) or set(entry) != {"kind", "path"}:
+        raise ValueError("Hydra credential source ID is not configured")
+    return entry
+
+
+def _hydra_write_staged_file(directory: Path, name: str, rows: list[str]) -> Path:
+    if not rows:
+        raise ValueError("Hydra staged credential file is empty")
+    path = directory / name
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o400)
+    try:
+        os.fchmod(descriptor, 0o400)
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n", closefd=False) as stream:
+            for row in rows:
+                stream.write(row)
+                stream.write("\n")
+    finally:
+        os.close(descriptor)
+    return path
+
+
+def _hydra_mask_characters(spec: str) -> str:
+    pools = {
+        "a": "abcdefghijklmnopqrstuvwxyz", "A": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "1": "0123456789", "!": " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+    }
+    if not isinstance(spec, str) or not spec or any(char not in pools for char in spec):
+        raise ValueError("Hydra mask charset must use supported aliases a, A, 1, !")
+    chars = "".join(dict.fromkeys("".join(pools[char] for char in spec)))
+    return chars
+
+
+def _hydra_prepare_credentials(inputs: dict[str, Any], tool, runner, job_id: str) -> tuple[str, tuple[str, ...], Path, dict[str, Any]]:
+    """Copy the pinned, bounded credential set into runner-owned private tmpfs."""
+    values = _validate_hydra_inputs(inputs)
+    directory = Path(runner.create_provider_staging_dir(job_id, prefix="hydra"))
+    paths = []
+    mode = values["credential_mode"]
+    extra_count = len(values["extra_tries"]) if values["extra_tries"] != "none" else 0
+    budget = values["max_attempts"]
+    if mode == "catalog_wordlist":
+        info = _hydra_wordlist_info(tool)
+        if not info:
+            raise RuntimeError("Hydra's configured wordlist is missing or unsafe")
+        source = Path(info["path"])
+        descriptor = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
+        try:
+            with os.fdopen(descriptor, "r", encoding="utf-8", errors="strict", closefd=False) as stream:
+                rows = []
+                for line in stream:
+                    candidate = line.rstrip("\r\n")
+                    if not candidate or any(ord(ch) < 32 or ord(ch) == 127 for ch in candidate):
+                        raise ValueError("Hydra catalog wordlist contains an invalid entry")
+                    rows.append(candidate)
+                    if len(rows) >= max(1, budget - extra_count):
+                        break
+        finally:
+            os.close(descriptor)
+        paths.append(_hydra_write_staged_file(directory, "passwords.txt", rows))
+        args = ["-l", values["username"], "-P", str(paths[-1])]
+        evidence = {key: value for key, value in info.items() if key != "path"}
+    elif mode in {"single_user_password_list", "user_list_password_list", "combo_file"}:
+        specs = _hydra_source_specs(inputs)
+        evidence_rows = inputs.get("credential_source_fingerprint", [])
+        source_rows = {}
+        evidence = []
+        for (field, source_id), pinned in zip(specs, evidence_rows):
+            rows = _hydra_source_text(source_id, pinned)
+            source_rows[field] = rows
+            evidence.append({key: value for key, value in pinned.items() if key != "source_id"})
+        if mode == "single_user_password_list":
+            candidates = source_rows["password_source_id"][:max(1, budget - extra_count)]
+            paths.append(_hydra_write_staged_file(directory, "passwords.txt", candidates))
+            args = ["-l", values["username"], "-P", str(paths[-1])]
+        elif mode == "user_list_password_list":
+            passwords = source_rows["password_source_id"]
+            per_user = max(1, len(passwords) + extra_count)
+            user_limit = max(1, budget // per_user)
+            users = source_rows["username_source_id"][:user_limit]
+            if len(users) * (min(len(passwords), max(1, budget // len(users) - extra_count)) + extra_count) > budget:
+                per_user_passwords = max(1, budget // len(users) - extra_count)
+                passwords = passwords[:per_user_passwords]
+            paths.append(_hydra_write_staged_file(directory, "users.txt", users))
+            paths.append(_hydra_write_staged_file(directory, "passwords.txt", passwords))
+            args = ["-L", str(paths[0]), "-P", str(paths[1])]
+        else:
+            combos = source_rows["combo_source_id"]
+            for combo in combos:
+                if combo.count(":") != 1:
+                    raise ValueError("Hydra combo rows must contain exactly one login/password delimiter")
+                login, password = combo.split(":", 1)
+                if not _HYDRA_USERNAME_RE.fullmatch(login) or not password:
+                    raise ValueError("Hydra combo row contains an invalid credential")
+            combos = combos[:max(1, budget // (1 + extra_count))]
+            paths.append(_hydra_write_staged_file(directory, "combos.txt", combos))
+            args = ["-C", str(paths[0])]
+    else:
+        raise ValueError("Hydra credential mode is unsupported")
+    args.extend(["-t", "1", "-W", str(values["attempt_interval_s"]),
+                 "-w", str(values["response_timeout_s"]),
+                 "-c", str(values["attempt_interval_s"]), "-f",
+                 "-s", str(values["port"])])
+    if values["ip_family"] == "ipv4":
+        args.append("-4")
+    elif values["ip_family"] == "ipv6":
+        args.append("-6")
+    if values["extra_tries"] != "none":
+        args.extend(["-e", values["extra_tries"]])
+    args.append(values["service"])
+    return shlex.join(args), tuple(str(path) for path in paths), directory, evidence
+
+
+def _hydra_extra_args(inputs: dict[str, Any]) -> str:
     values = _validate_hydra_inputs(inputs)
     if values["credential_mode"] != "catalog_wordlist":
         raise ValueError("Hydra credential-source modes require private runner staging support")
-    argv = [
-        "-l", values["username"], "-t", "1",
-        "-W", str(values["attempt_interval_s"]),
-        "-w", str(values["response_timeout_s"]),
-        "-c", str(values["attempt_interval_s"]), "-f",
-        "-s", str(values["port"]),
-    ]
-    if values["ip_family"] == "ipv4":
-        argv.append("-4")
-    elif values["ip_family"] == "ipv6":
-        argv.append("-6")
-    if values["extra_tries"] != "none":
-        argv.extend(["-e", values["extra_tries"]])
-    argv.extend([values["service"]])
-    return shlex.join(argv)
-
+    raise ValueError("Hydra credentials must be staged before command construction")
 
 class CatalogAdapterProvider:
     """Resolve bound catalog tools and execute through ToolRunner.
