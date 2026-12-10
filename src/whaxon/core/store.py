@@ -716,7 +716,7 @@ class JobStore:
             raise SensitiveVaultError("Encrypted database column row binding mismatch")
         return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
     def _defer_autoincrement_sensitive_insert(self, sql, parameters):
-        match = re.match(r"\\s*INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO\\s+workflow_events\\s*\\(([^)]*)\\)\\s*VALUES\\s*\\(([^)]*)\\)", sql, re.IGNORECASE | re.DOTALL)
+        match = re.match(r"\s*INSERT(?:\s+OR\s+\w+)?\s+INTO\s+workflow_events\s*\(([^)]*)\)\s*VALUES\s*\(([^)]*)\)", sql, re.IGNORECASE | re.DOTALL)
         if not match or not isinstance(parameters, (tuple, list)):
             return None
         columns = [part.strip().strip('"[]') for part in match.group(1).split(",")]
