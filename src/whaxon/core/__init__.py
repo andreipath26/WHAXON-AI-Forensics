@@ -126,6 +126,7 @@ class Core:
         from .headers_v2 import HeadersReconProvider
         from .http_recon_v2 import PassiveHttpsReconProvider
         from .lab_access import MetasploitableLabAccessProvider
+        from .nemesis_provider import NemesisProvider
         from .providers import (
             BoundProviderRouter,
             CatalogAdapterProvider,
@@ -200,8 +201,14 @@ class Core:
         tls_certificate_provider = TlsCertificateProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
         )
+        nemesis_provider = NemesisProvider(
+            runner=self.runner, store=self.store, registry=self.capabilities,
+            scope=self.scope,
+            suppress_legacy_followup=self.automator.suppress_legacy_followup,
+        )
         self.providers = BoundProviderRouter((
             catalog_provider,
+            nemesis_provider,
             SemanticOperationProvider(catalog_provider, self.capabilities),
             verification_provider,
             lab_access_provider,

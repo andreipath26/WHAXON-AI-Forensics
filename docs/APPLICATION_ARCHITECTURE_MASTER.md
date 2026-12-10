@@ -22,6 +22,7 @@ Total output lines: 2565
 - Part 11: scope.md
 - Part 12: interfaces.md
 - Part 13: api.md
+- Part 14: Nemesis lab traffic fixtures
 
 ---
 
@@ -1787,3 +1788,34 @@ curl -u whaxon:whaxon "http://127.0.0.1:5001/api/jobs/$JID/findings"
 
 Use the default credentials only for a local loopback instance. Never copy these examples unchanged into a remote deployment.
 
+
+
+---
+
+## Part 14 — Nemesis packet-probe integration
+
+**Implementation status: active in PR #324, pending CI and review.** [libnet/Nemesis](https://github.com/libnet/nemesis) is a command-line packet crafting and injection utility, not a capture or analysis engine. WHAXON integrates a bounded subset as an Engine V2 capability for explicitly approved IPv4 probes: one TCP SYN, one empty UDP datagram, or one ICMP echo request.
+
+### Operator flow
+
+1. Install Nemesis and run `whaxon workflow plan propose-nemesis --help` for supported inputs. Each proposal binds the literal IPv4 target, protocol, and, for TCP/UDP, one destination port into an immutable V2 plan.
+2. Review and save the plan. Grant an attributable, expiring approval for that exact task and its inputs.
+3. Execute only through the V2 plan runner. The provider rechecks current scope and installation before dispatch.
+
+No direct legacy runner, free-form command text, packet payload, source address, interface, repeat count, or arbitrary protocol flags are accepted. TCP/UDP send one packet to the approved port. ICMP is restricted to echo. The provider denies execution when scope enforcement is disabled, the target is not a literal in-scope IPv4 address, or the Linux systemd sandbox is unavailable.
+
+### Process and network boundary
+
+The Nemesis process runs in a transient systemd unit with only `CAP_NET_RAW`, `AF_INET`, no privilege gain, a private temporary directory, and an IP egress allowlist for the single authorized destination. It drops to an unprivileged account. The generated argv is rebuilt from typed plan inputs and checked against a closed command contract immediately before process creation. Target and scope authorization are rechecked at dispatch. Packet count and execution timeout are hard-coded; plan data cannot relax them.
+
+The unit's kernel egress filter limits the destination IP. Nemesis' one-packet command contract limits the destination port in the generated TCP/UDP packet; systemd's IP filter is not a port filter. WHAXON does not claim otherwise. Layer-2 injection and alternate packet forms are not exposed.
+
+### Findings and evidence
+
+WHAXON stores the tool's bounded stdout/stderr and emits a finding that labels the output as generator activity. A successful process exit does not prove that the target received or answered the packet. Target response verification requires a separate capture/observation provider. Nemesis output is not represented as a PCAP or as independently verified target evidence.
+
+The capability is advertised through the bound V2 provider. Nemesis remains an independently installed external utility and is not bundled. Its upstream repository declares BSD-3-Clause; verify the exact release and preserve its notices before redistribution.
+
+### Supported and excluded modes
+
+Currently supported: IPv4 TCP SYN, UDP, and ICMP echo, with one packet per approved plan. ARP, DNS, DHCP, Ethernet, IGMP, generic IP, OSPF, RIP, link-layer injection, user payloads, spoofed sources, fragments, redirects, broadcasts, and multicast are not exposed. These require a separate isolated-lab design before admission.

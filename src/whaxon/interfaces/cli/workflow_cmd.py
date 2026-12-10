@@ -168,6 +168,17 @@ def _parser() -> argparse.ArgumentParser:
     tool_propose.add_argument("--target", required=True, help="exact in-scope target")
     tool_propose.add_argument("--save", action="store_true",
                               help="persist only; approval and execution remain separate")
+    nemesis_propose = plan_commands.add_parser(
+        "propose-nemesis", help="prepare one bounded, approved Nemesis packet probe",
+    )
+    nemesis_propose.add_argument("--mission-id", required=True)
+    nemesis_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    nemesis_propose.add_argument("--target", required=True, help="in-scope IPv4 literal")
+    nemesis_propose.add_argument("--protocol", required=True, choices=("tcp", "udp", "icmp"))
+    nemesis_propose.add_argument("--port", type=int, help="required for tcp/udp; forbidden for icmp")
+    nemesis_propose.add_argument("--save", action="store_true",
+                                 help="persist only; approval and execution remain separate")
+
     dns_propose = plan_commands.add_parser(
         "propose-dns-recon", help="prepare a fixed passive-DNS V2 plan for review",
     )
@@ -546,6 +557,20 @@ def main(args: list[str] | None = None) -> int:
                 )
             print(json.dumps({**proposal, "created": bool(created)},
                              indent=2, sort_keys=True))
+            return 0 if proposal.get("status") == "proposed" else 1
+        if options.command == "plan" and options.plan_command == "propose-nemesis":
+            from whaxon.core.nemesis_provider import propose_nemesis_workflow_plan
+            proposal = propose_nemesis_workflow_plan(
+                core, mission_id=options.mission_id, plan_id=options.id,
+                target=options.target, protocol=options.protocol,
+                destination_port=options.port,
+            )
+            created = False
+            if options.save and proposal.get("status") == "proposed":
+                created = core.save_workflow_plan(
+                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
+                )
+            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
             return 0 if proposal.get("status") == "proposed" else 1
         if options.command == "plan" and options.plan_command == "propose-dns-recon":
             from whaxon.core.workflow_proposals import propose_passive_dns_plan
