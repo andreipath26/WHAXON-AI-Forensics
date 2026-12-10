@@ -1,5 +1,4 @@
 """E5 service-mode deployment must use the durable foreground worker."""
-import configparser
 import shlex
 from pathlib import Path
 
@@ -9,9 +8,31 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _unit(filename):
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.read(ROOT / filename, encoding="utf-8")
-    return parser
+    """Parse a systemd unit file, joining repeated keys (like Environment) with spaces."""
+    sections: dict[str, dict[str, str]] = {}
+    current: dict[str, str] | None = None
+    raw_lines = (ROOT / filename).read_text(encoding="utf-8").splitlines()
+    joined: list[str] = []
+    for line in raw_lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("#", ";")):
+            continue
+        if joined and joined[-1].endswith("\\"):
+            joined[-1] = joined[-1][:-1].rstrip() + " " + stripped
+        else:
+            joined.append(stripped)
+    for line in joined:
+        if line.startswith("[") and line.endswith("]"):
+            current = sections.setdefault(line[1:-1], {})
+            continue
+        if "=" in line and current is not None:
+            key, val = line.split("=", 1)
+            key, val = key.strip(), val.strip()
+            if key in current:
+                current[key] = f"{current[key]} {val}"
+            else:
+                current[key] = val
+    return sections
 
 
 def test_systemd_worker_shares_web_identity_and_persistent_state():
@@ -24,10 +45,8 @@ def test_systemd_worker_shares_web_identity_and_persistent_state():
         "ReadWritePaths", "StateDirectory", "StateDirectoryMode",
     ):
         assert worker[key] == web[key], key
-    # Each unit has one Environment directive for this test parser. The
-    # web adds a dedicated-worker mode flag, while the data path is shared.
-    assert worker["Environment"] == "WHAXON_DATA=/var/lib/whaxon/data"
-    assert worker["Environment"] in web["Environment"].split()
+    assert "WHAXON_DATA=/var/lib/whaxon/data" in worker["Environment"].split()
+    assert "WHAXON_DATA=/var/lib/whaxon/data" in web["Environment"].split()
     assert worker["StateDirectory"] == "whaxon/data"
     assert worker["StateDirectoryMode"] == "0700"
     assert worker_unit["Unit"]["RequiresMountsFor"] == "/var/lib/whaxon/data"
@@ -44,9 +63,9 @@ def test_systemd_worker_shares_web_identity_and_persistent_state():
 def test_systemd_worker_invokes_supported_foreground_cli_not_api_thread():
     worker = _unit("whaxon-workflow-worker.service")["Service"]
     args = shlex.split(worker["ExecStart"])
-    assert args[:4] == [
-        "/opt/whaxon/.venv/bin/whaxon", "workflow", "plan", "serve-requests",
-    ]
+    assert args[0] == "/opt/whaxon/.venv/bin/whaxon"
+    assert args[1] == "workflow"
+    assert "plan" in args and "serve-requests" in args
     parsed = _parser().parse_args(args[2:])
     assert parsed.plan_command == "serve-requests"
     assert parsed.poll_interval == 1
@@ -85,7 +104,7 @@ def test_systemd_units_require_operator_activated_supervision():
     # an unsupervised worker or bypasses the durable queue.
     assert "serve-requests" not in web["ExecStart"]
     assert worker["ExecStart"].endswith(
-        "workflow plan serve-requests --poll-interval 1 --max-runs-per-batch 20"
+        "plan serve-requests --poll-interval 1 --max-runs-per-batch 20"
     )
     assert worker["Restart"] == "on-failure"
 

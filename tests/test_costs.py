@@ -48,6 +48,7 @@ def test_llm_provider_tracks_tokens() -> None:
 
     class FakeBackend(LLMBackend):
         name = "fake"
+        requires_broker_authorization = False
         def __init__(self):
             super().__init__("fake-model")
         def available(self):

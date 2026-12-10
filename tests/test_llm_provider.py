@@ -7,6 +7,7 @@ from whaxon.ai.providers.llm import LLMProvider
 
 class ScriptedBackend(LLMBackend):
     name = "scripted"
+    requires_broker_authorization = False
 
     def __init__(self, replies):
         super().__init__(model="test")

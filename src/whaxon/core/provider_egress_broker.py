@@ -150,6 +150,8 @@ def _pinned_request(
             received_bytes = 0
             chunk_size = 64 * 1024
             while True:
+                if response.isclosed() is True:
+                    break
                 rem = total_deadline - time.monotonic()
                 if rem <= 0:
                     raise ProviderEgressDenied("provider response exceeded wall-clock deadline")
@@ -161,6 +163,8 @@ def _pinned_request(
                 if received_bytes > max_response_bytes:
                     raise ProviderEgressDenied("provider response exceeds broker limit")
                 chunks.append(chunk)
+                if response.isclosed() is True:
+                    break
             data = b"".join(chunks)
             result_headers = {k: v for k, v in response.getheaders()}
             status = response.status

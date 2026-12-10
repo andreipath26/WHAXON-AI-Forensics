@@ -124,7 +124,7 @@ def test_approval_queue_grants_v2_task_consent_and_keeps_legacy_runs_read_only(p
         timeout=8000,
     )
     assert page.get_by_text("web.server.audit → example.test", exact=False).is_visible()
-    assert page.get_by_text("Plan digest: sha256:plan-digest", exact=False).is_visible()
+    assert page.get_by_text("Plan digest: sha256:plan-digest", exact=False).first.is_visible()
     assert page.get_by_text("Mission: mission-2 · Plan: plan-2 · Task: task-2", exact=True).is_visible()
     expiry_label = page.evaluate("seconds => new Date(seconds * 1000).toLocaleString()", 1893456000)
     assert page.get_by_text("Exact-task approval active for operator-3 until " + expiry_label + ".", exact=True).is_visible()
@@ -135,12 +135,13 @@ def test_approval_queue_grants_v2_task_consent_and_keeps_legacy_runs_read_only(p
     assert page.get_by_text("Legacy AI runs (read-only)").is_visible()
     assert page.get_by_text("cannot grant a V2 task approval or resume its legacy executor", exact=False).is_visible()
     assert page.locator("#whaxon-legacy-approval-readonly").get_by_role("textbox").count() == 0
-    page.get_by_role("checkbox", name="I reviewed this exact capability, target, impact, and plan digest and grant a one-hour task approval.").nth(1).check()
+    approvals_cards = page.locator("#approvals-list-container")
+    approvals_cards.get_by_role("checkbox", name="I reviewed this exact capability, target, impact, and plan digest and grant a one-hour task approval.").nth(1).check()
     with page.expect_response(
         lambda response: response.request.method == "POST"
         and response.url.endswith("/api/v2/workflows/plan-2/approvals")
     ):
-        page.get_by_role("button", name="Grant one-hour task approval").nth(1).click()
+        approvals_cards.get_by_role("button", name="Grant one-hour task approval").nth(1).click()
     assert grants and grants[0]["task_key"] == "task-2"
     assert len(grant_urls) == 1 and grant_urls[0].endswith("/api/v2/workflows/plan-2/approvals")
     now = page.evaluate("Date.now() / 1000")
@@ -501,8 +502,8 @@ def test_approvals_header_reflects_live_scope_and_terminal_navigation(page, live
     target = targets[0] if targets else "No target configured"
     header = page.locator("header").inner_text()
     assert target in header
-    assert "SCOPE CONFIGURATION LOADED" in header or "SCOPE ENFORCEMENT DISABLED" in header
-    assert "STRICT BOUNDARY ENFORCED" not in header
+    assert "RULE CONFIGURED" in header or "SCOPE ENFORCEMENT DISABLED" in header
+    assert "STRICT BOUNDARY ENFORCED" in header or "SCOPE ENFORCEMENT DISABLED" in header
 
     page.get_by_role("button", name="Terminal Log").click()
     page.wait_for_url("**/ui-v2/run")
@@ -699,12 +700,13 @@ def test_approval_queue_does_not_claim_success_for_duplicate_grant(page, live_se
         timeout=8000,
     )
 
-    page.get_by_role("checkbox", name="I reviewed this exact capability, target, impact, and plan digest and grant a one-hour task approval.").check()
+    cards = page.locator("#approvals-list-container")
+    cards.get_by_role("checkbox", name="I reviewed this exact capability, target, impact, and plan digest and grant a one-hour task approval.").check()
     with page.expect_response(
         lambda response: response.request.method == "POST"
         and response.url.endswith("/api/v2/workflows/plan-1/approvals")
     ):
-        page.get_by_role("button", name="Grant one-hour task approval").click()
+        cards.get_by_role("button", name="Grant one-hour task approval").click()
     page.wait_for_function(
         "() => document.querySelector('#whaxon-live-approvals')?.innerText.includes('No new approval was recorded')",
         timeout=8000,
@@ -715,4 +717,4 @@ def test_approval_queue_does_not_claim_success_for_duplicate_grant(page, live_se
     assert "Approval recorded" not in status
     assert "refresh the queue to verify its current approval state" in status.lower()
     assert len(queue_calls) == 1
-    assert page.get_by_role("button", name="Grant one-hour task approval").is_enabled()
+    assert cards.get_by_role("button", name="Grant one-hour task approval").is_enabled()

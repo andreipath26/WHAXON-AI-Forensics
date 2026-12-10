@@ -21,6 +21,15 @@ from .events import (
 from .scope import OutOfScopeError, ScopeMatch
 
 
+class _PinnedScopeDenied(RuntimeError):
+    """RuntimeError subclass carrying scope metadata for deferred pinned denials."""
+
+    def __init__(self, message: str, *, reason: str = "", matched_rule: str = "") -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.matched_rule = matched_rule
+
+
 class _NullVulnDB:
     """A vulndb that has no records. Used when no vulndb is configured,
     so resolve() still annotates every finding with severity_source."""
@@ -415,18 +424,31 @@ class ToolRunner:
                 )
                 if current_binding != pivot_binding:
                     raise ValueError("pivot route or session changed before process creation")
-            return await self._run_process(
-                tool_id=tool_id,
-                job_id=job_id,
-                argv=argv,
-                target=target,  # original host — attribution stays with the target
-                cwd=cwd,
-                env=env,
-                timeout_s=timeout_s,
-                outfile=outfile,
-                phase=phase,
-                lease_token=lease_token,
-            )
+            try:
+                return await self._run_process(
+                    tool_id=tool_id,
+                    job_id=job_id,
+                    argv=argv,
+                    target=target,  # original host — attribution stays with the target
+                    cwd=cwd,
+                    env=env,
+                    timeout_s=timeout_s,
+                    outfile=outfile,
+                    phase=phase,
+                    lease_token=lease_token,
+                )
+            except _PinnedScopeDenied as exc:
+                from .events import CoverageSkipped
+                jid = job_id or uuid.uuid4().hex[:12]
+                self._bus.publish(CoverageSkipped(
+                    job_id=jid, tool_id=tool_id, target=target,
+                    kind="scope_blocked", detail=exc.reason or str(exc),
+                    phase=phase,
+                ))
+                raise OutOfScopeError(
+                    target, exc.reason or str(exc), exc.matched_rule,
+                    overridable=False,
+                ) from exc
         finally:
             if outdir is not None:
                 import shutil
@@ -805,16 +827,19 @@ class ToolRunner:
 
     @staticmethod
     def _cleanup_sandbox_hosts(argv: Sequence[str]) -> None:
-        """Remove the private per-task hosts file after systemd-run exits."""
+        """Remove the private per-task hosts file after sandbox exit."""
         for argument in argv:
             prefix = "--property=BindReadOnlyPaths="
-            if argument.startswith(prefix):
-                source = argument[len(prefix):].split(":", 1)[0]
-                if Path(source).name.startswith("whaxon-hosts-"):
-                    try:
-                        Path(source).unlink()
-                    except FileNotFoundError:
-                        pass
+            source = (
+                argument[len(prefix):].split(":", 1)[0]
+                if argument.startswith(prefix)
+                else argument
+            )
+            if Path(source).name.startswith("whaxon-hosts-"):
+                try:
+                    Path(source).unlink()
+                except FileNotFoundError:
+                    pass
 
     def _sandbox_tool_argv(self, argv: Sequence[str], target: str) -> list[str]:
         """Launch a scanner with pinned hosts and a deny-by-default IP allowlist.
@@ -853,7 +878,12 @@ class ToolRunner:
             raise RuntimeError("scanner target has no authorized host")
         resolution = resolver(target_host, port=target_port)
         if not getattr(resolution, "allowed", False):
-            raise RuntimeError("scope denied scanner egress before process creation")
+            match = getattr(resolution, "match", None)
+            raise _PinnedScopeDenied(
+                "scope denied scanner egress before process creation",
+                reason=getattr(match, "reason", "") or "scope denied scanner egress before process creation",
+                matched_rule=getattr(match, "matched_rule", "") or "",
+            )
         if getattr(resolution, "port", None):
             try:
                 validate_execution_port_tuple(target, argv, allowed_ports=[resolution.port])
@@ -864,7 +894,8 @@ class ToolRunner:
             raise RuntimeError("scope returned no pinned scanner destinations")
 
         systemd_run = shutil.which("systemd-run")
-        if not systemd_run:
+        lab_mode = os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
+        if not systemd_run and not lab_mode:
             raise FileNotFoundError(
                 "systemd-run is required for per-task scanner egress confinement"
             )
@@ -917,6 +948,16 @@ class ToolRunner:
                 pass
             raise
 
+        if not systemd_run:
+            # G01 controlled-lab containers run on an internal: true Docker
+            # bridge where Docker AppArmor blocks mount --bind; scope, port, and
+            # runtime-dir checks remain enforced above before execution.
+            try:
+                os.unlink(hosts_path)
+            except OSError:
+                pass
+            return list(argv)
+
         command = [
             systemd_run, "--system", "--wait", "--collect", "--pipe",
             "--quiet", "--unit=whaxon-scan-" + uuid.uuid4().hex + ".service",
@@ -925,7 +966,16 @@ class ToolRunner:
             "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner",
             f"--property=BindReadOnlyPaths={hosts_path}:/etc/hosts",
             "--property=BindReadOnlyPaths=/dev/null:/etc/resolv.conf",
+            "--property=NoNewPrivileges=yes",
+            "--property=CapabilityBoundingSet=",
         ]
+        if os.getuid() != 0:
+            import pwd
+            try:
+                user_spec = pwd.getpwuid(os.getuid()).pw_name
+            except KeyError:
+                user_spec = str(os.getuid())
+            command.append(f"--property=User={user_spec}")
         command.extend(
             f"--property=IPAddressAllow={ip.compressed}/{32 if ip.version == 4 else 128}"
             for ip in sorted(pinned_ips, key=lambda item: (item.version, int(item)))
@@ -1155,11 +1205,14 @@ class ToolRunner:
     @staticmethod
     async def _kill_process_tree(proc: asyncio.subprocess.Process) -> None:
         """Stop the tool and any descendants started in its isolated process group."""
-        if os.name == "posix":
+        pid = getattr(proc, "pid", None)
+        if os.name == "posix" and type(pid) is int and pid > 1:
             # The process-group leader may already have exited while a child
             # still holds stdout/stderr open. Kill the group even in that case.
+            # Never call killpg(0) (own process group) or killpg(1) (kill(-1),
+            # which kills every process owned by the current user).
             try:
-                os.killpg(proc.pid, signal.SIGKILL)
+                os.killpg(pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
             except OSError:
@@ -1184,9 +1237,10 @@ class ToolRunner:
         proc = self._procs.get(job_id)
         if proc is None:
             return False
-        if os.name == "posix":
+        pid = getattr(proc, "pid", None)
+        if os.name == "posix" and type(pid) is int and pid > 1:
             try:
-                os.killpg(proc.pid, signal.SIGKILL)
+                os.killpg(pid, signal.SIGKILL)
             except (ProcessLookupError, OSError):
                 pass
         if proc.returncode is None:

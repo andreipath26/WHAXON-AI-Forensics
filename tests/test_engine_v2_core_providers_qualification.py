@@ -58,10 +58,11 @@ def test_core_five_target_types_enforced():
     # Nmap & Gobuster accept hostname or IP; reject URL
     assert _target_type("example.com") == "hostname"
     assert _target_type("192.0.2.1") == "ip"
+    # Nmap and Gobuster do not admit URL targets in catalog bindings
+    assert "url" not in _CATALOG_TARGETS["nmap"]
+    assert "url" not in _CATALOG_TARGETS["gobuster"]
     with pytest.raises(ValueError):
-        # Nmap and Gobuster do not admit URL targets in catalog bindings
-        assert "url" not in _CATALOG_TARGETS["nmap"]
-        assert "url" not in _CATALOG_TARGETS["gobuster"]
+        _target_type("not a valid target")
 
     # ffuf, nuclei, sqlmap require URL targets
     for tool_id in ("ffuf", "nuclei", "sqlmap"):
@@ -255,7 +256,8 @@ class _MockStore:
         return [{"kind": "open_port", "data": {"port": 80}}]
 
 
-def test_catalog_dispatch_seals_on_success():
+def test_catalog_dispatch_seals_on_success(monkeypatch):
+    monkeypatch.setattr("whaxon.core.providers.shutil.which", lambda _name: "/usr/bin/nmap")
     tool = SimpleNamespace(
         id="nmap",
         available=True,
@@ -287,7 +289,8 @@ def test_catalog_dispatch_seals_on_success():
     assert "findings" in res
 
 
-def test_catalog_dispatch_refuses_to_seal_on_nonzero_exit():
+def test_catalog_dispatch_refuses_to_seal_on_nonzero_exit(monkeypatch):
+    monkeypatch.setattr("whaxon.core.providers.shutil.which", lambda _name: "/usr/bin/nmap")
     tool = SimpleNamespace(
         id="nmap",
         available=True,
@@ -317,7 +320,8 @@ def test_catalog_dispatch_refuses_to_seal_on_nonzero_exit():
     assert store.sealed is False
 
 
-def test_catalog_dispatch_handles_timeout_conservatively():
+def test_catalog_dispatch_handles_timeout_conservatively(monkeypatch):
+    monkeypatch.setattr("whaxon.core.providers.shutil.which", lambda _name: "/usr/bin/nmap")
     tool = SimpleNamespace(
         id="nmap",
         available=True,

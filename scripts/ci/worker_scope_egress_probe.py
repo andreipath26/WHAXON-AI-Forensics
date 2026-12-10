@@ -20,13 +20,16 @@ def _scanner_command(
     allow_loopback: bool,
 ) -> list[str]:
     command = [
-        "systemd-run", "--user", "--wait", "--collect", "--pipe",
-        "--unit=whaxon-egress-probe-" + uuid.uuid4().hex + ".service",
+        "systemd-run", "--system", "--wait", "--collect", "--pipe",
+        "--unit=whaxon-scan-probe-" + uuid.uuid4().hex + ".service",
         "--property=IPAddressDeny=any",
         "--property=RestrictAddressFamilies=AF_INET AF_INET6",
         "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner",
         f"--property=BindReadOnlyPaths={hosts_path}:/etc/hosts",
         "--property=BindReadOnlyPaths=/dev/null:/etc/resolv.conf",
+        "--property=User=whaxon",
+        "--property=NoNewPrivileges=yes",
+        "--property=CapabilityBoundingSet=",
     ]
     if allow_loopback:
         command.append("--property=IPAddressAllow=127.0.0.1/32")
@@ -66,9 +69,11 @@ def _worker(port: int, hosts_path: str, broker_socket_path: str) -> int:
     from whaxon.core.events import EventBus
     from whaxon.core.runner import ToolRunner
 
+    listener_port = port
+
     class PinnedScope:
         def resolve_for_execution(self, target: str, *, port: int):
-            if target != "pinned.test" or port != 1:
+            if target != "pinned.test" or port != listener_port:
                 return SimpleNamespace(allowed=False, addresses=())
             return SimpleNamespace(
                 allowed=True,
@@ -78,10 +83,10 @@ def _worker(port: int, hosts_path: str, broker_socket_path: str) -> int:
     runner = ToolRunner(EventBus(), scope=PinnedScope())
     pinned_argv = runner._sandbox_tool_argv(
         [
-            sys.executable, __file__, "-p", "1", "--connect", "pinned.test", str(port),
+            sys.executable, __file__, "-p", str(listener_port), "--connect", "pinned.test", str(port),
             broker_socket_path,
         ],
-        "pinned.test:1",
+        f"pinned.test:{listener_port}",
     )
     try:
         tool_hosts_bind = next(
@@ -108,8 +113,8 @@ def _worker(port: int, hosts_path: str, broker_socket_path: str) -> int:
         ),
         capture_output=True, text=True, timeout=30,
     )
-    if unmapped.returncode == 0:
-        raise RuntimeError("child resolved an unmapped hostname despite DNS masking")
+    if unmapped.returncode != 41 or "probe-dns-denied" not in unmapped.stdout.splitlines():
+        raise RuntimeError(f"unmapped denial unproven: {unmapped.returncode}, {unmapped.stderr!r}")
 
     unpinned = subprocess.run(
         _scanner_command(
@@ -117,8 +122,8 @@ def _worker(port: int, hosts_path: str, broker_socket_path: str) -> int:
         ),
         capture_output=True, text=True, timeout=30,
     )
-    if unpinned.returncode == 0:
-        raise RuntimeError("unpinned child service reached the test listener")
+    if unpinned.returncode != 42 or "probe-ip-denied" not in unpinned.stdout.splitlines():
+        raise RuntimeError(f"unpinned denial unproven: {unpinned.returncode}, {unpinned.stderr!r}")
     return 0
 
 
@@ -129,12 +134,25 @@ def _connect(host: str, port: int, broker_socket_path: str, hosts_path: str) -> 
         pass
     else:
         raise RuntimeError("scanner child can read the worker pinned-host source file")
-    if Path("/run/whaxon-scanner").exists():
+    try:
+        os.listdir("/run/whaxon-scanner")
+    except (FileNotFoundError, PermissionError):
+        pass
+    else:
         raise RuntimeError("scanner child can access the worker pinned-host directory")
-    resolved = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    try:
+        resolved = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        print("probe-dns-denied", flush=True)
+        return 41
     if not resolved or not any(item[4][0].startswith("127.") for item in resolved):
         raise RuntimeError("scanner child did not use the exact pinned hosts mapping")
-    with socket.create_connection((host, port), timeout=3) as connection:
+    try:
+        connection = socket.create_connection((host, port), timeout=3)
+    except (PermissionError, TimeoutError):
+        print("probe-ip-denied", flush=True)
+        return 42
+    with connection:
         connection.sendall(b"x")
     try:
         broker = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

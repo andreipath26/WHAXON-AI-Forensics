@@ -415,7 +415,7 @@ def test_revocation_before_response_delivery_denies_payload(monkeypatch):
     sock = Mock()
     conn = Mock()
     response = conn.getresponse.return_value
-    response.read.return_value = b"private response"
+    response.read.side_effect = [b"private response", b""]
     response.getheaders.return_value = []
     response.status = 200
     checks = iter([True, True, True, False])

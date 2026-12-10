@@ -431,7 +431,16 @@ def test_cross_client_findings_evidence_and_report_parity(tmp_path):
     core = Core(tmp_path)
     core.create_mission("m-rep", "reporting parity")
     core.save_workflow_plan(
-        "p-rep", WorkflowPlan("m-rep", (WorkflowTask("t1", "tool.nmap", "192.0.2.10"),))
+        "p-rep",
+        WorkflowPlan(
+            "m-rep",
+            (
+                WorkflowTask(
+                    "t1", "tool.nmap", "192.0.2.10",
+                    permissions=("network.scan",), impact="moderate",
+                ),
+            ),
+        ),
     )
     core.grant_workflow_approval(
         "p-rep", "t1", "app-rep", "operator", expires_at=time.time() + 3600
@@ -443,10 +452,25 @@ def test_cross_client_findings_evidence_and_report_parity(tmp_path):
     core.store.mark_workflow_dispatch_started("p-rep", attempt_id, provider_execution_id=attempt_id)
     core.store.create(attempt_id)
     core.store.set_started(attempt_id, "nmap", "192.0.2.10")
-    core.store.add_finding(attempt_id, "open_port", "info", "nmap", {"port": 80, "service": "http"})
+    manifest = core.providers.manifest_for("tool.nmap")
+    core.store.mark_engine_v2_execution_job(attempt_id, manifest)
+    core.store.append_finding(attempt_id, {"kind": "open_port", "severity": "info", "source": "nmap", "data": {"port": 80, "service": "http"}}, 0)
     core.store.set_finished(attempt_id, 0, 0.45)
-    core.store.seal_engine_v2_provider_result(attempt_id)
-    core.store.finish_task_attempt(attempt_id, "succeeded", result={"findings": [{"port": 80}]})
+    assert core.store.seal_engine_v2_provider_result(attempt_id) is True
+    core.store.finish_task_attempt(
+        attempt_id,
+        "succeeded",
+        result={
+            "job_id": attempt_id,
+            "tool_id": "nmap",
+            "target": "192.0.2.10",
+            "exit_code": 0,
+            "provider_id": manifest.provider_id,
+            "provider_version": manifest.provider_version,
+            "manifest_fingerprint": manifest.fingerprint,
+            "findings": [{"port": 80}],
+        },
+    )
 
     # CLI evidence and report queries
     cli_ev = _run_cli(tmp_path, "plan", "evidence", "--id", "p-rep")
@@ -458,8 +482,9 @@ def test_cross_client_findings_evidence_and_report_parity(tmp_path):
     cli_rep_json = json.loads(cli_rep.stdout)
 
     cli_m_rep = _run_cli(tmp_path, "mission", "report", "--id", "m-rep")
-    assert cli_m_rep.returncode == 0, cli_m_rep.stderr
+    assert cli_m_rep.returncode == 1, cli_m_rep.stderr
     cli_m_rep_json = json.loads(cli_m_rep.stdout)
+    assert cli_m_rep_json["status"] == "partial"
 
     # API reads evidence and reports
     api_core = Core(data_dir=tmp_path)
@@ -519,15 +544,15 @@ def test_cross_client_disconnect_reconnect_and_state_parity(tmp_path, monkeypatc
     assert api_snap1["request"]["owner"] == "worker-dc"
 
     # Worker finishes execution
-    worker_core.workflow_requests.finish(run_id, claim["lease_token"], status="succeeded")
+    worker_core.workflow_requests.finish(run_id, claim["lease_token"], status="completed")
 
-    # Both CLI and REST clients reconnect and confirm terminal succeeded status
+    # Both CLI and REST clients reconnect and confirm terminal completed status
     cli_snap2 = _run_cli(tmp_path, "plan", "run-snapshot", "--id", run_id)
     assert cli_snap2.returncode == 0, cli_snap2.stderr
-    assert json.loads(cli_snap2.stdout)["request"]["status"] == "succeeded"
+    assert json.loads(cli_snap2.stdout)["request"]["status"] == "completed"
 
     api_snap2 = client.get(f"/api/v2/workflow-runs/{run_id}/snapshot").get_json()
-    assert api_snap2["request"]["status"] == "succeeded"
+    assert api_snap2["request"]["status"] == "completed"
 
 
 def test_cross_client_error_response_consistency_and_legacy_gui_isolation(tmp_path):

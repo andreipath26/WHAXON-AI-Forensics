@@ -85,11 +85,15 @@ def test_ssh_session_happy_path_with_mocked_subprocess(monkeypatch) -> None:
     assert job_id == "j-ssh"
 
 
-def test_ssh_session_timeout_returns_error() -> None:
+def test_ssh_session_timeout_returns_error(monkeypatch) -> None:
     r, _ = _runner(_ssh_catalog())
+    killpg_calls = []
+    monkeypatch.setattr("os.killpg", lambda *args: killpg_calls.append(args), raising=False)
 
     async def slow_exec(*args, **kwargs):
         proc = MagicMock()
+        proc.pid = None
+        proc.returncode = None
         async def never():
             await asyncio.sleep(10)
         proc.communicate = never
@@ -103,6 +107,21 @@ def test_ssh_session_timeout_returns_error() -> None:
 
     out = asyncio.run(run())
     assert "ssh timeout" in out
+    assert killpg_calls == []
+
+
+def test_kill_process_tree_ignores_non_int_and_system_pids(monkeypatch) -> None:
+    killpg_calls = []
+    monkeypatch.setattr("os.killpg", lambda *args: killpg_calls.append(args), raising=False)
+    for bad_pid in (MagicMock(), None, 0, 1, -1, True):
+        proc = MagicMock()
+        proc.pid = bad_pid
+        proc.returncode = None
+        proc.kill = MagicMock()
+        proc.wait = AsyncMock()
+        asyncio.run(ToolRunner._kill_process_tree(proc))
+        proc.kill.assert_called_once()
+    assert killpg_calls == []
 
 
 def test_ssh_session_port_parsing() -> None:

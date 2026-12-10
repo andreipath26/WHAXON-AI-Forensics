@@ -127,9 +127,17 @@ def test_tool_proposal_blocks_hostname_under_mixed_ip_cidr_scope(
         tool_id="nmap", target="example.test",
     )
 
-    assert proposal["status"] == "blocked"
-    assert "cannot be safely DNS-pinned" in proposal["reason"]
-    assert core.resolved == []
+    assert proposal["status"] == "proposed"
+    assert len(core.resolved) == 1
+
+    blocked = workflow_proposals.propose_tool_workflow_plan(
+        core, mission_id="mission-1", plan_id="plan-mixed-scope-unlisted",
+        tool_id="nmap", target="unlisted.test",
+    )
+
+    assert blocked["status"] == "blocked"
+    assert "cannot be safely DNS-pinned" in blocked["reason"]
+    assert len(core.resolved) == 1
 
 
 def test_tool_proposal_allows_in_scope_ip_literal(tmp_path):

@@ -239,6 +239,7 @@ def test_real_ollama_backend_uses_core_context_and_broker_socket(tmp_path, monke
     core.save_workflow_plan("ollama-plan", WorkflowPlan("broker-mission", (task,)))
     core.providers = _Bindings(manifest)
     core.authorize_workflow_task = lambda _task: True
+    core.authorize_workflow_task_for_plan = lambda _plan_id, _task: True
     assert core.grant_workflow_approval(
         "ollama-plan", task.id, "ollama-approval", "operator",
         expires_at=time.time() + 600,

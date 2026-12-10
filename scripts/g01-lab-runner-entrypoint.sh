@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+mkdir -p -m 0750 /run/whaxon-scanner
 : "${WHAXON_MSF_PASS:?CI-only MSF RPC password required}"
 ruby /usr/src/metasploit-framework/msfrpcd -U "$WHAXON_MSF_USER" -P "$WHAXON_MSF_PASS" -a 127.0.0.1 -p 55553 -S -f -n >/tmp/g01-msfrpcd.log 2>&1 &
 rpc_pid=$!

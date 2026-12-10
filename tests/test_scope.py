@@ -202,11 +202,27 @@ def test_dns_pinning_execution_block_cannot_be_overridden(scope_file, monkeypatc
             (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.1.2.3", 0))
         ],
     )
-    runner = ToolRunner(EventBus(), scope=scope)
+    unpinned = scope.check_for_unpinned_execution("scan.acme.test")
+    assert unpinned.allowed is False
+    assert unpinned.overridable is False
+    generic = scope.check_for_execution("scan.acme.test")
+    assert generic.allowed is False
+    assert generic.overridable is False
+
+    monkeypatch.setattr(
+        socket, "getaddrinfo",
+        lambda *_args, **_kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("203.0.113.10", 0))
+        ],
+    )
+    from whaxon.core.catalog import Tool, ToolCatalog
+    catalog = ToolCatalog.__new__(ToolCatalog)
+    catalog._tools = {"nikto": Tool(id="nikto", name="Nikto", category="web", binary="/bin/echo", args="{target}")}
+    runner = ToolRunner(EventBus(), catalog=catalog, scope=scope)
     with pytest.raises(OutOfScopeError) as error:
         asyncio.run(
             runner.run_tool(
-                "nikto", "scan.acme.test", allow_out_of_scope=True,
+                "nikto", "scan.acme.test:80", allow_out_of_scope=True,
             )
         )
     assert error.value.overridable is False
