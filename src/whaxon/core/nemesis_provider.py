@@ -76,10 +76,11 @@ class NemesisProvider:
             impact="high", readiness="registered", timeout_s=20.0,
             input_schema=_MANIFEST_INPUT, output_schema={"type": "object"},
             limitations=(
-                "Current executable profile generates one IPv4 TCP SYN, UDP packet, or ICMP echo per approved task.",
+                "Typed IPv4 L3 packet fields are accepted for DNS, DHCP, ICMP, IGMP, IP, OSPF, RIP, TCP, and UDP under exact task scope and systemd IPv4 egress confinement.",
+                "ARP/RARP/Ethernet L2 modes remain active implementation gaps because a kernel-level per-task link-layer egress boundary is not yet available; these modes fail closed.",
+                "Repeated sends are unavailable for DNS, ICMP, RIP, and OSPF because Nemesis reuses count/interval option letters for protocol fields.",
                 "Requires systemd-run with a destination-IP egress boundary and CAP_NET_RAW.",
                 "Does not capture packets or verify target receipt/response.",
-                "Remaining active upstream modes are ARP/RARP, DNS, DHCP, Ethernet/L2, IGMP, custom IP, OSPF, RIP, TCP options/flags, UDP payloads, repeated sends, IP fragmentation/options, TCP options, and bounded source/MAC controls.",
             ),
         )
         self.registry.register(self.manifest)
@@ -91,7 +92,7 @@ class NemesisProvider:
         if not isinstance(task, WorkflowTask) or task.capability_id != CAPABILITY_ID:
             raise ValueError("task does not select the Nemesis packet capability")
         _validate_target(task.target)
-        _validate_inputs(task.inputs)
+        _validate_inputs(task.inputs, task.target)
         if self.scope is None or getattr(self.scope, "enabled", False) is not True:
             raise ValueError("Nemesis requires enabled scope enforcement")
         reload_scope = getattr(self.scope, "load", None)
@@ -124,13 +125,14 @@ class NemesisProvider:
 
     async def dispatch(self, task: WorkflowTask) -> dict:
         resolution = self.resolve_task(task, require_installed=True)
-        protocol, port = _validate_inputs(task.inputs)
+        packet_spec = _validate_inputs(task.inputs, task.target)
+        protocol, port = packet_spec["protocol"], packet_spec.get("destination_port")
         job_id = provider_execution_job_id(task)
         if self._suppress_legacy_followup is not None:
             self._suppress_legacy_followup(job_id)
         self.store.mark_engine_v2_execution_job(job_id, self.manifest)
         await self.runner.run_nemesis(
-            target=task.target, protocol=protocol, destination_port=port,
+            target=task.target, packet_spec=packet_spec,
             job_id=job_id,
             timeout_s=min(float(task.timeout_s), self.manifest.timeout_s),
             phase="workflow",
@@ -150,7 +152,7 @@ class NemesisProvider:
             raise RuntimeError("Nemesis result could not be sealed")
         return {
             "job_id": job_id, "tool_id": "nemesis", "target": task.target,
-            "protocol": protocol, "destination_port": port, "packet_count": 1,
+            "protocol": protocol, "destination_port": port, "packet_count": packet_spec["packet_count"], "layer": packet_spec["layer"],
             "target_receipt_verified": False, "exit_code": job["exit_code"],
             "duration_s": job.get("duration_s"), "findings": findings,
             "provider_id": resolution.manifest.provider_id,
