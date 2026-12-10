@@ -1,0 +1,339 @@
+"""Core-derived network confinement policy for one active V2 attempt."""
+from __future__ import annotations
+
+import hashlib
+import ipaddress
+import json
+import re
+from typing import Any
+from urllib.parse import urlsplit
+
+from .workflow import WorkflowPlan
+
+_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
+_MAX_PORTS = 4096
+_MAX_PACKET_BUDGET = 10000
+
+
+class NetworkPolicyError(PermissionError):
+    """The persisted V2 task cannot be represented as a bounded network policy."""
+
+
+def _ports(value: Any, label: str) -> list[int]:
+    if not isinstance(value, (list, tuple, set)):
+        raise NetworkPolicyError(f"{label} must be a collection of ports")
+    items = list(value)
+    if len(items) > _MAX_PORTS:
+        raise NetworkPolicyError(f"{label} exceeds the per-task port budget")
+    result: set[int] = set()
+    for port in items:
+        if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+            raise NetworkPolicyError(f"{label} contains an invalid port")
+        result.add(port)
+    return sorted(result)
+
+
+def validate_network_policy(value: Any) -> dict[str, Any]:
+    """Validate a policy obtained from Core IPC before privileged setup."""
+    if not isinstance(value, dict) or value.get("version") != 1:
+        raise NetworkPolicyError("network policy version is invalid")
+    mode = value.get("mode")
+    if mode not in {"l3", "l2"}:
+        raise NetworkPolicyError("network policy mode is invalid")
+    target_ips = value.get("target_ips")
+    if not isinstance(target_ips, list) or not target_ips or len(target_ips) > 32:
+        raise NetworkPolicyError("network policy has no bounded pinned target set")
+    canonical_ips = []
+    for item in target_ips:
+        try:
+            address = ipaddress.ip_address(item)
+        except (ValueError, TypeError) as exc:
+            raise NetworkPolicyError("network policy target address is invalid") from exc
+        if not address.is_global and not address.is_private:
+            raise NetworkPolicyError("network policy target address class is unsupported")
+        canonical_ips.append(address.compressed)
+    if len(set(canonical_ips)) != len(canonical_ips):
+        raise NetworkPolicyError("network policy target addresses are duplicated")
+    tcp_ports = _ports(value.get("tcp_ports", []), "tcp_ports")
+    udp_ports = _ports(value.get("udp_ports", []), "udp_ports")
+    icmp_types = value.get("icmp_types", [])
+    if not isinstance(icmp_types, list) or len(icmp_types) > 16:
+        raise NetworkPolicyError("network policy ICMP types are invalid")
+    if any(type(number) is not int or not 0 <= number <= 255 for number in icmp_types):
+        raise NetworkPolicyError("network policy ICMP type is invalid")
+    packet_budget = value.get("packet_budget", 1)
+    if type(packet_budget) is not int or not 1 <= packet_budget <= _MAX_PACKET_BUDGET:
+        raise NetworkPolicyError("network policy packet budget is invalid")
+    interval_s = value.get("interval_s", 0.0)
+    if isinstance(interval_s, bool) or not isinstance(interval_s, (int, float)) or not 0 <= interval_s <= 60:
+        raise NetworkPolicyError("network policy interval is invalid")
+    policy = {
+        "version": 1,
+        "mode": mode,
+        "plan_id": value.get("plan_id"),
+        "task_id": value.get("task_id"),
+        "attempt_id": value.get("attempt_id"),
+        "capability_id": value.get("capability_id"),
+        "target_ips": sorted(canonical_ips),
+        "tcp_ports": tcp_ports,
+        "udp_ports": udp_ports,
+        "icmp_types": sorted(set(icmp_types)),
+        "packet_budget": packet_budget,
+        "interval_s": float(interval_s),
+        "timeout_s": value.get("timeout_s", 300.0),
+    }
+    for key in ("plan_id", "task_id", "attempt_id", "capability_id"):
+        if not isinstance(policy[key], str) or not policy[key] or len(policy[key]) > 128:
+            raise NetworkPolicyError(f"network policy {key} is invalid")
+    timeout_s = policy["timeout_s"]
+    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or not 0 < timeout_s <= 3600:
+        raise NetworkPolicyError("network policy timeout is invalid")
+    policy["timeout_s"] = float(timeout_s)
+    if mode == "l3" and not (tcp_ports or udp_ports or icmp_types):
+        raise NetworkPolicyError("L3 policy has no approved protocol or destination port")
+    if mode == "l2":
+        interface = value.get("interface")
+        protocol = value.get("protocol")
+        if not isinstance(interface, str) or not _ID_RE.fullmatch(interface):
+            raise NetworkPolicyError("L2 interface name is invalid")
+        if protocol not in {"arp", "rarp", "ethernet"}:
+            raise NetworkPolicyError("L2 protocol is invalid")
+        mac_re = re.compile(r"^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$")
+        source_mac = value.get("source_mac", "").lower()
+        target_mac = value.get("target_mac", "").lower()
+        if not mac_re.fullmatch(source_mac) or not mac_re.fullmatch(target_mac):
+            raise NetworkPolicyError("L2 MAC address is invalid")
+        if value.get("ether_type") not in (0x0806, 0x8035) and protocol != "ethernet":
+            raise NetworkPolicyError("ARP/RARP EtherType is invalid")
+        if protocol == "ethernet" and (
+            type(value.get("ether_type")) is not int
+            or not 0 <= value["ether_type"] <= 65535
+        ):
+            raise NetworkPolicyError("Ethernet EtherType is invalid")
+        broadcast = value.get("broadcast_approved")
+        if type(broadcast) is not bool:
+            raise NetworkPolicyError("L2 broadcast approval is invalid")
+        if target_mac == "ff:ff:ff:ff:ff:ff" and (
+            protocol not in {"arp", "rarp"} or not broadcast
+        ):
+            raise NetworkPolicyError("L2 broadcast is not approved for this packet")
+        try:
+            arp_target = str(ipaddress.IPv4Address(value.get("arp_target_ipv4")))
+        except (ValueError, TypeError) as exc:
+            raise NetworkPolicyError("L2 ARP target IPv4 is invalid") from exc
+        policy.update({
+            "protocol": protocol,
+            "interface": interface,
+            "source_mac": source_mac,
+            "target_mac": target_mac,
+            "ether_type": value["ether_type"],
+            "arp_target_ipv4": arp_target,
+            "broadcast_approved": broadcast,
+        })
+    return policy
+
+
+def _target_host(target: str) -> tuple[str, int | None, str]:
+    if not isinstance(target, str) or not target or target != target.strip():
+        raise NetworkPolicyError("task target is not normalized")
+    candidate = target if "://" in target else "//" + target
+    try:
+        parsed = urlsplit(candidate)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise NetworkPolicyError("task target URL is invalid") from exc
+    if not host:
+        raise NetworkPolicyError("task target has no host")
+    scheme = parsed.scheme.lower()
+    if port is None and scheme in {"http", "https"}:
+        port = 443 if scheme == "https" else 80
+    return host, port, scheme
+
+
+def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
+    capability_id = task.capability_id
+    target_port = None
+    if capability_id == "network.packet.inject":
+        from ..adapters.nemesis import normalize_nemesis_packet_spec
+        raw = task.inputs.get("packet_spec", task.inputs)
+        spec = normalize_nemesis_packet_spec(raw, task.target)
+        protocol = spec["protocol"]
+        if spec["layer"] == "l2":
+            from ..adapters.nemesis import nemesis_l2_policy
+            return [], [], []
+        if protocol == "tcp":
+            return [spec["destination_port"]], [], []
+        if protocol == "udp":
+            return [], [spec["destination_port"]], []
+        if protocol == "dns":
+            return [], [spec.get("destination_port", 53)], []
+        if protocol == "dhcp":
+            return [], [67, 68], []
+        if protocol == "icmp":
+            mode = spec.get("icmp_mode", "echo")
+            return [], [], [8 if mode == "echo" else 13]
+        # Routing/group protocol probes use IP protocol filters, not ports.
+        raise NetworkPolicyError(f"Nemesis L3 protocol {protocol} requires an explicit protocol filter")
+
+    if capability_id.startswith("session.smb."):
+        return [445], [], []
+    if capability_id == "session.ssh.command":
+        session = str(task.inputs.get("session_id", ""))
+        match = re.search(r":([0-9]{1,5})$", session)
+        port = int(match.group(1)) if match else 22
+        return [port], [], []
+    if capability_id == "session.wmi.command":
+        # DCOM endpoint mapper and SMB transport are fixed; dynamic RPC must be
+        # explicitly represented in the immutable task before it is permitted.
+        ports = [135]
+        explicit = task.inputs.get("rpc_port")
+        if explicit is not None:
+            ports.append(explicit)
+        return ports, [], []
+    if capability_id == "tool.hashcat" or capability_id == "tool.echo":
+        raise NetworkPolicyError("offline/local capability does not need network confinement")
+
+    host, target_port, scheme = _target_host(task.target)
+    tool_id = capability_id.removeprefix("tool.") if capability_id.startswith("tool.") else ""
+    argv: list[str] = []
+    if tool_id:
+        if tool_id == "hydra":
+            values = task.inputs
+            port = values.get("port")
+            if port is None:
+                service = values.get("service", "")
+                defaults = {
+                    "ftp": 21, "ssh": 22, "telnet": 23, "smtp": 25,
+                    "http-get": 80, "http-head": 80, "http-post": 80,
+                    "https-get": 443, "https-head": 443, "https-post": 443,
+                    "smb": 445, "smb2": 445, "rdp": 3389,
+                    "mysql": 3306, "mssql": 1433, "postgres": 5432,
+                    "imap": 143, "imaps": 993, "pop3": 110, "pop3s": 995,
+                    "ldap": 389, "ldaps": 636, "vnc": 5900,
+                }
+                port = defaults.get(service)
+            if port is None:
+                port = target_port
+            if type(port) is not int:
+                raise NetworkPolicyError("Hydra task has no exact approved service port")
+            return [port], [], []
+        try:
+            argv = core.runner.build_argv(tool_id, task.target)
+        except Exception as exc:
+            raise NetworkPolicyError("could not reconstruct the provider's pinned argv") from exc
+    from .port_filter import extract_argv_ports
+    ports = sorted(set(extract_argv_ports(argv)))
+    if target_port is not None:
+        ports = sorted(set(ports) | {target_port})
+    if not ports:
+        defaults = {
+            "dig": 53, "dnsrecon": 53, "dnsenum": 53, "dnsx": 53,
+            "whois": 43, "ssh": 22, "smbclient": 445,
+        }
+        if tool_id in defaults:
+            ports = [defaults[tool_id]]
+    if not ports:
+        raise NetworkPolicyError("provider does not declare an exact remote port set")
+    lowered = {str(item).lower() for item in argv}
+    is_udp = tool_id in {"dig", "dnsrecon", "dnsenum", "dnsx"} or "-su" in lowered or "--udp" in lowered
+    has_tcp = not is_udp or "-st" in lowered or "-ss" in lowered or "-sa" in lowered
+    return (ports if has_tcp else [], ports if is_udp else [], [])
+
+
+def derive_approved_task_network_policy(
+    core,
+    *,
+    plan_id: str,
+    task_id: str,
+    attempt_id: str,
+) -> dict[str, Any]:
+    """Derive a kernel policy only from an active, exact, approved persisted task."""
+    context = core.store.workflow_attempt_context(attempt_id)
+    if (
+        not isinstance(context, dict) or context.get("plan_id") != plan_id
+        or context.get("task_id") != task_id or context.get("attempt_id") != attempt_id
+    ):
+        raise NetworkPolicyError("network policy requires the exact active workflow attempt")
+    row = core.store.get_workflow_plan(plan_id)
+    if row is None or row.get("status") == "cancel_requested":
+        raise NetworkPolicyError("network policy plan is stopped or unavailable")
+    core.store.verify_workflow_plan_integrity(plan_id)
+    plan = WorkflowPlan.from_dict(row["plan"])
+    if plan.digest != row.get("digest"):
+        raise NetworkPolicyError("network policy plan digest does not match")
+    matches = [task for task in plan.tasks if task.id == task_id]
+    if len(matches) != 1:
+        raise NetworkPolicyError("network policy task is ambiguous")
+    task = matches[0]
+    object.__setattr__(task, "_plan_id", plan_id)
+    object.__setattr__(task, "_attempt_id", attempt_id)
+    if not core.authorize_workflow_task_for_plan(plan_id, task):
+        raise NetworkPolicyError("current task authorization is revoked or invalid")
+    scope = core.scope
+    scope.load()
+    if not scope.check_for_pinned_execution(task.target).allowed:
+        raise NetworkPolicyError("task target is out of current scope")
+    try:
+        resolution = core.providers.resolve_task(task, require_installed=True)
+        manifest = resolution.manifest
+    except Exception as exc:
+        raise NetworkPolicyError("task provider is unavailable") from exc
+    capability_id = manifest.capability_id
+    if capability_id == "network.packet.inject":
+        from ..adapters.nemesis import normalize_nemesis_packet_spec, nemesis_l2_policy
+        packet_spec = task.inputs.get("packet_spec", task.inputs)
+        normalized = normalize_nemesis_packet_spec(packet_spec, task.target)
+        if normalized["layer"] == "l2":
+            raw_policy = nemesis_l2_policy(packet_spec, task.target, timeout_s=task.timeout_s)
+            # Network policy target_ips are the approved target only; the
+            # separately allowlisted interface is checked by the root service.
+            raw_policy.update({
+                "target_ips": [task.target],
+                "plan_id": plan_id,
+                "task_id": task_id,
+                "attempt_id": attempt_id,
+                "capability_id": capability_id,
+                "timeout_s": min(float(task.timeout_s), float(manifest.timeout_s)),
+            })
+            return validate_network_policy(raw_policy)
+        tcp_ports, udp_ports, icmp_types = _task_ports(core, task, manifest)
+    else:
+        tcp_ports, udp_ports, icmp_types = _task_ports(core, task, manifest)
+    if not (tcp_ports or udp_ports or icmp_types):
+        raise NetworkPolicyError("task has no network protocol policy")
+    host, _target_port, _scheme = _target_host(task.target)
+    first_port = (tcp_ports or udp_ports or [53])[0]
+    resolved = scope.resolve_for_execution(host, port=first_port)
+    if not resolved.allowed or not resolved.addresses:
+        raise NetworkPolicyError("scope did not provide pinned destination addresses")
+    target_ips = []
+    for address in resolved.addresses:
+        try:
+            parsed = ipaddress.ip_address(address.sockaddr[0].split("%", 1)[0])
+        except (ValueError, AttributeError, IndexError) as exc:
+            raise NetworkPolicyError("scope returned an invalid pinned address") from exc
+        if not (parsed.is_global or parsed.is_private):
+            raise NetworkPolicyError("scope returned a non-routable destination address")
+        target_ips.append(parsed.compressed)
+    raw_policy = {
+        "version": 1,
+        "mode": "l3",
+        "plan_id": plan_id,
+        "task_id": task_id,
+        "attempt_id": attempt_id,
+        "capability_id": capability_id,
+        "target_ips": sorted(set(target_ips)),
+        "tcp_ports": tcp_ports,
+        "udp_ports": udp_ports,
+        "icmp_types": icmp_types,
+        "packet_budget": 10000,
+        "interval_s": 0.0,
+        "timeout_s": min(float(task.timeout_s), float(manifest.timeout_s)),
+    }
+    return validate_network_policy(raw_policy)
+
+
+def network_policy_digest(policy: dict[str, Any]) -> str:
+    canonical = json.dumps(policy, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    return hashlib.sha256(canonical).hexdigest()
