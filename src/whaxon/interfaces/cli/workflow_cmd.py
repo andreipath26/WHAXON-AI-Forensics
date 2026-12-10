@@ -536,6 +536,7 @@ def main(args: list[str] | None = None) -> int:
             if options.approval_command == "revoke":
                 result = core.revoke_workflow_approval(
                     options.id, options.approval_id, actor=options.actor,
+                    return_details=True,
                 )
                 print(json.dumps({
                     "approval_id": options.approval_id,
