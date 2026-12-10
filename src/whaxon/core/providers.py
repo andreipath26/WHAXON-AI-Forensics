@@ -521,7 +521,6 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
                 or not isinstance(marker, str) or not marker or ":" in marker
                 or any(ord(char) < 32 or ord(char) == 127 for char in marker)):
             raise ValueError("Hydra HTTP form syntax is invalid or missing placeholders")
-        allowed = set(options)
     elif service == "smb":
         allowed = {"smb_method", "smb_scope", "smb_secret_type", "smb_dialect", "smb_trusted_domain"}
         if not options:
