@@ -104,7 +104,7 @@ class NetworkConfinementClient:
             or (namespace_path and not namespace_path.startswith("/run/netns/"))
             or not isinstance(policy_digest, str) or len(policy_digest) != 64
             or not isinstance(unit_name, str)
-            or not __import__("re").fullmatch(r"whaxon-v2-[0-9a-f]{12}\\.slice", unit_name)
+            or not __import__("re").fullmatch(r"whaxon-v2-[0-9a-f]{12}\.slice", unit_name)
             or not isinstance(interface_name, str)
         ):
             raise RuntimeError("network confinement service returned an invalid lease")
