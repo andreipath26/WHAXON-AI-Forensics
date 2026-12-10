@@ -621,6 +621,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         """Prepare a typed provider/evidence plan for review and approval."""
         from whaxon.core.workflow import WorkflowPlan
         from whaxon.core.workflow_proposals import (
+            propose_capability_workflow_plan,
             propose_finding_verification_plan,
             propose_tool_workflow_plan,
         )
@@ -687,6 +688,27 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "finding_seq": finding_request.finding_seq,
                 "mode": finding_request.mode,
             }
+        elif kind == "capability":
+            required = ("mission_id", "id", "target", "capability_id")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "capability proposal requires mission_id, id, target and capability_id",
+                }), 400
+            if len(payload["target"]) > 2048:
+                return jsonify({"error": "target exceeds allowed limits"}), 400
+            inputs = payload.get("inputs", {})
+            if not isinstance(inputs, dict):
+                return jsonify({"error": "inputs must be a JSON object"}), 400
+            if set(payload) - {"kind", "save", *required, "inputs"}:
+                return jsonify({"error": "unexpected capability property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_capability_workflow_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "capability_id": payload["capability_id"],
+                "inputs": inputs,
+            }
         elif kind == "session_command":
             required = ("mission_id", "id", "target", "transport", "username", "command")
             if any(not isinstance(payload.get(key), str) or not payload[key].strip()
@@ -732,7 +754,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             }
         else:
             return jsonify({
-                "error": "kind must be tool, verification, session_command or nemesis",
+                "error": "kind must be tool, verification, capability, session_command or nemesis",
             }), 400
 
         try:
