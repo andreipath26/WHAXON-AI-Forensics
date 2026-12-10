@@ -315,7 +315,7 @@ def _hydra_extra_args(inputs: dict[str, Any]) -> str:
 
 
 class CatalogAdapterProvider:
-    """Resolve approved read-only catalog tools and execute through ToolRunner.
+    """Resolve bound catalog tools and execute through ToolRunner.
 
     ToolRunner remains the sole execution path: scope checks, argv construction,
     process isolation, timeout handling, adapter parsing and evidence events
