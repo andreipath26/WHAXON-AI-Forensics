@@ -1641,6 +1641,10 @@ class Core:
         candidate = BoundProviderRouter(
             self._provider_candidates, preferred_providers=preferences,
         )
+        current = next((
+            item for item in self.providers.operation_reconciliation()
+            if item.get("capability_id") == capability_id and item.get("selected")
+        ), None)
         match = next((
             item for item in candidate.operation_reconciliation()
             if item.get("capability_id") == capability_id
@@ -1653,12 +1657,24 @@ class Core:
             )
         self.store.set_provider_preference(capability_id, provider_id)
         self.providers = candidate
+        previous_provider_id = current.get("provider_id") if current else None
+        binding_changed = (
+            previous_provider_id is not None and previous_provider_id != provider_id
+        )
         return {
             "capability_id": capability_id,
             "provider_id": provider_id,
+            "previous_provider_id": previous_provider_id,
             "selected": True,
             "selection_explicit": True,
             "manifest_fingerprint": match.get("manifest_fingerprint"),
+            "existing_plan_bindings_invalidated": binding_changed,
+            "existing_plans_reapproval_required": binding_changed,
+            "plan_binding_effect": (
+                "plans pinned to the previous provider fail provider-binding validation "
+                "and require a new proposal and approval"
+                if binding_changed else "no previously selected provider binding changed"
+            ),
         }
 
     def capability_inventory(self):
@@ -1714,16 +1730,14 @@ class Core:
             #    scope and manifest pins; exact plan approval still applies).
             bounded_session_allowed = (
                 (
-                    manifest.provider_id == "whaxon.session.msf"
-                    and task.capability_id in {
+                    task.capability_id in {
                         "session.msf.sysinfo",
                         "session.msf.getuid",
                         "session.msf.hashdump",
                     }
                 )
                 or (
-                    manifest.provider_id == "whaxon.session.smb"
-                    and task.capability_id in {
+                    task.capability_id in {
                         "session.smb.shares",
                         "session.smb.list",
                         "session.smb.secretsdump",
@@ -1731,26 +1745,22 @@ class Core:
                 )
             )
             nemesis_allowed = (
-                manifest.provider_id == "whaxon.nemesis"
-                and task.capability_id == "network.packet.inject"
+                task.capability_id == "network.packet.inject"
                 and task.impact == "high"
             )
             command_session_allowed = (
-                manifest.provider_id == "whaxon.session.command"
-                and task.capability_id in {
+                task.capability_id in {
                     "session.ssh.command", "session.wmi.command",
                 }
                 and task.impact == "critical"
             )
             hydra_allowed = (
-                manifest.provider_id == "whaxon.adapter.hydra"
-                and task.capability_id == "tool.hydra"
+                task.capability_id == "tool.hydra"
                 and task.impact == "critical"
                 and task.permissions == ("network.credential_audit",)
             )
             hashcat_allowed = (
-                manifest.provider_id == "whaxon.hashcat"
-                and task.capability_id == "tool.hashcat"
+                task.capability_id == "tool.hashcat"
                 and task.impact == "critical"
                 and task.permissions == ("local.credential_audit",)
             )
