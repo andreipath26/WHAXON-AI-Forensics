@@ -40,7 +40,7 @@ WHAXON is designed for security practitioners, maintainers, and researchers who 
 | **Validation and retesting** | Supported deterministic checks, remediation outcomes, and re-queue capabilities | Unsupported cases remain uncertain or inconclusive |
 | **Reports** | Assessment outputs including Markdown, HTML, PDF, and JSON evidence bundles with SHA-256 seal verification | Report completeness depends on captured evidence and actual assessment coverage |
 | **Interfaces** | CLI, V2 web pages/routes, TUI and desktop shells | Full control wiring, parity, accessibility, and enterprise/PTaaS workflows remain active implementation work |
-| **Engine V2** | Durable missions, plans, worker queues, provider routing, budgets, approvals, audit, and recovery controls | Transactional SQLite epochs, fail-closed transient unit isolation, and egress boundary filtering |
+| **Engine V2** | Durable missions, plans, worker queues, provider routing, budgets, approvals, audit, and recovery controls on implemented paths | Transactional SQLite epochs, per-attempt isolation and egress rules need complete capability coverage and exact-candidate qualification |
 | **AI advisory** | Review-only plan suggestions and a durable mission-linked advisory ledger | An MCP relay is **not** model inference; AI cannot authorize or dispatch scans |
 
 ## How WHAXON approaches an assessment
@@ -244,7 +244,7 @@ The packaged `src/whaxon/data/tools.json` contains 25 tool entries. Each registe
 
 - **CLI (30 top-level commands):** `workflow`, `setup`, `doctor`, `install`, `init`, `up`, `down`, `serve`, `web`, `tui`, `gui`, `state`, `scope`, `bounty`, `recon`, `run`, `jobs`, `findings`, `evidence`, `coverage`, `validate`, `retest`, `report`, `burp-import`, `ai`, `suggest`, `msf`, `cve`, `vulndb`, and `lookup`.
 - **Web UI V2 (`/ui-v2`, 23 page routes):**
-  - *Live-wired operator workspaces:* `dashboard`, `scope`, `run`, `approvals`, `findings`, `history`, `reports` (`report`), `evidence`, `retest`, `chains`, `diagnostics`, `adapters`, `audit`, `ai`, `settings`, and `bug-bounty`.
+  - *Existing operator workspaces:* `dashboard`, `scope`, `run`, `approvals`, `findings`, `history`, `reports` (`report`), `evidence`, `retest`, `chains`, `diagnostics`, `adapters`, `audit`, `ai`, `settings`, and `bug-bounty`; full control wiring, parity and acceptance remain active.
   - *Current read-only enterprise surfaces; full implementation remains active work:* `monitoring`, `bas`, `compliance`, `ptaas`, and `threat-intel`.
   - *Security posture:* Retired legacy mutation endpoints return HTTP 410/409; fail-closed non-loopback authentication, rate limiting, and optional TLS enforcement.
 - **Terminal UI (TUI):** Textual interface (`whaxon tui` / `whaxon-tui`) with V2 workflow management, AI runs viewer, scope confirmation, and report export picker.
@@ -263,7 +263,7 @@ Engine V2 provides a single, durable workflow authority used across all client i
 **Key foundations include:**
 
 - **Mission and plan lifecycle:** versioned workflow plans, dependency graphs, task progress, and durable queued run requests.
-- **Controlled execution & confinement:** systemd `--system` transient units with `IPAddressDeny=any` + pinned allowances, port boundary isolation, fail-closed privilege verification, and revocation IPC signals.
+- **Controlled execution & confinement:** systemd `--system` transient units, pinned network policy, port boundary filtering, fail-closed privilege checks, and revocation IPC signals are implemented on selected V2 paths; per-capability and target-host qualification remain open.
 - **Recovery and accountability:** persistent attempts, worker leases, transactional SQLite epochs, audit outbox queues, and conservative reconciliation of uncertain provider effects.
 - **Reviewable AI boundary:** constrained proposals and mission-linked advisory messages that **cannot authorize or directly execute** a security operation.
 
