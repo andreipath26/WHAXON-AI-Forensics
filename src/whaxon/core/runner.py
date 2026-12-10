@@ -628,6 +628,81 @@ class ToolRunner:
             text = "[error] smb exit " + str(proc.returncode)
         return text
 
+    async def _run_secretsdump_session(
+        self, session_id: str, mode: str, timeout_s: float,
+    ) -> _SessionProcessResult:
+        """Run a fixed secretsdump operation with the password supplied on stdin."""
+        import asyncio as _asyncio
+        import os as _os
+        import re
+
+        if mode not in {"sam_lsa", "ntds_ntlm"}:
+            return _SessionProcessResult("[error] unsupported secretsdump mode", 2)
+        if not str(session_id).startswith("smb:"):
+            return _SessionProcessResult("[error] secretsdump requires an SMB identity", 2)
+        spec = str(session_id)[len("smb:"):]
+        user_host = spec
+        port = 445
+        if ":" in spec:
+            head, _, tail = spec.rpartition(":")
+            if tail.isdigit():
+                user_host, port = head, int(tail)
+        user = user_host.split("@", 1)[0] if "@" in user_host else ""
+        host = user_host.split("@", 1)[-1]
+        domain = _os.environ.get("WHAXON_SMB_DOMAIN", "")
+        password = _os.environ.get("WHAXON_SMB_PASS", "")
+        if (
+            user_host.count("@") != 1
+            or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", user)
+            or not host
+            or any(ch in host for ch in "/@\\r\\n\\0")
+            or any(ch in domain for ch in "/:@\\r\\n\\0")
+            or port != 445
+            or any(ch in password for ch in "\\r\\n\\0")
+        ):
+            return _SessionProcessResult("[error] invalid secretsdump identity or credentials", 2)
+        if not password:
+            return _SessionProcessResult("[error] WHAXON_SMB_PASS not set", 2)
+
+        target_for_scope = ("[" + host + "]:" if ":" in host else host + ":") + "445"
+        match = self._check_execution_scope(target_for_scope)
+        if match.allowed is not True:
+            raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
+        domain_prefix = (domain + "/") if domain else ""
+        argv = ["impacket-secretsdump"]
+        if mode == "ntds_ntlm":
+            argv.append("-just-dc-ntlm")
+        argv.extend(["-port", "445", domain_prefix + user + "@" + host])
+        argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="impacket")
+        child_env = self._sanitize_tool_environment()
+        proc = None
+        try:
+            proc = await _asyncio.create_subprocess_exec(
+                *argv,
+                stdin=_asyncio.subprocess.PIPE,
+                stdout=_asyncio.subprocess.PIPE,
+                stderr=_asyncio.subprocess.PIPE,
+                env=child_env,
+                start_new_session=(_os.name == "posix"),
+            )
+            stdout, stderr = await _asyncio.wait_for(
+                proc.communicate((password + "\\n").encode()), timeout=timeout_s,
+            )
+        except TimeoutError:
+            if proc is not None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            return _SessionProcessResult("[error] secretsdump timeout", 124)
+        except FileNotFoundError:
+            return _SessionProcessResult("[error] impacket-secretsdump not found", 127)
+        text = stdout.decode(errors="replace")
+        err = stderr.decode(errors="replace")
+        if err:
+            text = (text + "\\n" + err) if text else err
+        if not text and proc.returncode:
+            text = "[error] impacket-secretsdump exited"
+        return _SessionProcessResult(text, int(proc.returncode or 0))
+
     async def _run_wmi_session(self, session_id: str, command: str,
                               timeout_s: float) -> str:
         """Run a command over WMI via impacket-wmiexec.
