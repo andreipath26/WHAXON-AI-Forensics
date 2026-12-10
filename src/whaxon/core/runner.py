@@ -655,8 +655,8 @@ class ToolRunner:
             user_host.count("@") != 1
             or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", user)
             or not host
-            or any(ch in host for ch in "/@\\r\\n\\0")
-            or any(ch in domain for ch in "/:@\\r\\n\\0")
+            or any(ch in host for ch in "/@\r\n\0")
+            or any(ch in domain for ch in "/:@\r\n\0")
             or port != 445
             or any(ch in password for ch in "\r\n\0")
         ):
