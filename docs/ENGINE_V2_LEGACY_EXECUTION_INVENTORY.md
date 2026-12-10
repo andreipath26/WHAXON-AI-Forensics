@@ -180,7 +180,7 @@ verification.
 | --- | --- | --- |
 | `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
 | `echo` | Admitted | `cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding. |
-| `hydra`, `impacket` | Current V2 integration gap | `cli`; providers require typed credential/service/module inputs, credential isolation, budgets and operation-specific evidence. |
+| `hydra` | Typed V2 credential-audit provider now bound; full credential-source and workflow parity remain active. | `cli`; exact approved target/service/port/runtime, fixed local wordlist, one worker, redaction, wordlist digest and execution deadline. |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Partially integrated; fixed V2 operations exist | `msf_session`; remaining session workflow parity is active work. |
 | `smb_ls`, `smb_shares` | Partially integrated; fixed V2 operations exist | `smb`; remaining session workflow parity is active work. |
 | `ssh_cmd` | Partially integrated; plan-bound command provider exists | `ssh`; complete client parity and end-to-end qualification. |
@@ -251,7 +251,7 @@ callback before connecting. IP literals avoid DNS rebinding in the current
 transport; hostname verification remains unsupported until the transport pins
 the validated destination address.
 
-The built-in adapter registry and catalog relationships have since changed: `echo`, `ssh_cmd`, and `wmi_exec` have registered V2 adapter paths; `whatweb` remains cataloged; Nemesis remains separately registered through `NemesisProvider`. Treat the prior adapter-only list and provider counts below as a dated snapshot, not a current implementation inventory. Hydra and Impacket still require their typed, operation-specific V2 provider integrations.
+The built-in adapter registry and catalog relationships have since changed: `echo`, `ssh_cmd`, and `wmi_exec` have registered V2 adapter paths; `whatweb` remains cataloged; Nemesis remains separately registered through `NemesisProvider`. Treat the prior adapter-only list and provider counts below as a dated snapshot, not a current implementation inventory. `impacket` still requires typed, operation-specific V2 provider integration. Hydra now has a typed V2 credential-audit path; multi-user and alternate credential-source modes remain active work.
 
 ### Read-only live snapshot
 
