@@ -1243,10 +1243,15 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         ):
             return jsonify({"error": "only legacy actor metadata is accepted"}), 400
         try:
-            revoked = core.revoke_workflow_approval(
+            result = core.revoke_workflow_approval(
                 plan_id, approval_id, actor=_request_actor(),
             )
-            return jsonify({"plan_id": plan_id, "approval_id": approval_id, "revoked": bool(revoked)})
+            return jsonify({
+                "plan_id": plan_id,
+                "approval_id": approval_id,
+                "revoked": result["revoked"],
+                "termination": result["termination"],
+            })
         except (ValueError, TypeError) as exc:
             return jsonify({"error": str(exc)}), 400
 
