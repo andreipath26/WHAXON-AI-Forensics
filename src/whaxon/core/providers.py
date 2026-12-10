@@ -326,16 +326,17 @@ def _hydra_credential_source(source_id: str) -> dict[str, Any]:
     }
 
 
-def _hydra_source_ids(inputs: dict[str, Any]) -> tuple[str, ...]:
+def _hydra_source_specs(inputs: dict[str, Any]) -> tuple[tuple[str, str], ...]:
     mode = inputs.get("credential_mode", "catalog_wordlist")
     if mode == "catalog_wordlist":
         return ()
     if mode == "single_user_password_list":
-        return (inputs.get("password_source_id"),)
+        return (("password_source_id", inputs.get("password_source_id")),)
     if mode == "user_list_password_list":
-        return (inputs.get("username_source_id"), inputs.get("password_source_id"))
+        return (("username_source_id", inputs.get("username_source_id")),
+                ("password_source_id", inputs.get("password_source_id")))
     if mode == "combo_file":
-        return (inputs.get("combo_source_id"),)
+        return (("combo_source_id", inputs.get("combo_source_id")),)
     raise ValueError("Hydra credential mode is unsupported")
 
 
@@ -343,24 +344,38 @@ def pin_hydra_credential_sources(capability_id: str, inputs: dict[str, Any]) -> 
     """Return proposal inputs with server-owned credential source evidence pinned."""
     if capability_id not in {"tool.hydra", "credentials.authentication.audit"}:
         return inputs
-    ids = _hydra_source_ids(inputs)
-    pinned = [_hydra_credential_source(source_id) for source_id in ids]
+    pinned = []
+    for field, source_id in _hydra_source_specs(inputs):
+        evidence = _hydra_credential_source(source_id)
+        expected_kind = {"username_source_id": "username_file",
+                         "password_source_id": "password_file",
+                         "combo_source_id": "combo_file"}[field]
+        if evidence["kind"] != expected_kind:
+            raise ValueError(f"configured Hydra source {field} has the wrong source type")
+        pinned.append(evidence)
     return {**inputs, "credential_source_fingerprint": pinned}
 
 
-def _validate_hydra_credential_pins(inputs: dict[str, Any], *, require_pin: bool) -> None:
-    ids = _hydra_source_ids(inputs)
+def _validate_hydra_credential_pins(inputs: dict[str, Any]) -> None:
+    specs = _hydra_source_specs(inputs)
     expected = inputs.get("credential_source_fingerprint")
-    if not ids:
+    if not specs:
         if expected not in (None, []):
             raise ValueError("unexpected Hydra credential source fingerprint")
         return
-    if not isinstance(expected, list) or len(expected) != len(ids):
+    if not isinstance(expected, list) or len(expected) != len(specs):
         raise ValueError("Hydra credential sources were not pinned at proposal time")
-    current = [_hydra_credential_source(source_id) for source_id in ids]
+    current = []
+    for field, source_id in specs:
+        evidence = _hydra_credential_source(source_id)
+        expected_kind = {"username_source_id": "username_file",
+                         "password_source_id": "password_file",
+                         "combo_source_id": "combo_file"}[field]
+        if evidence["kind"] != expected_kind:
+            raise ValueError(f"configured Hydra source {field} has the wrong source type")
+        current.append(evidence)
     if current != expected:
         raise ValueError("Hydra credential source changed after plan approval")
-
 
 _HYDRA_MODULES = (
     "adam6500", "afp", "asterisk", "cisco", "cisco-enable", "cvs", "firebird",
@@ -458,7 +473,7 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     options = inputs.get("module_options", {})
     if not isinstance(options, dict) or options:
         raise ValueError("typed options for this Hydra module are not yet implemented")
-    _validate_hydra_credential_pins(inputs, require_pin=False)
+    _validate_hydra_credential_pins(inputs)
     return {
         **inputs,
         "credential_mode": mode, "username": username, "service": service,
@@ -553,8 +568,9 @@ class CatalogAdapterProvider:
                 output_schema={"type": "object"},
                 limitations=(
                     (
-                        "Uses one username, one service and one approved TCP port per plan.",
-                        "Uses a configured attempt interval, one worker, stop-after-success, and a hard runtime ceiling.",
+                        "Exactly one approved target and TCP port are supported per plan.",
+                        "Only catalog-wordlist credentials can currently dispatch; configured multi-user, password-list, and combo-file modes require runner staging support.",
+                        "Hydra module-specific options, hard max_attempts enforcement, and generated credential masks remain active implementation gaps.",
                         "Successful credentials are redacted from persisted output and findings.",
                     ) if hydra else (
                         "Catalog defaults only; dynamic command arguments are unsupported.",
