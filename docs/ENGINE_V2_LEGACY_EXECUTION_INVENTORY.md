@@ -189,19 +189,17 @@ verification.
 | Catalog IDs | V2 status | Transport and reason |
 | --- | --- | --- |
 | `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
-| `echo`, `hydra`, `impacket` | Not admitted | `cli`; no Engine V2 provider admission. Some have legacy adapters. |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Unsupported in V2 | `msf_session`; requires a separately accepted session provider. |
-| `smb_ls`, `smb_shares` | Unsupported in V2 | `smb`; requires a separately accepted session provider. |
-| `ssh_cmd` | Unsupported in V2 | `ssh`; no registered adapter in the inspected runtime. |
-| `wmi_exec` | Unsupported in V2 | `wmi`; requires a separately accepted session provider. |
+| `echo` | Admitted | `cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding. |
+| `hydra`, `impacket` | Current V2 integration gap | `cli`; providers require typed credential/service/module inputs, credential isolation, budgets and operation-specific evidence. |
 
-The non-admitted entries have these explicit solo-V1.0 dispositions:
+Current session-provider coverage and remaining integration work:
 
-| Catalog IDs | Release disposition | Compatibility behavior and owner |
+| Catalog IDs | Current V2 status | Active implementation work |
 | --- | --- | --- |
-| `echo` | Test-only; not a supported assessment capability and not admitted to V2. | Keep only where repository tests or compatibility fixtures require it; do not advertise it as an assessment action. Catalog cleanup requires fixture/default-catalog compatibility review. |
-| `hydra` | Excluded from solo-V1.0 V2; credential-attack support is not promised. | Any remaining legacy use is explicitly legacy and outside V2 plan/attempt guarantees. No V2 migration in this release; a future proposal would need credential-specific authorization, rate/budget controls and evidence policy. |
-| `impacket` | Excluded from the V2 catalog bridge in solo V1.0. | Existing legacy catalog compatibility remains separate from V2 and must not be surfaced as V2 actions. A future migration requires credentialed per-operation capability contracts rather than an unconfigured binary entry. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Fixed V2 operations exist under `session.msf.*`. | Complete all session operations, client flows, lifecycle and evidence parity. |
+| `smb_ls`, `smb_shares` | Fixed V2 operations exist under `session.smb.*`. | Complete session lifecycle and operator workflow parity. |
+| `ssh_cmd` | Not yet admitted to V2. | Add plan-bound command execution, pinned target egress, credential isolation, command/output evidence, cancellation, and CLI/API/UI flows. |
+| `wmi_exec` | Not yet admitted to V2. | Add plan-bound command execution, pinned target egress, environment-only credentials, command/output evidence, cancellation, and CLI/API/UI flows. |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session catalog bridge entries are excluded; fixed V2 operations (`session.msf.getuid`, `session.msf.hashdump`, `session.msf.sysinfo`) are provided separately by `MsfSessionCapabilityProvider`. | Separate loopback-only Metasploit session provider requires matching peer host, active scope, and exact high/critical plan approval; manual reconciliation only. |
 | `smb_ls`, `smb_shares` | SMB catalog bridge entries are excluded; fixed/bounded V2 operations (`session.smb.shares`, `session.smb.list`) are provided separately by `SmbSessionCapabilityProvider`. | Separate SMB session provider keeps credentials strictly in `WHAXON_SMB_PASS`, enforces share-name regex bounds, active scope, and exact high-impact approval; manual reconciliation only. |
 | `ssh_cmd`, `wmi_exec` | Arbitrary-command SSH and WMI session transports are excluded from the V2 release surface. | Any existing explicit legacy session path remains outside the V2 guarantee and produces no V2 task/attempt evidence. Migration requires bounded command allowlists, identity/scope rechecks, cancellation and durable evidence. |
