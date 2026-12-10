@@ -2729,39 +2729,111 @@ class JobStore:
             c.close()
 
     def workflow_attempt_evidence_context(self, attempt_id):
-        """Return trusted immutable binding for a completed, sealed provider attempt."""
+        """Return only a success-sealed result or separately sealed terminal partial evidence."""
         if not isinstance(attempt_id, str) or not attempt_id:
             return None
         c = self._conn()
         try:
-            row = c.execute(
-                "SELECT a.id AS attempt_id, t.id AS task_id, t.task_key, "
-                "p.id AS plan_id, t.capability_id, t.target, e.job_id, "
-                "e.provider_id, e.provider_version, e.manifest_fingerprint "
-                "FROM task_attempts a "
-                "JOIN workflow_tasks t ON t.id=a.task_id "
+            success = c.execute(
+                "SELECT a.id AS attempt_id, t.id AS task_id, t.task_key, p.id AS plan_id, "
+                "t.capability_id, t.target, e.job_id, e.provider_id, e.provider_version, "
+                "e.manifest_fingerprint, a.status AS outcome_status "
+                "FROM task_attempts a JOIN workflow_tasks t ON t.id=a.task_id "
                 "JOIN workflow_plans p ON p.id=t.plan_id "
                 "JOIN engine_v2_provider_result_seals s ON s.attempt_id=a.id "
                 "JOIN engine_v2_execution_jobs e ON e.job_id=s.job_id "
                 "AND e.capability_id=t.capability_id "
-                "AND e.provider_id IS NOT NULL AND e.provider_version IS NOT NULL "
-                "AND e.manifest_fingerprint IS NOT NULL "
-                "WHERE a.id=? AND a.status='succeeded' "
-                "AND t.status='succeeded' AND e.job_id IS NOT NULL",
+                "WHERE a.id=? AND a.status='succeeded' AND t.status='succeeded'",
                 (attempt_id,),
             ).fetchone()
-            if row is None:
+            if success is not None:
+                result = dict(success)
+                result.update({"seal_status": "success", "partial_artifact_id": None, "partial_envelope_sha256": None})
+                return result
+            partial = c.execute(
+                "SELECT a.id AS attempt_id, t.id AS task_id, t.task_key, p.id AS plan_id, "
+                "t.capability_id, t.target, e.job_id, e.provider_id, e.provider_version, "
+                "e.manifest_fingerprint, a.status AS outcome_status, "
+                "ps.artifact_id AS partial_artifact_id, ps.envelope_sha256 AS partial_envelope_sha256, "
+                "ps.context_digest AS partial_context_digest, ps.seal_status "
+                "FROM task_attempts a JOIN workflow_tasks t ON t.id=a.task_id "
+                "JOIN workflow_plans p ON p.id=t.plan_id "
+                "JOIN workflow_partial_evidence_seals ps ON ps.attempt_id=a.id "
+                "JOIN engine_v2_execution_jobs e ON e.job_id=ps.job_id "
+                "AND e.capability_id=t.capability_id "
+                "WHERE a.id=? AND a.status IN ('failed','cancelled','uncertain','timed_out','overflowed') "
+                "AND t.status IN ('failed','cancelled','uncertain','blocked')",
+                (attempt_id,),
+            ).fetchone()
+            if partial is None:
                 return None
-            result = dict(row)
-            if not all(result.get(field) for field in (
-                "attempt_id", "task_id", "plan_id", "job_id", "capability_id",
-                "provider_id", "provider_version", "manifest_fingerprint",
-            )):
+            result = dict(partial)
+            if result.get("seal_status") != "partial_terminal":
                 return None
             return result
         finally:
             c.close()
 
+    def record_terminal_partial_evidence_seal(self, attempt_id, job_id, artifact_ref, context):
+        """Bind encrypted partial evidence to a failed provider job and active exact attempt."""
+        from .sensitive_vault import SensitiveVaultError
+        if not isinstance(artifact_ref, dict) or not isinstance(context, dict):
+            raise TypeError("artifact_ref and context must be mappings")
+        required = ("attempt_id", "job_id", "plan_id", "task_id", "task_key", "target",
+                    "capability_id", "provider_id", "provider_version", "manifest_fingerprint")
+        if any(not isinstance(context.get(key), str) or not context[key] for key in required):
+            raise ValueError("partial evidence context is incomplete")
+        if context["attempt_id"] != attempt_id or context["job_id"] != job_id:
+            raise SensitiveVaultError("partial evidence context does not match attempt/job")
+        artifact_id = artifact_ref.get("artifact_id")
+        envelope_sha256 = artifact_ref.get("envelope_sha256")
+        artifact_path = artifact_ref.get("path")
+        if not all(isinstance(value, str) and value for value in (artifact_id, envelope_sha256, artifact_path)):
+            raise ValueError("partial evidence artifact reference is incomplete")
+        canonical_context = {key: context[key] for key in required}
+        context_blob = json.dumps(canonical_context, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        context_digest = hashlib.sha256(context_blob.encode("utf-8")).hexdigest()
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                active = self.workflow_attempt_context(attempt_id)
+                if not active or any(active.get(key) != context.get(key) for key in (
+                    "attempt_id", "plan_id", "task_id", "task_key", "target", "capability_id"
+                )):
+                    raise SensitiveVaultError("attempt/task plan binding changed before partial seal")
+                binding = c.execute(
+                    "SELECT e.provider_id, e.provider_version, e.manifest_fingerprint, j.status "
+                    "FROM engine_v2_execution_jobs e JOIN jobs j ON j.id=e.job_id "
+                    "WHERE e.job_id=? AND e.capability_id=?",
+                    (job_id, context["capability_id"]),
+                ).fetchone()
+                if binding is None or binding["status"] != "failed":
+                    raise SensitiveVaultError("partial evidence requires a failed provider evidence job")
+                for key in ("provider_id", "provider_version", "manifest_fingerprint"):
+                    if binding[key] != context[key]:
+                        raise SensitiveVaultError("partial evidence provider binding changed")
+                evidence = c.execute(
+                    "SELECT 1 FROM evidence WHERE job_id=? AND kind='sensitive_evidence' "
+                    "AND name=? AND path=?",
+                    (job_id, artifact_id, artifact_path),
+                ).fetchone()
+                if evidence is None:
+                    raise SensitiveVaultError("partial artifact reference is not persisted as job evidence")
+                c.execute(
+                    "INSERT OR REPLACE INTO workflow_partial_evidence_seals "
+                    "(attempt_id,job_id,artifact_id,envelope_sha256,context_digest,seal_status,sealed_at) "
+                    "VALUES(?,?,?,?,?,'partial_terminal',?)",
+                    (attempt_id, job_id, artifact_id, envelope_sha256, context_digest, time.time()),
+                )
+                c.execute("COMMIT")
+                return True
+            except Exception:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                raise
+            finally:
+                c.close()
     def record_workflow_event(self, plan_id, event_type, detail):
         """Append one plan-scoped event after validating its canonical payload."""
         if not isinstance(plan_id, str) or not plan_id:
