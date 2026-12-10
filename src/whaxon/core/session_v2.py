@@ -454,8 +454,8 @@ class SmbSessionCapabilityProvider:
 
         password = os.environ.get("WHAXON_SMB_PASS", "")
         domain = os.environ.get("WHAXON_SMB_DOMAIN", "")
-        return bool(password) and not any(ch in password for ch in "\\r\\n\\0") and not any(
-            ch in domain for ch in "/:@\\r\\n\\0"
+        return bool(password) and not any(ch in password for ch in "\r\n\0") and not any(
+            ch in domain for ch in "/:@\r\n\0"
         )
 
     def resolve_task(
