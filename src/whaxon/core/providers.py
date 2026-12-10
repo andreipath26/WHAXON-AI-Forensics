@@ -100,6 +100,7 @@ _CATALOG_TARGETS = {
     "dnsrecon": ("hostname",),
     "arjun": ("url",),
     "netexec": ("hostname", "ip"),
+    "echo": ("hostname", "ip", "url"),
 }
 # These catalog tools connect to the assessed target directly. Their
 # supervised runner path pins DNS results and applies scoped egress.
@@ -247,15 +248,16 @@ class CatalogAdapterProvider:
             ):
                 continue
             provider_id = f"whaxon.adapter.{tool.id}"
+            fixture = tool.id == "echo"
             manifest = CapabilityManifest(
                 capability_id=f"tool.{tool.id}",
                 provider_id=provider_id,
                 provider_version=_catalog_version(tool),
                 transports=("local_process",),
                 target_types=_CATALOG_TARGETS[tool.id],
-                permissions=("network.scan",),
-                side_effects=("network_traffic", "target_service_logs"),
-                impact="moderate",
+                permissions=("local.fixture",) if fixture else ("network.scan",),
+                side_effects=("local_process",) if fixture else ("network_traffic", "target_service_logs"),
+                impact="low" if fixture else "moderate",
                 scope_mode=(
                     "pinned_network"
                     if tool.id in _PINNED_TARGET_SCANNERS else "network"
