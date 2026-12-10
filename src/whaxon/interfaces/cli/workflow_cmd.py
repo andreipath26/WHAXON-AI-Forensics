@@ -188,7 +188,7 @@ def _parser() -> argparse.ArgumentParser:
     session_command_propose.add_argument("--target", required=True, help="exact in-scope hostname or IP")
     session_command_propose.add_argument("--transport", required=True, choices=("ssh", "wmi"))
     session_command_propose.add_argument("--username", required=True)
-    session_command_propose.add_argument("--command", required=True)
+    session_command_propose.add_argument("--command", dest="command_text", required=True)
     session_command_propose.add_argument("--port", type=int)
     session_command_propose.add_argument("--save", action="store_true",
                                          help="persist only; approval and execution remain separate")
