@@ -503,7 +503,7 @@ class ToolRunner:
         self, *, target: str, job_id: str, packet_spec: dict | None = None,
         protocol: str | None = None, destination_port: int | None = None,
         timeout_s: float = 20.0, phase: str = "workflow",
-        lease_token: str | None = None,
+        lease_token: str | None = None, task_context=None,
     ) -> str:
         """Run one reviewed, typed Nemesis packet under an IPv4 systemd boundary."""
         import base64
@@ -515,6 +515,7 @@ class ToolRunner:
         from ..adapters.nemesis import (
             build_nemesis_argv, normalize_nemesis_packet_spec,
         )
+        from .network_confinement import NetworkConfinementClient
 
         if not isinstance(job_id, str) or not job_id:
             raise ValueError("a durable V2 execution identity is required for Nemesis")
@@ -538,9 +539,17 @@ class ToolRunner:
             if destination_port is not None:
                 packet_spec["destination_port"] = destination_port
         spec = normalize_nemesis_packet_spec(packet_spec, target)
-        if spec["layer"] == "l2":
-            raise RuntimeError("Nemesis L2 injection is unavailable until kernel-level egress confinement is implemented")
+        if task_context is None or getattr(task_context, "target", None) != target:
+            raise RuntimeError("Nemesis requires scheduler-owned plan-bound task context")
+        if normalize_nemesis_packet_spec(getattr(task_context, "inputs", {}), target) != spec:
+            raise RuntimeError("Nemesis packet spec differs from approved task inputs")
+        plan_id, task_id = getattr(task_context, "_plan_id", None), getattr(task_context, "id", None)
+        attempt_id = getattr(task_context, "_attempt_id", None)
+        if not all(isinstance(value, str) and value for value in (plan_id, task_id, attempt_id)):
+            raise RuntimeError("Nemesis requires a scheduler-owned active attempt identity")
         argv = build_nemesis_argv(target=target, packet_spec=spec)
+        confinement = NetworkConfinementClient()
+        lease = confinement.prepare(plan_id=plan_id, task_id=task_id, attempt_id=attempt_id)
         runtime_dir = os.environ.get(
             "WHAXON_SCANNER_RUNTIME_DIR",
             os.environ.get("WHAXON_CORE_RUNTIME_DIR", ""),
@@ -576,11 +585,15 @@ class ToolRunner:
                 tool_id="nemesis", job_id=job_id, argv=argv, target=target,
                 timeout_s=min(float(timeout_s), 20.0), phase=phase,
                 lease_token=lease_token, nemesis_packet_spec=spec,
-                nemesis_materialized_paths=paths,
+                nemesis_materialized_paths=paths, nemesis_network_lease=lease,
+                nemesis_task_context=task_context,
             )
         finally:
-            import shutil
-            shutil.rmtree(task_dir, ignore_errors=True)
+            try:
+                confinement.release(lease.lease_id)
+            finally:
+                import shutil
+                shutil.rmtree(task_dir, ignore_errors=True)
 
     def _run_msf_session(
         self, session_id: str, command: str, timeout_s: float,
@@ -1145,7 +1158,7 @@ class ToolRunner:
 
     def _sandbox_nemesis_argv(
         self, argv: Sequence[str], target: str, *,
-        packet_spec: dict, materialized_paths: dict[str, str],
+        packet_spec: dict, materialized_paths: dict[str, str], network_lease,
     ) -> list[str]:
         """Confine typed IPv4 packet generation to one approved target."""
         import ipaddress
@@ -1156,8 +1169,8 @@ class ToolRunner:
             materialize_placeholders, validate_nemesis_argv,
         )
 
-        if packet_spec.get("layer") == "l2":
-            raise RuntimeError("Nemesis L2 injection is unavailable without kernel-level egress confinement")
+        if not network_lease or not getattr(network_lease, "namespace_path", ""):
+            raise RuntimeError("Nemesis requires a provisioned per-task network namespace")
         validate_nemesis_argv(tuple(argv), target, packet_spec)
         materialized_argv = materialize_placeholders(list(argv), materialized_paths)
         validate_nemesis_argv(
@@ -1184,18 +1197,23 @@ class ToolRunner:
         systemd_run = shutil.which("systemd-run")
         if not systemd_run:
             raise RuntimeError("systemd-run is required for Nemesis capability and egress confinement")
+        layer = packet_spec["layer"]
         command = [
             systemd_run, "--system", "--wait", "--collect", "--pipe", "--quiet",
             "--unit=whaxon-nemesis-" + uuid.uuid4().hex + ".service",
-            "--property=IPAddressDeny=any",
-            f"--property=IPAddressAllow={target_ip.compressed}/32",
-            "--property=RestrictAddressFamilies=AF_INET",
+            f"--property=NetworkNamespacePath={network_lease.namespace_path}",
+            f"--property=RestrictAddressFamilies={'AF_PACKET' if layer == 'l2' else 'AF_INET'}",
             "--property=CapabilityBoundingSet=CAP_NET_RAW",
             "--property=AmbientCapabilities=CAP_NET_RAW",
             "--property=NoNewPrivileges=yes", "--property=PrivateTmp=yes",
             "--property=ProtectSystem=strict", "--property=ProtectHome=yes",
             "--property=RestrictSUIDSGID=yes",
         ]
+        if layer == "l3":
+            command.extend([
+                "--property=IPAddressDeny=any",
+                f"--property=IPAddressAllow={target_ip.compressed}/32",
+            ])
         for file_path in materialized_paths.values():
             command.append(f"--property=BindReadOnlyPaths={file_path}")
         try:
@@ -1366,6 +1384,8 @@ class ToolRunner:
         lease_token: str | None = None,
         nemesis_packet_spec: dict | None = None,
         nemesis_materialized_paths: dict[str, str] | None = None,
+        nemesis_network_lease=None,
+        nemesis_task_context=None,
     ) -> str:
         if job_id is None:
             job_id = uuid.uuid4().hex[:12]
@@ -1380,6 +1400,7 @@ class ToolRunner:
                 argv = self._sandbox_nemesis_argv(
                     argv, target, packet_spec=nemesis_packet_spec,
                     materialized_paths=nemesis_materialized_paths,
+                    network_lease=nemesis_network_lease,
                 )
             else:
                 argv = self._sandbox_tool_argv(argv, target, tool_id=tool_id)
