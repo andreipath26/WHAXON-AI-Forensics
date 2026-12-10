@@ -2408,6 +2408,74 @@ class JobStore:
         finally:
             c.close()
 
+    def workflow_attempt_evidence_context(self, attempt_id):
+        """Return trusted immutable binding for a completed, sealed provider attempt."""
+        if not isinstance(attempt_id, str) or not attempt_id:
+            return None
+        c = self._conn()
+        try:
+            row = c.execute(
+                "SELECT a.id AS attempt_id, t.id AS task_id, t.task_key, "
+                "p.id AS plan_id, t.capability_id, t.target, e.job_id, "
+                "e.provider_id, e.provider_version, e.manifest_fingerprint "
+                "FROM task_attempts a "
+                "JOIN workflow_tasks t ON t.id=a.task_id "
+                "JOIN workflow_plans p ON p.id=t.plan_id "
+                "JOIN engine_v2_execution_jobs e "
+                "ON e.capability_id=t.capability_id "
+                "AND e.provider_id IS NOT NULL "
+                "AND e.provider_version IS NOT NULL "
+                "AND e.manifest_fingerprint IS NOT NULL "
+                "JOIN engine_v2_provider_result_seals s "
+                "ON s.attempt_id=a.id AND s.job_id=e.job_id "
+                "WHERE a.id=? AND a.status='succeeded' "
+                "AND t.status='succeeded' AND e.job_id IS NOT NULL",
+                (attempt_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            result = dict(row)
+            if not all(result.get(field) for field in (
+                "attempt_id", "task_id", "plan_id", "job_id", "capability_id",
+                "provider_id", "provider_version", "manifest_fingerprint",
+            )):
+                return None
+            return result
+        finally:
+            c.close()
+
+    def record_workflow_event(self, plan_id, event_type, detail):
+        """Append one plan-scoped event after validating its canonical payload."""
+        if not isinstance(plan_id, str) or not plan_id:
+            raise ValueError("valid workflow plan identity required")
+        if not isinstance(event_type, str) or not event_type.strip() or len(event_type) > 160:
+            raise ValueError("valid workflow event type required")
+        if not isinstance(detail, dict):
+            raise TypeError("workflow event detail must be a mapping")
+        detail_json = json.dumps(detail, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        if len(detail_json.encode("utf-8")) > 65536:
+            raise ValueError("workflow event detail exceeds 64 KiB")
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                if c.execute("SELECT 1 FROM workflow_plans WHERE id=?", (plan_id,)).fetchone() is None:
+                    raise ValueError("workflow plan does not exist")
+                c.execute(
+                    "INSERT INTO workflow_events (plan_id, event_type, detail_json, at) "
+                    "VALUES (?, ?, ?, ?)",
+                    (plan_id, event_type.strip(), detail_json, time.time()),
+                )
+                event_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+                c.execute("COMMIT")
+                return int(event_id)
+            except Exception:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                raise
+            finally:
+                c.close()
+
     def workflow_attempt_owned(self, attempt_id):
         """Read ownership fencing state before invoking any provider."""
         c = self._conn()
