@@ -645,14 +645,14 @@ class JobStore:
         return self._sensitive_vault().seal_column(value, table=table, column=column, row_id=identity)
 
     def _include_identity_columns(self, sql):
-        match = re.match(r"\\s*SELECT\\s+(DISTINCT\\s+)?(.+?)\\s+FROM\\s+(.+)$", sql, re.IGNORECASE | re.DOTALL)
+        match = re.match(r"\s*SELECT\s+(DISTINCT\s+)?(.+?)\s+FROM\s+(.+)$", sql, re.IGNORECASE | re.DOTALL)
         if not match:
             return sql
         distinct, projection, remainder = match.groups()
-        if "*" in projection or re.search(r"\\b(GROUP\\s+BY|UNION|INTERSECT|EXCEPT)\\b", remainder, re.IGNORECASE):
+        if "*" in projection or re.search(r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT)\b", remainder, re.IGNORECASE):
             return sql
         tables = []
-        for found in re.finditer(r"\\b(?:FROM|JOIN)\\s+([A-Za-z_][A-Za-z0-9_]*)", "FROM " + remainder, re.IGNORECASE):
+        for found in re.finditer(r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)", "FROM " + remainder, re.IGNORECASE):
             table = found.group(1).lower()
             if table in _SENSITIVE_COLUMNS and table not in tables:
                 tables.append(table)
@@ -679,38 +679,67 @@ class JobStore:
             raise SensitiveVaultError("Encrypted database column row binding mismatch")
         return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
     def _protect_sensitive_write(self, connection, sql, parameters):
-        if not isinstance(parameters, (tuple, list)):
+        write = re.match(r"\\s*(INSERT|REPLACE|UPDATE)\\s+(?:OR\\s+\\w+\\s+)?(?:INTO\\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
+        if not write or write.group(2).lower() not in _SENSITIVE_COLUMNS:
             return parameters
+        table = write.group(2).lower()
+        if not isinstance(parameters, (tuple, list)):
+            raise ValueError(f"Sensitive SQL writes to {table} require positional parameters")
         params = list(parameters)
-        insert = re.match(r"\s*INSERT(?:\s+OR\s+\w+)?\s+INTO\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*VALUES\s*\(", sql, re.IGNORECASE)
+        insert = re.match(r"\\s*(?:INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO|REPLACE\\s+INTO)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*\\(([^)]*)\\))?\\s*VALUES\\s*\\(([^)]*)\\)", sql, re.IGNORECASE | re.DOTALL)
         if insert:
-            table = insert.group(1).lower()
-            columns = [part.strip().strip('"[]') for part in insert.group(2).split(",")]
-            if table not in _SENSITIVE_COLUMNS:
-                return parameters
-            if len(columns) != len(params):
+            actual_table = insert.group(1).lower()
+            if actual_table != table:
+                raise ValueError("Sensitive INSERT table parsing mismatch")
+            if insert.group(2):
+                columns = [part.strip().strip('"[]') for part in insert.group(2).split(",")]
+            else:
+                columns = [row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()]
+            expressions = [part.strip() for part in insert.group(3).split(",")]
+            if len(columns) != len(expressions):
                 raise ValueError(f"Unsupported sensitive INSERT shape for {table}")
-            row = dict(zip(columns, params))
+            row = {}
+            offsets = []
+            param_index = 0
+            for column, expression in zip(columns, expressions):
+                offsets.append(param_index if expression == "?" else None)
+                if expression == "?":
+                    row[column] = params[param_index]
+                    param_index += 1
+                else:
+                    if "?" in expression:
+                        if column in _SENSITIVE_COLUMNS[table]:
+                            raise ValueError(f"Unsupported parameter expression for sensitive {table}.{column}")
+                        param_index += expression.count("?")
+                    else:
+                        row[column] = None
+            if param_index != len(params):
+                raise ValueError(f"Sensitive INSERT bind count mismatch for {table}")
             self._row_identity(table, row)
             for i, column in enumerate(columns):
-                if column in _SENSITIVE_COLUMNS[table]:
-                    params[i] = self._seal_sensitive_cell(table, column, row, params[i])
+                parameter_index = offsets[i]
+                if column not in _SENSITIVE_COLUMNS[table] or parameter_index is None:
+                    continue
+                params[parameter_index] = self._seal_sensitive_cell(table, column, row, params[parameter_index])
             return tuple(params)
-        update = re.match(r"\s*UPDATE\\s+([A-Za-z_][A-Za-z0-9_]*)\s+SET\s+(.+?)\s+WHERE\s+(.+?)\s*;?\s*$", sql, re.IGNORECASE | re.DOTALL)
+        update = re.match(r"\\s*UPDATE\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+SET\\s+(.+?)\\s+WHERE\\s+(.+?)\\s*;?\\s*$", sql, re.IGNORECASE | re.DOTALL)
         if update:
-            table = update.group(1).lower()
-            if table not in _SENSITIVE_COLUMNS:
-                return parameters
             assignments = [part.strip() for part in update.group(2).split(",")]
             sensitive = []
             offset = 0
             for assignment in assignments:
-                part = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*\\?", assignment)
-                if part and part.group(1) in _SENSITIVE_COLUMNS[table]:
-                    sensitive.append((offset, part.group(1)))
-                offset += assignment.count("?")
+                name = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\\s*=", assignment)
+                if not name:
+                    raise ValueError(f"Unsupported sensitive UPDATE assignment for {table}")
+                column = name.group(1)
+                expression = assignment[name.end():].strip()
+                if column in _SENSITIVE_COLUMNS[table]:
+                    if expression != "?":
+                        raise ValueError(f"Unsupported sensitive UPDATE expression for {table}.{column}")
+                    sensitive.append((offset, column))
+                offset += expression.count("?")
             if not sensitive:
-                return parameters
+                raise ValueError(f"Sensitive-table UPDATE to {table} has no safely handled value")
             where = update.group(3).rstrip(";")
             rows = connection.execute(f"SELECT {', '.join(_SENSITIVE_PRIMARY_KEYS[table])} FROM {table} WHERE {where}", tuple(params[offset:])).fetchall()
             if len(rows) != 1:
@@ -719,7 +748,7 @@ class JobStore:
             for index, column in sensitive:
                 params[index] = self._seal_sensitive_cell(table, column, row_values, params[index])
             return tuple(params)
-        return parameters
+        raise ValueError(f"Unsupported write shape for sensitive table {table}; refusing plaintext write")
     def _conn(self):
         c = sqlite3.connect(
             self.path, timeout=10.0, isolation_level=None, factory=_SensitiveConnection
