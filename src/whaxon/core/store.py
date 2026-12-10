@@ -695,6 +695,41 @@ class JobStore:
         identity = self._row_identity(table, row_values)
         return self._sensitive_vault().seal_column(value, table=table, column=column, row_id=identity)
 
+    def _rewrite_sensitive_scalar_subqueries(self, sql):
+        pattern = re.compile(r"\(\s*SELECT\s+([A-Za-z_][A-Za-z0-9_]*\.)?([A-Za-z_][A-Za-z0-9_]*)\s+FROM\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_]*))?", re.IGNORECASE)
+        reserved = {"where", "join", "left", "right", "inner", "outer", "cross", "full", "order", "group", "limit", "offset", "on", "union"}
+        def replace(match):
+            column = match.group(2).lower()
+            table = match.group(3).lower()
+            alias = (match.group(4) or table).lower()
+            if alias in reserved or table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+                return match.group(0)
+            source = match.group(1).rstrip(".") if match.group(1) else alias
+            keys = _SENSITIVE_PRIMARY_KEYS[table]
+            args = [repr(table), repr(column), source + "." + column]
+            args.extend(source + "." + key for key in keys)
+            suffix = " " + match.group(4) if match.group(4) else ""
+            return "(SELECT whaxon_decrypt(" + ", ".join(args) + ") FROM " + match.group(3) + suffix
+        return pattern.sub(replace, sql)
+
+    def _sql_decrypt(self, table, column, value, *primary_key_values):
+        from .sensitive_vault import SensitiveVaultError
+        table = str(table).lower()
+        column = str(column).lower()
+        if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+            raise SensitiveVaultError("SQL decrypt requested for an unclassified column")
+        if not isinstance(value, str) or not value.startswith(_ENCRYPTED_COLUMN_PREFIX):
+            return value
+        keys = _SENSITIVE_PRIMARY_KEYS[table]
+        if len(primary_key_values) != len(keys):
+            raise SensitiveVaultError("SQL decrypt requires the complete source primary key")
+        identity = self._row_identity(table, dict(zip(keys, primary_key_values)))
+        envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
+        context = envelope.get("context", {})
+        if context.get("table") != table or context.get("column") != column or context.get("row_id") != identity:
+            raise SensitiveVaultError("SQL decrypt source row does not match encrypted context")
+        return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
+
     def _include_identity_columns(self, sql):
         match = re.match(r"\\s*SELECT\\s+(DISTINCT\\s+)?(.+?)\\s+FROM\\s+(.+)$", sql, re.IGNORECASE | re.DOTALL)
         if not match:
