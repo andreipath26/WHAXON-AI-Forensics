@@ -496,7 +496,7 @@ _HYDRA_INPUT_SCHEMA = {
         "mask_charset": {"type": "string", "pattern": "^[aA1!]{1,4}$", "x-whaxon-modes": ["generated_mask"], "x-whaxon-required-when": {"credential_mode": "generated_mask"}},
         "ssh_key_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["ssh_private_key"], "x-whaxon-required-when": {"credential_mode": "ssh_private_key"}},
         "url_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["proxy_url_list"], "x-whaxon-required-when": {"credential_mode": "proxy_url_list"}},
-        "secondary_targets": {"type": "array", "maxItems": 256, "items": {"type": "string", "maxLength": 2048}},
+        "secondary_targets": {"type": "array", "maxItems": 256, "items": {"type": "string", "maxLength": 2048}, "x-whaxon-services": ["http-proxy", "http-proxy-urlenum"], "x-whaxon-required-when": {"service": ["http-proxy", "http-proxy-urlenum"]}},
         "attempt_interval_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "response_timeout_s": {"type": "integer", "minimum": 1, "maximum": 60},
         "ip_family": {"type": "string", "enum": ["auto", "ipv4", "ipv6"]},
