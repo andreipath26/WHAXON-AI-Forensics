@@ -341,6 +341,7 @@ class Core:
 
         termination = {
             **process_result,
+            "required": bool(active_ids),
             "active_attempt_ids": list(active_ids),
             "provider_connection_errors": termination_errors,
         }
