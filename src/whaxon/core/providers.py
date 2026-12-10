@@ -1148,13 +1148,21 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
             "partial" if payload.get("cancelled") or payload.get("exit_code") != 0
             else "complete"
         )
+        capture.artifact_ref = artifact
+        capture.context = context
+        capture.proxy_effects = proxy_effects
+        receipt_status = "unverified" if secondary_urls else "not_applicable"
         return ("hydra capture_status={} artifact={} ciphertext_sha256={} credential_findings={} "
                 "exit_code={} proxy_side_effects={} secondary_url_count={} secondary_urls_sha256={} "
-                "target_receipt=unverified").format(
+                "target_receipt={}").format(
             capture_status, artifact["artifact_id"], artifact["ciphertext_sha256"],
             len(findings), payload.get("exit_code"), proxy_effects["proxy_side_effects"],
             proxy_effects["secondary_url_count"], proxy_effects["secondary_urls_sha256"],
+            receipt_status,
         )
+    capture.artifact_ref = None
+    capture.context = None
+    capture.proxy_effects = None
     return capture
 
 class CatalogAdapterProvider:
