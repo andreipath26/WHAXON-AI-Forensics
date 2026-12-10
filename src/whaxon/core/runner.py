@@ -973,7 +973,7 @@ class ToolRunner:
         return _SessionProcessResult(text, code, cancelled=cancelled, output_truncated=output_truncated)
 
     async def _run_wmi_session(self, session_id: str, command: str,
-                              timeout_s: float) -> str:
+                              timeout_s: float, *, network_lease=None) -> str:
         """Run a command over WMI via impacket-wmiexec.
 
         session_id format: wmi:user@host[:port]. Credentials come from
@@ -1022,9 +1022,16 @@ class ToolRunner:
         argv.append(prefix + user + "@" + host)
         argv.append(command)
         argv += ["-port", str(target_port)]
-        # Keep the WMI process inside the approved host egress boundary. The
-        # password is sent through stdin and never placed in argv or the audit.
-        argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="wmi_exec")
+        # V2 WMI must run in the scheduler-authorized task slice. The
+        # per-task nft/BPF boundary enforces 445, endpoint mapper 135, and the
+        # exact approved dynamic RPC range from the immutable plan.
+        if network_lease is None:
+            raise RuntimeError("WMI execution requires an active per-task network lease")
+        # Password remains on stdin, never argv or the audit.
+        argv = self._sandbox_tool_argv(
+            argv, target_for_scope, tool_id="wmi_exec",
+            network_lease=network_lease,
+        )
         child_env = self._sanitize_tool_environment()
         try:
             proc = await _asyncio.create_subprocess_exec(
@@ -1120,6 +1127,7 @@ class ToolRunner:
         job_id: str | None = None,
         timeout_s: float = 15.0,
         extra_args: str = "",
+        task_context=None,
     ) -> str:
         """Run a session-scoped tool inside a Metasploit session.
 
@@ -1166,10 +1174,29 @@ class ToolRunner:
             execution_code = int(getattr(result, "exit_code", 0))
         elif transport in ("wmi", "ssh"):
             # These process-backed transports return the actual local client
-            # exit status. Preserve it in durable evidence instead of
-            # manufacturing a successful JobFinished event for an error string.
+            # exit status. WMI additionally requires its exact scheduler task
+            # context so the privileged service can derive and install the
+            # plan-bound DCOM RPC port policy before process creation.
             if transport == "wmi":
-                result = await self._run_wmi_session(session_id, command, timeout_s)
+                if task_context is None:
+                    raise RuntimeError("V2 WMI execution requires scheduler-owned task context")
+                plan_id = getattr(task_context, "_plan_id", None)
+                attempt_id = getattr(task_context, "_attempt_id", None)
+                task_id = getattr(task_context, "id", None)
+                if not all(isinstance(value, str) and value for value in (plan_id, attempt_id, task_id)):
+                    raise RuntimeError("V2 WMI execution requires exact plan/attempt identity")
+                from .network_confinement import NetworkConfinementClient
+                network_client = NetworkConfinementClient()
+                network_lease = network_client.prepare(
+                    plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
+                )
+                try:
+                    result = await self._run_wmi_session(
+                        session_id, command, timeout_s, network_lease=network_lease,
+                    )
+                finally:
+                    if not network_client.release(network_lease.lease_id):
+                        raise RuntimeError("WMI network confinement lease could not be released")
             else:
                 result = await self._run_ssh_session(session_id, command, timeout_s)
             output = str(result)
