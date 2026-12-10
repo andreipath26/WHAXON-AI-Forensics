@@ -191,11 +191,11 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 - **TLS certificate observations:** `tool.verify_tls_observation`, `tool.retest_tls_observation` (IP literal or IP-literal URL)
 - **Execution model:** Runs in isolated, killable child processes with per-request parent IPC scope/authorization checks, curated reference payloads (`sql_injection`, `xss`, `command_injection`, `lfi_rfi`, `ssrf`, `crlf`), request-context replay, and explicit verdicts (`verified`, `still_vulnerable`, `fixed`, `candidate` / `inconclusive`). A process exit code, scanner alert label, or AI confidence score alone is never treated as proof.
 
-#### Scoped packet-probing provider — Nemesis (1 capability)
+#### Nemesis packet crafting and injection — integration gap
 
-- **`network.packet.inject` (`whaxon.nemesis`, `high` impact):** Sends at most **one** IPv4 TCP SYN, UDP datagram, or ICMP echo probe per approved task (`whaxon workflow plan propose-nemesis`).
-- **Confinement & evidence boundaries:** Requires canonical IPv4 literal targets, enabled pinned scope, an installed `nemesis` binary, exact plan-bound approval, and Linux transient `systemd-run` confinement restricted to one destination `/32`, `AF_INET`, `CAP_NET_RAW`, and an unprivileged user. Output is parsed strictly as generator activity (`packet_probe_activity`, `target_receipt_verified: false`) without claiming target receipt or response.
-- **Explicitly excluded:** Layer-2 injection, ARP, DHCP, Ethernet, IGMP, generic IP, OSPF, RIP, DNS payload crafting, spoofed sources, fragmentation, redirects, broadcast/multicast, arbitrary payloads, and repeated-packet modes.
+- **Current V2 implementation:** `network.packet.inject` (`whaxon.nemesis`, `high`) currently dispatches one IPv4 TCP SYN, UDP datagram, or ICMP echo packet per approved task and records generator output without claiming target receipt.
+- **Required full integration:** Nemesis upstream supports ARP/RARP, DNS, Ethernet, ICMP, IGMP, IP, OSPF, RIP, TCP, UDP, DHCP, Layer 2/Layer 3 modes, payload files, IP/TCP option files, and repeated sends. Those capabilities are not authorized exclusions; they remain implementation work in the V2 plan/provider, task schemas, confinement, evidence, UI and tests.
+- **Current gap:** WHAXON's provider and Linux systemd confinement have not yet been extended to the full protocol and link-layer surface. Until that work is implemented, readiness must describe the individual mode as unavailable rather than imply full Nemesis support.
 
 #### Bounded session inspection providers (5 capabilities)
 
@@ -206,13 +206,15 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 
 - `lab.initial_access.samba_usermap` (`whaxon.msf.metasploitable-lab`): Disabled by default; strictly gated behind `WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1` and pinned to the fixed controlled-lab target `172.28.0.10`.
 
-### 3. Additional catalog tools, import adapters, and intentionally excluded surfaces
+### 3. Remaining catalog and transport integrations
 
-Beyond the 15 admitted V2 CLI scanners and 5 bounded V2 session operations, `src/whaxon/data/tools.json` (25 total tool entries) and `src/whaxon/adapters/` include:
+The packaged `src/whaxon/data/tools.json` contains 25 tool entries. The current provider registry admits only a subset; the remaining entries are implementation gaps, not user-approved exclusions:
 
-- **Intentionally unadmitted CLI catalog entries:** `hydra` (credential brute-forcing; requires credential-specific authorization and target service templates), `impacket` (`impacket-secretsdump`; requires target credentials), and `echo` (test fixture only).
-- **Intentionally excluded arbitrary-command session transports:** `ssh_cmd` (no registered adapter) and `wmi_exec` (arbitrary remote command execution without a fixed command allowlist).
-- **Import and offline adapters:** Burp Suite XML (`burp` / `whaxon burp-import`), HTTP Archive (`har`), offline NTLM cracking hook (`hashcat`), and attack-chain pivot graph tracking (`pivot.py`). Web MSF run/exec/POST portfwd routes remain hard-disabled.
+- `hydra`: add an approved, typed credential-audit provider with explicit service, credential-source, rate, attempt, scope, and evidence controls.
+- `impacket`: expose supported modules through typed provider operations, including secretsdump, with credential references kept outside task inputs and full plan-bound audit.
+- `ssh_cmd` and `wmi_exec`: integrate through typed, plan-approved session operations with credential isolation, host identity checks, command policy, timeouts, process lifecycle and evidence.
+- `echo`: retain as a fixture and complete its provider-path coverage so catalog-to-provider reconciliation has no unexplained entry.
+- Existing import/offline adapters include Burp Suite XML, HAR, offline NTLM cracking, and pivot tracking; each requires an explicit V2 ingestion or analysis workflow if it is part of the advertised product surface.
 
 ### 4. Scope enforcement, confinement, and forensic integrity
 
