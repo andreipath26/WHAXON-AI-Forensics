@@ -25,8 +25,14 @@ def rotate_sensitive_database_key(
         info = db_path.lstat()
     except OSError as exc:
         raise SensitiveVaultError(f"Cannot access JobStore database: {exc}") from exc
-    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
-        raise SensitiveVaultError("JobStore database must be an existing regular file, not a symlink")
+    if (
+        stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode)
+        or info.st_uid != os.geteuid() or info.st_nlink != 1
+        or stat.S_IMODE(info.st_mode) & 0o022
+    ):
+        raise SensitiveVaultError(
+            "JobStore database must be a service-owned regular file with no unsafe write permissions"
+        )
 
     vault_root = db_path.parent / "sensitive-evidence"
     old_vault = SensitiveEvidenceVault(vault_root, old_key_file)
