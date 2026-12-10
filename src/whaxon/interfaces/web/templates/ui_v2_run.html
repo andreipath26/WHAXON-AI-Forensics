@@ -184,6 +184,7 @@
     <button id="v2-save-followups" class="px-space-sm py-1 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm" type="button" disabled>Save Follow-up Proposal</button>
   </div>
   <div id="v2-evidence-preview" class="mt-space-xs rounded bg-surface-container-lowest p-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite" hidden></div>
+  <div id="v2-recovery-panel" class="mt-space-xs rounded bg-surface-container-lowest p-space-sm font-code-sm text-code-sm text-on-surface-variant" aria-live="polite" hidden></div>
   <p id="v2-run-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">No V2 workflow selected.</p>
   <div id="v2-plan-tasks" class="mt-space-xs space-y-1 font-code-sm text-code-sm text-on-surface-variant" aria-live="polite"></div>
   <p class="mt-space-xs font-body-sm text-body-sm text-outline">Submission persists a run request; it does not mean execution completed. The worker rechecks scope, provider binding and exact-task approval. Approval must be granted separately.</p>
@@ -615,6 +616,7 @@
   const v2PreviewFollowups = $("v2-propose-followups");
   const v2SaveFollowups = $("v2-save-followups");
   const v2EvidencePreview = $("v2-evidence-preview");
+  const v2RecoveryPanel = $("v2-recovery-panel");
   let v2PreviewInProgress = false;
   let v2Plan = null;
   let v2RequestId = null;
@@ -692,6 +694,11 @@
     v2InputFields.replaceChildren();
     const selected = v2Capabilities.get(v2CapabilitySelect?.value);
     if (!selected) return;
+    if (!selected.ready) {
+      v2AuthoringSay("This registered provider is not executable: " +
+        (selected.provider.reason || selected.provider.readiness || "provider readiness unavailable"));
+      return;
+    }
     const schema = selected.manifest.input_schema || {};
     const properties = schema.properties || {};
     const required = new Set(schema.required || []);
@@ -776,33 +783,46 @@
       const providers = new Map(inventory.map(item => [item.capability_id, item]));
       v2Capabilities = new Map();
       for (const manifest of manifests) {
-        const provider = providers.get(manifest.capability_id);
-        const schema = manifest.input_schema || {};
-        const properties = schema.properties || {};
-        const required = schema.required || [];
-        if (!provider || provider.installed !== true || provider.selected_for_execution !== true ||
-            !provider.provider_id || provider.provider_id !== manifest.provider_id ||
-            !provider.manifest_fingerprint || provider.provider_version !== manifest.provider_version ||
-            schema.type !== "object" || !properties || Array.isArray(properties) ||
-            schema.additionalProperties !== false) continue;
-        v2Capabilities.set(manifest.capability_id, {manifest, provider});
-      }
-      v2CapabilitySelect.replaceChildren(new Option(
-        v2Capabilities.size ? "Choose installed capability…" : "No eligible installed V2 provider",
-        "",
-      ));
-      for (const [capabilityId, value] of v2Capabilities) {
-        v2CapabilitySelect.add(new Option(
-          `${capabilityId} · ${value.provider.provider_id} · ${value.manifest.impact}`,
-          capabilityId,
+        const providerRows = new Map(inventory.map(item =>
+          [`${item.capability_id}::${item.provider_id}`, item],
         ));
-      }
-      v2CapabilitySelect.disabled = v2Capabilities.size === 0;
-      v2RenderCapabilityInputs();
-      if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || v2Capabilities.size === 0;
-      v2AuthoringSay(v2Capabilities.size
-        ? `${v2Capabilities.size} installed provider(s) are available for schema-driven plan authoring.`
-        : "No installed, selected V2 provider is currently ready. Existing plans remain available above.");
+        v2Capabilities = new Map();
+        for (const manifest of manifests) {
+          const provider = providerRows.get(`${manifest.capability_id}::${manifest.provider_id}`);
+          const schema = manifest.input_schema || {};
+          const properties = schema.properties || {};
+          if (!provider || provider.selected_for_execution !== true ||
+              !provider.provider_id || provider.provider_id !== manifest.provider_id ||
+              !provider.manifest_fingerprint || provider.provider_version !== manifest.provider_version ||
+              schema.type !== "object" || !properties || Array.isArray(properties) ||
+              schema.additionalProperties !== false) continue;
+          v2Capabilities.set(manifest.capability_id, {
+            manifest, provider, ready: provider.executable === true,
+          });
+        }
+        const readyCount = [...v2Capabilities.values()].filter(item => item.ready).length;
+        v2CapabilitySelect.replaceChildren(new Option(
+          readyCount ? "Choose executable capability…" : "No executable V2 provider",
+          "",
+        ));
+        for (const [capabilityId, value] of v2Capabilities) {
+          const status = value.ready ? "ready" : (value.provider.readiness || "blocked") +
+            (value.provider.reason ? ": " + value.provider.reason : "");
+          const option = new Option(
+            `${capabilityId} · ${value.provider.provider_id} · ${value.manifest.impact} · ${status}`,
+            capabilityId,
+          );
+          option.disabled = !value.ready;
+          v2CapabilitySelect.add(option);
+        }
+        v2CapabilitySelect.disabled = readyCount === 0;
+        v2RenderCapabilityInputs();
+        if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || readyCount === 0;
+        v2AuthoringSay(readyCount
+          ? `${readyCount} selected provider(s) are executable; unavailable registered providers remain listed with readiness reasons.`
+          : v2Capabilities.size
+            ? "Registered provider contracts are listed, but none is executable. See readiness reasons; the server will also validate availability."
+            : "No selected V2 provider contract is registered. Existing plans remain available above.");
       v2SetControls();
     } catch (error) {
       v2CapabilitySelect.replaceChildren(new Option("Provider inventory unavailable", ""));
@@ -836,7 +856,11 @@
     const selected = v2Capabilities.get(v2CapabilitySelect?.value);
     if (!target) { v2AuthoringSay("Enter an authorized target in the Run target field above.", true); targetInput?.focus(); return; }
     if (!objective) { v2AuthoringSay("Enter the mission objective.", true); v2ObjectiveInput?.focus(); return; }
-    if (!selected) { v2AuthoringSay("Choose an installed V2 capability.", true); return; }
+    if (!selected) { v2AuthoringSay("Choose an executable V2 capability.", true); return; }
+    if (!selected.ready) {
+      v2AuthoringSay("Provider is not executable: " + (selected.provider.reason || selected.provider.readiness || "readiness unavailable"), true);
+      return;
+    }
     const isPassiveDns = selected.manifest.capability_id === "dns.recon.passive";
     if (isPassiveDns && !v2IsPassiveDnsHostname(target)) {
       v2AuthoringSay("Passive DNS accepts an ASCII hostname only; enter a hostname without a URL, path, or IP address.", true);
@@ -896,6 +920,10 @@
   const v2ClearLoadedPlan = () => {
     v2Plan = null;
     v2Tasks?.replaceChildren();
+    if (v2RecoveryPanel) {
+      v2RecoveryPanel.hidden = true;
+      v2RecoveryPanel.replaceChildren();
+    }
     if (v2EvidencePreview) {
       v2EvidencePreview.hidden = true;
       v2EvidencePreview.replaceChildren();
