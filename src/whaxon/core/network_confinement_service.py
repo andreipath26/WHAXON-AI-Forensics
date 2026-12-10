@@ -66,9 +66,25 @@ def _run(argv: list[str], *, input_text: str | None = None, timeout: float = 15.
 def _ensure_root() -> None:
     if os.geteuid() != 0:
         raise PermissionError("network confinement service must run as root")
-    for binary in ("nft", "systemctl", "ip", "tc"):
-        if not __import__("shutil").which(binary):
+    import shutil
+
+    for binary in ("nft", "systemctl", "ip", "tc", "clang", "bpftool"):
+        if not shutil.which(binary):
             raise FileNotFoundError(f"required network confinement binary is missing: {binary}")
+    if not Path("/sys/fs/cgroup/cgroup.controllers").is_file():
+        raise RuntimeError("network confinement requires a mounted cgroup v2 hierarchy")
+    try:
+        mounts = Path("/proc/self/mounts").read_text(encoding="ascii")
+    except OSError as exc:
+        raise RuntimeError("cannot verify required bpffs mount") from exc
+    bpffs_mounted = any(
+        len(fields := line.split()) >= 3
+        and fields[1] == "/sys/fs/bpf"
+        and fields[2] == "bpf"
+        for line in mounts.splitlines()
+    )
+    if not bpffs_mounted:
+        raise RuntimeError("network confinement requires bpffs mounted at /sys/fs/bpf")
 
 
 def _safe_slice(lease_id: str) -> str:
