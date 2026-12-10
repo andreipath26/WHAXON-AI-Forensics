@@ -578,7 +578,9 @@ class SmbSessionCapabilityProvider:
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
             else:
-                text = str(await self.runner._run_smb_session(session_id, command, timeout_s) or "")
+                result = await self.runner._run_smb_session(session_id, command, timeout_s)
+                text = str(result or "")
+                exit_code = int(getattr(result, "exit_code", 0))
             if text.startswith("[error]") or exit_code != 0:
                 raise RuntimeError(text or f"SMB provider exited with status {exit_code}")
             from ..adapters import get_adapter
