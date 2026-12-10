@@ -124,6 +124,7 @@ class Core:
         from .capabilities import CapabilityRegistry
         from .dns_full_v2 import DnsFullPostureProvider
         from .headers_v2 import HeadersReconProvider
+        from .hashcat_v2 import HashcatCapabilityProvider
         from .http_recon_v2 import PassiveHttpsReconProvider
         from .lab_access import MetasploitableLabAccessProvider
         from .nemesis_provider import NemesisProvider
@@ -212,9 +213,13 @@ class Core:
             scope=self.scope,
             suppress_legacy_followup=self.automator.suppress_legacy_followup,
         )
+        hashcat_provider = HashcatCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope,
+        )
         self.providers = BoundProviderRouter((
             catalog_provider,
             nemesis_provider,
+            hashcat_provider,
             SemanticOperationProvider(catalog_provider, self.capabilities),
             verification_provider,
             lab_access_provider,
@@ -1653,6 +1658,12 @@ class Core:
                 and task.impact == "critical"
                 and task.permissions == ("network.credential_audit",)
             )
+            hashcat_allowed = (
+                manifest.provider_id == "whaxon.hashcat"
+                and task.capability_id == "tool.hashcat"
+                and task.impact == "critical"
+                and task.permissions == ("local.credential_audit",)
+            )
             lab_allowed = (
                 task.capability_id == "lab.initial_access.samba_usermap"
                 and task.impact == "critical"
@@ -1661,7 +1672,7 @@ class Core:
             )
             if not (
                 lab_allowed or bounded_session_allowed or nemesis_allowed
-                or command_session_allowed or hydra_allowed
+                or command_session_allowed or hydra_allowed or hashcat_allowed
             ):
                 return False
         # Provider scope mode selects the actual network authorization
