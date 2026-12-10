@@ -156,7 +156,7 @@ class MsfSessionCapabilityProvider:
                 "type": "object",
                 "properties": {
                     "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
-                    "mode": {"type": "string", "enum": ["sam_lsa", "ntds_ntlm"]},
+                    "mode": {"type": "string", "enum": ["default_remote", "ntds_ntlm"]},
                 },
                 "required": ["username", "mode"],
                 "additionalProperties": False,
@@ -468,8 +468,8 @@ class SmbSessionCapabilityProvider:
             if set(task.inputs) != {"username", "mode"}:
                 raise ValueError("secretsdump accepts only username and a fixed mode")
             mode = task.inputs.get("mode")
-            if not isinstance(mode, str) or mode not in {"sam_lsa", "ntds_ntlm"}:
-                raise ValueError("secretsdump mode must be sam_lsa or ntds_ntlm")
+            if not isinstance(mode, str) or mode not in {"default_remote", "ntds_ntlm"}:
+                raise ValueError("secretsdump mode must be default_remote or ntds_ntlm")
         else:
             port = task.inputs.get("port")
             if port is not None and (type(port) is not int or not 1 <= port <= 65535):
