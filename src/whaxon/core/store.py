@@ -417,6 +417,7 @@ class _SensitiveCursor(sqlite3.Cursor):
     def execute(self, sql, parameters=()):
         store = self.connection._store
         sql = store._rewrite_sensitive_scalar_subqueries(sql)
+        store._validate_sensitive_projection_shapes(sql)
         sql = store._include_identity_columns(sql)
         self._store_sql = sql
         self._store_params = parameters
@@ -941,6 +942,94 @@ class JobStore:
                 if hidden not in projection:
                     selected += ", " + alias + "." + key + " AS " + hidden
         return sql[:projection_start] + selected + " " + sql[from_start:]
+
+    def _validate_sensitive_projection_shapes(self, sql):
+        start = re.match(r"\s*SELECT\s+(?:DISTINCT\s+)?", sql, re.IGNORECASE)
+        if not start:
+            return
+        projection_start = start.end()
+        quote = None
+        depth = 0
+        from_start = None
+        i = projection_start
+        while i < len(sql):
+            char = sql[i]
+            if quote:
+                if char == quote:
+                    if i + 1 < len(sql) and sql[i + 1] == quote:
+                        i += 2
+                        continue
+                    quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth = max(0, depth - 1)
+            elif depth == 0 and sql[i:i + 4].upper() == "FROM":
+                before_ok = i == 0 or not (sql[i - 1].isalnum() or sql[i - 1] == "_")
+                after_ok = i + 4 == len(sql) or not (sql[i + 4].isalnum() or sql[i + 4] == "_")
+                if before_ok and after_ok:
+                    from_start = i
+                    break
+            i += 1
+        if from_start is None:
+            return
+        projection = sql[projection_start:from_start]
+        parts = []
+        quote = None
+        depth = 0
+        part_start = 0
+        i = 0
+        while i < len(projection):
+            char = projection[i]
+            if quote:
+                if char == quote:
+                    if i + 1 < len(projection) and projection[i + 1] == quote:
+                        i += 2
+                        continue
+                    quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth = max(0, depth - 1)
+            elif char == "," and depth == 0:
+                parts.append(projection[part_start:i].strip())
+                part_start = i + 1
+            i += 1
+        parts.append(projection[part_start:].strip())
+
+        from .sensitive_vault import SensitiveVaultError
+        for expression in parts:
+            # Generated decrypt calls carry the exact source PK and authenticate
+            # the field before any surrounding SQL operation sees plaintext.
+            if re.search(r"\bwhaxon_decrypt\s*\(", expression, re.IGNORECASE):
+                continue
+            searchable = re.sub(r"'(?:''|[^'])*'", "", expression)
+            for table, columns in _SENSITIVE_COLUMNS.items():
+                for column in columns:
+                    if not re.search(r"(?<![A-Za-z0-9_])" + re.escape(column) + r"(?![A-Za-z0-9_])", searchable, re.IGNORECASE):
+                        continue
+                    direct = re.fullmatch(
+                        r"\s*(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+                        + re.escape(column)
+                        + r"(?:\s+(?:AS\s+)?[A-Za-z_][A-Za-z0-9_]*)?\s*",
+                        searchable,
+                        re.IGNORECASE,
+                    )
+                    counted = re.fullmatch(
+                        r"\s*COUNT\s*\(\s*(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+                        + re.escape(column) + r"\s*\)(?:\s+AS\s+[A-Za-z_][A-Za-z0-9_]*)?\s*",
+                        searchable,
+                        re.IGNORECASE,
+                    )
+                    if direct or counted:
+                        continue
+                    raise SensitiveVaultError(
+                        f"Sensitive SQL projection for {table}.{column} requires exact-source decryption"
+                    )
 
     def _decrypt_sensitive_cell(self, value, *, selected_column, row_values, query=""):
         from .sensitive_vault import SensitiveVaultError
