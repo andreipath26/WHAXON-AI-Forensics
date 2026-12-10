@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import json
 import re
 import shutil
 import time
@@ -617,33 +618,94 @@ class SmbSessionCapabilityProvider:
                 )
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
+                # Encrypt the complete output before any line or finding reaches JobStore.
+                attempt_id = getattr(task, "_attempt_id", None)
+                if not isinstance(attempt_id, str) or not attempt_id:
+                    raise RuntimeError("secretsdump requires an active workflow attempt identity")
+                attempt = self.store.workflow_attempt_context(attempt_id)
+                if not isinstance(attempt, dict):
+                    raise RuntimeError("secretsdump workflow attempt is not active")
+                from .sensitive_vault import SensitiveEvidenceVault
+
+                vault_root = self.store.path.parent / "sensitive-evidence"
+                vault = SensitiveEvidenceVault(vault_root)
+                artifact = vault.store(
+                    text.encode("utf-8", errors="replace"),
+                    job_id=job_id,
+                    plan_id=attempt["plan_id"],
+                    task_id=attempt["task_id"],
+                    attempt_id=attempt["attempt_id"],
+                    target=attempt["target"],
+                    purpose="impacket-secretsdump",
+                    provider_id=expected.provider_id,
+                    provider_version=expected.provider_version,
+                    manifest_fingerprint=expected.fingerprint,
+                )
+                account_names = set()
+                for output_line in text.splitlines():
+                    match = re.match(r"^([^\\/:]+)[\\/]([^:]+):[0-9]+:", output_line)
+                    if match:
+                        account_names.add(match.group(2).casefold())
+                user_count = len(account_names)
+                context = {key: attempt[key] for key in ("attempt_id", "plan_id", "task_id", "target")}
+                context.update({
+                    "purpose": "impacket-secretsdump",
+                    "provider_id": expected.provider_id,
+                    "provider_version": expected.provider_version,
+                    "manifest_fingerprint": expected.fingerprint,
+                })
+                evidence_note = json.dumps(
+                    {"artifact": artifact, "context": context},
+                    sort_keys=True, separators=(",", ":"),
+                )
+                self.store.add_evidence(
+                    job_id, "sensitive_ciphertext", artifact["artifact_id"],
+                    path=artifact["path"], note=evidence_note,
+                )
+                summary = (
+                    f"secretsdump output encrypted as artifact {artifact['artifact_id']}; "
+                    f"ciphertext_sha256={artifact['ciphertext_sha256']}; accounts={user_count}"
+                )
+                lines = [("stdout", summary)]
+                self.store.append_line(job_id, "stdout", summary)
+                self.store.append_finding(job_id, {
+                    "kind": "sensitive_credential_material",
+                    "severity": "critical",
+                    "source": "impacket-secretsdump",
+                    "data": {
+                        "artifact_id": artifact["artifact_id"],
+                        "ciphertext_sha256": artifact["ciphertext_sha256"],
+                        "account_count": user_count,
+                        "attempt_id": attempt_id,
+                    },
+                    "raw_line": "",
+                    "impact": "Sensitive credential material was collected and sealed as encrypted evidence.",
+                }, 0)
+                parsed_findings = [True]
             else:
                 result = await self.runner._run_smb_session(session_id, command, timeout_s)
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
-            failed_process = text.startswith("[error]") or exit_code != 0
-            from ..adapters import get_adapter
+                from ..adapters import get_adapter
 
-            adapter = get_adapter(adapter_id)
-            lines = [("stdout", line) for line in text.splitlines()]
-            for _stream, line in lines:
-                self.store.append_line(job_id, "stdout", line)
-            if failed_process:
-                raise RuntimeError(text or f"SMB provider exited with status {exit_code}")
-            parsed_findings = (
-                adapter.parse(
-                    lines,
-                    ctx={
-                        "session_id": session_id,
-                        "target": task.target,
-                        "argv": ["impacket-secretsdump", "secretsdump"]
-                            if task.capability_id == self.SECRETS_DUMP else [],
-                    },
+                adapter = get_adapter(adapter_id)
+                lines = [("stdout", line) for line in text.splitlines()]
+                for _stream, line in lines:
+                    self.store.append_line(job_id, "stdout", line)
+                if exit_code != 0 or text.startswith("[error]"):
+                    raise RuntimeError(text or f"SMB provider exited with status {exit_code}")
+                parsed_findings = (
+                    adapter.parse(
+                        lines,
+                        ctx={"session_id": session_id, "target": task.target, "argv": []},
+                    )
+                    if adapter is not None else []
                 )
-                if adapter is not None else []
-            )
-            for seq, finding in enumerate(parsed_findings):
-                self.store.append_finding(job_id, finding, seq)
+                for seq, finding in enumerate(parsed_findings):
+                    self.store.append_finding(job_id, finding, seq)
+            failed_process = text.startswith("[error]") or exit_code != 0
+            if failed_process:
+                raise RuntimeError(f"SMB provider exited with status {exit_code}")
             persisted = self.store.get_findings(job_id)
             if not isinstance(persisted, list) or len(persisted) != len(parsed_findings):
                 raise RuntimeError("SMB session findings did not persist completely")
