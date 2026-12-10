@@ -166,6 +166,11 @@ def normalize_nemesis_packet_spec(packet_spec: dict[str, Any], target: str) -> d
         raise ValueError("packet_count and interval exceed the 20-second task ceiling")
     spec["packet_count"] = count
     spec["interval_s"] = float(interval)
+    # Nemesis reuses short options for mode-specific fields. Do not emit
+    # ambiguous repeated-send arguments for these modes until upstream's
+    # invocation semantics can represent both values without collision.
+    if count > 1 and protocol in {"dns", "icmp", "rip", "ospf"}:
+        raise ValueError(f"repeated sends are not currently representable safely for {protocol}")
 
     if "source_ipv4" in spec:
         spec["source_ipv4"] = _canonical_ipv4(spec["source_ipv4"], "source_ipv4")
@@ -472,18 +477,22 @@ class NemesisAdapter(Adapter):
         if not output:
             return []
         ctx = ctx or {}
-        argv = ctx.get("argv") or []
-        protocol = argv[1] if len(argv) > 1 else "unknown"
+        argv = list(ctx.get("argv") or [])
+        command_start = argv.index("--") + 1 if "--" in argv else 0
+        command_argv = argv[command_start:]
+        if command_argv and command_argv[0] == "nemesis":
+            command_argv = command_argv[1:]
+        protocol = command_argv[0] if command_argv else "unknown"
         destination_port = None
         packet_count = None
-        if "-y" in argv:
+        if "-y" in command_argv:
             try:
-                destination_port = int(argv[argv.index("-y") + 1])
+                destination_port = int(command_argv[command_argv.index("-y") + 1])
             except (ValueError, IndexError):
                 destination_port = None
-        if "-c" in argv:
+        if "-c" in command_argv:
             try:
-                packet_count = int(argv[argv.index("-c") + 1])
+                packet_count = int(command_argv[command_argv.index("-c") + 1])
             except (ValueError, IndexError):
                 packet_count = None
         raw = "\n".join(output)[:2000]
