@@ -624,10 +624,10 @@ class JobStore:
         identity = {}
         for key in keys:
             hidden = f"__whaxon_pk_{table}_{key}"
-            if key in values:
-                identity[key] = values[key]
-            elif hidden in values:
+            if hidden in values:
                 identity[key] = values[hidden]
+            elif key in values:
+                identity[key] = values[key]
             else:
                 raise ValueError(f"Cannot bind sensitive {table} value to its row identity")
         if any(value is None for value in identity.values()):
@@ -649,7 +649,7 @@ class JobStore:
         if not match:
             return sql
         distinct, projection, remainder = match.groups()
-        if "*" in projection or re.search(r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT)\b", remainder, re.IGNORECASE):
+        if re.search(r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT)\b", remainder, re.IGNORECASE):
             return sql
         tables = []
         for found in re.finditer(r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)", "FROM " + remainder, re.IGNORECASE):
