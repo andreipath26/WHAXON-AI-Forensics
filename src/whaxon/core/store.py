@@ -805,13 +805,23 @@ class JobStore:
             if not sensitive:
                 return parameters
             where = update.group(3).rstrip(";")
-            rows = connection.execute(f"SELECT {', '.join(_SENSITIVE_PRIMARY_KEYS[table])} FROM {table} WHERE {where}", tuple(params[offset:])).fetchall()
-            if len(rows) != 1:
-                raise ValueError(f"Sensitive UPDATE for {table} must bind exactly one row; got {len(rows)}")
-            row_values = dict(zip(_SENSITIVE_PRIMARY_KEYS[table], rows[0]))
-            for index, column in sensitive:
-                params[index] = self._seal_sensitive_cell(table, column, row_values, params[index])
-            return tuple(params)
+            keys = _SENSITIVE_PRIMARY_KEYS[table]
+            rows = connection.execute(f"SELECT {', '.join(keys)} FROM {table} WHERE {where}", tuple(params[offset:])).fetchall()
+            if not rows:
+                return tuple(params)
+            statements = []
+            for row in rows:
+                row_values = dict(zip(keys, row))
+                row_params = list(params)
+                for index, column in sensitive:
+                    row_params[index] = self._seal_sensitive_cell(table, column, row_values, row_params[index])
+                key_clause = " AND ".join(f"{key}=?" for key in keys)
+                statement = f"UPDATE {table} SET {update.group(2)} WHERE ({where}) AND {key_clause}"
+                bound = tuple(row_params[:offset] + row_params[offset:] + [row_values[key] for key in keys])
+                statements.append((statement, bound))
+            if len(statements) == 1:
+                return statements[0][1] if statements[0][0] == sql else _SensitiveBatch(statements)
+            return _SensitiveBatch(statements)
         raise ValueError(f"Unsupported write shape for sensitive table {table}; refusing plaintext write")
     def _conn(self):
         c = sqlite3.connect(
