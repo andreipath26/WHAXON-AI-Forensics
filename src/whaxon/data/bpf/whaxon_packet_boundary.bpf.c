@@ -146,6 +146,18 @@ static __always_inline int match_l3(
     for (int i = 0; i < 16; i++)
         key.destination[i] = destination[i];
     found = bpf_map_lookup_elem(&l3_flow_map, &key);
+    if (found)
+        return 1;
+    /*
+     * A task may explicitly approve an IP protocol number without an L4
+     * selector (for example generic IP with protocol 6). That exact protocol
+     * rule is a separate approved tuple and intentionally allows its ports.
+     */
+    if (selector_kind != WHAXON_SELECTOR_IP_PROTOCOL) {
+        key.selector_kind = WHAXON_SELECTOR_IP_PROTOCOL;
+        key.selector_value = protocol;
+        found = bpf_map_lookup_elem(&l3_flow_map, &key);
+    }
     return found != 0;
 }
 
