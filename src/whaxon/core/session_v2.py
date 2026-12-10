@@ -751,6 +751,7 @@ class CommandSessionCapabilityProvider:
             "target": task.target,
             "command": command,
             "exit_code": job.get("exit_code"),
+            "exit_code_semantics": "local transport-client process; remote command exit status is not available for SSH/WMI",
             "duration_s": job.get("duration_s"),
             "findings": findings,
             "provider_id": expected.provider_id,
