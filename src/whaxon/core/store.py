@@ -548,6 +548,51 @@ class JobStore:
                 "revocation_in_flight INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL)"
             )
         finally: c.close()
+    def _migrate_sensitive_columns(self, connection):
+        """Encrypt legacy plaintext cells before exposing JobStore operations."""
+        raw = sqlite3.Connection.cursor(connection)
+        changed = False
+        try:
+            raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_key_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), key_id TEXT NOT NULL, envelope_version INTEGER NOT NULL, updated_at REAL NOT NULL)")
+            raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_migrations (migration_id TEXT PRIMARY KEY, completed_at REAL NOT NULL, key_id TEXT NOT NULL, row_count INTEGER NOT NULL)")
+            for table, columns in _SENSITIVE_COLUMNS.items():
+                pk = _SENSITIVE_PRIMARY_KEYS[table]
+                present = {row[1] for row in raw.execute(f"PRAGMA table_info({table})").fetchall()}
+                if not set(pk).issubset(present):
+                    continue
+                for column in columns:
+                    if column not in present:
+                        continue
+                    select_cols = ", ".join([*pk, column])
+                    rows = raw.execute(f"SELECT {select_cols} FROM {table} WHERE {column} IS NOT NULL AND {column} != ''").fetchall()
+                    for row in rows:
+                        value = row[column]
+                        if isinstance(value, str) and value.startswith(_ENCRYPTED_COLUMN_PREFIX):
+                            continue
+                        if self._vault is None and not __import__("os").environ.get("WHAXON_SENSITIVE_VAULT_KEY_FILE"):
+                            from .sensitive_vault import SensitiveVaultError
+                            raise SensitiveVaultError("Legacy plaintext sensitive columns exist; configure WHAXON_SENSITIVE_VAULT_KEY_FILE to migrate before use")
+                        row_values = {key: row[key] for key in pk}
+                        sealed = self._seal_sensitive_cell(table, column, row_values, value)
+                        where = " AND ".join(f"{key}=?" for key in pk)
+                        raw.execute(f"UPDATE {table} SET {column}=? WHERE {where}", (sealed, *(row_values[key] for key in pk)))
+                        changed = True
+            if changed:
+                vault = self._sensitive_vault()
+                raw.execute("INSERT OR REPLACE INTO sensitive_column_key_state(singleton,key_id,envelope_version,updated_at) VALUES(1,?,?,?)", (vault.key_id, 1, time.time()))
+                raw.execute("INSERT OR REPLACE INTO sensitive_column_migrations(migration_id,completed_at,key_id,row_count) VALUES('a230-field-encryption-v1',?,?,?)", (time.time(), vault.key_id, sum(1 for _ in ())))
+                raw.execute("COMMIT")
+            else:
+                raw.execute("COMMIT")
+        except Exception:
+            try:
+                raw.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        finally:
+            raw.close()
+        return changed
     def _sensitive_vault(self):
         if self._vault is None:
             from .sensitive_vault import SensitiveEvidenceVault
