@@ -2603,6 +2603,37 @@ class JobStore:
         finally:
             c.close()
 
+    def record_workflow_revocation_termination(self, plan_id, approval_id, report):
+        """Persist the observed process-stop result after durable approval revocation."""
+        if not isinstance(approval_id, str) or not approval_id.strip():
+            raise ValueError("approval_id is required")
+        if not isinstance(report, dict):
+            raise TypeError("termination report must be an object")
+        detail = json.dumps({
+            "approval_id": approval_id,
+            "termination": report,
+        }, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        with self._lock:
+            conn = self._conn()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                if conn.execute(
+                    "SELECT 1 FROM workflow_plans WHERE id=?", (plan_id,),
+                ).fetchone() is None:
+                    raise ValueError(f"unknown workflow plan: {plan_id}")
+                conn.execute(
+                    "INSERT INTO workflow_events (plan_id, event_type, detail_json, at) "
+                    "VALUES (?, 'approval_revocation_termination', ?, ?)",
+                    (plan_id, detail, time.time()),
+                )
+                conn.execute("COMMIT")
+            except Exception:
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
+                raise
+            finally:
+                conn.close()
+
     def count_workflow_task_attempts(self, plan_id):
         """Unpaginated database aggregation for scheduler correctness."""
         c = self._conn()
