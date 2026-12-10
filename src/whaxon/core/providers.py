@@ -937,22 +937,60 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
     if values["extra_tries"] != "none":
         args.extend(["-e", values["extra_tries"]])
     options = values["module_options"]
+    module_option = None
     if values["service"] == "smb":
-        args.extend(["-m", options["smb_method"]])
+        if "smb_method" in options:
+            module_option = options["smb_method"]
+        else:
+            components = []
+            if "smb_scope" in options:
+                components.append(options["smb_scope"].lower())
+            if "smb_secret_type" in options:
+                components.append(options["smb_secret_type"].lower())
+            if "smb_dialect" in options:
+                components.append(options["smb_dialect"].lower())
+            if "smb_trusted_domain" in options:
+                components.append("other_domain:" + options["smb_trusted_domain"])
+            module_option = " ".join(components)
+    elif values["service"] == "oracle-listener" and "oracle_listener_mode" in options:
+        module_option = options["oracle_listener_mode"]
+    elif values["service"] == "rtsp" and "rtsp_path" in options:
+        module_option = options["rtsp_path"]
+    elif values["service"] == "snmp" and options:
+        snmp_parts = [str(options.get("snmp_version", 1))]
+        if options.get("snmp_auth"):
+            snmp_parts.append(options["snmp_auth"])
+        if options.get("snmp_privacy"):
+            snmp_parts.append(options["snmp_privacy"])
+        snmp_parts.append("READ")
+        module_option = ":".join(snmp_parts)
+    if module_option is not None:
+        args.extend(["-m", module_option])
     args.extend(["-s", str(values["port"]), values["service"]])
     if values["service"] in {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}:
         marker = "F=" + options["http_failure_marker"] if "http_failure_marker" in options else "S=" + options["http_success_marker"]
         args.append(options["http_path"] + ":" + options["http_form_fields"] + ":" + marker)
     elif values["service"] == "smb2":
-        module_values = []
         if "smb2_workgroup" in options:
-            module_values.append("workgroup:{" + options["smb2_workgroup"] + "}")
+            args.append("workgroup:{" + options["smb2_workgroup"] + "}")
         if "smb2_netbios" in options:
-            module_values.append("netbios:{" + options["smb2_netbios"] + "}")
+            args.append("netbios:{" + options["smb2_netbios"] + "}")
         if "smb2_nthash" in options:
-            module_values.append("nthash:" + ("true" if options["smb2_nthash"] else "false"))
-        if module_values:
-            args.extend(module_values)
+            args.append("nthash:" + ("true" if options["smb2_nthash"] else "false"))
+    else:
+        trailing = (
+            "database", "oracle_sid", "auth_type", "ldap_dn_template",
+            "ncp_context", "rdp_domain", "cvs_repository", "svn_repository",
+            "firebird_database_path", "smtp_enum_command",
+        )
+        for field in trailing:
+            if field in options:
+                value = options[field]
+                if field == "auth_type" and options.get("starttls"):
+                    value = "TLS:" + value
+                args.append(value)
+        if options.get("cisco_initial_enter"):
+            args.append("ENTER")
     return shlex.join(args), tuple(str(path) for path in paths), evidence
 
 
