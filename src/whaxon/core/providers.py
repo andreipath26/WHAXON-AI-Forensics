@@ -268,8 +268,9 @@ _HYDRA_INPUT_SCHEMA = {
         "service_options": {"type": "string", "maxLength": 1024},
         "port": {"type": "integer", "minimum": 1, "maximum": 65535},
         "max_runtime_s": {"type": "integer", "minimum": 1, "maximum": 300},
+        "attempt_interval_s": {"type": "integer", "minimum": 1, "maximum": 60},
     },
-    "required": ["username", "service", "port", "max_runtime_s"],
+    "required": ["username", "service", "port", "max_runtime_s", "attempt_interval_s"],
     "additionalProperties": False,
 }
 
@@ -279,6 +280,7 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Hydra inputs must be an object")
     unknown = set(inputs) - {
         "username", "service", "service_options", "port", "max_runtime_s",
+        "attempt_interval_s",
     }
     if unknown:
         raise ValueError("unexpected Hydra input")
@@ -286,6 +288,7 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     service = inputs.get("service")
     port = inputs.get("port")
     runtime = inputs.get("max_runtime_s")
+    interval = inputs.get("attempt_interval_s")
     options = inputs.get("service_options", "")
     if not isinstance(username, str) or not _HYDRA_USERNAME_RE.fullmatch(username):
         raise ValueError("Hydra username is invalid")
@@ -295,6 +298,8 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Hydra requires one authorized TCP port")
     if type(runtime) is not int or not 1 <= runtime <= 300:
         raise ValueError("Hydra max_runtime_s must be from 1 to 300")
+    if type(interval) is not int or not 1 <= interval <= 60:
+        raise ValueError("Hydra attempt_interval_s must be from 1 to 60")
     if not isinstance(options, str) or len(options) > 1024 or any(
         ord(char) < 32 or ord(char) == 127 for char in options
     ):
@@ -302,6 +307,7 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     return {
         "username": username, "service": service, "service_options": options,
         "port": port, "max_runtime_s": runtime,
+        "attempt_interval_s": interval,
     }
 
 
@@ -311,7 +317,7 @@ def _hydra_extra_args(inputs: dict[str, Any]) -> str:
     values = _validate_hydra_inputs(inputs)
     argv = [
         "-l", values["username"],
-        "-t", "1", "-W", "3", "-f",
+        "-t", "1", "-W", "3", "-c", str(values["attempt_interval_s"]), "-f",
         "-s", str(values["port"]),
         values["service"],
     ]
@@ -382,7 +388,7 @@ class CatalogAdapterProvider:
                 limitations=(
                     (
                         "Uses one username, one service and one approved TCP port per plan.",
-                        "Uses the catalog wordlist, one worker, stop-after-success, and a hard runtime ceiling.",
+                        "Uses a configured attempt interval, one worker, stop-after-success, and a hard runtime ceiling.",
                         "Successful credentials are redacted from persisted output and findings.",
                     ) if hydra else (
                         "Catalog defaults only; dynamic command arguments are unsupported.",
