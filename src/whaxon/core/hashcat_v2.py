@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import ipaddress
 import json
 import os
 import re
@@ -25,6 +24,7 @@ from .capabilities import (
 )
 from .findings import Finding
 from .provider_execution import provider_execution_job_id
+from .providers import _target_type
 from .workflow import WorkflowTask
 
 CAPABILITY_ID = "tool.hashcat"
@@ -37,37 +37,6 @@ _NT_HASH_RE = re.compile(r"^[0-9a-fA-F]{32}$")
 _MAX_HASHES = 50_000
 _MAX_WORDLIST_BYTES = 4 * 1024 * 1024 * 1024
 _MAX_RUNTIME_S = 1800
-
-
-def _target_type(target: str) -> str:
-    if not isinstance(target, str) or not target or target != target.strip():
-        raise ValueError("Hashcat target must be normalized source-target text")
-    if any(ord(ch) < 33 or ord(ch) == 127 for ch in target):
-        raise ValueError("Hashcat target contains whitespace or control characters")
-    if "://" in target:
-        from urllib.parse import urlsplit
-        try:
-            parsed = urlsplit(target)
-            host, port = parsed.hostname, parsed.port
-        except ValueError as exc:
-            raise ValueError("Hashcat source target URL is invalid") from exc
-        if (
-            parsed.scheme not in {"http", "https"} or not host or not parsed.netloc
-            or parsed.username is not None or parsed.password is not None
-            or parsed.fragment or (port is not None and not 1 <= port <= 65535)
-        ):
-            raise ValueError("Hashcat source target URL is invalid")
-        return "url"
-    try:
-        ipaddress.ip_address(target.strip("[]"))
-        return "ip"
-    except ValueError:
-        if not re.fullmatch(
-            r"(?=.{1,253}\Z)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*\.?",
-            target,
-        ):
-            raise ValueError("Hashcat target must match the source evidence target")
-        return "hostname"
 
 
 def _wordlist_mapping() -> dict[str, str]:
