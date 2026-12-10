@@ -850,6 +850,7 @@ class JobStore:
         c.execute("PRAGMA synchronous=NORMAL")
         c.execute("PRAGMA secure_delete=ON")
         c.row_factory = sqlite3.Row
+        c.create_function("whaxon_decrypt", -1, self._sql_decrypt)
         return c
     def mark_engine_v2_execution_job(self, job_id: str, manifest=None) -> None:
         """Persist V2 ownership and the resolved manifest before provider effects."""
