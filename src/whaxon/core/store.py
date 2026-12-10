@@ -622,19 +622,39 @@ class JobStore:
             finally:
                 maintenance.close()
     def _migrate_sensitive_columns(self, connection):
-        """Encrypt legacy plaintext cells before exposing JobStore operations."""
+        """Encrypt legacy plaintext cells and report whether VACUUM is pending."""
+        from .sensitive_vault import SensitiveVaultError
+
         raw = sqlite3.Connection.cursor(connection)
         changed = False
         migrated_rows = 0
         encrypted_found = False
+        vacuum_required = False
         try:
             raw.execute("BEGIN IMMEDIATE")
-            raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_key_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), key_id TEXT NOT NULL, envelope_version INTEGER NOT NULL, updated_at REAL NOT NULL)")
-            raw.execute("CREATE TABLE IF NOT EXISTS sensitive_column_migrations (migration_id TEXT PRIMARY KEY, completed_at REAL NOT NULL, key_id TEXT NOT NULL, row_count INTEGER NOT NULL, vacuumed_at REAL)")
+            raw.execute(
+                "CREATE TABLE IF NOT EXISTS sensitive_column_key_state ("
+                "singleton INTEGER PRIMARY KEY CHECK(singleton=1), "
+                "key_id TEXT NOT NULL, envelope_version INTEGER NOT NULL, updated_at REAL NOT NULL)"
+            )
+            raw.execute(
+                "CREATE TABLE IF NOT EXISTS sensitive_column_migrations ("
+                "migration_id TEXT PRIMARY KEY, completed_at REAL NOT NULL, "
+                "key_id TEXT NOT NULL, row_count INTEGER NOT NULL, vacuumed_at REAL)"
+            )
             try:
                 raw.execute("ALTER TABLE sensitive_column_migrations ADD COLUMN vacuumed_at REAL")
             except sqlite3.OperationalError:
                 pass
+
+            key_state = raw.execute(
+                "SELECT key_id, envelope_version FROM sensitive_column_key_state WHERE singleton=1"
+            ).fetchone()
+            migration = raw.execute(
+                "SELECT key_id, vacuumed_at FROM sensitive_column_migrations "
+                "WHERE migration_id='a230-field-encryption-v1'"
+            ).fetchone()
+
             for table, columns in _SENSITIVE_COLUMNS.items():
                 pk = _SENSITIVE_PRIMARY_KEYS[table]
                 present = {row[1] for row in raw.execute(f"PRAGMA table_info({table})").fetchall()}
@@ -644,32 +664,78 @@ class JobStore:
                     if column not in present:
                         continue
                     select_cols = ", ".join([*pk, column])
-                    rows = raw.execute(f"SELECT {select_cols} FROM {table} WHERE {column} IS NOT NULL AND {column} != ''").fetchall()
+                    rows = raw.execute(
+                        f"SELECT {select_cols} FROM {table} "
+                        f"WHERE {column} IS NOT NULL AND {column} != ''"
+                    ).fetchall()
                     for row in rows:
                         value = row[column]
+                        identity_values = {key: row[key] for key in pk}
+                        identity = self._row_identity(table, identity_values)
                         if isinstance(value, str) and value.startswith(_ENCRYPTED_COLUMN_PREFIX):
-                            from .sensitive_vault import SensitiveVaultError
-                            envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
+                            envelope = json.loads(
+                                base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True)
+                            )
                             context = envelope.get("context", {})
-                            identity = self._row_identity(table, {key: row[key] for key in pk})
-                            if context.get("table") != table or context.get("column") != column or context.get("row_id") != identity:
-                                raise SensitiveVaultError("Existing encrypted column has invalid row binding")
-                            self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
+                            if (
+                                context.get("table") != table
+                                or context.get("column") != column
+                                or context.get("row_id") != identity
+                            ):
+                                raise SensitiveVaultError(
+                                    "Existing encrypted column has invalid row binding"
+                                )
+                            self._sensitive_vault().open_column(
+                                value, table=table, column=column, row_id=identity
+                            )
                             encrypted_found = True
                             continue
-                        if self._vault is None and not __import__("os").environ.get("WHAXON_SENSITIVE_VAULT_KEY_FILE"):
-                            from .sensitive_vault import SensitiveVaultError
-                            raise SensitiveVaultError("Legacy plaintext sensitive columns exist; configure WHAXON_SENSITIVE_VAULT_KEY_FILE to migrate before use")
-                        row_values = {key: row[key] for key in pk}
-                        sealed = self._seal_sensitive_cell(table, column, row_values, value)
+                        sealed = self._seal_sensitive_cell(
+                            table, column, identity_values, value
+                        )
                         where = " AND ".join(f"{key}=?" for key in pk)
-                        raw.execute(f"UPDATE {table} SET {column}=? WHERE {where}", (sealed, *(row_values[key] for key in pk)))
+                        raw.execute(
+                            f"UPDATE {table} SET {column}=? WHERE {where}",
+                            (sealed, *(identity_values[key] for key in pk)),
+                        )
                         changed = True
                         migrated_rows += 1
+
             if changed or encrypted_found:
                 vault = self._sensitive_vault()
-                raw.execute("INSERT OR REPLACE INTO sensitive_column_key_state(singleton,key_id,envelope_version,updated_at) VALUES(1,?,?,?)", (vault.key_id, 1, time.time()))
-                raw.execute("INSERT OR REPLACE INTO sensitive_column_migrations(migration_id,completed_at,key_id,row_count) VALUES('a230-field-encryption-v1',?,?,?)", (time.time(), vault.key_id, migrated_rows))
+                if key_state is not None:
+                    if key_state["key_id"] != vault.key_id:
+                        raise SensitiveVaultError(
+                            "Sensitive database key differs from the configured vault key"
+                        )
+                    if key_state["envelope_version"] != 1:
+                        raise SensitiveVaultError(
+                            "Unsupported sensitive database envelope version"
+                        )
+                else:
+                    raw.execute(
+                        "INSERT INTO sensitive_column_key_state "
+                        "(singleton, key_id, envelope_version, updated_at) VALUES (1, ?, 1, ?)",
+                        (vault.key_id, time.time()),
+                    )
+
+                if migration is not None and migration["key_id"] != vault.key_id:
+                    raise SensitiveVaultError(
+                        "Sensitive database migration key differs from the configured vault key"
+                    )
+                if changed or migration is None:
+                    raw.execute(
+                        "INSERT INTO sensitive_column_migrations "
+                        "(migration_id, completed_at, key_id, row_count, vacuumed_at) "
+                        "VALUES ('a230-field-encryption-v1', ?, ?, ?, NULL) "
+                        "ON CONFLICT(migration_id) DO UPDATE SET "
+                        "completed_at=excluded.completed_at, key_id=excluded.key_id, "
+                        "row_count=excluded.row_count, vacuumed_at=NULL",
+                        (time.time(), vault.key_id, migrated_rows),
+                    )
+                    migration = {"key_id": vault.key_id, "vacuumed_at": None}
+                vacuum_required = migration["vacuumed_at"] is None
+
             raw.execute("COMMIT")
         except Exception:
             try:
@@ -680,6 +746,7 @@ class JobStore:
         finally:
             raw.close()
         return vacuum_required
+
     def _sensitive_vault(self):
         if self._vault is None:
             from .sensitive_vault import SensitiveEvidenceVault
