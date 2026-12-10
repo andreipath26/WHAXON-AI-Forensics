@@ -437,12 +437,11 @@ def build_nemesis_argv(
                 argv.extend(["-m", spec["arp_target_mac"]])
         else:
             argv.extend(["-T", str(spec["ethernet_type"])])
-    # DNS has no count option; ICMP, RIP, and OSPF reuse -c for protocol
-    # fields. Their single-send default is one packet.
+    # The runner invokes this builder once per packet and applies the
+    # approved interval between invocations. Keep each child to one packet;
+    # several upstream modes reuse -c/-i for protocol fields.
     if protocol not in {"dns", "icmp", "rip", "ospf"}:
-        argv.extend(["-c", str(spec["packet_count"])])
-    if spec["packet_count"] > 1:
-        argv.extend(["-i", str(spec["interval_s"])])
+        argv.extend(["-c", "1"])
     if protocol == "rarp":
         argv.append("-R")
     if protocol == "arp" and spec.get("arp_reply"):
