@@ -943,10 +943,22 @@
           row.append(summary);
           if (["moderate", "high", "critical"].includes(task.impact)) {
             if (hasListedApproval(task)) {
+              const approval = approvals.find(item =>
+                (item.task_key === task.task_key || item.task_key === task.id) &&
+                !item.revoked_at && Number(item.expires_at) > now && item.policy_version === "policy.v1"
+              );
               const approvalState = document.createElement("span");
               approvalState.className = "text-primary";
               approvalState.textContent = "Approval record present; exact binding is checked by server";
               row.append(approvalState);
+              if (v2RequestId && approval?.approval_id) {
+                const revoke = document.createElement("button");
+                revoke.type = "button";
+                revoke.className = "px-space-sm py-1 rounded bg-error-container/30 text-error font-code-sm text-code-sm";
+                revoke.textContent = "Revoke approval during run";
+                revoke.addEventListener("click", () => v2RevokeApproval(planId, approval, task));
+                row.append(revoke);
+              }
             } else {
               const approve = document.createElement("button");
               approve.type = "button";
@@ -1094,6 +1106,28 @@
       await v2LoadPlan();
     } catch (error) {
       v2Say("Could not grant V2 approval: " + error.message, true);
+    }
+  }
+  async function v2RevokeApproval(planId, approval, task) {
+    if (!v2RequestId || !approval?.approval_id) return;
+    if (!window.confirm(
+      "Revoke approval " + approval.approval_id + " for " +
+      (task.task_key || task.id) + " during active run " + v2RequestId +
+      "? The server sets a durable stop barrier for an active task and attempts to terminate its process; external effects may continue."
+    )) return;
+    try {
+      const result = await api(
+        "/api/v2/workflows/" + encodeURIComponent(planId) + "/approvals/" +
+        encodeURIComponent(approval.approval_id) + "/revoke",
+        {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({})},
+      );
+      v2Say(result.revoked === true
+        ? "Approval " + approval.approval_id + " revoked. The server requested a durable plan stop and process termination if an attempt was active; external effects are not guaranteed stopped."
+        : "Approval " + approval.approval_id + " was already revoked or did not change.");
+      await v2LoadPlan();
+      if (v2RequestId) await v2Poll();
+    } catch (error) {
+      v2Say("Could not revoke active-run approval: " + error.message, true);
     }
   }
   async function v2Poll() {
