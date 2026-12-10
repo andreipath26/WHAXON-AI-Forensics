@@ -470,7 +470,7 @@ class HashcatCapabilityProvider:
                             f"envelope_sha256={result_artifact['envelope_sha256']}; "
                             f"ciphertext_sha256={result_artifact['ciphertext_sha256']}; "
                             f"attempt_id={attempt_id}; "
-                            f"task_key={context[\"task_key\"]}; "
+                            f'task_key={context["task_key"]}; '
                             f"source_hashes_sha256={source_hashes_sha256}; "
                             "task-bound encrypted evidence; plaintext is not in job output"
                         ),
