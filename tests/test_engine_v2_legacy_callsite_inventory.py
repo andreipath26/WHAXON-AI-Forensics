@@ -40,6 +40,7 @@ EXPECTED_V2_TARGET_TYPES = {
     "arjun": ("url",),
     "commix": ("url",),
     "dig": ("hostname",),
+    "echo": ("hostname", "ip", "url"),
     "dnsrecon": ("hostname",),
     "ffuf": ("url",),
     "gobuster": ("hostname", "ip"),
@@ -57,6 +58,7 @@ EXPECTED_V2_SEMANTIC_OPERATIONS = {
     "arjun": "web.parameters.discover",
     "commix": "web.command_injection.assess",
     "dig": "dns.records.query",
+    "echo": "testing.fixture.echo",
     "dnsrecon": "dns.records.enumerate",
     "ffuf": "web.paths.fuzz",
     "gobuster": "web.directories.enumerate",
@@ -665,7 +667,7 @@ def test_catalog_and_v2_operation_crosswalk_are_documented():
             documented_catalog[tool_id] = (cells[1], cells[2])
 
     admitted = set(EXPECTED_V2_TARGET_TYPES)
-    not_admitted = {"echo", "hydra", "impacket"}
+    not_admitted = {"hydra", "impacket"}
     unsupported = set(EXPECTED_CATALOG_TRANSPORTS) - admitted - not_admitted
     expected_catalog = {
         tool_id: (
