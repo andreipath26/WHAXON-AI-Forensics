@@ -1,4 +1,4 @@
-"""whaxon evidence <job_id> [--add FILE --note TEXT] [--list] [--rm SEQ]."""
+"""whaxon evidence <job_id> [--add FILE] [--note TEXT] [--list] [--rm SEQ] [--decrypt SEQ --stdout]."""
 from __future__ import annotations
 
 import getpass
@@ -14,7 +14,7 @@ from whaxon.core import Core
 def main(args: list[str] | None = None) -> None:
     args = list(args or [])
     if not args or args[0] in ("-h", "--help"):
-        print("Usage: whaxon evidence <job_id> [--add FILE] [--note TEXT] [--list] [--rm SEQ]")
+        print("Usage: whaxon evidence <job_id> [--add FILE] [--note TEXT] [--list] [--rm SEQ] [--decrypt SEQ --stdout]")
         return
     job_id = args[0]
     data_dir = Path("data")
