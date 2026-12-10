@@ -713,23 +713,56 @@ class JobStore:
         return self._sensitive_vault().seal_column(value, table=table, column=column, row_id=identity)
 
     def _rewrite_sensitive_scalar_subqueries(self, sql):
-        pattern = re.compile(r"\(\s*SELECT\s+([A-Za-z_][A-Za-z0-9_]*\.)?([A-Za-z_][A-Za-z0-9_]*)\s+FROM\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_]*))?", re.IGNORECASE)
-        reserved = {"where", "join", "left", "right", "inner", "outer", "cross", "full", "order", "group", "limit", "offset", "on", "union"}
+        # Rewrite direct sensitive projections at every SELECT scope, including
+        # scalar subqueries, CTE bodies, and derived-table projections. The
+        # source PK is passed to the registered SQL function, so row binding
+        # remains exact even when the outer query has no row identity.
+        select_pattern = re.compile(
+            r"(?P<head>\bSELECT\s+(?:DISTINCT\s+)?)"
+            r"(?P<qual>[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+            r"(?P<column>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+(?:AS\s+)?(?P<out>[A-Za-z_][A-Za-z0-9_]*))?"
+            r"(?P<gap>\s+FROM\s+)"
+            r"(?P<table>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+(?:AS\s+)?(?P<alias>[A-Za-z_][A-Za-z0-9_]*))?",
+            re.IGNORECASE,
+        )
+        reserved = {
+            "where", "join", "left", "right", "inner", "outer", "cross",
+            "full", "order", "group", "limit", "offset", "on", "union",
+            "intersect", "except", "having", "window", "returning",
+        }
+
         def replace(match):
-            column = match.group(2).lower()
-            table = match.group(3).lower()
-            raw_alias = (match.group(4) or "").lower()
+            column = match.group("column").lower()
+            table = match.group("table").lower()
+            raw_alias = (match.group("alias") or "").lower()
             has_alias = bool(raw_alias and raw_alias not in reserved)
             alias = raw_alias if has_alias else table
             if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
                 return match.group(0)
-            source = match.group(1).rstrip(".") if match.group(1) else alias
+            qualifier = match.group("qual")
+            source = qualifier.rstrip().rstrip(".").strip() if qualifier else alias
+            # An unqualified field in a joined query has ambiguous provenance.
+            # Do not guess its source table.
+            tail = sql[match.end():]
+            next_select = re.search(r"\bSELECT\b", tail, re.IGNORECASE)
+            scope_tail = tail[:next_select.start()] if next_select else tail
+            if not qualifier and re.search(r"\bJOIN\b", scope_tail, re.IGNORECASE):
+                return match.group(0)
             keys = _SENSITIVE_PRIMARY_KEYS[table]
             args = [repr(table), repr(column), source + "." + column]
             args.extend(source + "." + key for key in keys)
-            suffix = " " + match.group(4) if has_alias else ""
-            return "(SELECT whaxon_decrypt(" + ", ".join(args) + ") FROM " + match.group(3) + suffix
-        return pattern.sub(replace, sql)
+            output_name = match.group("out") or column
+            # Retain the selected column name for outer CTE/derived references.
+            return (
+                match.group("head")
+                + "whaxon_decrypt(" + ", ".join(args) + ") AS " + output_name
+                + match.group("gap") + match.group("table")
+                + ((" " + match.group("alias")) if has_alias else "")
+            )
+
+        return select_pattern.sub(replace, sql)
 
     def _sql_decrypt(self, table, column, value, *primary_key_values):
         from .sensitive_vault import SensitiveVaultError
@@ -812,6 +845,15 @@ class JobStore:
                     break
         if not sensitive_projected:
             return sql
+        # The current hidden-key labels are table-scoped. If a sensitive table
+        # appears through multiple aliases, injecting one of those aliases'
+        # keys could bind ciphertext from the other alias to the wrong row.
+        # Leave the query shape untouched; strict decoding will fail closed.
+        sensitive_tables = {table for table, _ in sensitive_projected}
+        for table in sensitive_tables:
+            aliases = {alias for candidate, alias in table_matches if candidate == table}
+            if len(aliases) > 1:
+                return sql
         if distinct or re.search(r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT|HAVING)\b", remainder, re.IGNORECASE):
             return sql
         if re.search(r"\b(COUNT|SUM|AVG|MIN|MAX)\s*\(", projection, re.IGNORECASE):
@@ -836,7 +878,18 @@ class JobStore:
             alias_pattern = r"(?i)(?:\b[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?\b" + re.escape(column) + r"\b\s+(?:AS\s+)?" + re.escape(selected_column) + r"\b"
             if not re.search(alias_pattern, query):
                 raise SensitiveVaultError("Encrypted database column was moved across columns")
-        actual = self._row_identity(table, row_values)
+        # Decryption must use a primary key projected specifically from the
+        # source table by _include_identity_columns. A visible column named
+        # "id" from an outer row or joined table is not proof of provenance.
+        # This also makes derived-table/CTE/aggregate shapes fail closed unless
+        # they were rewritten to whaxon_decrypt with the source key.
+        bound_values = {}
+        for key in _SENSITIVE_PRIMARY_KEYS.get(table, ()):
+            hidden = f"__whaxon_pk_{table}_{key}"
+            if hidden not in row_values or row_values[hidden] is None:
+                raise SensitiveVaultError("Encrypted database column source identity is unavailable")
+            bound_values[hidden] = row_values[hidden]
+        actual = self._row_identity(table, bound_values)
         if actual != identity:
             raise SensitiveVaultError("Encrypted database column row binding mismatch")
         return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
