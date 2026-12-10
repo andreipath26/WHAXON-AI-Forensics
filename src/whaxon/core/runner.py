@@ -553,7 +553,9 @@ class ToolRunner:
                 if network_lease is not None:
                     from .network_confinement import NetworkConfinementClient
                     if not NetworkConfinementClient().release(network_lease.lease_id):
-                        raise RuntimeError("per-task network confinement lease could not be released")    async def run_nemesis(
+                        raise RuntimeError("per-task network confinement lease could not be released")
+
+    async def run_nemesis(
         self, *, target: str, job_id: str, packet_spec: dict | None = None,
         protocol: str | None = None, destination_port: int | None = None,
         timeout_s: float = 20.0, phase: str = "workflow",
@@ -851,6 +853,11 @@ class ToolRunner:
         overflow_task = None
         stdout_task = None
         stderr_task = None
+        stdout = b""
+        stderr = b""
+        cancelled = False
+        timed_out = False
+        output_truncated = False
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
@@ -869,15 +876,19 @@ class ToolRunner:
             await _asyncio.wait_for(proc.wait(), timeout=timeout_s)
             stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
         except TimeoutError:
+            timed_out = True
             if proc is not None and proc.returncode is None:
                 await self._kill_process_tree(proc)
                 await proc.wait()
-            return _SessionProcessResult("[error] secretsdump timeout", 124)
+            if stdout_task is not None and stderr_task is not None:
+                stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
         except _asyncio.CancelledError:
+            cancelled = True
             if proc is not None and proc.returncode is None:
                 await self._kill_process_tree(proc)
                 await proc.wait()
-            raise
+            if stdout_task is not None and stderr_task is not None:
+                stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
         except FileNotFoundError:
             return _SessionProcessResult("[error] impacket-secretsdump not found", 127)
         finally:
@@ -891,21 +902,22 @@ class ToolRunner:
                 task for task in (stdout_task, stderr_task)
                 if task is not None and not task.done()
             ]
-            for task in readers:
-                task.cancel()
             if readers:
                 await _asyncio.gather(*readers, return_exceptions=True)
 
+        output_truncated = overflow.is_set()
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err:
             text = (text + "\n" + err) if text else err
-        if overflow.is_set():
+        if output_truncated:
             text = "[error] secretsdump output limit exceeded\n" + text
-            return _SessionProcessResult(text, 125)
+        if timed_out:
+            text = "[error] secretsdump timeout\n" + text
         if not text and proc.returncode:
             text = "[error] impacket-secretsdump exited"
-        return _SessionProcessResult(text, int(proc.returncode or 0))
+        code = 130 if cancelled else (124 if timed_out else (125 if output_truncated else int(proc.returncode or 0)))
+        return _SessionProcessResult(text, code, cancelled=cancelled, output_truncated=output_truncated)
 
     async def _run_wmi_session(self, session_id: str, command: str,
                               timeout_s: float) -> str:
@@ -1505,6 +1517,8 @@ class ToolRunner:
         max_output_bytes = 1_000_000
         max_line_bytes = 16_384
         captured = {"lines": 0, "bytes": 0, "truncated": False}
+        sensitive_raw = {"stdout": bytearray(), "stderr": bytearray()}
+        sensitive_truncated = False
 
         def emit_line(raw: bytes, name: str) -> None:
             if captured["truncated"]:
@@ -1543,6 +1557,14 @@ class ToolRunner:
                 chunk = await stream.read(65536)
                 if not chunk:
                     break
+                if sensitive_output_handler is not None:
+                    used = len(sensitive_raw["stdout"]) + len(sensitive_raw["stderr"])
+                    remaining = max_output_bytes - used
+                    if len(chunk) > remaining:
+                        sensitive_truncated = True
+                    if remaining > 0:
+                        sensitive_raw[name].extend(chunk[:remaining])
+                    continue
                 if discarding_long_line:
                     newline = chunk.find(b"\n")
                     if newline < 0:
@@ -1620,6 +1642,19 @@ class ToolRunner:
         self._cleanup_sandbox_hosts(sandbox_argv)
         self._procs.pop(job_id, None)
         self._proc_loops.pop(job_id, None)
+        if sensitive_output_handler is not None:
+            summary = sensitive_output_handler({
+                "stdout": bytes(sensitive_raw["stdout"]),
+                "stderr": bytes(sensitive_raw["stderr"]),
+                "exit_code": proc.returncode,
+                "cancelled": False,
+                "output_truncated": sensitive_truncated,
+            })
+            if asyncio.iscoroutine(summary):
+                summary = await summary
+            safe_line = str(summary if isinstance(summary, (str, int, float)) else repr(summary))[:max_line_bytes]
+            self._lines_by_job[job_id] = [("stdout", safe_line)]
+            self._bus.publish(JobOutput(job_id=job_id, stream="stdout", line=safe_line, lease_token=lease_token))
         self._bus.publish(JobFinished(
             job_id=job_id,
             exit_code=proc.returncode or 0,
