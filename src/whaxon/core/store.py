@@ -2388,6 +2388,26 @@ class JobStore:
             if owns_connection:
                 c.close()
 
+    def workflow_attempt_context(self, attempt_id):
+        """Return the exact active attempt's immutable plan/task binding."""
+        if not isinstance(attempt_id, str) or not attempt_id:
+            return None
+        c = self._conn()
+        try:
+            row = c.execute(
+                "SELECT a.id AS attempt_id, p.id AS plan_id, t.task_key, "
+                "t.capability_id, t.target "
+                "FROM task_attempts a "
+                "JOIN workflow_tasks t ON t.id=a.task_id "
+                "JOIN workflow_plans p ON p.id=t.plan_id "
+                "WHERE a.id=? AND a.status='running' "
+                "AND t.status='running' AND t.active_attempt_id=a.id",
+                (attempt_id,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+        finally:
+            c.close()
+
     def workflow_attempt_owned(self, attempt_id):
         """Read ownership fencing state before invoking any provider."""
         c = self._conn()
