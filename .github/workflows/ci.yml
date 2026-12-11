@@ -112,13 +112,23 @@ jobs:
           PY
           sudo systemctl is-active --quiet whaxon.service
           sudo systemctl is-active --quiet whaxon-workflow-worker.service
-          sudo -u whaxon env WHAXON_DATA=/var/lib/whaxon/data \
+          echo "Creating the durable mission through the standalone CLI"
+          if ! sudo -u whaxon env \
+            WHAXON_DATA=/var/lib/whaxon/data \
+            WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key \
             /opt/whaxon/.venv/bin/whaxon workflow --data-dir /var/lib/whaxon/data mission create \
-              --id systemd-e5-durable --objective "inert systemd persistence" > e5-systemd-created.json
+              --id systemd-e5-durable --objective "inert systemd persistence" \
+              > e5-systemd-created.json 2> e5-systemd-create.stderr; then
+            cat e5-systemd-create.stderr >&2
+            exit 1
+          fi
           sudo systemctl restart whaxon-workflow-worker.service whaxon.service
           sudo systemctl is-active --quiet whaxon.service
           sudo systemctl is-active --quiet whaxon-workflow-worker.service
-          sudo -u whaxon env WHAXON_DATA=/var/lib/whaxon/data \
+          echo "Reading durable mission after supervised restart"
+          sudo -u whaxon env \
+            WHAXON_DATA=/var/lib/whaxon/data \
+            WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key \
             /opt/whaxon/.venv/bin/whaxon workflow --data-dir /var/lib/whaxon/data mission list > e5-systemd-restored.json
           python - <<'PY'
           import json
