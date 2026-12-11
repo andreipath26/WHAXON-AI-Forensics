@@ -251,7 +251,7 @@ async def run(data_dir: Path, artifact: Path) -> dict:
     catalog_path = data_dir / "tools.json"
     catalog = json.loads((Path(__file__).resolve().parents[1]
                           / "src/whaxon/data/tools.json").read_text(encoding="utf-8"))
-    wordlist = Path("/usr/share/wordlists/whaxon-g01.txt")
+    wordlist = data_dir / "wordlists" / "whaxon-g01.txt"
     wordlist.parent.mkdir(parents=True, exist_ok=True)
     wordlist.write_text("admin\nrobots.txt\nsearch\n", encoding="utf-8")
     overrides = {
