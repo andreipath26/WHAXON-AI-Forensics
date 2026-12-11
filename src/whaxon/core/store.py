@@ -1272,9 +1272,34 @@ class JobStore:
             aliases = {alias for candidate, alias in table_matches if candidate == table}
             if len(aliases) > 1:
                 return sql
-        if distinct or re.search(r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT|HAVING)\b", remainder, re.IGNORECASE):
+        top_level_projection = []
+        projection_depth = 0
+        projection_quote = None
+        for char in projection:
+            if projection_quote:
+                top_level_projection.append(" ")
+                if char == projection_quote:
+                    projection_quote = None
+            elif char in ("'", '"', "`"):
+                projection_quote = char
+                top_level_projection.append(" ")
+            elif char == "(":
+                projection_depth += 1
+                top_level_projection.append(" ")
+            elif char == ")":
+                projection_depth = max(0, projection_depth - 1)
+                top_level_projection.append(" ")
+            else:
+                top_level_projection.append(char if projection_depth == 0 else " ")
+        if distinct or re.search(
+            r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT|HAVING)\b",
+            "".join(top_level_remainder), re.IGNORECASE,
+        ):
             return sql
-        if re.search(r"\b(COUNT|SUM|AVG|MIN|MAX)\s*\(", projection, re.IGNORECASE):
+        if re.search(
+            r"\b(COUNT|SUM|AVG|MIN|MAX)\s*\(",
+            "".join(top_level_projection), re.IGNORECASE,
+        ):
             return sql
         selected = projection
         for table, alias in sensitive_projected:
