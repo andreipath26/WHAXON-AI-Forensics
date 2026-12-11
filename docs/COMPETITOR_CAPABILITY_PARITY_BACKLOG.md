@@ -7,15 +7,15 @@
 
 ## How to use this backlog
 
-“Do everything competitors do” spans different kinds of organizations: security-testing products, source-code scanners, API protection platforms, EDR/SIEM/SOAR vendors, bug-bounty marketplaces, and consulting or managed-service firms. WHAXON should provide feature parity through a mix of native capabilities, qualified integrations, and clearly named human-delivered services. A connector or roadmap item does not count as parity until its real workflow is tested end to end.
+“Do everything competitors do” spans security-testing products, source-code scanners, API protection platforms, EDR/SIEM/SOAR vendors, and consulting or managed-service firms. Map each software capability to a native implementation or a qualified integration, then test the real workflow end to end. Human staffing and consulting delivery are separate from software feature parity.
 
-For each item, record one of: **implemented and accepted**, **implemented but unqualified**, **partial**, **integrated**, **partner/service**, or **not planned with owner approval**. Keep the distinction between an observation, an independently supported verification, and an unresolved result.
+For each item, record one of: **implemented and accepted**, **implemented but unqualified**, **partial**, **integrated**, or **not planned with owner approval**. Keep the distinction between an observation, an independently supported verification, and an unresolved result.
 
 ## 1. Assessment, exposure, and asset coverage
 
 **Compared with:** A Security, XBOW, Horizon3.ai, Pentera, Fleuret, Escape, Terra, MindFort, RunSybil, Ethiack, Hadrian, Bishop Fox, NetSPI/Synack, Detectify, NCC Group, Tenable, Rapid7, Darktrace.
 
-- [ ] Maintain organization, subsidiary/group-company, partner/fleet, engagement, project, application, API, domain, host, cloud account, and asset records with stable IDs, tags, ownership, business criticality, environment, and change history.
+- [ ] Maintain organization, subsidiary/group-company, managed fleet, engagement, project, application, API, domain, host, cloud account, and asset records with stable IDs, tags, ownership, business criticality, environment, and change history.
 - [ ] Build asset-to-finding-to-evidence-to-remediation relationships. Support parent/child hierarchy, source history, duplicate linking, repeated-finding history, and cross-assessment aggregation without erasing the original source records.
 - [ ] Support scoped web and API assessments, external attack-surface/exposure observations, infrastructure and cloud assessment inputs, and identity-related exposure context. State precisely which are native execution, imported evidence, or integration-fed.
 - [ ] Add scheduled and on-demand assessment plans with scope, cadence, exclusions, approved windows, operator identity, run history, and visible coverage.
@@ -122,7 +122,7 @@ For each item, record one of: **implemented and accepted**, **implemented but un
 
 **Compared with:** Sekoia, HarfangLab, TEHTRIS, WithSecure, Darktrace, Rapid7, Orange Cyberdefense, Wavestone, Almond, Lexfo, Synacktiv, Quarkslab, SysDream, SCRT/Telsys, NCC Group.
 
-These vendors include entire SOC, EDR, MDR, incident-response, and consulting businesses. The parity path is tested integrations and partner-delivered services unless WHAXON explicitly funds and staffs a separate product line.
+These competitors include SOC, EDR, MDR, incident-response, and consulting capabilities. Compare their software workflows separately from staffed service delivery; integrations must be tested end to end.
 
 - [ ] Integrate with SIEM/event platforms for normalized event ingestion, CTI, detection-rule and alert-correlation references, retention/search metadata, case timelines, and evidence handoff.
 - [ ] Add supported alert/case imports with timelines, assignments, comments, notebook notes, edit attribution, and investigation exports.
@@ -130,10 +130,8 @@ These vendors include entire SOC, EDR, MDR, incident-response, and consulting bu
 - [ ] Provide connector health, ingestion lag, source coverage, deduplication, retention, and replay visibility.
 - [ ] Support approved SOAR playbook triggers only through explicit, scoped approvals and recorded effects; recovery must handle uncertain external outcomes.
 - [ ] Add incident-response and forensic case templates, chain-of-custody records, evidence acquisition metadata, and controlled handoff to qualified responders.
-- [ ] Define managed assessment, MDR, incident-response, and consulting offerings as separately staffed services with qualifications, service boundaries, regional availability, and customer deliverables.
 - [ ] Add engagement dashboards for delivery status, remediation trends, repeated findings, and reviewer workload.
 - [ ] Provide control/evidence matrices, limitations, and audit-ready reports for specialist assessments and assurance work.
-- [ ] Build partner interfaces for human testing, research, reverse engineering, training, crisis response, and qualified assessment delivery where WHAXON does not provide those services.
 
 **Acceptance:** Use a test SIEM and EDR integration to show imported event provenance, scope, latency, idempotency, permissions, and export. Any response action must be denied by default and bound to an approved workflow.
 
@@ -168,11 +166,7 @@ These vendors include entire SOC, EDR, MDR, incident-response, and consulting bu
 
 **Acceptance:** A clean environment must install from documented artifacts, process a controlled assessment, produce verifiable outputs, upgrade and roll back, restore from backup, and explain all failures without unrecorded side effects.
 
-## 10. Bounty marketplace boundary
-
-The supplied matrix compares WHAXON's deployed operator-side bounty workflow with marketplace operators. This backlog does **not** authorize changes to the bug-bounty subsystem, its tests, or any bug-bounty PR. Any future parity decision for researcher portals, public/private programs, payouts, mediation, triage services, reputation, or challenge competitions must be handled under the separate explicit bug-bounty work authorization. Keep the current module's HITL and scope invariants intact.
-
-## 11. Cross-cutting “much more” improvements
+## 10. Cross-cutting “much more” improvements
 
 - [ ] Make every important statement evidence-linked, uncertainty-aware, reproducible, and independently reviewable.
 - [ ] Bind scope, approval, identity, target, tool, network policy, and execution attempt cryptographically or transactionally so they cannot drift independently.
@@ -190,17 +184,16 @@ The supplied matrix compares WHAXON's deployed operator-side bounty workflow wit
 1. **Foundation and status truth:** keep operational status accurate; reconcile the current A001–A282 ledger and post-PR #330/#331 source; finish V2/UI/client/security gaps already in the roadmap.
 2. **Evidence and workflow parity:** source lineage, asset/finding model, deduplication, lifecycle, reports/signatures, API/webhooks, ticketing, retests, and audit.
 3. **Assessment breadth:** code/SCA/secrets/container/IaC, API specification and runtime integrations, cloud/identity exposure, and continuous asset tracking.
-4. **Enterprise operations:** identity/tenancy, SIEM/EDR/XDR connectors, remediation projects, partner workflows, deployment options, and compliance deliverables.
+4. **Enterprise operations:** identity/tenancy, SIEM/EDR/XDR connectors, remediation projects, deployment options, and compliance deliverables.
 5. **AI security and advanced differentiation:** agent inventory/telemetry, prompt/tool policies, risk context, local/offline assurance, and independent benchmarks.
 
 Before scheduling implementation, map every checklist item to an existing A001–A282/roadmap requirement or propose a deduplicated new requirement; record source paths, owner, dependencies, tests, acceptance evidence, and exact-candidate qualification. Re-audit the current main source because the supplied matrix baseline predates PR #330 and #331. Do not mark a workstream complete from a design, adapter name, roadmap checkbox, or single green test.
 
-For assurance and consulting competitors, establish qualified partner/service coverage for formal assessment, control mapping, certification scope, reverse engineering, training, crisis response, and independent review. Describe qualifications, scope, and deliverables accurately; do not present software output as a staffed service.
+For assurance and consulting competitors, implement evidence matrices, engagement scope/methodology/limitations, control mapping tied to source evidence, reviewer attribution, and deliverable exports. Keep software output distinct from a human assurance conclusion.
 
 ## Comparator coverage index
 
-- **Assessment/exposure vendors (1–15):** exposure inventory, scheduled testing, business context, asset/finding hierarchy, verification, remediation, managed assessment, and agent visibility.
-- **Bounty/PTaaS platforms (16–25):** platform services are separately governed; no bounty code changes are included here.
-- **Managed security and consultants (26–39):** SIEM/SOAR, EDR/XDR, MDR, incident response, consulting, specialist testing, training, and audit deliverables.
-- **Exposure and AppSec vendors (40–48, 50):** vulnerability/exposure management, DAST/API, CI, SAST, SCA, secrets, container/IaC, SBOM, and remediation.
-- **AI security vendor (49):** AI application/tool monitoring, inline policy, governance, and audit.
+- **Assessment and exposure platforms:** exposure inventory, scheduled testing, business context, asset/finding hierarchy, verification, remediation, managed assessment workflows, and agent visibility.
+- **Managed security and consulting platforms:** SIEM/SOAR, EDR/XDR, MDR, incident-response workflows, specialist testing, training, and audit deliverables.
+- **Exposure and AppSec platforms:** vulnerability/exposure management, DAST/API, CI, SAST, SCA, secrets, container/IaC, SBOM, and remediation.
+- **AI security platforms:** AI application/tool monitoring, inline policy, governance, and audit.
