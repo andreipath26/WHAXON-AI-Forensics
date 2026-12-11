@@ -76,12 +76,15 @@ def main(args: list[str] | None = None) -> None:
                 "tool.hashcat": "hashcat_recovered_credentials",
                 "tool.hydra": "hydra-credential-audit",
             }
-            purpose = purpose_by_capability.get(context.get("capability_id"))
+            capability_id = context.get("capability_id")
+            if not isinstance(capability_id, str) or not capability_id:
+                raise ValueError("artifact is not bound to a supported sensitive-evidence capability")
+            purpose = purpose_by_capability.get(capability_id)
             if not purpose:
                 raise ValueError("artifact is not bound to a supported sensitive-evidence capability")
-            if item.get("kind") == "sensitive_evidence" and context.get("capability_id") not in {"session.smb.secretsdump", "tool.hydra"}:
+            if item.get("kind") == "sensitive_evidence" and capability_id not in {"session.smb.secretsdump", "tool.hydra"}:
                 raise ValueError("sensitive evidence capability mismatch")
-            if item.get("kind") == "sensitive_credential_material" and context.get("capability_id") != "tool.hashcat":
+            if item.get("kind") == "sensitive_credential_material" and capability_id != "tool.hashcat":
                 raise ValueError("Hashcat artifact capability mismatch")
             outcome_status = context.get("outcome_status")
             seal_status = context.get("seal_status")

@@ -35,6 +35,10 @@ class _PinnedScopeDenied(RuntimeError):
 class _SessionProcessResult(str):
     """String-compatible output carrying the local transport process status."""
 
+    exit_code: int
+    cancelled: bool
+    output_truncated: bool
+
     def __new__(cls, output: str, exit_code: int, *, cancelled: bool = False, output_truncated: bool = False):
         value = super().__new__(cls, output)
         value.exit_code = int(exit_code)
@@ -61,6 +65,22 @@ class ToolRunner:
         self._procs: dict[str, asyncio.subprocess.Process] = {}
         self._proc_loops: dict[str, asyncio.AbstractEventLoop] = {}
         self._lines_by_job: dict[str, list[tuple[str, str]]] = {}
+        self._active_nemesis_jobs: set[str] = set()
+        self._cancelled_jobs: set[str] = set()
+
+    @staticmethod
+    def _scheduler_attempt_ids(task_context: object, error_message: str) -> tuple[str, str, str]:
+        """Return validated, scheduler-owned plan/task/attempt identifiers."""
+        plan_id = getattr(task_context, "_plan_id", None)
+        task_id = getattr(task_context, "id", None)
+        attempt_id = getattr(task_context, "_attempt_id", None)
+        if not isinstance(plan_id, str) or not plan_id:
+            raise RuntimeError(error_message)
+        if not isinstance(task_id, str) or not task_id:
+            raise RuntimeError(error_message)
+        if not isinstance(attempt_id, str) or not attempt_id:
+            raise RuntimeError(error_message)
+        return plan_id, task_id, attempt_id
 
     def create_provider_staging_dir(self, job_id: str, *, prefix: str = "provider") -> Path:
         """Create a private per-dispatch directory for generated credential files."""
@@ -525,11 +545,10 @@ class ToolRunner:
             try:
                 if task_context is not None and tool_id != "echo":
                     from .network_confinement import NetworkConfinementClient
-                    plan_id = getattr(task_context, "_plan_id", None)
-                    attempt_id = getattr(task_context, "_attempt_id", None)
-                    task_id = getattr(task_context, "id", None)
-                    if not all(isinstance(value, str) and value for value in (plan_id, attempt_id, task_id)):
-                        raise RuntimeError("V2 network execution requires scheduler-owned attempt context")
+                    plan_id, task_id, attempt_id = self._scheduler_attempt_ids(
+                        task_context,
+                        "V2 network execution requires scheduler-owned attempt context",
+                    )
                     network_lease = NetworkConfinementClient().prepare(
                         plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
                     )
@@ -612,10 +631,10 @@ class ToolRunner:
             context_inputs = context_inputs["packet_spec"]
         if normalize_nemesis_packet_spec(context_inputs, target) != spec:
             raise RuntimeError("Nemesis packet spec differs from approved task inputs")
-        plan_id, task_id = getattr(task_context, "_plan_id", None), getattr(task_context, "id", None)
-        attempt_id = getattr(task_context, "_attempt_id", None)
-        if not all(isinstance(value, str) and value for value in (plan_id, task_id, attempt_id)):
-            raise RuntimeError("Nemesis requires a scheduler-owned active attempt identity")
+        plan_id, task_id, attempt_id = self._scheduler_attempt_ids(
+            task_context,
+            "Nemesis requires a scheduler-owned active attempt identity",
+        )
         confinement = NetworkConfinementClient()
         lease = confinement.prepare(plan_id=plan_id, task_id=task_id, attempt_id=attempt_id)
         task_dir = None
@@ -789,7 +808,7 @@ class ToolRunner:
                 stdin=_asyncio.subprocess.PIPE,
                 stdout=_asyncio.subprocess.PIPE,
                 stderr=_asyncio.subprocess.PIPE,
-                env=self._sanitize_tool_environment(),
+                env=self._sanitize_tool_environment(None),
                 start_new_session=(_os.name == "posix"),
             )
             stdout, stderr = await _asyncio.wait_for(
@@ -913,9 +932,12 @@ class ToolRunner:
             stdout_task = _asyncio.create_task(read_bounded(proc.stdout))
             stderr_task = _asyncio.create_task(read_bounded(proc.stderr))
             overflow_task = _asyncio.create_task(terminate_on_overflow())
-            proc.stdin.write((password + "\n").encode())
-            await proc.stdin.drain()
-            proc.stdin.close()
+            stdin = proc.stdin
+            if stdin is None:
+                raise RuntimeError("secretsdump subprocess stdin is unavailable")
+            stdin.write((password + "\n").encode())
+            await stdin.drain()
+            stdin.close()
             await _asyncio.wait_for(proc.wait(), timeout=timeout_s)
             stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
         except TimeoutError:
@@ -968,9 +990,20 @@ class ToolRunner:
             text = "[error] secretsdump output limit exceeded\n" + text
         if timed_out:
             text = "[error] secretsdump timeout\n" + text
-        if not text and proc.returncode:
+        return_code = (
+            int(proc.returncode)
+            if proc is not None and proc.returncode is not None
+            else 1
+        )
+        if not text and return_code:
             text = "[error] impacket-secretsdump exited"
-        code = 130 if cancelled else (124 if timed_out else (125 if output_truncated else int(proc.returncode or 0)))
+        code = (
+            130 if cancelled else
+            124 if timed_out else
+            125 if output_truncated else
+            1 if generic_error else
+            return_code
+        )
         return _SessionProcessResult(text, code, cancelled=cancelled, output_truncated=output_truncated)
 
     async def _run_wmi_session(self, session_id: str, command: str,
@@ -1111,7 +1144,7 @@ class ToolRunner:
         # SSH session commands use the same pinned systemd egress boundary as
         # catalog scanners; the per-task unit can reach only this approved host.
         argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="ssh_cmd")
-        child_env = self._sanitize_tool_environment(extra_permitted={"SSH_AUTH_SOCK"})
+        child_env = self._sanitize_tool_environment(None, extra_permitted={"SSH_AUTH_SOCK"})
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
@@ -1174,6 +1207,7 @@ class ToolRunner:
         target_label = f"session:{session_id}"
 
         execution_code = 0
+        output: str
         if transport == "msf_session":
             if self._session_lookup is None:
                 raise RuntimeError("Metasploit session dispatch requires persisted session authorization context")
@@ -1197,11 +1231,10 @@ class ToolRunner:
             if transport == "wmi":
                 if task_context is None:
                     raise RuntimeError("V2 WMI execution requires scheduler-owned task context")
-                plan_id = getattr(task_context, "_plan_id", None)
-                attempt_id = getattr(task_context, "_attempt_id", None)
-                task_id = getattr(task_context, "id", None)
-                if not all(isinstance(value, str) and value for value in (plan_id, attempt_id, task_id)):
-                    raise RuntimeError("V2 WMI execution requires exact plan/attempt identity")
+                plan_id, task_id, attempt_id = self._scheduler_attempt_ids(
+                    task_context,
+                    "V2 WMI execution requires exact plan/attempt identity",
+                )
                 from .network_confinement import NetworkConfinementClient
                 network_client = NetworkConfinementClient()
                 network_lease = network_client.prepare(
@@ -1537,10 +1570,10 @@ class ToolRunner:
         )
         allowed_stage_root = Path(os.environ.get("WHAXON_PROVIDER_STAGING_ROOT", "/dev/shm/whaxon-provider")).resolve()
         for value in extra_readonly_paths:
-            candidate = Path(value)
-            if candidate.is_symlink() or not candidate.is_file():
+            candidate_path = Path(value)
+            if candidate_path.is_symlink() or not candidate_path.is_file():
                 raise RuntimeError("provider readonly input must be a regular non-symlink file")
-            resolved = candidate.resolve(strict=True)
+            resolved = candidate_path.resolve(strict=True)
             if resolved.parent.parent != allowed_stage_root or not resolved.parent.name.startswith("whaxon-"):
                 raise RuntimeError("provider readonly input is outside its private staging directory")
             stat_result = resolved.stat()

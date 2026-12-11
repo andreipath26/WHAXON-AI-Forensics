@@ -408,20 +408,227 @@ class _SensitiveRow:
             return default
 
 
+
+def _sql_split_top_level(source, delimiter=","):
+    """Split a SQL fragment while respecting strings, comments and nested expressions."""
+    parts, start, depth = [], 0, 0
+    quote = None
+    bracket = line_comment = block_comment = False
+    i = 0
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if char == "\n": line_comment = False
+            i += 1; continue
+        if block_comment:
+            if char == "*" and nxt == "/": block_comment = False; i += 2
+            else: i += 1
+            continue
+        if quote:
+            if char == quote:
+                if nxt == quote: i += 2; continue
+                quote = None
+            elif char == "\\" and quote == "'": i += 2; continue
+            i += 1; continue
+        if bracket:
+            if char == "]":
+                if nxt == "]": i += 2; continue
+                bracket = False
+            i += 1; continue
+        if char == "-" and nxt == "-": line_comment = True; i += 2; continue
+        if char == "/" and nxt == "*": block_comment = True; i += 2; continue
+        if char in ("'", '"', chr(96)): quote = char; i += 1; continue
+        if char == "[": bracket = True; i += 1; continue
+        if char == "(": depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0: raise ValueError("Unbalanced SQL parentheses")
+        elif char == delimiter and depth == 0:
+            parts.append(source[start:i].strip()); start = i + 1
+        i += 1
+    if quote or bracket or block_comment or depth:
+        raise ValueError("Unbalanced SQL fragment")
+    parts.append(source[start:].strip())
+    return parts
+
+
+def _sql_count_placeholders(source):
+    """Count anonymous ? binds only; quoted/commented question marks are text."""
+    count = 0
+    quote = None
+    bracket = line_comment = block_comment = False
+    i = 0
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if char == "\n": line_comment = False
+            i += 1; continue
+        if block_comment:
+            if char == "*" and nxt == "/": block_comment = False; i += 2
+            else: i += 1
+            continue
+        if quote:
+            if char == quote:
+                if nxt == quote: i += 2; continue
+                quote = None
+            elif char == "\\" and quote == "'": i += 2; continue
+            i += 1; continue
+        if bracket:
+            if char == "]":
+                if nxt == "]": i += 2; continue
+                bracket = False
+            i += 1; continue
+        if char == "-" and nxt == "-": line_comment = True; i += 2; continue
+        if char == "/" and nxt == "*": block_comment = True; i += 2; continue
+        if char in ("'", '"', chr(96)): quote = char; i += 1; continue
+        if char == "[": bracket = True; i += 1; continue
+        if char == "?":
+            if nxt.isdigit(): raise ValueError("Numbered parameters are unsupported for sensitive writes")
+            count += 1
+        i += 1
+    if quote or bracket or block_comment: raise ValueError("Unbalanced SQL fragment")
+    return count
+
+
+def _sql_matching_paren(source, opening):
+    if opening >= len(source) or source[opening] != "(": raise ValueError("Expected opening parenthesis")
+    depth = 0
+    quote = None
+    bracket = line_comment = block_comment = False
+    i = opening
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if char == "\n": line_comment = False
+            i += 1; continue
+        if block_comment:
+            if char == "*" and nxt == "/": block_comment = False; i += 2
+            else: i += 1
+            continue
+        if quote:
+            if char == quote:
+                if nxt == quote: i += 2; continue
+                quote = None
+            elif char == "\\" and quote == "'": i += 2; continue
+            i += 1; continue
+        if bracket:
+            if char == "]":
+                if nxt == "]": i += 2; continue
+                bracket = False
+            i += 1; continue
+        if char == "-" and nxt == "-": line_comment = True; i += 2; continue
+        if char == "/" and nxt == "*": block_comment = True; i += 2; continue
+        if char in ("'", '"', chr(96)): quote = char; i += 1; continue
+        if char == "[": bracket = True; i += 1; continue
+        if char == "(": depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    raise ValueError("Unbalanced SQL parentheses")
+
+
+def _sql_find_top_level_keyword(source, keyword):
+    depth = 0
+    quote = None
+    bracket = line_comment = block_comment = False
+    upper, target, i = source.upper(), keyword.upper(), 0
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if char == "\n": line_comment = False
+            i += 1; continue
+        if block_comment:
+            if char == "*" and nxt == "/": block_comment = False; i += 2
+            else: i += 1
+            continue
+        if quote:
+            if char == quote:
+                if nxt == quote: i += 2; continue
+                quote = None
+            elif char == "\\" and quote == "'": i += 2; continue
+            i += 1; continue
+        if bracket:
+            if char == "]":
+                if nxt == "]": i += 2; continue
+                bracket = False
+            i += 1; continue
+        if char == "-" and nxt == "-": line_comment = True; i += 2; continue
+        if char == "/" and nxt == "*": block_comment = True; i += 2; continue
+        if char in ("'", '"', chr(96)): quote = char; i += 1; continue
+        if char == "[": bracket = True; i += 1; continue
+        if char == "(": depth += 1; i += 1; continue
+        if char == ")":
+            depth -= 1
+            if depth < 0: raise ValueError("Unbalanced SQL parentheses")
+            i += 1; continue
+        if depth == 0 and upper.startswith(target, i):
+            before = source[i - 1] if i else " "
+            after = source[i + len(target)] if i + len(target) < len(source) else " "
+            if not (before.isalnum() or before == "_") and not (after.isalnum() or after == "_"): return i
+        i += 1
+    if quote or bracket or block_comment or depth: raise ValueError("Unbalanced SQL fragment")
+    return None
+
+
+def _sql_parse_sensitive_insert(sql):
+    match = re.match(r"\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO)\s+([A-Za-z_][A-Za-z0-9_]*)", sql, re.I)
+    if not match: return None
+    table, position = match.group(1).lower(), match.end()
+    while position < len(sql) and sql[position].isspace(): position += 1
+    columns = None
+    if position < len(sql) and sql[position] == "(":
+        end = _sql_matching_paren(sql, position)
+        columns = [p.strip().strip('"[]') for p in _sql_split_top_level(sql[position + 1:end])]
+        position = end + 1
+    while position < len(sql) and sql[position].isspace(): position += 1
+    values = re.match(r"VALUES\b", sql[position:], re.I)
+    if not values: return None
+    position += values.end()
+    while position < len(sql) and sql[position].isspace(): position += 1
+    if position >= len(sql) or sql[position] != "(": return None
+    end = _sql_matching_paren(sql, position)
+    if sql[end + 1:].strip() not in ("", ";"): return None
+    return table, columns, _sql_split_top_level(sql[position + 1:end])
+
+
+def _sql_parse_sensitive_update(sql):
+    match = re.match(r"\s*UPDATE(?:\s+OR\s+\w+)?\s+([A-Za-z_][A-Za-z0-9_]*)\s+SET\b", sql, re.I)
+    if not match: return None
+    where_start = _sql_find_top_level_keyword(sql, "WHERE")
+    if where_start is None or where_start < match.end(): return None
+    table = match.group(1).lower()
+    assignments = sql[match.end():where_start].strip()
+    where = sql[where_start + len("WHERE"):].strip()
+    if where.endswith(";"): where = where[:-1].rstrip()
+    if not assignments or not where or _sql_find_top_level_keyword(where, "RETURNING") is not None: return None
+    return table, assignments, where
+
+
 class _SensitiveBatch:
     def __init__(self, statements):
         self.statements = statements
 
 
 class _SensitiveCursor(sqlite3.Cursor):
+    @property
+    def rowcount(self):
+        override = getattr(self, "_sensitive_rowcount_override", None)
+        return super().rowcount if override is None else override
+
     def execute(self, sql, parameters=()):
+        self._sensitive_rowcount_override = None
         store = self.connection._store
         sql = store._rewrite_sensitive_scalar_subqueries(sql)
         store._validate_sensitive_projection_shapes(sql)
         sql = store._include_identity_columns(sql)
         self._store_sql = sql
         self._store_params = parameters
-        deferred_index = store._defer_autoincrement_sensitive_insert(sql, parameters)
+        deferred_index = store._defer_autoincrement_sensitive_insert(sql, parameters, self.connection)
         if deferred_index is not None:
             values = list(parameters)
             plaintext = values[deferred_index]
@@ -450,7 +657,35 @@ class _SensitiveCursor(sqlite3.Cursor):
                     super().execute("RELEASE SAVEPOINT " + savepoint)
                 raise
         protected = store._protect_sensitive_write(self.connection, sql, parameters)
-        return super().execute(sql, protected)
+        if not isinstance(protected, _SensitiveBatch):
+            return super().execute(sql, protected)
+        own_transaction = not self.connection.in_transaction
+        savepoint = "whaxon_sensitive_batch"
+        total_rowcount = 0
+        try:
+            if own_transaction:
+                super().execute("BEGIN IMMEDIATE")
+            else:
+                super().execute("SAVEPOINT " + savepoint)
+            for statement, bound in protected.statements:
+                super().execute(statement, bound)
+                if self.rowcount > 0:
+                    total_rowcount += self.rowcount
+            if own_transaction:
+                super().execute("COMMIT")
+            else:
+                super().execute("RELEASE SAVEPOINT " + savepoint)
+            self._sensitive_rowcount_override = total_rowcount
+            return self
+        except Exception:
+            self._sensitive_rowcount_override = None
+            if own_transaction:
+                if self.connection.in_transaction:
+                    super().execute("ROLLBACK")
+            else:
+                super().execute("ROLLBACK TO SAVEPOINT " + savepoint)
+                super().execute("RELEASE SAVEPOINT " + savepoint)
+            raise
 
     def executemany(self, sql, seq_of_parameters):
         for parameters in seq_of_parameters:
@@ -1131,24 +1366,32 @@ class JobStore:
         if actual != identity:
             raise SensitiveVaultError("Encrypted database column row binding mismatch")
         return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
-    def _defer_autoincrement_sensitive_insert(self, sql, parameters):
-        match = re.match(r"\s*INSERT(?:\s+OR\s+\w+)?\s+INTO\s+workflow_events\s*\(([^)]*)\)\s*VALUES\s*\(([^)]*)\)", sql, re.IGNORECASE | re.DOTALL)
-        if not match or not isinstance(parameters, (tuple, list)):
+    def _defer_autoincrement_sensitive_insert(self, sql, parameters, connection):
+        parsed = _sql_parse_sensitive_insert(sql)
+        if not parsed or not isinstance(parameters, (tuple, list)):
             return None
-        columns = [part.strip().strip('"[]') for part in match.group(1).split(",")]
-        expressions = [part.strip() for part in match.group(2).split(",")]
+        table, declared_columns, expressions = parsed
+        if table != "workflow_events":
+            return None
+        columns = declared_columns or [
+            row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+        ]
         if "id" in columns or "detail_json" not in columns or len(columns) != len(expressions):
             return None
         detail_index = columns.index("detail_json")
-        if expressions[detail_index] != "?":
+        expression = expressions[detail_index].strip()
+        if expression.upper() == "NULL":
+            return None
+        if expression != "?":
             raise ValueError("Sensitive workflow event detail must use a bound value")
-        param_index = sum(expression.count("?") for expression in expressions[:detail_index])
-        return param_index
+        parameter_index = sum(_sql_count_placeholders(item) for item in expressions[:detail_index])
+        if parameter_index >= len(parameters):
+            raise ValueError("Sensitive workflow event bind count mismatch")
+        return None if parameters[parameter_index] is None else parameter_index
+
     def _protect_sensitive_write(self, connection, sql, parameters):
-        # Detect sensitive write targets even when callers use a CTE prefix,
-        # quoted identifiers, schema qualification, or leading comments. The
-        # row binder below supports only the canonical unqualified forms, so
-        # alternate syntax must fail closed instead of storing plaintext.
+        # Only canonical, unqualified INSERT/UPDATE forms are transformed. Any
+        # ambiguous sensitive write is rejected rather than persisted in plaintext.
         scrubbed = re.sub(r"/\*.*?\*/|--[^\n]*", " ", sql, flags=re.DOTALL)
         scrubbed = re.sub(r"'(?:''|[^'])*'", " ", scrubbed)
         names = "|".join(re.escape(name) for name in sorted(_SENSITIVE_COLUMNS, key=len, reverse=True))
@@ -1160,7 +1403,7 @@ class JobStore:
             scrubbed,
             re.IGNORECASE,
         )
-        write = re.match(r"\s*(INSERT|REPLACE|UPDATE)\s+(?:OR\s+\w+\s+)?(?:INTO\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.IGNORECASE)
+        write = re.match(r"\s*(INSERT|REPLACE|UPDATE)\s+(?:OR\s+\w+\s+)?(?:INTO\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.I)
         if target:
             target_table = re.sub(r'["\x60\[\]]', "", target.group("table")).lower()
             if not write or write.group(2).lower() != target_table:
@@ -1171,81 +1414,118 @@ class JobStore:
         if not isinstance(parameters, (tuple, list)):
             raise ValueError(f"Sensitive SQL writes to {table} require positional parameters")
         params = list(parameters)
-        insert = re.match(r"\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*\(([^)]*)\))?\s*VALUES\s*\(([^)]*)\)", sql, re.IGNORECASE | re.DOTALL)
+
+        insert = _sql_parse_sensitive_insert(sql)
         if insert:
-            actual_table = insert.group(1).lower()
+            actual_table, declared_columns, expressions = insert
             if actual_table != table:
                 raise ValueError("Sensitive INSERT table parsing mismatch")
-            if insert.group(2):
-                columns = [part.strip().strip('"[]') for part in insert.group(2).split(",")]
-            else:
-                columns = [row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()]
-            expressions = [part.strip() for part in insert.group(3).split(",")]
+            columns = declared_columns or [
+                row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+            ]
             if len(columns) != len(expressions):
                 raise ValueError(f"Unsupported sensitive INSERT shape for {table}")
             if not any(column in _SENSITIVE_COLUMNS[table] for column in columns):
                 return parameters
             row = {}
             offsets = []
-            param_index = 0
+            parameter_index = 0
+            sensitive_nonnull = False
             for column, expression in zip(columns, expressions, strict=True):
-                offsets.append(param_index if expression == "?" else None)
+                expression = expression.strip()
+                count = _sql_count_placeholders(expression)
+                offsets.append(parameter_index if expression == "?" else None)
                 if expression == "?":
-                    row[column] = params[param_index]
-                    param_index += 1
-                else:
-                    if "?" in expression:
-                        if column in _SENSITIVE_COLUMNS[table]:
-                            raise ValueError(f"Unsupported parameter expression for sensitive {table}.{column}")
-                        param_index += expression.count("?")
-                    else:
+                    value = params[parameter_index]
+                    if column in _SENSITIVE_COLUMNS[table]:
+                        sensitive_nonnull = sensitive_nonnull or value is not None
+                        row[column] = value
+                    elif column in _SENSITIVE_PRIMARY_KEYS.get(table, ()):
+                        row[column] = value
+                    parameter_index += count
+                elif expression.upper() == "NULL":
+                    if column in _SENSITIVE_COLUMNS[table]:
                         row[column] = None
-            if param_index != len(params):
+                else:
+                    if column in _SENSITIVE_COLUMNS[table]:
+                        raise ValueError(f"Sensitive INSERT expression for {table}.{column} must be bound or NULL")
+                    if column in _SENSITIVE_PRIMARY_KEYS.get(table, ()):
+                        raise ValueError(f"Sensitive INSERT identity expression for {table}.{column} is unsupported")
+                    parameter_index += count
+            if parameter_index != len(params):
                 raise ValueError(f"Sensitive INSERT bind count mismatch for {table}")
+            if not sensitive_nonnull:
+                return tuple(params)
             self._row_identity(table, row)
-            for i, column in enumerate(columns):
-                parameter_index = offsets[i]
-                if column not in _SENSITIVE_COLUMNS[table] or parameter_index is None:
-                    continue
-                params[parameter_index] = self._seal_sensitive_cell(table, column, row, params[parameter_index])
+            for index, column in enumerate(columns):
+                bind_index = offsets[index]
+                if column in _SENSITIVE_COLUMNS[table] and bind_index is not None:
+                    value = params[bind_index]
+                    if value is not None:
+                        params[bind_index] = self._seal_sensitive_cell(table, column, row, value)
             return tuple(params)
-        update = re.match(r"\s*UPDATE\s+([A-Za-z_][A-Za-z0-9_]*)\s+SET\s+(.+?)\s+WHERE\s+(.+?)\s*;?\s*$", sql, re.IGNORECASE | re.DOTALL)
+
+        update = _sql_parse_sensitive_update(sql)
         if update:
-            assignments = [part.strip() for part in update.group(2).split(",")]
+            actual_table, set_clause, where = update
+            if actual_table != table:
+                raise ValueError("Sensitive UPDATE table parsing mismatch")
+            assignments = _sql_split_top_level(set_clause)
             sensitive = []
             offset = 0
+            any_nonnull_sensitive = False
             for assignment in assignments:
-                name = re.match(r"([A-Za-z_][A-Za-z0-9_]*)\s*=", assignment)
-                if not name:
+                parsed_assignment = re.fullmatch(
+                    r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*",
+                    assignment,
+                    re.DOTALL,
+                )
+                if not parsed_assignment:
                     raise ValueError(f"Unsupported sensitive UPDATE assignment for {table}")
-                column = name.group(1)
-                expression = assignment[name.end():].strip()
+                column, expression = parsed_assignment.groups()
+                expression = expression.strip()
+                count = _sql_count_placeholders(expression)
                 if column in _SENSITIVE_COLUMNS[table]:
-                    if expression != "?":
+                    if expression == "?":
+                        if offset >= len(params):
+                            raise ValueError(f"Sensitive UPDATE bind count mismatch for {table}.{column}")
+                        sensitive.append((offset, column))
+                        any_nonnull_sensitive = any_nonnull_sensitive or params[offset] is not None
+                    elif expression.upper() == "NULL":
+                        sensitive.append((None, column))
+                    else:
                         raise ValueError(f"Unsupported sensitive UPDATE expression for {table}.{column}")
-                    sensitive.append((offset, column))
-                offset += expression.count("?")
+                offset += count
+            where_count = _sql_count_placeholders(where)
+            if offset + where_count != len(params):
+                raise ValueError(f"Sensitive UPDATE bind count mismatch for {table}")
             if not sensitive:
                 return parameters
-            where = update.group(3).rstrip(";")
+            if not any_nonnull_sensitive:
+                return tuple(params)
             keys = _SENSITIVE_PRIMARY_KEYS[table]
-            rows = connection.execute(f"SELECT {', '.join(keys)} FROM {table} WHERE {where}", tuple(params[offset:])).fetchall()
+            rows = connection.execute(
+                f"SELECT {', '.join(keys)} FROM {table} WHERE {where}",
+                tuple(params[offset:]),
+            ).fetchall()
             if not rows:
                 return tuple(params)
+            key_clause = " AND ".join(f"{key}=?" for key in keys)
+            statement = f"UPDATE {table} SET {set_clause} WHERE ({where}) AND {key_clause}"
             statements = []
             for row in rows:
-                row_values = dict(zip(keys, row, strict=True))
+                identity = dict(zip(keys, row, strict=True))
                 row_params = list(params)
-                for index, column in sensitive:
-                    row_params[index] = self._seal_sensitive_cell(table, column, row_values, row_params[index])
-                key_clause = " AND ".join(f"{key}=?" for key in keys)
-                statement = f"UPDATE {table} SET {update.group(2)} WHERE ({where}) AND {key_clause}"
-                bound = tuple(row_params[:offset] + row_params[offset:] + [row_values[key] for key in keys])
-                statements.append((statement, bound))
-            if len(statements) == 1:
-                return statements[0][1] if statements[0][0] == sql else _SensitiveBatch(statements)
+                for bind_index, column in sensitive:
+                    if bind_index is None:
+                        continue
+                    value = row_params[bind_index]
+                    if value is not None:
+                        row_params[bind_index] = self._seal_sensitive_cell(table, column, identity, value)
+                statements.append((statement, tuple(row_params + [identity[key] for key in keys])))
             return _SensitiveBatch(statements)
         raise ValueError(f"Unsupported write shape for sensitive table {table}; refusing plaintext write")
+
     def _conn(self):
         c = sqlite3.connect(
             self.path, timeout=10.0, isolation_level=None, factory=_SensitiveConnection
@@ -2642,10 +2922,9 @@ class JobStore:
                         ).fetchall()
                         c.execute(
                             "UPDATE workflow_tasks SET status='cancelled', "
-                            "error='approval revoked while workflow was executing', "
-                            "updated_at=? WHERE plan_id=? "
+                            "error=?, updated_at=? WHERE plan_id=? "
                             "AND status IN ('pending','failed')",
-                            (now, plan_id),
+                            ("approval revoked while workflow was executing", now, plan_id),
                         )
                         for task in pending:
                             c.execute(
@@ -5867,9 +6146,8 @@ class JobStore:
                 ).fetchall()
                 cur = c.execute(
                     "UPDATE workflow_tasks SET status='cancelled', "
-                    "error='workflow cancellation requested before dispatch', updated_at=? "
-                    "WHERE plan_id=? AND status IN ('pending', 'failed')",
-                    (now, plan_id),
+                    "error=?, updated_at=? WHERE plan_id=? AND status IN ('pending', 'failed')",
+                    ("workflow cancellation requested before dispatch", now, plan_id),
                 )
                 for task in cancelled:
                     c.execute(
@@ -5995,8 +6273,8 @@ class JobStore:
                             now = time.time()
                             c.execute(
                                 "UPDATE workflow_tasks SET status='blocked', "
-                                "error='dependency did not complete successfully', updated_at=? WHERE id=?",
-                                (now, row["id"]),
+                                "error=?, updated_at=? WHERE id=?",
+                                ("dependency did not complete successfully", now, row["id"]),
                             )
                             c.execute(
                                 "INSERT INTO workflow_events "

@@ -774,7 +774,7 @@ class SmbSessionCapabilityProvider:
                     "raw_line": "",
                     "impact": "Secretsdump output was captured as encrypted evidence; inspect the separate operation outcome status.",
                 }, 0)
-                parsed_findings = [True]
+                expected_finding_count = 1
             else:
                 result = await self.runner._run_smb_session(session_id, command, timeout_s)
                 text = str(result or "")
@@ -796,13 +796,14 @@ class SmbSessionCapabilityProvider:
                 )
                 for seq, finding in enumerate(parsed_findings):
                     self.store.append_finding(job_id, finding, seq)
+                expected_finding_count = len(parsed_findings)
             failed_process = text.startswith("[error]") or exit_code != 0 or cancelled_process
             if failed_process:
                 if cancelled_process:
                     raise asyncio.CancelledError
                 raise RuntimeError(f"SMB provider exited with status {exit_code}")
             persisted = self.store.get_findings(job_id)
-            if not isinstance(persisted, list) or len(persisted) != len(parsed_findings):
+            if not isinstance(persisted, list) or len(persisted) != expected_finding_count:
                 raise RuntimeError("SMB session findings did not persist completely")
             duration_s = time.monotonic() - started
             if not self.store.set_finished(job_id, exit_code, duration_s):
@@ -1143,7 +1144,7 @@ def propose_session_command_workflow_plan(
     )
     try:
         manifest = core.providers.manifest_for(capability_id)
-        inputs = {"username": username, "command": command}
+        inputs: dict[str, Any] = {"username": username, "command": command}
         if port is not None:
             inputs["port"] = port
         if transport == "wmi":

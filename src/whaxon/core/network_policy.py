@@ -312,7 +312,16 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
     if tool_id:
         if tool_id == "hydra":
             values = task.inputs
-            port = values.get("port")
+            raw_port: object = values.get("port")
+            port: int | None
+            if raw_port is None:
+                port = None
+            elif isinstance(raw_port, int) and not isinstance(raw_port, bool):
+                if type(raw_port) is not int:
+                    raise NetworkPolicyError("Hydra task has no exact approved service port")
+                port = raw_port
+            else:
+                raise NetworkPolicyError("Hydra task has no exact approved service port")
             if port is None:
                 service = values.get("service", "")
                 defaults = {

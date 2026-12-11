@@ -463,7 +463,9 @@ class ConfinementServer(HTTPServer):
         self.bind_path = path
         self.core_client = core_client
         self.allowed_uids = frozenset(allowed_uids)
-        super().__init__(path, self.Handler)
+        # HTTPServer's public annotation requires a TCP (host, port) tuple.
+        # server_bind below intentionally ignores it and binds the AF_UNIX path.
+        super().__init__(("", 0), self.Handler)
 
     def server_bind(self):
         self.socket = socket.socket(self.address_family, self.socket_type)
@@ -620,8 +622,9 @@ def main() -> int:
     except FileNotFoundError:
         pass
     allowed = {pwd.getpwnam("whaxon").pw_uid}
-    SERVICE_UID_PATH.write_text(f"{os.geteuid()}\n", encoding="ascii")
-    os.chmod(SERVICE_UID_PATH, 0o444)
+    service_uid_path = Path(SERVICE_UID_PATH)
+    service_uid_path.write_text(f"{os.geteuid()}\n", encoding="ascii")
+    os.chmod(service_uid_path, 0o444)
     server = ConfinementServer(
         SOCKET_PATH, CoreAuthorizationIPCClient(), allowed,
     )

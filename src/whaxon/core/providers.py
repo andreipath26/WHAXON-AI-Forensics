@@ -357,21 +357,30 @@ def _hydra_credential_source(source_id: str) -> dict[str, Any]:
     }
 
 
+def _hydra_source_id(inputs: dict[str, Any], field: str) -> str:
+    value = inputs.get(field)
+    if not isinstance(value, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(value):
+        raise ValueError(f"Hydra credential source ID is invalid: {field}")
+    return value
+
+
 def _hydra_source_specs(inputs: dict[str, Any]) -> tuple[tuple[str, str], ...]:
     mode = inputs.get("credential_mode", "catalog_wordlist")
     if mode in {"catalog_wordlist", "generated_mask"}:
         return ()
     if mode == "single_user_password_list":
-        return (("password_source_id", inputs.get("password_source_id")),)
+        return (("password_source_id", _hydra_source_id(inputs, "password_source_id")),)
     if mode == "user_list_password_list":
-        return (("username_source_id", inputs.get("username_source_id")),
-                ("password_source_id", inputs.get("password_source_id")))
+        return (
+            ("username_source_id", _hydra_source_id(inputs, "username_source_id")),
+            ("password_source_id", _hydra_source_id(inputs, "password_source_id")),
+        )
     if mode == "combo_file":
-        return (("combo_source_id", inputs.get("combo_source_id")),)
+        return (("combo_source_id", _hydra_source_id(inputs, "combo_source_id")),)
     if mode == "ssh_private_key":
-        return (("ssh_key_source_id", inputs.get("ssh_key_source_id")),)
+        return (("ssh_key_source_id", _hydra_source_id(inputs, "ssh_key_source_id")),)
     if mode == "proxy_url_list":
-        return (("url_source_id", inputs.get("url_source_id")),)
+        return (("url_source_id", _hydra_source_id(inputs, "url_source_id")),)
     raise ValueError("Hydra credential mode is unsupported")
 
 
@@ -430,7 +439,7 @@ _HYDRA_MODULES = (
     "ssh", "sshkey", "svn", "teamspeak", "telnet", "telnet", "vmauthd",
     "vnc", "xmpp", "mongodb", "memcached",
 )
-_HYDRA_INPUT_SCHEMA = {
+_HYDRA_INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "credential_mode": {
@@ -671,6 +680,8 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     mode = inputs.get("credential_mode", "catalog_wordlist")
     username = inputs.get("username")
     service = inputs.get("service")
+    if not isinstance(service, str) or not service:
+        raise ValueError("Hydra service module is invalid")
     port, runtime = inputs.get("port"), inputs.get("max_runtime_s")
     attempts, interval = inputs.get("max_attempts", 100), inputs.get("attempt_interval_s")
     response_timeout = inputs.get("response_timeout_s", 5)
@@ -875,10 +886,13 @@ def _hydra_mask_characters(spec: str) -> str:
     return chars
 
 
-def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) -> tuple[str, tuple[str, ...], dict[str, Any]]:
+def _hydra_prepare_credentials(
+    inputs: dict[str, Any], tool, directory: Path
+) -> tuple[str, tuple[str, ...], dict[str, Any] | list[dict[str, Any]]]:
     """Copy the pinned, bounded credential set into runner-owned private tmpfs."""
     values = _validate_hydra_inputs(inputs)
-    paths = []
+    paths: list[Path] = []
+    evidence: dict[str, Any] | list[dict[str, Any]] = {}
     mode = values["credential_mode"]
     extra_count = len(values["extra_tries"]) if values["extra_tries"] != "none" else 0
     budget = values["max_attempts"]
@@ -956,12 +970,15 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
     elif mode in {"single_user_password_list", "user_list_password_list", "combo_file"}:
         specs = _hydra_source_specs(inputs)
         evidence_rows = inputs.get("credential_source_fingerprint", [])
-        source_rows = {}
-        evidence = []
+        source_rows: dict[str, list[str]] = {}
+        source_evidence: list[dict[str, Any]] = []
         for (field, source_id), pinned in zip(specs, evidence_rows, strict=False):
             rows = _hydra_source_text(source_id, pinned)
             source_rows[field] = rows
-            evidence.append({key: value for key, value in pinned.items() if key != "source_id"})
+            source_evidence.append(
+                {key: value for key, value in pinned.items() if key != "source_id"}
+            )
+        evidence = source_evidence
         if mode == "single_user_password_list":
             candidates = source_rows["password_source_id"][:budget - extra_count]
             paths.append(_hydra_write_staged_file(directory, "passwords.txt", candidates))
@@ -1138,13 +1155,13 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
                              "proxy_effects": proxy_effects},
                             sort_keys=True, separators=(",", ":")),
         )
-        capture.artifact_ref = artifact
-        capture.context = context
-        capture.proxy_effects = proxy_effects
+        setattr(capture, "artifact_ref", artifact)
+        setattr(capture, "context", context)
+        setattr(capture, "proxy_effects", proxy_effects)
         from ..adapters import get_adapter
 
         adapter = get_adapter("hydra")
-        lines = []
+        lines: list[tuple[str, str]] = []
         for stream in ("stdout", "stderr"):
             text = payload[stream].decode("utf-8", errors="replace")
             lines.extend((stream, line) for line in text.splitlines())
@@ -1164,9 +1181,9 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
             proxy_effects["secondary_url_count"], proxy_effects["secondary_urls_sha256"],
             receipt_status,
         )
-    capture.artifact_ref = None
-    capture.context = None
-    capture.proxy_effects = None
+    setattr(capture, "artifact_ref", None)
+    setattr(capture, "context", None)
+    setattr(capture, "proxy_effects", None)
     return capture
 
 class CatalogAdapterProvider:
@@ -1539,18 +1556,20 @@ class CatalogAdapterProvider:
         )
         if tool_id == "hydra" and hydra_values["credential_mode"] == "catalog_wordlist" and not wordlist_before:
             raise RuntimeError("Hydra default wordlist is missing or unsafe")
-        credential_stage_dir = None
-        credential_evidence = {}
+        credential_stage_dir: Path | None = None
+        credential_evidence: dict[str, Any] | list[dict[str, Any]] = {}
         hydra_output_handler = None
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
             extra_args = ""
-            extra_readonly_paths = ()
+            extra_readonly_paths: tuple[str, ...] = ()
             if tool_id == "hydra":
                 credential_stage_dir = Path(
                     self.runner.create_provider_staging_dir(job_id, prefix="hydra")
                 )
             try:
                 if tool_id == "hydra":
+                    if credential_stage_dir is None:
+                        raise RuntimeError("Hydra staging directory was not created")
                     extra_args, extra_readonly_paths, credential_evidence = (
                         _hydra_prepare_credentials(
                             task.inputs, self.catalog.get(tool_id), credential_stage_dir,

@@ -1,6 +1,8 @@
 """Adapters for plan-approved SSH and WMI command evidence."""
 from __future__ import annotations
 
+from typing import ClassVar
+
 from ..core.findings import Finding
 from .base import Adapter
 from .registry import register
@@ -9,8 +11,9 @@ from .registry import register
 class SessionCommandAdapter(Adapter):
     """Preserve command/output provenance as an observation, never a vuln finding."""
 
-    def __init__(self, tool_id: str, transport: str) -> None:
-        self.tool_id = tool_id
+    transport: str
+
+    def __init__(self, transport: str) -> None:
         self.transport = transport
 
     def parse(self, lines, ctx=None):
@@ -39,5 +42,19 @@ class SessionCommandAdapter(Adapter):
         )]
 
 
-register(SessionCommandAdapter("ssh_cmd", "ssh"))
-register(SessionCommandAdapter("wmi_exec", "wmi"))
+class SSHCommandAdapter(SessionCommandAdapter):
+    tool_id: ClassVar[str] = "ssh_cmd"
+
+    def __init__(self) -> None:
+        super().__init__("ssh")
+
+
+class WMIExecAdapter(SessionCommandAdapter):
+    tool_id: ClassVar[str] = "wmi_exec"
+
+    def __init__(self) -> None:
+        super().__init__("wmi")
+
+
+register(SSHCommandAdapter())
+register(WMIExecAdapter())

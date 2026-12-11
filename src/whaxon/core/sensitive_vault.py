@@ -114,7 +114,7 @@ class SensitiveEvidenceVault:
             result[field] = value
         return result
 
-    def _resolve(self, reference: str | Path | Mapping[str, Any]) -> tuple[str, Path, dict[str, Any]]:
+    def _resolve(self, reference: str | Path | Mapping[str, Any]) -> tuple[bytes, dict[str, Any], dict[str, Any]]:
         if isinstance(reference, Mapping):
             artifact_id = reference.get("artifact_id")
             path = Path(str(reference.get("path", ""))).absolute()
@@ -169,6 +169,8 @@ class SensitiveEvidenceVault:
             header = json.loads(raw[pos:pos + header_size])
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise SensitiveVaultError("Invalid sensitive evidence envelope header") from exc
+        if not isinstance(header, dict):
+            raise SensitiveVaultError("Invalid sensitive evidence envelope header")
         ciphertext_digest = hashlib.sha256(raw[pos + header_size:]).hexdigest()
         expected_ciphertext = reference.get("ciphertext_sha256") if isinstance(reference, Mapping) else None
         if expected_ciphertext is not None and not secrets.compare_digest(str(expected_ciphertext), ciphertext_digest):

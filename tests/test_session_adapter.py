@@ -57,3 +57,20 @@ def test_session_adapter_attaches_session_id_from_ctx() -> None:
 def test_all_three_session_adapters_registered() -> None:
     for tid in ("msf_sysinfo", "msf_getuid", "msf_hashdump"):
         assert get_adapter(tid) is not None, f"{tid} not registered"
+
+def test_remote_command_adapters_keep_class_tool_ids_and_transport() -> None:
+    cases = (("ssh_cmd", "ssh"), ("wmi_exec", "wmi"))
+    for tool_id, transport in cases:
+        adapter = get_adapter(tool_id)
+        assert adapter is not None
+        assert adapter.tool_id == tool_id
+        findings = adapter.parse(
+            [("stdout", "approved command output")],
+            {"target": "host.example", "session_id": "session-1", "command": "whoami"},
+        )
+        assert len(findings) == 1
+        finding = findings[0]
+        assert finding.source == tool_id
+        assert finding.data["transport"] == transport
+        assert finding.data["target"] == "host.example"
+        assert finding.data["session_id"] == "session-1"

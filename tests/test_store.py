@@ -487,3 +487,90 @@ def test_provider_capability_evidence_is_sealed_when_job_tool_matches_capability
     assert evidence["all_evidence_recorded"] is True
     assert evidence["all_evidence_integrity_verified"] is True
     assert evidence["attempts"][0]["integrity_status"] == "verified"
+
+
+def test_sensitive_sql_parser_handles_nested_workflow_event_insert():
+    from whaxon.core.store import _sql_count_placeholders, _sql_parse_sensitive_insert
+
+    sql = (
+        "INSERT INTO workflow_events "
+        "(plan_id, task_ref, event_type, detail_json, at) "
+        "VALUES (?, (SELECT id FROM workflow_tasks WHERE plan_id=? AND task_key=?), "
+        "'approval, granted', ?, ?)"
+    )
+    table, columns, values = _sql_parse_sensitive_insert(sql)
+    assert table == "workflow_events"
+    assert columns == ["plan_id", "task_ref", "event_type", "detail_json", "at"]
+    assert len(values) == 5
+    assert _sql_count_placeholders(sql) == 4
+
+
+def test_sensitive_sql_parser_counts_placeholders_outside_literals_comments():
+    from whaxon.core.store import _sql_count_placeholders, _sql_split_top_level
+
+    expression = "?, (SELECT coalesce(?, '?') /* ? */), 'comma, value', ?"
+    assert _sql_split_top_level(expression) == [
+        "?", "(SELECT coalesce(?, '?') /* ? */)", "'comma, value'", "?"
+    ]
+    assert _sql_count_placeholders(expression) == 3
+
+
+def test_sensitive_sql_batch_null_and_rollback(tmp_path, monkeypatch):
+    import sqlite3
+
+    key_file = tmp_path / "vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+    store = JobStore(tmp_path / "batch.db")
+    conn = store._conn()
+    try:
+        conn.execute("DROP TABLE workflow_tasks")
+        conn.execute(
+            "CREATE TABLE workflow_tasks "
+            "(id TEXT PRIMARY KEY, plan_id TEXT, task_key TEXT, status TEXT, "
+            "error TEXT, updated_at TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO workflow_tasks VALUES (?, ?, ?, ?, ?, ?)",
+            ("t1", "p", "one", "failed", None, "now"),
+        )
+        conn.execute(
+            "INSERT INTO workflow_tasks VALUES (?, ?, ?, ?, ?, ?)",
+            ("t2", "p", "two", "failed", None, "now"),
+        )
+        cur = conn.execute(
+            "UPDATE workflow_tasks SET error=?, updated_at=? "
+            "WHERE plan_id=? AND status=?",
+            ("shared failure", "later", "p", "failed"),
+        )
+        assert cur.rowcount == 2
+        assert [r["error"] for r in conn.execute(
+            "SELECT error FROM workflow_tasks ORDER BY id"
+        )] == ["shared failure", "shared failure"]
+
+        conn.execute(
+            "CREATE TRIGGER fail_second BEFORE UPDATE OF error ON workflow_tasks "
+            "WHEN NEW.id='t2' BEGIN SELECT RAISE(ABORT, 'blocked'); END"
+        )
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "UPDATE workflow_tasks SET error=? WHERE plan_id=?",
+                ("replacement", "p"),
+            )
+        assert [r["error"] for r in conn.execute(
+            "SELECT error FROM workflow_tasks ORDER BY id"
+        )] == ["shared failure", "shared failure"]
+        conn.execute("DROP TRIGGER fail_second")
+
+        with pytest.raises(ValueError, match="Unsupported"):
+            conn.execute(
+                "UPDATE workflow_tasks SET error=lower(?) WHERE id=?",
+                ("must not persist", "t1"),
+            )
+        conn.execute("UPDATE workflow_tasks SET error=NULL WHERE plan_id=?", ("p",))
+        assert [r["error"] for r in conn.execute(
+            "SELECT error FROM workflow_tasks ORDER BY id"
+        )] == [None, None]
+    finally:
+        conn.close()

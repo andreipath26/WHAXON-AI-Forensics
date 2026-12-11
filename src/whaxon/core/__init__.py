@@ -450,7 +450,11 @@ class Core:
                 self.cancel_workflow_plan(plan_id)
             except Exception as exc:
                 termination["stopped"] = False
-                termination.setdefault("errors", []).append(
+                errors = termination.get("errors")
+                if not isinstance(errors, list):
+                    errors = []
+                    termination["errors"] = errors
+                errors.append(
                     f"plan cancellation propagation: {type(exc).__name__}: {exc}"
                 )
 
