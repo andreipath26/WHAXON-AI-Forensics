@@ -201,7 +201,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo systemctl stop whaxon.service whaxon-workflow-worker.service
-          sudo -u whaxon /opt/whaxon/.venv/bin/python - <<'PY'
+          sudo -u whaxon env WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key /opt/whaxon/.venv/bin/python - <<'PY'
           from pathlib import Path
           from whaxon.core import Core
           from whaxon.core.state_snapshot import (
