@@ -60,7 +60,7 @@ def test_semantic_catalog_workflow_job_is_sealed_and_reportable(tmp_path):
         conn.execute(
             "INSERT INTO findings (job_id, seq, kind, severity, source, data_json, "
             "raw_line, enrichment_json) VALUES (?, ?, 'open_port', 'info', 'nmap', ?, ?, ?)",
-            (attempt_id, '{"port":443,"protocol":"tcp"}', "443/tcp open https", "{}"),
+            (attempt_id, 0, '{"port":443,"protocol":"tcp"}', "443/tcp open https", "{}"),
         )
     finally:
         conn.close()
