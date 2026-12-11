@@ -6,7 +6,7 @@
 
 Historical status statements and CI snapshots below retain their original dates and baselines. They are not current operating decisions.
 
-| Gate| Gate | Current full-scope state | Active closure work | Status |
+| Gate | Current full-scope state | Active closure work | Status |
 |---|---|---|---|
 | G01 — capability and workflow inventory | Partial inventories and bounded end-to-end slices exist. | Reconcile every roadmap capability, catalog tool, adapter, session, transport, CLI/API/UI action and deployment surface; complete the full supported controlled-lab chain. | OPEN |
 | G02 — authorization and execution | Scope, approval, confinement and revocation controls exist for selected paths. | Complete exact authorization, scope, identity, port/network confinement, cancellation and no-bypass coverage for every applicable operation and entry point. | OPEN |
