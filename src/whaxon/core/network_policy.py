@@ -306,7 +306,7 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
     if capability_id == "tool.hashcat" or capability_id == "tool.echo":
         raise NetworkPolicyError("offline/local capability does not need network confinement")
 
-    host, target_port, _scheme = _target_host(task.target)
+    _host, target_port, _scheme = _target_host(task.target)
     tool_id = capability_id.removeprefix("tool.") if capability_id.startswith("tool.") else ""
     argv: list[str] = []
     if tool_id:
