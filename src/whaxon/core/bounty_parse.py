@@ -100,3 +100,67 @@ def parse_yeswehack(text: str, slug: str = "") -> dict:
         "population": "clipboard_parse",
         "override_log": {"path": "", "append_only": True, "cross_check_at_report": True},
     }
+
+
+def _generic_scopes(text: str) -> list[dict]:
+    urls = sorted({
+        m.group(0).rstrip(".,);")
+        for m in re.finditer(r"(?:https?://[^\s<>'\"]+|\*\.[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})", text)
+    })
+    return [{"scope": u, "type": "wildcard" if u.startswith("*.") else "web_app", "asset_value": "medium"} for u in urls[:50]]
+
+
+def parse_hackerone(text: str, slug: str = "") -> dict:
+    """Parse pasted HackerOne program text into a conservative policy dict."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    title = lines[0] if lines else slug
+    resolved_slug = slug or re.sub(r"[^a-z0-9-]+", "-", title.lower()).strip("-") or "hackerone-program"
+    base = parse_yeswehack(text, slug=resolved_slug)
+    base["platform"] = "hackerone"
+    base["program_url"] = f"https://hackerone.com/{resolved_slug}"
+    base["reporting"]["platform_form"] = "hackerone"
+    if not base["scope"]["in_scope"]:
+        base["scope"]["in_scope"] = _generic_scopes(text)
+    base["reward_model"] = {
+        "type": "grid",
+        "currency": "USD",
+        "grid": [],
+        "max_reward": None,
+        "avg_reward": None,
+        "systemic_decay": [],
+    }
+    return base
+
+
+def parse_bugcrowd(text: str, slug: str = "") -> dict:
+    """Parse pasted Bugcrowd program text into a conservative policy dict."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    title = lines[0] if lines else slug
+    resolved_slug = slug or re.sub(r"[^a-z0-9-]+", "-", title.lower()).strip("-") or "bugcrowd-program"
+    base = parse_yeswehack(text, slug=resolved_slug)
+    base["platform"] = "bugcrowd"
+    base["program_url"] = f"https://bugcrowd.com/engagements/{resolved_slug}"
+    base["reporting"]["platform_form"] = "bugcrowd"
+    if not base["scope"]["in_scope"]:
+        base["scope"]["in_scope"] = _generic_scopes(text)
+    base["reward_model"] = {
+        "type": "grid",
+        "currency": "USD",
+        "grid": [],
+        "max_reward": None,
+        "avg_reward": None,
+        "systemic_decay": [],
+    }
+    return base
+
+
+def parse_program_text(text: str, *, platform: str = "yeswehack", slug: str = "") -> dict:
+    """Parse pasted program text for the named platform."""
+    plat = (platform or "yeswehack").strip().lower()
+    if plat == "yeswehack":
+        return parse_yeswehack(text, slug=slug)
+    if plat == "hackerone":
+        return parse_hackerone(text, slug=slug)
+    if plat == "bugcrowd":
+        return parse_bugcrowd(text, slug=slug)
+    raise ValueError(f"unsupported parser platform: {platform!r}")

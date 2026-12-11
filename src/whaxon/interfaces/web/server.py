@@ -2484,6 +2484,207 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             return {"error": str(exc)}, 400
         return jsonify(result), 200
 
+    @app.get("/api/bounty/policies")
+    def bounty_policies_list():
+        """List all persisted bug-bounty program policies."""
+        from whaxon.core.program_policy import list_policies
+
+        return jsonify({"policies": list_policies(core.data_dir)}), 200
+
+    @app.post("/api/bounty/policies")
+    @limiter.limit("20 per minute")
+    def bounty_policies_save():
+        """Validate and persist a reviewed bug-bounty program policy (never enables execution)."""
+        from whaxon.core.program_policy import PolicyError, save_policy
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return {"error": "JSON object required"}, 400
+        policy_obj = data.get("policy") if isinstance(data.get("policy"), dict) else data
+        # Enforce HITL invariants when saving from the API.
+        cleaned = dict(policy_obj)
+        ai_cfg = dict(cleaned.get("ai_policy") or {})
+        ai_cfg.update({
+            "mode": "human_in_the_loop",
+            "hitl_enforced": True,
+            "execution_enabled": False,
+            "allow_auto_mode": False,
+            "require_human_confirm": True,
+        })
+        ai_cfg.setdefault("activation", "disabled_until_program_approval")
+        cleaned["ai_policy"] = ai_cfg
+        try:
+            saved = save_policy(core.data_dir, cleaned)
+        except PolicyError as exc:
+            return {"error": exc.message}, 400
+        return jsonify({
+            "saved": True,
+            "slug": saved.slug,
+            "platform": saved.platform,
+            "in_scope_count": len(saved.in_scope),
+            "activation": saved.data["ai_policy"]["activation"],
+            "execution_enabled": False,
+        }), 201
+
+    @app.post("/api/bounty/policies/<slug>/activate")
+    def bounty_policy_activate(slug: str):
+        """Explicitly activate or deactivate a persisted program policy (HITL remains enforced)."""
+        from whaxon.core.program_policy import PolicyError, set_policy_activation
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or type(data.get("active")) is not bool:
+            return {"error": "boolean 'active' field is required"}, 400
+        try:
+            updated = set_policy_activation(
+                core.data_dir, slug, active=data["active"],
+            )
+        except PolicyError as exc:
+            return {"error": exc.message}, (
+                404 if "missing" in exc.message.lower() else 400
+            )
+        return jsonify({
+            "slug": updated.slug,
+            "activation": updated.data["ai_policy"]["activation"],
+            "active": updated.data["ai_policy"]["activation"] == "active",
+            "execution_enabled": False,
+            "hitl_enforced": True,
+        }), 200
+
+    @app.get("/api/bounty/policies/<slug>/overrides")
+    def bounty_policy_overrides(slug: str):
+        """Read the append-only override log for a program policy."""
+        from whaxon.core.bounty.override_log import OverrideLogError, read_overrides
+
+        try:
+            entries = read_overrides(core.data_dir, slug)
+        except OverrideLogError as exc:
+            return {"error": str(exc)}, 400
+        return jsonify({"slug": slug, "overrides": entries}), 200
+
+    @app.post("/api/bounty/policies/<slug>/overrides")
+    def bounty_policy_override_record(slug: str):
+        """Append one attributed override entry to the program's append-only log."""
+        from whaxon.core.bounty.override_log import OverrideLogError, record_override
+        from whaxon.core.program_policy import PolicyError, load_policy
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return {"error": "JSON object required"}, 400
+        try:
+            load_policy(core.data_dir, slug)
+            entry = record_override(
+                core.data_dir,
+                slug=slug,
+                kind=str(data.get("kind") or "policy_override"),
+                reason=str(data.get("reason") or ""),
+                operator=_request_actor(),
+                session_id=str(data["session_id"]) if data.get("session_id") else None,
+                tool=str(data["tool"]) if data.get("tool") else None,
+            )
+        except PolicyError as exc:
+            return {"error": exc.message}, 404
+        except OverrideLogError as exc:
+            return {"error": str(exc)}, 400
+        return jsonify({"recorded": True, "entry": entry}), 201
+
+    @app.post("/api/bounty/diff")
+    @limiter.limit("20 per minute")
+    def bounty_diff_sessions():
+        """Run deterministic §26.2.1 differential session analysis on two HAR payloads."""
+        from whaxon.core.bounty.diff import (
+            create_session_pair_from_har,
+            diff_session_pair,
+            findings_from_diff_results,
+        )
+        from whaxon.core.program_policy import PolicyError
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return {"error": "JSON object required"}, 400
+        slug = str(data.get("slug") or "").strip()
+        har_a = data.get("har_a")
+        har_b = data.get("har_b")
+        if not slug or not isinstance(har_a, dict) or not isinstance(har_b, dict):
+            return {"error": "slug, har_a (object), and har_b (object) are required"}, 400
+        try:
+            sp = create_session_pair_from_har(
+                core.data_dir,
+                program_slug=slug,
+                har_a=har_a,
+                har_b=har_b,
+                a_principal=str(data.get("a_principal") or "principal_a"),
+                b_principal=str(data.get("b_principal") or "principal_b"),
+                pair_id=str(data["pair_id"]) if data.get("pair_id") else None,
+            )
+        except (PolicyError, ValueError) as exc:
+            return {"error": str(exc)}, 400
+        results = diff_session_pair(sp)
+        findings = [f.to_dict() for f in findings_from_diff_results(results)]
+        return jsonify({
+            "pair_id": sp.pair_id,
+            "program_slug": sp.program_slug,
+            "target_host": sp.target_host,
+            "paired_requests": len(sp.requests),
+            "results": [r.to_dict() for r in results],
+            "findings": findings,
+        }), 200
+
+    @app.post("/api/bounty/workflow")
+    @limiter.limit("20 per minute")
+    def bounty_workflow_analyze():
+        """Build and optionally diff observed §26.2.3 workflow state graphs from HAR payloads."""
+        from whaxon.core.bounty.diff import _entries_from_har_dict
+        from whaxon.core.bounty.workflow import (
+            build_workflow_graph,
+            diff_workflow_graphs,
+        )
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not isinstance(data.get("har_a"), dict):
+            return {"error": "har_a (HAR JSON object) is required"}, 400
+        entries_a = _entries_from_har_dict(
+            data["har_a"], session_id="session-a", principal="principal_a",
+        )
+        graph_a = build_workflow_graph(entries_a, session_id="session-a")
+        diff_summary = None
+        if isinstance(data.get("har_b"), dict):
+            entries_b = _entries_from_har_dict(
+                data["har_b"], session_id="session-b", principal="principal_b",
+            )
+            graph_b = build_workflow_graph(entries_b, session_id="session-b")
+            diff_summary = diff_workflow_graphs(graph_a, graph_b)
+        return jsonify({"graph": graph_a, "diff": diff_summary}), 200
+
+    @app.post("/api/bounty/report")
+    @limiter.limit("20 per minute")
+    def bounty_report_generate():
+        """Generate a redacted, override-checked §26.4 bounty report."""
+        from whaxon.core.bounty.report import BountyReportError, generate_bounty_report
+        from whaxon.core.program_policy import PolicyError
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return {"error": "JSON object required"}, 400
+        slug = str(data.get("slug") or "").strip()
+        finding = data.get("finding")
+        if not slug or not isinstance(finding, dict):
+            return {"error": "slug and finding (object) are required"}, 400
+        try:
+            generated = generate_bounty_report(
+                core.data_dir,
+                slug=slug,
+                finding=finding,
+                fmt=str(data.get("format") or "yeswehack"),
+                session_id=str(data["session_id"]) if data.get("session_id") else None,
+                force_submit=bool(data.get("force_submit") is True),
+                operator=_request_actor(),
+            )
+        except BountyReportError as exc:
+            return {"error": exc.message}, 409
+        except PolicyError as exc:
+            return {"error": exc.message}, 400
+        return jsonify(generated), 200
+
     @app.post("/api/scope")
     def save_scope():
         """Validate and persist an operator-edited scope definition."""

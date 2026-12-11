@@ -26,8 +26,9 @@ def test_pasted_program_import_returns_reviewable_draft(page, live_server):
     assert result["evidence"]
     assert result["policy_draft"]["tools"]["allowlist"] == []
     ai = result["policy_draft"]["ai_policy"]
-    assert ai["mode"] == "bounded_autonomous_after_approval"
-    assert ai["require_human_confirm"] is False
+    assert ai["mode"] == "human_in_the_loop"
+    assert ai["hitl_enforced"] is True
+    assert ai["require_human_confirm"] is True
     assert ai["allow_live_requests"] is False
     assert result["policy_draft"]["ai_policy"]["execution_enabled"] is False
     assert result["policy_draft"]["ai_policy"]["activation"] == "disabled_until_program_approval"

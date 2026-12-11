@@ -798,7 +798,7 @@
   title.textContent = "Import a public bug-bounty program";
   const intro = document.createElement("p");
   intro.className = "mt-1 text-sm text-on-surface-variant";
-  intro.textContent = "Use a public YesWeHack program URL or paste the program rules. After programme approval, the AI can autonomously handle permitted low-impact work; major decisions still require your approval. Import never authorizes or launches testing.";
+  intro.textContent = "Use a public YesWeHack program URL or paste the program rules. WHAXON enforces strict human-in-the-loop across all operations (manual, assisted, supervised): import never authorizes or launches testing.";
   const url = document.createElement("input");
   url.id = "bounty-import-url";
   url.type = "url";
@@ -818,11 +818,20 @@
   text.placeholder = "Or paste/export the program description and policy text here…";
   text.setAttribute("aria-label", "Pasted program text");
   text.className = "mt-2 w-full rounded bg-surface-container-lowest px-3 py-2 text-sm font-mono";
+  const actionsRow = document.createElement("div");
+  actionsRow.className = "mt-3 flex flex-wrap gap-2";
   const submit = document.createElement("button");
   submit.id = "bounty-import-submit";
   submit.type = "button";
-  submit.className = "mt-3 rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary";
+  submit.className = "rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary";
   submit.textContent = "Import for review";
+  const saveDraftBtn = document.createElement("button");
+  saveDraftBtn.id = "bounty-policy-save";
+  saveDraftBtn.type = "button";
+  saveDraftBtn.disabled = true;
+  saveDraftBtn.className = "rounded bg-secondary px-4 py-2 text-sm font-semibold text-on-secondary disabled:opacity-50";
+  saveDraftBtn.textContent = "Save reviewed policy";
+  actionsRow.append(submit, saveDraftBtn);
   const status = document.createElement("p");
   status.id = "bounty-import-status";
   status.className = "mt-3 text-sm text-on-surface-variant";
@@ -831,8 +840,24 @@
   const result = document.createElement("div");
   result.id = "bounty-import-result";
   result.className = "mt-3 grid gap-3";
-  card.append(title, intro, url, source, text, submit, status, result);
+  card.append(title, intro, url, source, text, actionsRow, status, result);
   panel.append(card);
+
+  // Persisted Program Policies & Differential Analysis / Reporting cards
+  const policiesCard = document.createElement("section");
+  policiesCard.id = "bounty-policies-card";
+  policiesCard.className = "mt-4 rounded-lg border border-outline-variant/30 bg-surface-container p-space-md";
+  policiesCard.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-headline-sm text-on-surface">Persisted Program Policies</h3><button id="bounty-policies-refresh" type="button" class="rounded bg-surface-container-high px-3 py-1.5 text-xs">Refresh policies</button></div><p id="bounty-policies-status" class="mt-1 text-xs text-on-surface-variant" role="status" aria-live="polite">Loading saved policies…</p><div id="bounty-policies-list" class="mt-3 grid gap-2"></div>';
+  panel.append(policiesCard);
+
+  const analysisCard = document.createElement("section");
+  analysisCard.id = "bounty-analysis-card";
+  analysisCard.className = "mt-4 rounded-lg border border-outline-variant/30 bg-surface-container p-space-md";
+  analysisCard.innerHTML = '<h3 class="font-headline-sm text-on-surface">Differential Session Analysis &amp; Submission Report (§26.2.1 / §26.4)</h3><p class="mt-1 text-xs text-on-surface-variant">Compare two HAR captures for IDOR/authz anomalies under a persisted program policy, then generate a redacted, override-checked report.</p><div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2"><input id="bounty-diff-slug" class="rounded bg-surface-container-lowest px-3 py-2 text-sm font-code-sm" placeholder="Program slug (e.g. example-program)"><select id="bounty-report-format" class="rounded bg-surface-container-lowest px-3 py-2 text-sm font-code-sm"><option value="yeswehack">yeswehack (redacted)</option><option value="hackerone">hackerone (redacted)</option><option value="bugcrowd">bugcrowd (redacted)</option><option value="md">md (internal)</option><option value="json">json (internal)</option></select></div><div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2"><textarea id="bounty-diff-har-a" rows="4" class="rounded bg-surface-container-lowest p-2 text-xs font-mono" placeholder="Principal A HAR JSON"></textarea><textarea id="bounty-diff-har-b" rows="4" class="rounded bg-surface-container-lowest p-2 text-xs font-mono" placeholder="Principal B HAR JSON"></textarea></div><div class="mt-2 flex flex-wrap gap-2"><button id="bounty-diff-run" type="button" class="rounded bg-primary px-3 py-1.5 text-sm font-semibold text-on-primary">Run differential analysis</button><button id="bounty-report-run" type="button" class="rounded bg-secondary px-3 py-1.5 text-sm font-semibold text-on-secondary" disabled>Generate redacted report</button></div><p id="bounty-analysis-status" class="mt-2 text-xs text-on-surface-variant" role="status" aria-live="polite"></p><pre id="bounty-analysis-output" class="mt-2 overflow-x-auto whitespace-pre-wrap rounded bg-surface-container-lowest p-2 text-xs"></pre>';
+  panel.append(analysisCard);
+
+  let lastDraft = null;
+  let lastFinding = null;
 
   function section(heading, lines) {
     const wrap = document.createElement("div");
@@ -852,11 +877,137 @@
     return wrap;
   }
 
+  async function refreshPolicies() {
+    const listEl = document.getElementById("bounty-policies-list");
+    const stEl = document.getElementById("bounty-policies-status");
+    if (!listEl || !stEl) return;
+    stEl.textContent = "Loading saved policies…";
+    try {
+      const res = await fetch("/api/bounty/policies", {headers: {"Accept": "application/json"}});
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Failed to load policies");
+      const policies = Array.isArray(body.policies) ? body.policies : [];
+      listEl.replaceChildren();
+      stEl.textContent = policies.length ? policies.length + " saved program policy(ies)." : "No saved program policies yet.";
+      policies.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "rounded border border-outline-variant/30 bg-surface-container-lowest p-3 flex flex-wrap items-center justify-between gap-2";
+        const info = document.createElement("div");
+        info.innerHTML = "<div class='font-semibold text-sm'></div><div class='text-xs text-on-surface-variant font-code-sm'></div>";
+        info.children[0].textContent = (item.title || item.slug) + " (" + (item.platform || "unknown") + ")";
+        info.children[1].textContent = "Slug: " + item.slug + " · Scopes: " + (item.in_scope_count || 0) + " · Activation: " + (item.activation || "inactive");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rounded bg-surface-container-high px-3 py-1 text-xs font-semibold";
+        btn.textContent = item.active ? "Deactivate" : "Activate";
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            const actRes = await fetch("/api/bounty/policies/" + encodeURIComponent(item.slug) + "/activate", {
+              method: "POST",
+              headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({active: !item.active})
+            });
+            if (!actRes.ok) throw new Error("Activation HTTP " + actRes.status);
+            await refreshPolicies();
+          } catch (err) {
+            stEl.textContent = "Policy update failed: " + err.message;
+          } finally {
+            btn.disabled = false;
+          }
+        });
+        row.append(info, btn);
+        listEl.append(row);
+      });
+    } catch (err) {
+      stEl.textContent = "Could not load policies: " + err.message;
+    }
+  }
+
+  document.getElementById("bounty-policies-refresh")?.addEventListener("click", refreshPolicies);
+  refreshPolicies();
+
+  saveDraftBtn.addEventListener("click", async () => {
+    if (!lastDraft) return;
+    saveDraftBtn.disabled = true;
+    try {
+      const res = await fetch("/api/bounty/policies", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({policy: lastDraft})
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Save failed");
+      status.textContent = "Saved policy '" + body.slug + "' (activation: " + body.activation + "; HITL enforced).";
+      const slugInput = document.getElementById("bounty-diff-slug");
+      if (slugInput && !slugInput.value) slugInput.value = body.slug;
+      await refreshPolicies();
+    } catch (err) {
+      status.textContent = "Save failed: " + err.message;
+    } finally {
+      saveDraftBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("bounty-diff-run")?.addEventListener("click", async () => {
+    const slug = (document.getElementById("bounty-diff-slug")?.value || "").trim();
+    const rawA = (document.getElementById("bounty-diff-har-a")?.value || "").trim();
+    const rawB = (document.getElementById("bounty-diff-har-b")?.value || "").trim();
+    const st = document.getElementById("bounty-analysis-status");
+    const out = document.getElementById("bounty-analysis-output");
+    const repBtn = document.getElementById("bounty-report-run");
+    if (!slug || !rawA || !rawB) {
+      if (st) st.textContent = "Provide program slug and both Principal A and B HAR JSON payloads.";
+      return;
+    }
+    try {
+      const harA = JSON.parse(rawA);
+      const harB = JSON.parse(rawB);
+      if (st) st.textContent = "Running differential session analysis…";
+      const res = await fetch("/api/bounty/diff", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({slug, har_a: harA, har_b: harB})
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Diff failed");
+      lastFinding = (body.findings && body.findings[0]) || null;
+      if (repBtn) repBtn.disabled = !lastFinding;
+      if (st) st.textContent = "Paired " + body.paired_requests + " request(s); findings: " + (body.findings || []).length + ".";
+      if (out) out.textContent = JSON.stringify(body, null, 2);
+    } catch (err) {
+      if (st) st.textContent = "Differential analysis failed: " + err.message;
+    }
+  });
+
+  document.getElementById("bounty-report-run")?.addEventListener("click", async () => {
+    if (!lastFinding) return;
+    const slug = (document.getElementById("bounty-diff-slug")?.value || "").trim();
+    const fmt = document.getElementById("bounty-report-format")?.value || "yeswehack";
+    const st = document.getElementById("bounty-analysis-status");
+    const out = document.getElementById("bounty-analysis-output");
+    try {
+      const res = await fetch("/api/bounty/report", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({slug, finding: lastFinding, format: fmt})
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Report generation failed");
+      if (st) st.textContent = "Generated " + fmt + " report (redacted=" + Boolean(body.report?.redacted) + ").";
+      if (out) out.textContent = body.markdown || body.json || "";
+    } catch (err) {
+      if (st) st.textContent = "Report generation failed: " + err.message;
+    }
+  });
+
   submit.addEventListener("click", async () => {
     const programUrl = url.value.trim();
     const pasted = text.value.trim();
     const sourceUrl = source.value.trim();
     result.replaceChildren();
+    lastDraft = null;
+    saveDraftBtn.disabled = true;
     if (Boolean(programUrl) === Boolean(pasted)) {
       status.textContent = "Provide exactly one program URL or pasted program text.";
       return;
@@ -874,6 +1025,8 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Import failed");
       const policy = data.policy_draft || {};
+      lastDraft = policy;
+      saveDraftBtn.disabled = !policy.slug;
       const scope = (policy.scope || {}).in_scope || [];
       const evidence = data.evidence || [];
       status.textContent = "Draft extracted. It is NOT saved, approved, or proof of authorization.";
@@ -895,10 +1048,10 @@
       const aiPolicy = policy.ai_policy || {};
       result.append(section("AI operating policy", [
         "Mode: " + (aiPolicy.mode || "not defined"),
-        "Autonomous after approval: " + (aiPolicy.post_approval_autonomous_actions || []).join(", "),
+        "HITL enforced: " + String(aiPolicy.hitl_enforced !== false),
         "Your approval required for: " + (aiPolicy.human_approval_required_for || []).join(", "),
-        "Activation: " + (policy.authorization_status || "unknown"),
-        "Execution enabled: " + String(policy.execution_enabled === true)
+        "Activation: " + (aiPolicy.activation || "unknown"),
+        "Execution enabled: " + String(aiPolicy.execution_enabled === true)
       ]));
       result.append(section("Review warnings", (data.warnings || []).concat([
         "Missing, contradictory, stale or ambiguous rules must be resolved manually."

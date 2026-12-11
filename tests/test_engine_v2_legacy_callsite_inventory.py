@@ -137,6 +137,7 @@ EXPECTED_EXTERNAL_SINKS = Counter(
         ("core/bounty_ingest.py", "_public_ip", "socket.getaddrinfo"): 1,
         ("core/bounty_ingest.py", "connect", "socket.create_connection"): 1,
         ("core/bounty_ingest.py", "_request", "conn.request"): 1,
+        ("core/bounty/invariants.py", "_default_http_sender", "conn.request"): 1,
         ("core/dependencies.py", "collect_dependency_report", "subprocess.run"): 1,
         ("core/installer.py", "apply_approved_dependency_plan", "subprocess.Popen"): 1,
         ("core/msf.py", "_verified_rpc_post", "requests.post"): 1,
@@ -201,6 +202,8 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('GET', '/api/ai/runs'): 'ai_runs_list',
     ('GET', '/api/ai/runs/<run_id>'): 'ai_run_get',
     ('GET', '/api/ai/runs/<run_id>/stream'): 'ai_run_stream',
+    ('GET', '/api/bounty/policies'): 'bounty_policies_list',
+    ('GET', '/api/bounty/policies/<slug>/overrides'): 'bounty_policy_overrides',
     ('GET', '/api/coverage/<job_id>'): 'api_coverage',
     ('GET', '/api/dependencies'): 'api_dependencies_get',
     ('GET', '/api/dependencies/audit'): 'api_dependencies_audit_get',
@@ -278,7 +281,13 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('POST', '/api/ai/run'): 'ai_run',
     ('POST', '/api/ai/runs/<run_id>/answer'): 'ai_run_answer',
     ('POST', '/api/approvals/<job_id>/<int:seq>/resolve'): 'api_approval_resolve',
+    ('POST', '/api/bounty/diff'): 'bounty_diff_sessions',
     ('POST', '/api/bounty/import'): 'import_bounty_program',
+    ('POST', '/api/bounty/policies'): 'bounty_policies_save',
+    ('POST', '/api/bounty/policies/<slug>/activate'): 'bounty_policy_activate',
+    ('POST', '/api/bounty/policies/<slug>/overrides'): 'bounty_policy_override_record',
+    ('POST', '/api/bounty/report'): 'bounty_report_generate',
+    ('POST', '/api/bounty/workflow'): 'bounty_workflow_analyze',
     ('POST', '/api/dependencies/install'): 'api_dependencies_install',
     ('POST', '/api/dependencies/install-batch'): 'api_dependencies_install_batch',
     ('POST', '/api/dependencies/install/<operation_id>/cancel'): 'api_dependencies_install_cancel',
@@ -529,7 +538,7 @@ def test_direct_external_effect_sinks_are_classified() -> None:
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    assert len(EXPECTED_EXTERNAL_SINKS) == 69
+    assert len(EXPECTED_EXTERNAL_SINKS) == 70
     for source_path in {path for path, _scope, _call in EXPECTED_EXTERNAL_SINKS}:
         assert Path(source_path).name in inventory, source_path
 

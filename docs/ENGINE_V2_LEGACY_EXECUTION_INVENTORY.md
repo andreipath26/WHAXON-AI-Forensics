@@ -11,7 +11,7 @@
 # Engine V2 legacy execution inventory
 
 This inventory records Python callsites that invoke `run_tool` or
-`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 137 API method/path bindings. It is guarded by
+`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 145 API method/path bindings. It is guarded by
 `tests/test_engine_v2_legacy_callsite_inventory.py`: adding, removing, or moving
 a callsite requires reviewing its execution path and updating the classification.
 
@@ -152,7 +152,7 @@ is supported or authorized.
 | Metasploit RPC: `core/msf.py` (`requests.post`, socket probe), `core/portfwd.py`, `core/lab_access.py`, `core/session_v2.py`, `adapters/msf.py` | Legacy route gates and session/target scope checks govern assessment calls; V2 fixed session operations (`session.msf.*`) require loopback RPC, matching live peer host, active scope, and high/critical plan approval; port-forward cleanup remains a separate cleanup operation. | MSF legacy jobs/sessions/pivots are legacy-owned; fixed V2 session capabilities produce attempt-bound sealed evidence with manual reconciliation. | External-sink and service-call AST guards; `test_server_msf.py`, `test_server_portfwd.py`, `test_engine_v2_added_capabilities.py`, scope regressions. |
 | Provider egress broker and authorization IPC: `core/provider_egress_broker.py`, `core/provider_authorization_ipc.py` | External provider requests route strictly through the isolated broker with signed single-request capability validation, destination pinning, and connect-time scope rechecks. Internal capability queries route over dedicated local IPC sockets. | Provider broker exchanges are AI-run/proposal records, not target evidence. Only a later approved V2 plan creates attempts. | External-sink AST guard; provider egress broker and capability tests. |
 | Hardened security launcher: `security_launcher.py::run_hardened_entrypoint` | Launches CLI/app entry points under deny-by-default systemd network confinement with scrubbed environment and dropped ambient proxies. | Process execution only; outside target workflow execution. | External-sink AST guard; standalone sandbox regressions. |
-| Authorization, ingestion, and metadata network access: `core/scope.py`, `core/bounty_ingest.py`, `core/vulndb.py`, `interfaces/cli/cve_cmd.py`, `interfaces/tui/app.py`, `interfaces/tui/screens/main.py` | Scope DNS resolution is part of fail-closed authorization. Bounty ingestion is pinned HTTPS and creates an inert review draft. CVE/VulnDB/TUI requests are lookups or presentation data, not target execution. | Scope decisions, imported drafts, local vulnerability data, or UI state only; no V2 target attempt. | External-sink AST guard; scope fail-closed, bounty-ingest, lookup and TUI regressions. |
+| Authorization, ingestion, and metadata network access: `core/scope.py`, `core/bounty_ingest.py`, `core/bounty/invariants.py`, `core/vulndb.py`, `interfaces/cli/cve_cmd.py`, `interfaces/tui/app.py`, `interfaces/tui/screens/main.py` | Scope DNS resolution is part of fail-closed authorization. Bounty ingestion is pinned HTTPS and creates an inert review draft. Bounty invariant execution is gated by both `program_policy` and `ScopeManager`. CVE/VulnDB/TUI requests are lookups or presentation data, not target execution. | Scope decisions, imported drafts, invariant checks, local vulnerability data, or UI state only; no V2 target attempt. | External-sink AST guard; scope fail-closed, bounty-ingest, bounty-full, lookup and TUI regressions. |
 | Approved host setup and service control: `core/dependencies.py`, `core/installer.py`, `core/setup_installers.py`, `interfaces/cli/init_cmd.py`, `install_cmd.py`, `up_cmd.py`, `down_cmd.py`, `interfaces/gui/embed.py` | Dependency changes require a current approved install plan and applicable OS elevation; service/container commands are explicit local operator actions. They are not target-scope approvals. | Dependency operation/history state and local process/container state; outside workflow task attempts. | External-sink AST guard; dependency/installer, CLI setup, GUI entrypoint, systemd and Docker tests. |
 | Reporting and helper processes: `core/report.py`, `interfaces/cli/lookup_cmd.py`, `report_cmd.py`, `tools/state.py` | SearchSploit lookup, PDF rendering, clipboard/open-file helpers and local state helpers do not authorize target execution. Report inputs remain evidence-bound by their originating stores. | Report bytes and local helper effects; no new target attempt. | External-sink AST guard; report/PDF, CLI helper and state tests. |
 | Adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | Legacy direct hooks remain; several Impacket operations now have separate V2 paths. | Active integration gap: bind every remaining operation through typed, scoped V2 providers and prevent untracked dispatch. | External-sink guard; provider, scope, evidence and lifecycle coverage. |
@@ -296,7 +296,7 @@ handler binding for all Flask `/api/*` routes, including read/status/export
 routes. The matrix below summarizes consequential ownership and authorization
 boundaries; it does not claim to guard UI controls.
 
-A static decorator census currently finds 136 `/api/*` method/path bindings,
+A static decorator census currently finds 145 `/api/*` method/path bindings,
 22 distinct `/ui-v2/*` page handlers with 23 route aliases, and five other
 health/root/settings/favicon routes in `interfaces/web/server.py`. The matrix below covers consequential
 execution, authorization-state, cancellation and provisioning routes. This census makes every method/path/handler binding reviewable. It does not replace the handler-family semantics, persistence, access-control or test evidence mapped below; those remain bounded and are not inferred from route registration.
@@ -333,7 +333,7 @@ is not UI acceptance or authorization to change the frozen pages.
 
 #### Exact Flask API method/path/handler census
 
-The following index lists every one of the **137** `/api/*` decorator bindings
+The following index lists every one of the **145** `/api/*` decorator bindings
 from the AST guard. It is a binding census, not a security approval: GET routes
 are reads/status/exports; POST and DELETE routes may mutate state or dispatch
 work, as classified in the family tables below. Handler source and the cited
@@ -348,7 +348,15 @@ test family remain authoritative for side effects and access-control limits.
 | `POST` | `/api/ai/runs/<run_id>/answer` | `ai_run_answer` | Retired no-dispatch compatibility response (HTTP 410) |
 | `GET` | `/api/ai/runs/<run_id>/stream` | `ai_run_stream` | Legacy AI run state/executor |
 | `POST` | `/api/approvals/<job_id>/<int:seq>/resolve` | `api_approval_resolve` | Legacy finding review state; HTTP 409 before mutation for Engine V2 jobs |
+| `POST` | `/api/bounty/diff` | `bounty_diff_sessions` | Differential session analysis (§26.2.1) against persisted program policy |
 | `POST` | `/api/bounty/import` | `import_bounty_program` | Bounty import/review draft |
+| `GET` | `/api/bounty/policies` | `bounty_policies_list` | Persisted bug-bounty program policies |
+| `POST` | `/api/bounty/policies` | `bounty_policies_save` | Validate and persist reviewed program policy (HITL enforced) |
+| `POST` | `/api/bounty/policies/<slug>/activate` | `bounty_policy_activate` | Explicitly activate/deactivate persisted program policy (HITL enforced) |
+| `GET` | `/api/bounty/policies/<slug>/overrides` | `bounty_policy_overrides` | Append-only program override log (§26.1.1) |
+| `POST` | `/api/bounty/policies/<slug>/overrides` | `bounty_policy_override_record` | Append attributed override entry (§26.1.1) |
+| `POST` | `/api/bounty/report` | `bounty_report_generate` | Redacted, override-checked submission report generator (§26.4) |
+| `POST` | `/api/bounty/workflow` | `bounty_workflow_analyze` | Observed HAR workflow state-machine inference (§26.2.3) |
 | `GET` | `/api/coverage/<job_id>` | `api_coverage` | Legacy coverage records |
 | `GET` | `/api/dependencies` | `api_dependencies_get` | Local dependency/readiness or installer service |
 | `GET` | `/api/dependencies/audit` | `api_dependencies_audit_get` | Local dependency/readiness or installer service |
