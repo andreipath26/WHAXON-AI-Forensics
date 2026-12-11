@@ -228,8 +228,10 @@ jobs:
       - name: Collect diagnostics on failure
         if: failure()
         run: |
-          sudo systemctl --no-pager status whaxon.service whaxon-workflow-worker.service || true
-          sudo journalctl --no-pager -u whaxon.service -u whaxon-workflow-worker.service -n 70 || true
+          sudo systemctl --no-pager status whaxon.service whaxon-workflow-worker.service \
+            whaxon-provider-egress.service whaxon-network-confinement.service || true
+          sudo journalctl --no-pager -u whaxon.service -u whaxon-workflow-worker.service \
+            -u whaxon-provider-egress.service -u whaxon-network-confinement.service -n 120 || true
       - name: Stop services and remove CI secrets
         if: always()
         run: |
