@@ -1033,6 +1033,11 @@ jobs:
         run: |
           set -euo pipefail
           docker compose -f docker-compose.g01-lab.yml up -d --build --wait --wait-timeout 180
+          python - <<'PY'
+          import socket
+          with socket.create_connection(("172.28.0.11", 55553), timeout=10):
+              print("Metasploit RPC reachable at fixed lab runner .11")
+          PY
       - name: Provision host-side scanner tools and transient-unit policy
         run: |
           set -euo pipefail
@@ -1072,7 +1077,7 @@ jobs:
           export WHAXON_DATA="$RUNNER_TEMP/whaxon-g01-data"
           export WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE"
           export WHAXON_SCANNER_RUNTIME_DIR="$RUNNER_TEMP/whaxon-scanner"
-          export WHAXON_MSF_HOST=127.0.0.1
+          export WHAXON_MSF_HOST=172.28.0.11
           export WHAXON_MSF_PORT=55553
           export WHAXON_MSF_USER=msf
           export WHAXON_MSF_PASS="$G01_MSF_PASS"
