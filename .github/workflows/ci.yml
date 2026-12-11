@@ -1033,6 +1033,7 @@ jobs:
         run: |
           set -euo pipefail
           docker compose -f docker-compose.g01-lab.yml up -d --build --wait --wait-timeout 180
+          sudo chown -R "$(id -u):$(id -g)" artifacts/g01
       - name: Provision host-side scanner tools and transient-unit policy
         run: |
           set -euo pipefail
