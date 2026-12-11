@@ -1134,7 +1134,7 @@ def test_workflow_approval_validation_with_sensitive_vault(tmp_path, monkeypatch
     monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
 
     store = JobStore(tmp_path / "vault-approvals.db")
-    store.create_mission("mission-vault", "vault-backed approval")
+    store.create_mission("mission-1", "vault-backed approval")
     store.save_workflow_plan("vault-plan", _plan())
     assert store.grant_workflow_approval(
         "vault-plan", "recon", "vault-approval", "operator",
