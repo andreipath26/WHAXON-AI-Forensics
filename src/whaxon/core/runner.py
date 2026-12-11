@@ -581,9 +581,7 @@ class ToolRunner:
         from pathlib import Path
 
         from .network_confinement import NetworkConfinementClient
-        from ..adapters.nemesis import (
-            build_nemesis_argv, normalize_nemesis_packet_spec,
-        )
+        from ..adapters.nemesis import build_nemesis_argv, normalize_nemesis_packet_spec
 
         if not isinstance(job_id, str) or not job_id:
             raise ValueError("a durable V2 execution identity is required for Nemesis")
@@ -1338,9 +1336,7 @@ class ToolRunner:
         import shutil
         import uuid
 
-        from ..adapters.nemesis import (
-            materialize_placeholders, validate_nemesis_argv,
-        )
+        from ..adapters.nemesis import materialize_placeholders, validate_nemesis_argv
 
         if not network_lease or not getattr(network_lease, "namespace_path", ""):
             raise RuntimeError("Nemesis requires a provisioned per-task network namespace")
