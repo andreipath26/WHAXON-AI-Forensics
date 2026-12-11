@@ -123,8 +123,8 @@ class Core:
         # fixed-target lab provider have separate approval-bound contracts.
         from .capabilities import CapabilityRegistry
         from .dns_full_v2 import DnsFullPostureProvider
-        from .headers_v2 import HeadersReconProvider
         from .hashcat_v2 import HashcatCapabilityProvider
+        from .headers_v2 import HeadersReconProvider
         from .http_recon_v2 import PassiveHttpsReconProvider
         from .lab_access import MetasploitableLabAccessProvider
         from .nemesis_provider import NemesisProvider
