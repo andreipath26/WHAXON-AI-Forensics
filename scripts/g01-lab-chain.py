@@ -98,6 +98,26 @@ def _authorization_diagnostics(core: Core, plan_id: str, task: WorkflowTask) -> 
         report["task_policy_authorized"] = f"{type(exc).__name__}: {str(exc)[:240]}"
     try:
         report["approval_valid"] = core.store.has_valid_workflow_approval(plan_id, task.id)
+        conn = core.store._conn()
+        try:
+            rows = conn.execute(
+                "SELECT approval_id, plan_id, task_key, policy_version, binding_json, revoked_at "
+                "FROM workflow_approvals WHERE plan_id=? AND task_key=?",
+                (plan_id, task.id),
+            ).fetchall()
+        finally:
+            conn.close()
+        report["approval_rows"] = [
+            {
+                "approval_id": row["approval_id"],
+                "plan_id": row["plan_id"],
+                "task_key": row["task_key"],
+                "policy_version": row["policy_version"],
+                "binding": json.loads(row["binding_json"]),
+                "revoked_at": row["revoked_at"],
+            }
+            for row in rows
+        ]
     except Exception as exc:
         report["approval_valid"] = f"{type(exc).__name__}: {str(exc)[:240]}"
     try:
