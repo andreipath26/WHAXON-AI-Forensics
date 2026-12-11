@@ -45,7 +45,7 @@ async def main():
             time.sleep(0.05)
 
     core.store.seal_engine_v2_provider_result = seal_then_pause
-    core.runner._sandbox_tool_argv = lambda argv, _target: list(argv)
+    core.runner._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     await core.run_workflow_plan(
         "dig-recovery-plan",
         authorize=lambda _task: True,
