@@ -28,7 +28,7 @@ def core(tmp_path: Path) -> Core:
         "\"args\":\"{target}\"}]}"
     )
     core = Core(data_dir=data)
-    core.runner._sandbox_tool_argv = lambda argv, _target: list(argv)
+    core.runner._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     return core
 
 
