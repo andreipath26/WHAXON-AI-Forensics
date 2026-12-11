@@ -52,7 +52,7 @@ def _runner(tools=None, scope=None):
     )
     # These tests exercise subprocess/event behavior, not systemd egress
     # isolation. Dedicated scanner-sandbox tests cover that boundary.
-    runner._sandbox_tool_argv = lambda argv, _target: list(argv)
+    runner._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     return runner, bus, cat
 
 
@@ -409,7 +409,7 @@ async def test_tool_output_uses_private_random_directory_and_is_cleaned(tmp_path
     runner, _, _ = _runner(tools=[tool])
     observed = {}
 
-    def capture(_tool_id, _job_id, _lines, *, argv=(), target="", outfile=None, lease_token=None):
+    def capture(_tool_id, _job_id, _lines, *, argv=(), target="", outfile=None, lease_token=None, **_kwargs):
         observed["argv"] = list(argv)
         observed["outfile"] = outfile
         observed["exists_during_parse"] = bool(outfile and outfile.is_file())
@@ -490,6 +490,9 @@ async def test_smb_password_is_not_passed_in_process_arguments(monkeypatch):
     result = await runner._run_smb_session("smb:tester@127.0.0.1", "whoami", 5)
 
     assert result == "ok"
+    assert result.exit_code == 0
+    assert result.cancelled is False
+    assert result.output_truncated is False
     assert "secret-smb-password" not in " ".join(captured["argv"])
     assert captured["argv"][-1] == "LAB/tester@127.0.0.1"
     assert captured["stdin"].startswith(b"secret-smb-password\nwhoami\n")
@@ -515,7 +518,7 @@ async def test_wmi_password_is_not_passed_in_process_arguments(monkeypatch):
         return FakeProcess()
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_spawn)
-    result = await runner._run_wmi_session("wmi:tester@127.0.0.1", "whoami", 5)
+    result = await runner._run_wmi_session("wmi:tester@127.0.0.1", "whoami", 5, network_lease=object(), job_id="wmi-test")
 
     assert result == "ok"
     assert "secret-wmi-password" not in " ".join(captured["argv"])
@@ -586,3 +589,93 @@ async def test_msf_session_dispatch_rechecks_persisted_scope_before_rpc():
     })
     with pytest.raises(OutOfScopeError):
         await runner.run_in_session("session_test", "4")
+
+
+def test_tool_runner_initializes_nemesis_cancellation_state():
+    runner, _, _ = _runner()
+    assert runner._active_nemesis_jobs == set()
+    assert runner._cancelled_jobs == set()
+
+
+@pytest.mark.parametrize(
+    ("plan_id", "task_id", "attempt_id"),
+    [
+        (None, "task", "attempt"),
+        ("plan", None, "attempt"),
+        ("plan", "task", None),
+        ("", "task", "attempt"),
+        ("plan", "", "attempt"),
+        ("plan", "task", ""),
+    ],
+)
+def test_scheduler_attempt_identity_rejects_missing_values(
+    plan_id, task_id, attempt_id,
+):
+    class Context:
+        pass
+
+    context = Context()
+    context._plan_id = plan_id
+    context.id = task_id
+    context._attempt_id = attempt_id
+    runner, _, _ = _runner()
+
+    with pytest.raises(RuntimeError, match="scheduler identity"):
+        runner._scheduler_attempt_ids(context, "invalid scheduler identity")
+
+
+async def test_cancel_marks_active_nemesis_job_for_cooperative_stop():
+    runner, _, _ = _runner()
+    runner._active_nemesis_jobs.add("nemesis-job")
+
+    await runner.cancel("nemesis-job")
+
+    assert runner._cancelled_jobs == {"nemesis-job"}
+
+
+async def test_secretsdump_fails_closed_when_stdin_pipe_is_missing(monkeypatch):
+    runner, _, _ = _runner()
+    runner._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
+    monkeypatch.setenv("WHAXON_SMB_PASS", "sensitive-password")
+
+    class EmptyStream:
+        async def read(self, _size):
+            return b""
+
+    class FakeProcess:
+        stdin = None
+        stdout = EmptyStream()
+        stderr = EmptyStream()
+        returncode = 0
+
+        async def wait(self):
+            return self.returncode
+
+    async def fake_spawn(*_argv, **_kwargs):
+        return FakeProcess()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_spawn)
+    result = await runner._run_secretsdump_session(
+        "smb:tester@127.0.0.1", "default_remote", 5,
+    )
+
+    assert result.exit_code != 0
+    assert "secretsdump transport failed" in str(result)
+    assert "sensitive-password" not in str(result)
+
+
+async def test_secretsdump_spawn_failure_never_reports_success(monkeypatch):
+    runner, _, _ = _runner()
+    runner._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
+    monkeypatch.setenv("WHAXON_SMB_PASS", "sensitive-password")
+
+    async def fake_spawn(*_argv, **_kwargs):
+        raise RuntimeError("spawn denied")
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_spawn)
+    result = await runner._run_secretsdump_session(
+        "smb:tester@127.0.0.1", "default_remote", 5,
+    )
+
+    assert result.exit_code != 0
+    assert "secretsdump transport failed" in str(result)

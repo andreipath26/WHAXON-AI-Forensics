@@ -547,6 +547,10 @@ def test_ai_strategy_gate_supervised_mode_starts_hitl_session_without_executing(
         "() => document.querySelector('#ai-run-status')?.textContent.includes('Supervised V2 AI session started')",
         timeout=8000,
     )
+    page.wait_for_function(
+        "() => document.querySelector('#ai-supervised-stop')?.disabled === false",
+        timeout=8000,
+    )
     assert submitted["mission"]["operation_mode"] == "supervised"
     assert submitted["start"]["max_steps"] == 4
     assert page.locator("#ai-supervised-advance").is_disabled()

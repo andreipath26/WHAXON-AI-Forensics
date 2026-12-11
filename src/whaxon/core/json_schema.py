@@ -65,7 +65,11 @@ def validate_schema(schema: Any, *, path: str = "$", depth: int = 0) -> None:
     if not _is_mapping(schema):
         raise SchemaContractError(f"{path}: schema must be an object")
     _ensure_json_data(schema, path)
-    unknown = set(schema) - _SCHEMA_KEYS
+    unknown = {
+        key for key in schema
+        if key not in _SCHEMA_KEYS
+        and not (isinstance(key, str) and key.startswith("x-whaxon-"))
+    }
     if unknown:
         raise SchemaContractError(
             f"{path}: unsupported schema keyword(s): {', '.join(sorted(unknown))}",

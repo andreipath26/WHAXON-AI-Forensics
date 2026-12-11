@@ -391,7 +391,7 @@ async def test_scheduler_applies_timeout_to_synchronous_provider(tmp_path):
     store.create_mission("m", "objective")
     store.save_workflow_plan(
         "p", WorkflowPlan("m", (
-            WorkflowTask("slow", "provider.sync", "192.0.2.10", timeout_s=0.3),
+            WorkflowTask("slow", "provider.sync", "192.0.2.10", timeout_s=3.0),
         )),
     )
 
@@ -399,7 +399,7 @@ async def test_scheduler_applies_timeout_to_synchronous_provider(tmp_path):
 
     def dispatch(task):
         dispatched.append(task.id)
-        time.sleep(0.8)
+        time.sleep(3.5)
         return {"done": True}
 
     async def authorize(task):
@@ -1123,6 +1123,26 @@ def test_workflow_approval_is_durable_exact_bound_and_revocable(tmp_path):
     ]
 
 
+def test_workflow_approval_validation_with_sensitive_vault(tmp_path, monkeypatch):
+    import time
+
+    from whaxon.core.store import JobStore
+
+    key_file = tmp_path / "vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+
+    store = JobStore(tmp_path / "vault-approvals.db")
+    store.create_mission("mission-1", "vault-backed approval")
+    store.save_workflow_plan("vault-plan", _plan())
+    assert store.grant_workflow_approval(
+        "vault-plan", "recon", "vault-approval", "operator",
+        expires_at=time.time() + 300,
+    ) is True
+    assert store.has_valid_workflow_approval("vault-plan", "recon") is True
+
+
 def test_workflow_approval_rejects_expired_and_cancelled_plan(tmp_path):
     import time
 
@@ -1529,8 +1549,9 @@ def test_workflow_integrity_detects_persisted_plan_and_dag_tampering(tmp_path):
     conn = store._conn()
     try:
         conn.execute(
-            "UPDATE workflow_tasks SET target='192.0.2.99' "
-            "WHERE plan_id='p' AND task_key='recon'"
+            "UPDATE workflow_tasks SET target=? "
+            "WHERE plan_id=? AND task_key=?",
+            ("192.0.2.99", "p", "recon"),
         )
     finally:
         conn.close()

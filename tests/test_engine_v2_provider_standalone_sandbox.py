@@ -95,7 +95,9 @@ def test_worker_service_hides_home_and_exposes_only_the_user_bus():
     assert "ProtectHome=true" in text
     assert "BindReadOnlyPaths=" not in text or "/run/user" not in text
     assert "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/whaxon-core/bus" in text
-    assert "RuntimeDirectory=whaxon-core whaxon-scanner" in text
+    assert "RuntimeDirectory=whaxon-scanner" in text
+    assert "RuntimeDirectory=whaxon-core whaxon-scanner" not in text
+    assert "ReadWritePaths=/var/lib/whaxon/data /var/lib/whaxon/keys /run/whaxon-core" in text
     assert "RuntimeDirectoryMode=0750" in text
 
 def test_runner_uses_pinned_hosts_in_worker_runtime_directory(tmp_path, monkeypatch):

@@ -43,10 +43,10 @@ def resolve_stored(store, vulndb, target_filter: str | None = None, log=print) -
     Returns a summary: findings scanned, changed, unchanged, by source.
     """
     c = store._conn()
-    job_rows = c.execute(
-        "SELECT id, target FROM jobs" + (" WHERE target = ?" if target_filter else ""),
-        (target_filter,) if target_filter else (),
-    ).fetchall()
+    job_rows = c.execute("SELECT id, target FROM jobs").fetchall()
+    if target_filter is not None:
+        # target is encrypted at rest; apply the filter after authenticated decode.
+        job_rows = [row for row in job_rows if row["target"] == target_filter]
 
     scanned = 0
     changed = 0

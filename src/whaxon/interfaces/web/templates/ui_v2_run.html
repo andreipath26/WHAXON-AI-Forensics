@@ -166,11 +166,18 @@
     <div class="mt-space-sm flex flex-wrap gap-space-sm">
       <label class="sr-only" for="v2-mission-objective">Mission objective</label>
       <input id="v2-mission-objective" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" placeholder="Assessment objective" maxlength="500" />
-      <label class="sr-only" for="v2-capability-select">Installed Engine V2 capability</label>
-      <select id="v2-capability-select" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" aria-label="Installed Engine V2 capability" disabled><option value="">Loading installed V2 providers…</option></select>
+      <label class="sr-only" for="v2-capability-select">Executable Engine V2 capability</label>
+      <select id="v2-capability-select" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" aria-label="Executable Engine V2 capability" disabled><option value="">Loading V2 provider inventory…</option></select>
+      <label class="sr-only" for="v2-provider-select">Implementation provider</label>
+      <select id="v2-provider-select" class="min-w-48 flex-1 bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40" aria-label="Implementation provider" disabled><option value="">Choose a capability first</option></select>
       <button id="v2-create-plan" class="px-space-sm py-1 rounded bg-primary-container text-on-primary font-code-sm text-code-sm font-semibold" type="button" disabled>Create Mission &amp; Plan</button>
     </div>
-    <p id="v2-authoring-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">Only installed V2 capabilities with no caller-supplied input fields are offered.</p>
+    <div id="v2-input-fields" class="mt-space-sm grid grid-cols-1 md:grid-cols-2 gap-space-sm" aria-label="Selected capability inputs"></div>
+    <p id="v2-authoring-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">Select a V2 capability and implementation provider, then supply the fields from its manifest. Changing providers invalidates plans pinned to the previous provider; create a new plan and approval.</p>
+    <details class="mt-space-sm rounded bg-surface-container-lowest p-space-sm">
+      <summary class="cursor-pointer font-label-sm text-label-sm text-on-surface-variant">All registered V2 provider readiness</summary>
+      <div id="v2-provider-inventory" class="mt-space-xs space-y-1 font-code-sm text-code-sm" aria-live="polite">Loading provider inventory…</div>
+    </details>
   </div>
   <div class="mt-space-xs flex flex-wrap gap-space-sm">
     <label class="sr-only" for="v2-plan-id">Workflow plan ID</label>
@@ -183,6 +190,7 @@
     <button id="v2-save-followups" class="px-space-sm py-1 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm" type="button" disabled>Save Follow-up Proposal</button>
   </div>
   <div id="v2-evidence-preview" class="mt-space-xs rounded bg-surface-container-lowest p-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite" hidden></div>
+  <div id="v2-recovery-panel" class="mt-space-xs rounded bg-surface-container-lowest p-space-sm font-code-sm text-code-sm text-on-surface-variant" aria-live="polite" hidden></div>
   <p id="v2-run-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">No V2 workflow selected.</p>
   <div id="v2-plan-tasks" class="mt-space-xs space-y-1 font-code-sm text-code-sm text-on-surface-variant" aria-live="polite"></div>
   <p class="mt-space-xs font-body-sm text-body-sm text-outline">Submission persists a run request; it does not mean execution completed. The worker rechecks scope, provider binding and exact-task approval. Approval must be granted separately.</p>
@@ -602,6 +610,9 @@
   const v2PlanSelect = $("v2-plan-select");
   const v2UsePlan = $("v2-use-plan");
   const v2CapabilitySelect = $("v2-capability-select");
+  const v2ProviderSelect = $("v2-provider-select");
+  const v2ProviderInventory = $("v2-provider-inventory");
+  const v2InputFields = $("v2-input-fields");
   const v2ObjectiveInput = $("v2-mission-objective");
   const v2CreateButton = $("v2-create-plan");
   const v2AuthoringMessage = $("v2-authoring-message");
@@ -613,11 +624,13 @@
   const v2PreviewFollowups = $("v2-propose-followups");
   const v2SaveFollowups = $("v2-save-followups");
   const v2EvidencePreview = $("v2-evidence-preview");
+  const v2RecoveryPanel = $("v2-recovery-panel");
   let v2PreviewInProgress = false;
   let v2Plan = null;
   let v2RequestId = null;
   let v2PollTimer = null;
   let v2Capabilities = new Map();
+  let v2ProvidersByCapability = new Map();
   let v2CreateInProgress = false;
   const v2AuthoringSay = (message, error=false) => {
     if (!v2AuthoringMessage) return;
@@ -630,14 +643,14 @@
     v2Message.className = "mt-space-sm font-code-sm text-code-sm " + (error ? "text-error" : "text-on-surface-variant");
   };
   const v2SetControls = () => {
-    if (activeRunButton) activeRunButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || v2Capabilities.size === 0;
+    if (activeRunButton) activeRunButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || ![...v2Capabilities.values()].some(item => item.ready);
     if (v2Submit) v2Submit.disabled = !v2Plan || Boolean(v2RequestId);
     if (v2Cancel) v2Cancel.disabled = !v2RequestId;
     if (v2UsePlan) v2UsePlan.disabled = !v2PlanSelect?.value;
     if (v2InspectReport) v2InspectReport.disabled = !v2Plan || v2PreviewInProgress;
     if (v2PreviewFollowups) v2PreviewFollowups.disabled = !v2Plan || v2PreviewInProgress;
     if (v2SaveFollowups) v2SaveFollowups.disabled = !v2Plan || v2PreviewInProgress;
-    if (v2CreateButton) v2CreateButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || v2Capabilities.size === 0;
+    if (v2CreateButton) v2CreateButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || ![...v2Capabilities.values()].some(item => item.ready);
   };
   async function v2LoadMissions() {
     try {
@@ -685,50 +698,390 @@
       return false;
     }
   }
-  async function v2LoadCapabilities() {
+  function v2RenderProviderOptions() {
+    if (!v2ProviderSelect) return;
+    const capabilityId = v2CapabilitySelect?.value;
+    const choices = v2ProvidersByCapability.get(capabilityId) || [];
+    const current = choices.find(item => item.selected_for_execution === true)?.provider_id || "";
+    v2ProviderSelect.replaceChildren(new Option(
+      choices.length ? "Choose implementation provider…" : "No provider implementations registered", "",
+    ));
+    for (const provider of choices) {
+      const ready = provider.executable === true;
+      const state = provider.selected_for_execution === true ? "selected" : "available to select";
+      const readiness = ready ? "ready" : (provider.readiness || "blocked") +
+        (provider.reason ? ": " + provider.reason : "");
+      const option = new Option(
+        String(provider.provider_id || "unknown") + " · " + state + " · " + readiness,
+        String(provider.provider_id || ""),
+      );
+      option.disabled = provider.registered !== true || !provider.provider_id;
+      v2ProviderSelect.add(option);
+    }
+    if (current) v2ProviderSelect.value = current;
+    v2ProviderSelect.disabled = choices.length === 0;
+  }
+  async function v2SelectProvider() {
+    const capabilityId = v2CapabilitySelect?.value;
+    const providerId = v2ProviderSelect?.value;
+    if (!capabilityId || !providerId) return;
+    v2ProviderSelect.disabled = true;
+    try {
+      const result = await api("/api/v2/providers/select", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({capability_id: capabilityId, provider_id: providerId}),
+      });
+      const bindingChanged = result?.plans_pinned_to_previous_provider_invalidated === true;
+      v2AuthoringSay(bindingChanged
+        ? "Provider selected. Plans pinned to " + String(result.previous_provider_id || "the previous provider") + " are invalid; re-propose and re-approve them."
+        : "Provider selected. Existing plan bindings were not changed.");
+      await v2LoadCapabilities(capabilityId);
+    } catch (error) {
+      v2AuthoringSay("Provider selection failed: " + error.message, true);
+      await v2LoadCapabilities(capabilityId);
+    }
+  }
+  function v2RenderCapabilityInputs() {
+    if (!v2InputFields) return;
+    v2InputFields.replaceChildren();
+    const selected = v2Capabilities.get(v2CapabilitySelect?.value);
+    if (!selected) return;
+    if (!selected.ready) {
+      v2AuthoringSay("This registered provider is not executable: " +
+        (selected.provider.reason || selected.provider.readiness || "provider readiness unavailable"));
+      return;
+    }
+    const schema = selected.manifest.input_schema || {};
+    const properties = schema.properties || {};
+    const required = new Set(schema.required || []);
+    const hydraSourceKinds = {
+      username_source_id: "username_file",
+      password_source_id: "password_file",
+      combo_source_id: "combo_file",
+      ssh_key_source_id: "ssh_private_key",
+      url_source_id: "url_file",
+    };
+    for (const [name, property] of Object.entries(properties)) {
+      if (property["x-whaxon-auto-pin"] === true) continue;
+      const type = property.type || "string";
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex flex-col gap-1 min-w-0";
+      if (Array.isArray(property["x-whaxon-modes"])) {
+        wrapper.dataset.v2Modes = JSON.stringify(property["x-whaxon-modes"]);
+      }
+      if (Array.isArray(property["x-whaxon-services"])) {
+        wrapper.dataset.v2Services = JSON.stringify(property["x-whaxon-services"]);
+      }
+      if (type === "object" && property.properties && name === "module_options") {
+        const byService = {};
+        for (const [fieldName, fieldSchema] of Object.entries(property.properties)) {
+          const services = Array.isArray(fieldSchema["x-whaxon-services"])
+            ? fieldSchema["x-whaxon-services"] : [];
+          for (const serviceName of services) {
+            byService[serviceName] ||= {fields: [], required: []};
+            byService[serviceName].fields.push(fieldName);
+            const requiredWhen = fieldSchema["x-whaxon-required-when"] || {};
+            const expected = requiredWhen.service;
+            if (Array.isArray(expected) ? expected.includes(serviceName) : expected === serviceName) {
+              byService[serviceName].required.push(fieldName);
+            }
+          }
+        }
+        wrapper.dataset.v2ServiceHelp = JSON.stringify(byService);
+      }
+      if (property["x-whaxon-required-when"] &&
+          typeof property["x-whaxon-required-when"] === "object") {
+        wrapper.dataset.v2RequiredWhen = JSON.stringify(property["x-whaxon-required-when"]);
+      }
+      const label = document.createElement("label");
+      label.className = "font-label-sm text-label-sm text-on-surface-variant";
+      let control;
+      const sourceKind = selected.manifest.capability_id === "tool.hydra"
+        ? hydraSourceKinds[name] : null;
+      const credentialSources = selected.provider.credential_sources;
+      const wordlistIds = selected.manifest.capability_id === "tool.hashcat" &&
+        name === "wordlist_id" && Array.isArray(selected.provider.registered_wordlist_ids)
+        ? selected.provider.registered_wordlist_ids : null;
+      if (sourceKind && Array.isArray(credentialSources)) {
+        const choices = credentialSources.filter(source =>
+          source && source.kind === sourceKind && source.available === true &&
+          typeof source.source_id === "string" && source.source_id
+        );
+        control = document.createElement("select");
+        control.add(new Option(choices.length ? "Choose configured source…" : "No available configured source", ""));
+        for (const source of choices) {
+          control.add(new Option(
+            source.source_id + (Number.isFinite(source.size) ? " · " + source.size + " bytes" : ""),
+            source.source_id,
+          ));
+        }
+        control.disabled = choices.length === 0;
+      } else if (wordlistIds) {
+        control = document.createElement("select");
+        control.add(new Option(wordlistIds.length ? "Choose registered wordlist…" : "No registered wordlists", ""));
+        for (const id of wordlistIds) control.add(new Option(String(id), String(id)));
+        control.disabled = wordlistIds.length === 0;
+      } else if (Array.isArray(property.enum)) {
+        control = document.createElement("select");
+        control.add(new Option(required.has(name) ? "Choose " + name + "…" : "Leave unset", ""));
+        for (const choice of property.enum) {
+          const fieldMap = property["x-whaxon-mode-fields"];
+          const modeFields = fieldMap && Array.isArray(fieldMap[choice]) ? fieldMap[choice] : [];
+          const labelText = modeFields.length
+            ? String(choice) + " · requires " + modeFields.join(", ")
+            : String(choice);
+          control.add(new Option(labelText, String(choice)));
+        }
+      } else if (type === "boolean") {
+        control = document.createElement("input");
+        control.type = "checkbox";
+      } else if (type === "object" || type === "array" ||
+          (type === "string" && (property.maxLength || 0) > 256)) {
+        control = document.createElement("textarea");
+        control.rows = type === "string" ? 4 : 3;
+        if (property.maxLength) control.maxLength = property.maxLength;
+        control.placeholder = type === "string" ? "Enter " + name :
+          (type === "array" ? "JSON array" : "JSON object");
+      } else {
+        control = document.createElement("input");
+        control.type = type === "integer" || type === "number" ? "number" : "text";
+        if (property.minimum !== undefined) control.min = String(property.minimum);
+        if (property.maximum !== undefined) control.max = String(property.maximum);
+        if (type === "integer") control.step = "1";
+        if (property.minLength !== undefined) control.minLength = property.minLength;
+        if (property.maxLength !== undefined) control.maxLength = property.maxLength;
+        if (property.pattern) control.pattern = property.pattern;
+        control.placeholder = selected.manifest.capability_id === "tool.hashcat" && name === "source_job_id"
+          ? "Sealed source job ID from a completed V2 workflow"
+          : property.format || name;
+      }
+      control.dataset.v2Input = name;
+      control.dataset.v2Type = type;
+      control.dataset.v2BaseRequired = required.has(name) ? "true" : "false";
+      control.dataset.v2Required = control.dataset.v2BaseRequired;
+      control.id = "v2-input-" + name;
+      control.autocomplete = "off";
+      label.htmlFor = control.id;
+      control.setAttribute("aria-label", name);
+      control.className = "w-full bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40";
+      if (type === "boolean") control.className = "accent-primary h-4 w-4";
+      wrapper.append(label, control);
+      if (selected.manifest.capability_id === "session.wmi.command" &&
+          (name === "rpc_port_min" || name === "rpc_port_max")) {
+        const hint = document.createElement("span");
+        hint.className = "text-outline text-xs";
+        hint.textContent = "Enter the target's configured Windows DCOM/RPC TCP range. The approved interval may span at most 16,384 ports.";
+        wrapper.append(hint);
+      }
+      if (selected.manifest.capability_id === "tool.hydra" && name === "secondary_targets") {
+        control.placeholder = "JSON array of exact in-scope URLs; required for HTTP proxy services";
+        const hint = document.createElement("span");
+        hint.className = "text-outline text-xs";
+        hint.textContent = "These URLs are plan-bound and scope-checked. A remote proxy's outbound requests cannot be constrained by WHAXON's local firewall.";
+        wrapper.append(hint);
+      }
+      if (wrapper.dataset.v2ServiceHelp) {
+        const help = document.createElement("span");
+        help.className = "text-outline text-xs";
+        help.dataset.v2ServiceHelp = "true";
+        wrapper.append(help);
+      }
+      v2InputFields.append(wrapper);
+    }
+    v2UpdateConditionalFields();
+  }
+  function v2UpdateConditionalFields() {
+    if (!v2InputFields) return;
+    const valueFor = name => v2InputFields.querySelector(`[data-v2-input="${name}"]`)?.value || "";
+    const mode = valueFor("credential_mode");
+    const service = valueFor("service");
+    const selected = v2Capabilities.get(v2CapabilitySelect?.value);
+    const modeFieldMap = selected?.manifest?.input_schema?.properties?.credential_mode?.["x-whaxon-mode-fields"] || {};
+    const conditionalModeFields = new Set(
+      Object.values(modeFieldMap).flatMap(fields => Array.isArray(fields) ? fields : []),
+    );
+    for (const wrapper of v2InputFields.children) {
+      const control = wrapper.querySelector("[data-v2-input]");
+      const label = wrapper.querySelector("label");
+      if (!control || !label) continue;
+      let visible = true;
+      if (wrapper.dataset.v2Modes) {
+        try { visible = visible && JSON.parse(wrapper.dataset.v2Modes).includes(mode); }
+        catch (_) { visible = false; }
+      }
+      if (wrapper.dataset.v2Services) {
+        try { visible = visible && JSON.parse(wrapper.dataset.v2Services).includes(service); }
+        catch (_) { visible = false; }
+      }
+      if (conditionalModeFields.has(control.dataset.v2Input)) {
+        visible = visible && Array.isArray(modeFieldMap[mode]) &&
+          modeFieldMap[mode].includes(control.dataset.v2Input);
+      }
+      wrapper.hidden = !visible;
+      const serviceHelp = wrapper.querySelector("[data-v2-service-help='true']");
+      if (serviceHelp && wrapper.dataset.v2ServiceHelp) {
+        try {
+          const serviceMap = JSON.parse(wrapper.dataset.v2ServiceHelp);
+          const info = serviceMap[service];
+          serviceHelp.textContent = info
+            ? "For " + service + ": allowed keys " + info.fields.join(", ") +
+              (info.required.length ? "; required keys " + info.required.join(", ") : "")
+            : "Select a service to see its supported module options.";
+        } catch (_) {
+          serviceHelp.textContent = "Module options vary by service; the server validates each field.";
+        }
+      }
+      let required = control.dataset.v2BaseRequired === "true";
+      if (wrapper.dataset.v2RequiredWhen) {
+        try {
+          const conditions = JSON.parse(wrapper.dataset.v2RequiredWhen);
+          required = required || Object.entries(conditions).every(([key, expected]) => {
+            const actual = key === "credential_mode" ? mode : key === "service" ? service : valueFor(key);
+            return Array.isArray(expected) ? expected.includes(actual) : actual === expected;
+          });
+        } catch (_) {
+          required = true;
+        }
+      }
+      control.dataset.v2Required = required ? "true" : "false";
+      const name = control.dataset.v2Input;
+      label.textContent = name + (required ? " · required" : " · optional");
+    }
+  }
+  function v2ReadCapabilityInputs() {
+    const values = {};
+    for (const control of v2InputFields?.querySelectorAll("[data-v2-input]") || []) {
+      if (control.closest("[data-v2-modes], [data-v2-services]")?.hidden) continue;
+      const name = control.dataset.v2Input;
+      const type = control.dataset.v2Type;
+      const required = control.dataset.v2Required === "true";
+      if (type === "boolean") { values[name] = control.checked; continue; }
+      const raw = control.value.trim();
+      if (!raw) {
+        if (required) throw new Error(name + " is required by the provider manifest.");
+        continue;
+      }
+      if (type === "integer" || type === "number") {
+        const value = Number(raw);
+        if (!Number.isFinite(value) || (type === "integer" && !Number.isInteger(value)))
+          throw new Error(name + " must be a valid " + type + ".");
+        values[name] = value;
+      } else if (type === "object" || type === "array") {
+        try { values[name] = JSON.parse(raw); }
+        catch (_) { throw new Error(name + " must contain valid JSON."); }
+      } else values[name] = raw;
+    }
+    return values;
+  }
+  async function v2LoadCapabilities(restoreCapability = "") {
     if (!v2CapabilitySelect) return;
+    const previousCapability = restoreCapability || v2CapabilitySelect.value;
     try {
       const [manifests, inventory] = await Promise.all([
         api("/api/v2/capabilities"), api("/api/v2/providers"),
       ]);
-      if (!Array.isArray(manifests) || !Array.isArray(inventory)) throw new Error("The server returned an invalid provider inventory.");
-      const providers = new Map(inventory.map(item => [item.capability_id, item]));
+      if (!Array.isArray(manifests) || !Array.isArray(inventory)) {
+        throw new Error("The server returned an invalid provider inventory.");
+      }
+      v2ProvidersByCapability = new Map();
+      for (const item of inventory) {
+        const rows = v2ProvidersByCapability.get(item.capability_id) || [];
+        rows.push(item);
+        v2ProvidersByCapability.set(item.capability_id, rows);
+      }
+      if (v2ProviderInventory) {
+        v2ProviderInventory.replaceChildren();
+        for (const item of inventory) {
+          const row = document.createElement("div");
+          row.className = "rounded bg-surface-container px-space-sm py-1 text-on-surface-variant";
+          const sourceSummary = Array.isArray(item.credential_sources)
+            ? item.credential_sources.map(source =>
+                [
+                  source.source_id, source.kind,
+                  Number.isFinite(source.size) ? source.size + " bytes" : "",
+                  source.available === true ? "available" : "unavailable",
+                ].filter(Boolean).join(" "),
+              ).join(", ")
+            : "";
+          const detail = [
+            item.capability_id || "unknown capability",
+            item.provider_id || "unknown provider",
+            item.selected_for_execution === true ? "selected" : "not selected",
+            item.executable === true ? "executable" : "not executable",
+            item.readiness ? "readiness: " + item.readiness : "",
+            item.reason || "",
+            Array.isArray(item.registered_wordlist_ids) && item.registered_wordlist_ids.length
+              ? "registered wordlists: " + item.registered_wordlist_ids.join(", ") : "",
+            sourceSummary ? "credential sources: " + sourceSummary : "",
+          ].filter(Boolean);
+          row.textContent = detail.join(" · ");
+          v2ProviderInventory.append(row);
+        }
+        if (!inventory.length) v2ProviderInventory.textContent = "No provider records returned.";
+      }
+
+      const providerRows = new Map(inventory.map(item =>
+        [`${item.capability_id}::${item.provider_id}`, item],
+      ));
       v2Capabilities = new Map();
       for (const manifest of manifests) {
-        const provider = providers.get(manifest.capability_id);
+        const provider = providerRows.get(`${manifest.capability_id}::${manifest.provider_id}`);
         const schema = manifest.input_schema || {};
         const properties = schema.properties || {};
-        const required = schema.required || [];
-        if (!provider || provider.installed !== true || provider.selected_for_execution !== true ||
+        if (!provider || provider.selected_for_execution !== true ||
             !provider.provider_id || provider.provider_id !== manifest.provider_id ||
             !provider.manifest_fingerprint || provider.provider_version !== manifest.provider_version ||
-            manifest.impact !== "moderate" || manifest.capability_id.startsWith("tool.") ||
-            manifest.capability_id.startsWith("lab.") ||
-            schema.type !== "object" || Object.keys(properties).length !== 0 || required.length !== 0 ||
+            schema.type !== "object" || !properties || Array.isArray(properties) ||
             schema.additionalProperties !== false) continue;
-        v2Capabilities.set(manifest.capability_id, {manifest, provider});
+        const wordlistReady = manifest.capability_id !== "tool.hashcat" ||
+          (Array.isArray(provider.registered_wordlist_ids) && provider.registered_wordlist_ids.length > 0);
+        v2Capabilities.set(manifest.capability_id, {
+          manifest, provider, ready: provider.executable === true && wordlistReady,
+        });
       }
+      const readyCount = [...v2Capabilities.values()].filter(item => item.ready).length;
+      const selectableCount = [...v2Capabilities.entries()].filter(([capabilityId, value]) =>
+        value.ready || (v2ProvidersByCapability.get(capabilityId) || []).some(provider =>
+          provider.provider_id !== value.provider.provider_id && provider.registered === true && provider.executable === true,
+        ),
+      ).length;
       v2CapabilitySelect.replaceChildren(new Option(
-        v2Capabilities.size ? "Choose installed capability…" : "No eligible installed V2 provider",
+        selectableCount ? "Choose executable capability…" : "No executable V2 provider",
         "",
       ));
       for (const [capabilityId, value] of v2Capabilities) {
-        v2CapabilitySelect.add(new Option(
-          `${capabilityId} · ${value.provider.provider_id} · ${value.manifest.impact}`,
+        const status = value.ready ? "ready" : (value.provider.readiness || "blocked") +
+          (value.provider.reason ? ": " + value.provider.reason : "");
+        const option = new Option(
+          `${capabilityId} · ${value.provider.provider_id} · ${value.manifest.impact} · ${status}`,
           capabilityId,
-        ));
+        );
+        const executableAlternate = (v2ProvidersByCapability.get(capabilityId) || []).some(provider =>
+          provider.provider_id !== value.provider.provider_id && provider.registered === true && provider.executable === true,
+        );
+        option.disabled = !value.ready && !executableAlternate;
+        v2CapabilitySelect.add(option);
       }
-      v2CapabilitySelect.disabled = v2Capabilities.size === 0;
-      if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || v2Capabilities.size === 0;
-      v2AuthoringSay(v2Capabilities.size
-        ? `${v2Capabilities.size} installed provider(s) meet the single-task plan-builder limits.`
-        : "No installed provider currently meets the constrained plan-builder requirements. Existing plans remain available above.");
+      v2CapabilitySelect.disabled = selectableCount === 0;
+      if (previousCapability && v2Capabilities.has(previousCapability)) v2CapabilitySelect.value = previousCapability;
+      v2RenderProviderOptions();
+      v2RenderCapabilityInputs();
+      if (v2CreateButton) v2CreateButton.disabled = Boolean(v2RequestId) || readyCount === 0;
+      const alternateReady = selectableCount > readyCount;
+      v2AuthoringSay(readyCount
+        ? `${readyCount} selected provider(s) are executable; the inventory above includes all registered providers and their readiness.`
+        : alternateReady
+          ? "No selected provider is executable; choose a registered executable alternate for the selected capability."
+          : v2Capabilities.size
+            ? "Selected provider contracts are listed, but none is executable. See readiness reasons above; the server also validates availability."
+            : "No selected V2 provider contract is registered. Existing plans remain available above.");
       v2SetControls();
     } catch (error) {
       v2CapabilitySelect.replaceChildren(new Option("Provider inventory unavailable", ""));
       v2CapabilitySelect.disabled = true;
+      if (v2ProviderInventory) v2ProviderInventory.textContent = "Provider inventory unavailable: " + error.message;
       if (v2CreateButton) v2CreateButton.disabled = true;
-      v2AuthoringSay("Could not load installed V2 providers: " + error.message, true);
+      v2AuthoringSay("Could not load V2 providers: " + error.message, true);
       v2SetControls();
     }
   }
@@ -756,7 +1109,11 @@
     const selected = v2Capabilities.get(v2CapabilitySelect?.value);
     if (!target) { v2AuthoringSay("Enter an authorized target in the Run target field above.", true); targetInput?.focus(); return; }
     if (!objective) { v2AuthoringSay("Enter the mission objective.", true); v2ObjectiveInput?.focus(); return; }
-    if (!selected) { v2AuthoringSay("Choose an installed V2 capability.", true); return; }
+    if (!selected) { v2AuthoringSay("Choose an executable V2 capability.", true); return; }
+    if (!selected.ready) {
+      v2AuthoringSay("Provider is not executable: " + (selected.provider.reason || selected.provider.readiness || "readiness unavailable"), true);
+      return;
+    }
     const isPassiveDns = selected.manifest.capability_id === "dns.recon.passive";
     if (isPassiveDns && !v2IsPassiveDnsHostname(target)) {
       v2AuthoringSay("Passive DNS accepts an ASCII hostname only; enter a hostname without a URL, path, or IP address.", true);
@@ -771,32 +1128,28 @@
       v2AuthoringSay("Checking the target against the configured scope (preview only)…");
       const verdict = await api("/api/v2/scope/check", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target, capability_id: selected.manifest.capability_id})});
       if (verdict.allowed !== true) throw new Error("Target is outside the configured scope. No mission or plan was created.");
+      const inputs = v2ReadCapabilityInputs();
+      if (selected.manifest.capability_id === "session.wmi.command") {
+        const low = inputs.rpc_port_min, high = inputs.rpc_port_max;
+        if (!Number.isInteger(low) || !Number.isInteger(high) || low < 1 || high > 65535 || low > high || high - low + 1 > 16384) {
+          throw new Error("WMI requires the target's explicit DCOM/RPC TCP range, no wider than 16,384 ports.");
+        }
+      }
       missionId = v2NewId("ui-mission-");
       const planId = v2NewId("ui-plan-");
       await api("/api/v2/missions", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:missionId,objective})});
-      const taskId = "task-1";
-      const manifest = selected.manifest;
-      const plan = {
-        schema_version: "whaxon.workflow.v1",
-        mission_id: missionId,
-        metadata: {provider_bindings: {[taskId]: {
-          provider_id: manifest.provider_id,
-          manifest_fingerprint: selected.provider.manifest_fingerprint,
-        }}},
-        tasks: [{
-          id: taskId,
-          capability_id: manifest.capability_id,
-          target,
-          inputs: {},
-          depends_on: [],
-          permissions: manifest.permissions,
-          impact: manifest.impact,
-          timeout_s: manifest.timeout_s,
-          idempotency_key: v2NewId("ui-run-"),
-        }],
-      };
-      await api("/api/v2/workflows", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:planId,plan})});
-      v2AuthoringSay(`Created mission ${missionId} and immutable plan ${planId}. Scope is rechecked by the V2 scheduler at dispatch; review and explicitly approve the task before submitting it.`);
+      const proposal = await api("/api/v2/workflow-proposals", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          kind: "capability", mission_id: missionId, id: planId,
+          capability_id: selected.manifest.capability_id, target, inputs, save: true,
+        }),
+      });
+      if (proposal.status !== "proposed" || proposal.created !== true) {
+        throw new Error(proposal.reason || proposal.error || "The provider did not create a plan.");
+      }
+      v2AuthoringSay(`Created mission ${missionId} and immutable plan ${planId}. The server validated the provider contract; review and explicitly approve the task before submitting it.`);
       await v2LoadMissions();
       if (v2MissionSelect && [...v2MissionSelect.options].some(option => option.value === missionId)) {
         v2MissionSelect.value = missionId;
@@ -813,7 +1166,7 @@
       v2CreateInProgress = false;
       if (v2CreateButton) {
         v2CreateButton.removeAttribute("aria-busy");
-        v2CreateButton.disabled = Boolean(v2RequestId) || v2Capabilities.size === 0;
+        v2CreateButton.disabled = Boolean(v2RequestId) || ![...v2Capabilities.values()].some(item => item.ready);
       }
       v2SetControls();
     }
@@ -826,6 +1179,10 @@
   const v2ClearLoadedPlan = () => {
     v2Plan = null;
     v2Tasks?.replaceChildren();
+    if (v2RecoveryPanel) {
+      v2RecoveryPanel.hidden = true;
+      v2RecoveryPanel.replaceChildren();
+    }
     if (v2EvidencePreview) {
       v2EvidencePreview.hidden = true;
       v2EvidencePreview.replaceChildren();
@@ -859,11 +1216,24 @@
       const tasks = details.tasks;
       const needingApproval = tasks.filter(task => ["moderate", "high", "critical"].includes(task.impact));
       const now = Date.now() / 1000;
-      const hasListedApproval = task => approvals.some(item =>
+      const listedApproval = task => approvals.find(item =>
         (item.task_key === task.task_key || item.task_key === task.id) &&
-        !item.revoked_at && Number(item.expires_at) > now && item.policy_version === "policy.v1"
+        !item.revoked_at && item.policy_version === "policy.v1"
       );
+      const hasListedApproval = task => {
+        const approval = listedApproval(task);
+        return Boolean(approval && Number(approval.expires_at) > now);
+      };
       const missing = needingApproval.filter(task => !hasListedApproval(task));
+      const appendActiveRevoke = (row, approval, task) => {
+        if (!v2RequestId || !approval?.approval_id) return;
+        const revoke = document.createElement("button");
+        revoke.type = "button";
+        revoke.className = "px-space-sm py-1 rounded bg-error-container/30 text-error font-code-sm text-code-sm";
+        revoke.textContent = "Revoke approval during run";
+        revoke.addEventListener("click", () => v2RevokeApproval(planId, approval, task));
+        row.append(revoke);
+      };
       if (v2Tasks) {
         v2Tasks.replaceChildren();
         for (const task of tasks) {
@@ -873,12 +1243,21 @@
           summary.textContent = `${task.task_key || task.id || "Task"} · ${task.capability_id || "unknown capability"} · ${task.target || "target unavailable"} · ${task.impact || "impact unavailable"}`;
           row.append(summary);
           if (["moderate", "high", "critical"].includes(task.impact)) {
+            const approval = listedApproval(task);
             if (hasListedApproval(task)) {
               const approvalState = document.createElement("span");
               approvalState.className = "text-primary";
               approvalState.textContent = "Approval record present; exact binding is checked by server";
               row.append(approvalState);
+              appendActiveRevoke(row, approval, task);
             } else {
+              if (approval && v2RequestId) {
+                const expired = document.createElement("span");
+                expired.className = "text-tertiary";
+                expired.textContent = "Approval expired; active attempt may still require revocation";
+                row.append(expired);
+                appendActiveRevoke(row, approval, task);
+              }
               const approve = document.createElement("button");
               approve.type = "button";
               approve.className = "px-space-sm py-1 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm";
@@ -891,12 +1270,127 @@
         }
       }
       const approvalNote = missing.length ? ` No listed unrevoked, unexpired approval exists for ${missing.length} task(s); dispatch requires separate exact-plan approval.` : " Listed approvals are unrevoked and unexpired; the server still checks their exact task binding at dispatch.";
+      await v2LoadRecovery(planId);
       v2Say(`Plan ${planId} reviewed (${tasks.length} task${tasks.length === 1 ? "" : "s"}).${approvalNote}`);
       v2SetControls();
     } catch (error) {
       if (!v2RequestId) v2ClearLoadedPlan();
       v2SetControls();
       v2Say("Could not review plan: " + error.message, true);
+    }
+  }
+  async function v2LoadRecovery(planId) {
+    if (!v2RecoveryPanel) return;
+    v2RecoveryPanel.hidden = false;
+    v2RecoveryPanel.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = "Attempt recovery and reconciliation";
+    v2RecoveryPanel.append(title);
+    const reconcileStale = document.createElement("button");
+    reconcileStale.type = "button";
+    reconcileStale.className = "ml-space-sm px-space-sm py-1 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm";
+    reconcileStale.textContent = "Mark stale attempts uncertain";
+    reconcileStale.title = "Uses the server's 60-second lease threshold; this never replays an attempt.";
+    reconcileStale.addEventListener("click", () => v2ReconcileStaleAttempts(planId));
+    v2RecoveryPanel.append(reconcileStale);
+    try {
+      const attempts = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/attempts?limit=1000");
+      if (!Array.isArray(attempts)) throw new Error("The server returned an invalid attempt list.");
+      const uncertain = attempts.filter(item => item.status === "uncertain");
+      if (!uncertain.length) {
+        const empty = document.createElement("p");
+        empty.className = "mt-space-xs text-on-surface-variant";
+        empty.textContent = "No uncertain attempts currently require recovery.";
+        v2RecoveryPanel.append(empty);
+        return;
+      }
+      for (const attempt of uncertain) {
+        const row = document.createElement("div");
+        row.className = "mt-space-xs rounded bg-surface-container px-space-sm py-1 flex flex-wrap items-center justify-between gap-space-sm";
+        const detail = document.createElement("span");
+        detail.textContent = `${attempt.task_key || "task"} · attempt ${attempt.attempt_no} · ${attempt.id} · uncertain`;
+        row.append(detail);
+        const recover = document.createElement("button");
+        recover.type = "button";
+        recover.className = "px-space-sm py-1 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm";
+        recover.textContent = "Recover persisted provider result";
+        recover.addEventListener("click", () => v2RecoverAttempt(planId, attempt.id));
+        row.append(recover);
+        const reconcile = document.createElement("button");
+        reconcile.type = "button";
+        reconcile.className = "px-space-sm py-1 rounded bg-tertiary-container/30 text-on-surface font-code-sm text-code-sm";
+        reconcile.textContent = "Record manual reconciliation";
+        reconcile.addEventListener("click", () => v2ReconcileAttempt(planId, attempt));
+        row.append(reconcile);
+        v2RecoveryPanel.append(row);
+      }
+    } catch (error) {
+      const problem = document.createElement("p");
+      problem.className = "mt-space-xs text-error";
+      problem.textContent = "Recovery controls unavailable: " + error.message;
+      v2RecoveryPanel.append(problem);
+    }
+  }
+  async function v2ReconcileStaleAttempts(planId) {
+    if (!window.confirm(
+      "Mark attempts with no worker heartbeat for at least 60 seconds as uncertain? " +
+      "This does not terminate a process or replay an attempt; inspect the outcome before retrying."
+    )) return;
+    try {
+      const result = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/reconcile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({stale_after_s: 60}),
+      });
+      v2Say("Stale-attempt reconciliation completed: " + JSON.stringify(result));
+      await v2LoadPlan();
+      if (v2RequestId) await v2Poll();
+    } catch (error) {
+      v2Say("Could not reconcile stale attempts: " + error.message, true);
+    }
+  }
+  async function v2RecoverAttempt(planId, attemptId) {
+    if (!window.confirm("Recover the exact persisted provider result for attempt " + attemptId + "? This does not replay the provider.")) return;
+    try {
+      const result = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/reconcile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({recover_provider_result: true, attempt_id: attemptId}),
+      });
+      v2Say("Provider result recovery recorded: " + JSON.stringify(result));
+      await v2LoadPlan();
+      if (v2RequestId) await v2Poll();
+    } catch (error) {
+      v2Say("Could not recover persisted provider result: " + error.message, true);
+    }
+  }
+  async function v2ReconcileAttempt(planId, attempt) {
+    const allowed = ["no_effect_verified", "effect_observed", "unresolved"];
+    const disposition = window.prompt("Disposition (" + allowed.join(", ") + "):", "unresolved");
+    if (disposition === null) return;
+    if (!allowed.includes(disposition)) {
+      v2Say("Unsupported reconciliation disposition.", true);
+      return;
+    }
+    const evidenceRef = window.prompt("Evidence reference supporting this decision:");
+    if (evidenceRef === null || !evidenceRef.trim()) return;
+    const note = window.prompt("Operator note explaining the evidence:");
+    if (note === null || !note.trim()) return;
+    if (!window.confirm("Record this manual reconciliation for attempt " + attempt.id + "? This records operator evidence and does not prove that the external effect was harmless.")) return;
+    try {
+      const result = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/reconcile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          attempt_id: attempt.id, disposition,
+          evidence_ref: evidenceRef.trim(), note: note.trim(),
+        }),
+      });
+      v2Say("Manual reconciliation recorded: " + JSON.stringify(result));
+      await v2LoadPlan();
+      if (v2RequestId) await v2Poll();
+    } catch (error) {
+      v2Say("Could not record manual reconciliation: " + error.message, true);
     }
   }
   function v2ShowEvidence(text, error=false) {
@@ -913,16 +1407,28 @@
     v2SetControls();
     v2ShowEvidence("Loading persisted evidence report…");
     try {
-      const report = await api("/api/v2/workflows/" + encodeURIComponent(planId) + "/report?limit=100");
+      const [report, evidence] = await Promise.all([
+        api("/api/v2/workflows/" + encodeURIComponent(planId) + "/report?limit=1000"),
+        api("/api/v2/workflows/" + encodeURIComponent(planId) + "/evidence?limit=1000"),
+      ]);
       if (v2Plan?.id !== planId) return;
-      const evidence = report.evidence || {};
-      const attempts = Array.isArray(evidence.attempts) ? evidence.attempts.length : 0;
+      const reportEvidence = report.evidence || {};
+      const attempts = Array.isArray(evidence.attempts) ? evidence.attempts : [];
       const findings = Array.isArray(report.findings) ? report.findings.length : 0;
+      const detail = attempts.map(item =>
+        JSON.stringify({
+          task_key: item.task_key, attempt_id: item.attempt_id, job_id: item.job_id,
+          target: item.target, attempt_status: item.attempt_status, evidence_status: item.evidence_status,
+          integrity_status: item.integrity_status, finding_count: item.finding_count,
+          findings: item.findings,
+        })
+      ).join("\n");
       v2ShowEvidence(
         "Plan " + planId + " — report status: " + (report.status || "unavailable") +
-        "; recorded attempts: " + attempts + "; findings: " + findings +
-        "; evidence integrity verified: " + (evidence.all_evidence_integrity_verified === true ? "yes" : "no / not established") +
-        ". A partial report is not an accepted assessment."
+        "; recorded attempts: " + attempts.length + "; findings: " + findings +
+        "; evidence integrity verified: " + (reportEvidence.all_evidence_integrity_verified === true ? "yes" : "no / not established") +
+        (evidence.truncated ? "; attempt evidence list truncated" : "") +
+        ". A partial report is not an accepted assessment." + (detail ? "\n" + detail : "")
       );
     } catch (error) {
       if (v2Plan?.id === planId) v2ShowEvidence("Evidence report unavailable: " + error.message, true);
@@ -1027,6 +1533,34 @@
       v2Say("Could not grant V2 approval: " + error.message, true);
     }
   }
+  async function v2RevokeApproval(planId, approval, task) {
+    if (!v2RequestId || !approval?.approval_id) return;
+    if (!window.confirm(
+      "Revoke approval " + approval.approval_id + " for " +
+      (task.task_key || task.id) + " during active run " + v2RequestId +
+      "? The server sets a durable stop barrier for an active task and attempts to terminate its process; external effects may continue."
+    )) return;
+    try {
+      const result = await api(
+        "/api/v2/workflows/" + encodeURIComponent(planId) + "/approvals/" +
+        encodeURIComponent(approval.approval_id) + "/revoke",
+        {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({})},
+      );
+      const stopConfirmed = result.termination?.stopped === true;
+      const stopMessage = result.termination?.required === false
+        ? "No active attempt required process termination."
+        : stopConfirmed ? "Active-process stop was confirmed."
+          : "Active-process stop was NOT confirmed; inspect the run snapshot for details.";
+      v2Say(result.revoked === true
+        ? "Approval " + approval.approval_id + " revoked. " + stopMessage +
+          " External effects are not guaranteed stopped."
+        : "Approval " + approval.approval_id + " was already revoked or did not change.");
+      await v2LoadPlan();
+      if (v2RequestId) await v2Poll();
+    } catch (error) {
+      v2Say("Could not revoke active-run approval: " + error.message, true);
+    }
+  }
   async function v2Poll() {
     if (!v2RequestId) return;
     try {
@@ -1034,14 +1568,27 @@
       const request = snapshot.request || {};
       const progress = snapshot.progress || {};
       const counts = progress.counts || {};
-      v2Say(`Run ${request.id}: ${request.status || "unknown"}. Persisted tasks: ${JSON.stringify(counts)}. Worker liveness is not verified by this snapshot.`);
+      const revocation = snapshot.approval_revocation_termination;
+      const termination = revocation?.termination;
+      const stopErrors = [
+        ...(termination?.attempts || []).filter(item => item.stopped !== true).map(item => item.error || item.job_id),
+        ...(termination?.provider_connection_errors || []),
+        ...(termination?.errors || []),
+      ];
+      const terminationNote = termination
+        ? termination.required === false
+          ? ` Approval ${revocation.approval_id || "revocation"}: no active attempt required process termination.`
+          : ` Approval ${revocation.approval_id || "revocation"} process stop: ${termination.stopped === true ? "confirmed" : "NOT CONFIRMED"}${stopErrors.length ? " (" + stopErrors.join("; ") + ")" : ""}.`
+        : "";
+      v2Say(`Run ${request.id}: ${request.status || "unknown"}. Persisted tasks: ${JSON.stringify(counts)}.${terminationNote} Worker liveness is not verified by this snapshot.`);
       const terminal = ["completed", "failed", "cancelled", "incomplete", "uncertain"].includes(request.status);
       if (terminal) {
         if (request.status !== "uncertain") {
           v2RequestId = null;
           sessionStorage.removeItem("whaxon.v2.run_request_id");
         } else {
-          v2Say(`Run ${request.id} is uncertain and requires operator reconciliation. Automatic replay is disabled; polling has paused.`);
+          if (v2Plan) await v2LoadRecovery(v2Plan.id);
+          v2Say(`Run ${request.id} is uncertain and requires operator reconciliation. Automatic replay is disabled; polling has paused.${terminationNote}`);
         }
         v2SetControls();
         return;
@@ -1088,6 +1635,9 @@
   $("v2-refresh-missions")?.addEventListener("click", v2LoadMissions);
   v2MissionSelect?.addEventListener("change", v2LoadMissionPlans);
   v2PlanSelect?.addEventListener("change", v2SetControls);
+  v2CapabilitySelect?.addEventListener("change", () => { v2RenderProviderOptions(); v2RenderCapabilityInputs(); v2SetControls(); });
+  v2ProviderSelect?.addEventListener("change", v2SelectProvider);
+  v2InputFields?.addEventListener("change", v2UpdateConditionalFields);
   v2UsePlan?.addEventListener("click", v2ReviewSelectedPlan);
   v2CreateButton?.addEventListener("click", v2CreatePlan);
   v2Submit?.addEventListener("click", v2SubmitRun);

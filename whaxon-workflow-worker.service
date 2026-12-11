@@ -1,21 +1,23 @@
 [Unit]
 Description=WHAXON Engine V2 durable workflow request worker
-After=network.target whaxon-provider-egress.service
-Wants=whaxon-provider-egress.service
-RequiresMountsFor=/var/lib/whaxon/data
+After=network.target whaxon.service whaxon-provider-egress.service whaxon-network-confinement.service
+Requires=whaxon-provider-egress.service whaxon-network-confinement.service
+Wants=whaxon.service
+RequiresMountsFor=/var/lib/whaxon/data /var/lib/whaxon/keys
 
 [Service]
 Type=simple
 User=whaxon
 Group=whaxon-egress
 WorkingDirectory=/opt/whaxon
-StateDirectory=whaxon/data
+StateDirectory=whaxon/data whaxon/keys
 StateDirectoryMode=0700
-RuntimeDirectory=whaxon-core whaxon-scanner
+RuntimeDirectory=whaxon-scanner
 RuntimeDirectoryMode=0750
 RuntimeDirectoryPreserve=restart
 EnvironmentFile=-/etc/whaxon.env
 Environment=WHAXON_DATA=/var/lib/whaxon/data
+Environment=WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key
 Environment=XDG_RUNTIME_DIR=/run/whaxon-core
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/whaxon-core/bus
 Environment=WHAXON_SCANNER_RUNTIME_DIR=/run/whaxon-scanner
@@ -29,7 +31,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/whaxon/data
+ReadWritePaths=/var/lib/whaxon/data /var/lib/whaxon/keys /run/whaxon-core
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

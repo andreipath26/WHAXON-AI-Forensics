@@ -1,10 +1,10 @@
 # WHAXON documentation — canonical index
 
-> **Current delivery status — 2026-11-29:** `main` is at `6be7673b` (Remediations & HOLD Lifted). Phases 1–8 of the Engine V2 solo-v1.0 roadmap are complete. All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, Reports) are 100% wired directly to live V2 backend endpoints. PR #319 merged all 16 confinement, broker, evidence verification, and report scoping remediations at commit `3ce9906c`. System-scoped transient unit confinement, loopback egress filtering, and SHA-256 evidence seals are active. **Operator directive formally lifted the Engine V2 HOLD policy for solo-v1.0.**
+> **Current status — 2026-12-11:** PR #326 is merged at `bba4594cee832dda597a7bbd22f30d81709a7250`; exact PR-head CI #3768 passed. Main run #3769 found one Python 3.11 timeout-test timing issue and one Python 3.12 supervised-AI UI readiness race. This follow-up corrects both; its exact-head CI remains authoritative. Engine V2 and the full roadmap remain active, with release status **HOLD — NOT READY TO DEPLOY**.
 
 | Area | Single authoritative document | Scope |
 |---|---|---|
-| Product work order and release gates | [Product roadmap](../WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md) | P0–P8, product priorities, deferred P7-02 competitor benchmarking, embedded Part II remediation roadmap, dated product-state capture |
+| Product work order and release gates | [Product roadmap](../WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md) | P0–P8, product priorities including competitor benchmarking, embedded Part II remediation roadmap, and dated product-state evidence |
 | Engine V2 | [Engine V2 master](ENGINE_V2_MASTER.md) | Current synthesis and links to dated architecture, baseline, E1/E3/E5/E6 acceptance, privacy, recovery, readiness and UI handoff records |
 | V1 release | [V1 acceptance master](V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md) | Solo release criteria, bounded acceptance and reconciliations |
 | UI V2 | [UI V2 master](V2_UI_MANDATORY_CROSSWALK.md) | 22-page crosswalk, interaction, accessibility/design inventories and audits |

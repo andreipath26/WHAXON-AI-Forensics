@@ -19,6 +19,8 @@ SEMANTIC_OPERATION_TO_TOOL = {
     "dns.records.enumerate": "dnsrecon",
     "web.parameters.discover": "arjun",
     "network.smb.enumerate": "netexec",
+    "testing.fixture.echo": "echo",
+    "credentials.authentication.audit": "hydra",
 }
 
 # Built-in first-party providers persist jobs with their capability ID as tool ID.
@@ -41,6 +43,8 @@ FIRST_PARTY_PROVIDER_CAPABILITY_IDS = frozenset({
     "session.msf.hashdump",
     "session.smb.shares",
     "session.smb.list",
+    "session.ssh.command",
+    "session.wmi.command",
 })
 
 

@@ -53,25 +53,44 @@ jobs:
         timeout-minutes: 12
         run: |
           set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y bpftool clang nftables iproute2
+          sudo install -d -m 0755 /sys/fs/bpf
+          if ! mountpoint -q /sys/fs/bpf; then
+            sudo mount -t bpf bpf /sys/fs/bpf
+          fi
           python -m pip install build
           python -m build --wheel
           sudo useradd --system --user-group --home /opt/whaxon --shell /usr/sbin/nologin whaxon
           sudo install -D -m 0644 whaxon-provider-egress.conf /usr/lib/sysusers.d/whaxon-provider-egress.conf
+          sudo install -D -m 0644 whaxon-network-confinement.conf /usr/lib/sysusers.d/whaxon-network-confinement.conf
           sudo systemd-sysusers
+          sudo install -d -m 0750 /etc/whaxon
+          sudo sh -c 'umask 077; openssl rand -hex 32 > /etc/whaxon/provider-egress.key'
+          sudo chmod 0600 /etc/whaxon/provider-egress.key
           sudo mkdir -p /opt/whaxon /var/lib/whaxon/data
           sudo chown -R whaxon:whaxon /opt/whaxon /var/lib/whaxon
+          sudo install -d -o whaxon -g whaxon-egress -m 0700 /var/lib/whaxon/keys
+          sudo install -d -m 0755 /etc/netns /run/netns
+          sudo sh -c 'umask 077; openssl rand 32 > /var/lib/whaxon/keys/sensitive-vault.key'
+          sudo chown whaxon:whaxon-egress /var/lib/whaxon/keys/sensitive-vault.key
+          sudo chmod 0400 /var/lib/whaxon/keys/sensitive-vault.key
           sudo python3 -m venv /opt/whaxon/.venv
           sudo /opt/whaxon/.venv/bin/pip install "$(echo dist/*.whl)[web]"
           printf '%s\n' 'WHAXON_AUTH_USER=ci-operator' \
             'WHAXON_AUTH_PASS=ci-unique-secret-not-for-production-use' | sudo tee /etc/whaxon.env >/dev/null
           sudo chmod 0600 /etc/whaxon.env
-          sudo install -m 0644 whaxon.service whaxon-workflow-worker.service /etc/systemd/system/
+          sudo install -m 0644 whaxon.service whaxon-workflow-worker.service \
+            whaxon-provider-egress.service whaxon-network-confinement.service /etc/systemd/system/
           sudo systemctl daemon-reload
+          sudo systemctl enable whaxon.service whaxon-workflow-worker.service \
+            whaxon-provider-egress.service whaxon-network-confinement.service
       - name: Start both services and prove shared state survives supervised restart
         timeout-minutes: 6
         run: |
           set -euo pipefail
-          sudo systemctl start whaxon-workflow-worker.service whaxon.service
+          sudo systemctl start whaxon.service
+          sudo systemctl start whaxon-workflow-worker.service
           python - <<'PY'
           import base64
           import json
@@ -97,17 +116,79 @@ jobs:
               time.sleep(2)
           else:
               raise SystemExit("systemd web Core readiness did not become true")
+          print("Initial systemd health state:", json.dumps(state, sort_keys=True))
           assert state.get("checks", {}).get("v2_worker") == "ready", state
           PY
-          sudo systemctl is-active --quiet whaxon.service
-          sudo systemctl is-active --quiet whaxon-workflow-worker.service
-          sudo -u whaxon env WHAXON_DATA=/var/lib/whaxon/data \
+          check_systemd_active() {
+            local unit="$1"
+            if sudo systemctl is-active --quiet "$unit"; then
+              return 0
+            fi
+            echo "systemd unit is not active: $unit" >&2
+            sudo systemctl show "$unit" -p ActiveState -p SubState -p MainPID \
+              -p ExecMainCode -p ExecMainStatus -p Result || true
+            sudo systemctl status --no-pager -l "$unit" || true
+            sudo journalctl --no-pager -u "$unit" -n 100 || true
+            return 1
+          }
+          echo "Checking initial web unit activity"
+          check_systemd_active whaxon.service
+          echo "Checking initial worker unit activity"
+          check_systemd_active whaxon-workflow-worker.service
+          echo "Creating the durable mission through the standalone CLI"
+          if ! sudo -u whaxon env \
+            WHAXON_DATA=/var/lib/whaxon/data \
+            WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key \
             /opt/whaxon/.venv/bin/whaxon workflow --data-dir /var/lib/whaxon/data mission create \
-              --id systemd-e5-durable --objective "inert systemd persistence" > e5-systemd-created.json
-          sudo systemctl restart whaxon-workflow-worker.service whaxon.service
-          sudo systemctl is-active --quiet whaxon.service
-          sudo systemctl is-active --quiet whaxon-workflow-worker.service
-          sudo -u whaxon env WHAXON_DATA=/var/lib/whaxon/data \
+              --id systemd-e5-durable --objective "inert systemd persistence" \
+              > e5-systemd-created.json 2> e5-systemd-create.stderr; then
+            cat e5-systemd-create.stderr >&2
+            exit 1
+          fi
+          sudo systemctl restart whaxon.service
+          sudo systemctl restart whaxon-workflow-worker.service
+          python - <<'PY'
+          import base64
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          credentials = base64.b64encode(
+              b"ci-operator:ci-unique-secret-not-for-production-use"
+          ).decode()
+          deadline = time.monotonic() + 90
+          last_state = None
+          while time.monotonic() < deadline:
+              req = urllib.request.Request(
+                  "http://127.0.0.1:5001/api/health",
+                  headers={"Authorization": f"Basic {credentials}"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=4) as response:
+                      last_state = json.load(response)
+                  if (
+                      last_state.get("core_ready") is True
+                      and last_state.get("checks", {}).get("v2_worker") == "ready"
+                  ):
+                      break
+              except (OSError, urllib.error.HTTPError, ValueError):
+                  pass
+              time.sleep(2)
+          else:
+              raise SystemExit(
+                  "web/worker readiness did not recover after restart: "
+                  + json.dumps(last_state, sort_keys=True)
+              )
+          PY
+          echo "Checking restarted web unit activity"
+          check_systemd_active whaxon.service
+          echo "Checking restarted worker unit activity"
+          check_systemd_active whaxon-workflow-worker.service
+          echo "Reading durable mission after supervised restart"
+          sudo -u whaxon env \
+            WHAXON_DATA=/var/lib/whaxon/data \
+            WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key \
             /opt/whaxon/.venv/bin/whaxon workflow --data-dir /var/lib/whaxon/data mission list > e5-systemd-restored.json
           python - <<'PY'
           import json
@@ -120,7 +201,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo systemctl stop whaxon.service whaxon-workflow-worker.service
-          sudo -u whaxon /opt/whaxon/.venv/bin/python - <<'PY'
+          sudo -u whaxon env WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key /opt/whaxon/.venv/bin/python - <<'PY'
           from pathlib import Path
           from whaxon.core import Core
           from whaxon.core.state_snapshot import (
@@ -148,13 +229,17 @@ jobs:
       - name: Collect diagnostics on failure
         if: failure()
         run: |
-          sudo systemctl --no-pager status whaxon.service whaxon-workflow-worker.service || true
-          sudo journalctl --no-pager -u whaxon.service -u whaxon-workflow-worker.service -n 70 || true
+          sudo systemctl --no-pager status whaxon.service whaxon-workflow-worker.service \
+            whaxon-provider-egress.service whaxon-network-confinement.service || true
+          sudo journalctl --no-pager -u whaxon.service -u whaxon-workflow-worker.service \
+            -u whaxon-provider-egress.service -u whaxon-network-confinement.service -n 120 || true
       - name: Stop services and remove CI secrets
         if: always()
         run: |
-          sudo systemctl stop whaxon.service whaxon-workflow-worker.service || true
-          sudo rm -f /etc/whaxon.env
+          sudo systemctl stop whaxon.service whaxon-workflow-worker.service \
+            whaxon-provider-egress.service whaxon-network-confinement.service || true
+          sudo rm -f /etc/whaxon.env /etc/whaxon/provider-egress.key \
+            /var/lib/whaxon/keys/sensitive-vault.key
 
   engine-v2-e5-docker-deployment:
     needs: plan
@@ -176,8 +261,13 @@ jobs:
             -addext "subjectAltName=IP:127.0.0.1,DNS:localhost" \
             -keyout "$tls_dir/key.pem" -out "$tls_dir/cert.pem"
           chmod 644 "$tls_dir/cert.pem"
-          sudo chown 1000 "$tls_dir/key.pem"
+          sudo chown 1000:1000 "$tls_dir/key.pem"
+          vault_key=$(mktemp "$RUNNER_TEMP/whaxon-e5-vault.XXXXXX")
+          openssl rand 32 > "$vault_key"
+          chmod 0400 "$vault_key"
+          sudo chown 1000:1000 "$vault_key"
           echo "WHAXON_E5_TLS_DIR=$tls_dir" >> "$GITHUB_ENV"
+          echo "WHAXON_E5_SENSITIVE_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
       - name: Validate isolated E5 Compose configuration
         run: docker compose -f docker-compose.e5.yml config --quiet
       - name: Build and start both supervised E5 services
@@ -405,9 +495,13 @@ jobs:
         run: |
           docker compose -f docker-compose.e5.yml ps || true
           docker compose -f docker-compose.e5.yml logs --tail=80 || true
-      - name: Tear down without deleting evidence volume
+      - name: Tear down without deleting evidence volume and remove ephemeral key
         if: always()
-        run: docker compose -f docker-compose.e5.yml down || true
+        run: |
+          docker compose -f docker-compose.e5.yml down || true
+          if [ -n "${WHAXON_E5_SENSITIVE_KEY_FILE:-}" ]; then
+            rm -f -- "$WHAXON_E5_SENSITIVE_KEY_FILE"
+          fi
 
   test:
     needs: plan
@@ -444,6 +538,14 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends pandoc weasyprint
 
+      - name: Provision ephemeral sensitive vault key for tests
+        run: |
+          set -eu
+          vault_key="$RUNNER_TEMP/whaxon-test-vault.key"
+          umask 077
+          openssl rand 32 > "$vault_key"
+          chmod 0400 "$vault_key"
+
       - name: Install (core + dev)
         run: |
           python -m pip install --upgrade pip
@@ -471,6 +573,7 @@ jobs:
         if: matrix.python-version == '3.11'
         id: g02-pytest
         env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-test-vault.key
           SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           TESTED_SHA: ${{ github.sha }}
           WORKFLOW_RUN_ID: ${{ github.run_id }}
@@ -489,6 +592,8 @@ jobs:
 
       - name: Pytest (Python 3.12 and 3.13 lanes)
         if: matrix.python-version != '3.11'
+        env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-test-vault.key
         run: python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
 
       - name: Write machine-readable G02 verification summary
@@ -719,6 +824,10 @@ jobs:
           print("Installed-wheel CLI, catalog, scope, payload, and HTTP validation smoke tests passed.")
           PY
 
+      - name: Remove ephemeral sensitive vault test key
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/whaxon-test-vault.key"
+
 
   setup-platform-smoke:
     needs: plan
@@ -878,6 +987,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
       - name: Install patched Docker Engine with 32-bit socket compatibility
         run: |
           set -euo pipefail
@@ -887,7 +999,12 @@ jobs:
           echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
           sudo apt-get update
           sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-          sudo systemctl restart docker
+          sudo systemctl reset-failed docker.service docker.socket || true
+          if ! sudo systemctl restart docker.service; then
+            sudo systemctl --no-pager status docker.service || true
+            sudo journalctl --no-pager -u docker.service -n 100 || true
+            exit 1
+          fi
           docker version
           engine_version="$(docker version --format '{{.Server.Version}}')"
           if [[ "$(printf '%s\n' 29.4.3 "$engine_version" | sort -V | head -n1)" != "29.4.3" ]]; then
@@ -905,6 +1022,10 @@ jobs:
           G01_MSF_PASS="$(python -c 'import secrets; print(secrets.token_hex(24))')"
           echo "::add-mask::$G01_MSF_PASS"
           echo "G01_MSF_PASS=$G01_MSF_PASS" >> "$GITHUB_ENV"
+          G01_VAULT_KEY_FILE="$(mktemp "$RUNNER_TEMP/whaxon-g01-vault.XXXXXX")"
+          openssl rand 32 > "$G01_VAULT_KEY_FILE"
+          chmod 0400 "$G01_VAULT_KEY_FILE"
+          echo "G01_SENSITIVE_KEY_FILE=$G01_VAULT_KEY_FILE" >> "$GITHUB_ENV"
       - name: Validate isolated fixed-address lab topology
         run: docker compose -f docker-compose.g01-lab.yml config --quiet
       - name: Build and start fixed .10 target, .11 runner, and .12 seeded fixture
@@ -912,26 +1033,74 @@ jobs:
         run: |
           set -euo pipefail
           docker compose -f docker-compose.g01-lab.yml up -d --build --wait --wait-timeout 180
+          sudo chown -R "$(id -u):$(id -g)" artifacts/g01
+      - name: Provision host-side scanner tools and transient-unit policy
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y nmap sqlmap socat
+          socat TCP-LISTEN:55553,bind=127.0.0.1,reuseaddr,fork TCP:172.29.0.11:55553 \
+            >"$RUNNER_TEMP/whaxon-g01-rpc-forward.log" 2>&1 &
+          rpc_forward_pid=$!
+          echo "$rpc_forward_pid" > "$RUNNER_TEMP/whaxon-g01-rpc-forward.pid"
+          python - <<'PY'
+          import socket
+          with socket.create_connection(("127.0.0.1", 55553), timeout=10):
+              print("Metasploit RPC reachable through host-loopback forward")
+          PY
+          curl -fsSL -o "$RUNNER_TEMP/gobuster.tar.gz" https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz
+          echo 'c8a8c6a966eeb011d682a0ef2305a3e3a86b8b3fabe744350c00a766cc0f8021  '"$RUNNER_TEMP"'/gobuster.tar.gz' | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/gobuster.tar.gz" -C /usr/local/bin gobuster
+          sudo install -d -m 0755 /usr/share/wordlists
+          printf '%s\n' admin robots.txt search | sudo tee /usr/share/wordlists/whaxon-g01.txt >/dev/null
+          sudo chmod 0644 /usr/share/wordlists/whaxon-g01.txt
+          python -m venv "$RUNNER_TEMP/whaxon-g01-venv"
+          "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install --upgrade pip
+          "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install '.[metasploit]'
+          scanner_runtime="$RUNNER_TEMP/whaxon-scanner"
+          install -d -m 0750 "$scanner_runtime"
+          operator="$(id -un)"
+          sudo install -d -m 0755 /etc/polkit-1/rules.d
+          sudo tee /etc/polkit-1/rules.d/49-whaxon-g01-scanner.rules >/dev/null <<EOF
+          polkit.addRule(function(action, subject) {
+              if (action.id == "org.freedesktop.systemd1.manage-units" &&
+                  subject.user == "$operator") {
+                  var unit = action.lookup("unit") || "";
+                  var verb = action.lookup("verb") || "";
+                  if (unit.indexOf("whaxon-scan-") === 0 &&
+                      (verb == "start" || verb == "stop" || verb == "restart")) {
+                      return polkit.Result.YES;
+                  }
+              }
+          });
+          EOF
+          sudo systemctl reload polkit.service || true
       - name: Run scope through retest with persisted seals and mission report
         timeout-minutes: 12
         run: |
           set -euo pipefail
-          docker compose -f docker-compose.g01-lab.yml exec -T g01-runner \
-            /opt/whaxon-venv/bin/python /opt/whaxon-src/scripts/g01-lab-chain.py \
-            --data-dir /var/lib/whaxon \
-            --artifact /artifacts/g01-mission-report.json
+          export WHAXON_DATA="$RUNNER_TEMP/whaxon-g01-data"
+          export WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE"
+          export WHAXON_SCANNER_RUNTIME_DIR="$RUNNER_TEMP/whaxon-scanner"
+          export WHAXON_MSF_HOST=127.0.0.1
+          export WHAXON_MSF_PORT=55553
+          export WHAXON_MSF_USER=msf
+          export WHAXON_MSF_PASS="$G01_MSF_PASS"
+          export WHAXON_MSF_TIMEOUT=30
+          export WHAXON_MSF_SSL=0
+          export WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1
+          mkdir -p "$WHAXON_DATA" artifacts/g01
+          "$RUNNER_TEMP/whaxon-g01-venv/bin/python" scripts/g01-lab-chain.py \
+            --data-dir "$WHAXON_DATA" \
+            --artifact "$GITHUB_WORKSPACE/artifacts/g01/g01-mission-report.json"
           test -s artifacts/g01/g01-mission-report.json
           test -s artifacts/g01/g01-mission-report.json.sha256
           (cd artifacts/g01 && sha256sum -c g01-mission-report.json.sha256)
       - name: Collect controlled-lab startup diagnostics
         if: always()
         run: |
-          # The lab runner writes its report through a root-owned bind mount.
-          # Return ownership to the hosted runner before writing diagnostics/uploading.
-          if [[ -d artifacts/g01 ]]; then
-            sudo chown -R "$(id -u):$(id -g)" artifacts/g01
-          fi
           mkdir -p artifacts/g01
+          sudo chown -R "$(id -u):$(id -g)" artifacts/g01 2>/dev/null || true
           docker compose -f docker-compose.g01-lab.yml ps -a > artifacts/g01/compose-ps.txt 2>&1 || true
           docker compose -f docker-compose.g01-lab.yml logs --no-color > artifacts/g01/compose.log 2>&1 || true
           fixture_id="$(docker compose -f docker-compose.g01-lab.yml ps -q sqli-fixture 2>/dev/null || true)"
@@ -952,6 +1121,9 @@ jobs:
         run: |
           docker compose -f docker-compose.g01-lab.yml down -v --remove-orphans || true
           sudo rm -rf artifacts/g01
+          if [[ -n "${G01_SENSITIVE_KEY_FILE:-}" ]]; then
+            sudo rm -f -- "$G01_SENSITIVE_KEY_FILE"
+          fi
 
   engine-v2-worker-egress-service-context:
     needs: plan

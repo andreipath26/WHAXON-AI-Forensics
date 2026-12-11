@@ -416,7 +416,7 @@
  }
  async function inspectSupervisedSession(missionId){
    const id=(missionId||supMissionInput?.value||"").trim();
-   if(!id)return;
+   if(!id)return false;
    activeSupervisedMissionId=id;
    if(supMissionInput)supMissionInput.value=id;
    try{
@@ -424,8 +424,10 @@
      const data=await res.json().catch(()=>({}));
      if(!res.ok)throw new Error(data.error||("HTTP "+res.status));
      renderSupervisedSession(data);
+     return Boolean(data&&data.session);
    }catch(err){
      if(supDetails){supDetails.replaceChildren();supDetails.append(node("p","Could not load supervised session: "+err.message,"text-error text-xs"));}
+     return false;
    }
  }
  if(supLoadBtn)supLoadBtn.addEventListener("click",()=>{inspectSupervisedSession(supMissionInput?.value||"");});
@@ -756,8 +758,10 @@
        form.reset();
        if(missionModeSelect)missionModeSelect.value=overrideMode;
        syncModeUi();
-       status.textContent="Supervised V2 AI session started ("+missionId+"). Step 1 saved; approve and execute it before drafting Step 2.";
-       await inspectSupervisedSession(missionId);
+       const sessionLoaded=await inspectSupervisedSession(missionId);
+       status.textContent=sessionLoaded
+         ?"Supervised V2 AI session started ("+missionId+"). Step 1 saved; approve and execute it before drafting Step 2."
+         :"Supervised V2 AI session started, but its latest status could not be refreshed. No approval or execution was submitted.";
        load().catch(()=>{});
        return;
      }

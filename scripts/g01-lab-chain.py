@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 from whaxon.core import Core
-from whaxon.core.workflow import WorkflowPlan, WorkflowTask
+from whaxon.core.workflow import ApprovalBinding, WorkflowPlan, WorkflowTask
 
 MISSION_ID = "g01-controlled-lab"
 SQLI_URL = "http://172.28.0.10:8080/search?id=1"
@@ -50,6 +50,130 @@ def _ensure_failure_artifact(artifact: Path, failure: Exception) -> None:
     )
 
 
+def _authorization_diagnostics(core: Core, plan_id: str, task: WorkflowTask) -> dict:
+    """Expose fail-closed authorization inputs in the controlled-lab CI report."""
+    report = {}
+    manifest = None
+    try:
+        manifest = core.providers.manifest_for(task.capability_id)
+        core.providers.resolve_task(task, require_installed=True)
+        report["provider_resolution"] = "ready"
+    except Exception as exc:
+        report["provider_resolution"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    if manifest is not None:
+        bindings = {}
+        row = core.store.get_workflow_plan(plan_id)
+        if isinstance(row, dict):
+            bindings = row.get("plan", {}).get("metadata", {}).get("provider_bindings", {})
+        report["provider_binding_valid"] = core.providers.plan_binding_valid(
+            task, {"provider_bindings": bindings},
+        )
+        report["manifest_contract"] = {
+            "provider_id": manifest.provider_id,
+            "provider_version": manifest.provider_version,
+            "permissions": list(manifest.permissions),
+            "impact": manifest.impact,
+            "scope_mode": manifest.scope_mode,
+        }
+        try:
+            check = (
+                core.scope.check_for_pinned_execution(task.target)
+                if manifest.scope_mode == "pinned_network"
+                else core.scope.check_for_unpinned_execution(task.target)
+            )
+            report["scope"] = {
+                "allowed": check.allowed,
+                "reason": check.reason,
+                "matched_rule": check.matched_rule,
+            }
+        except Exception as exc:
+            report["scope"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    try:
+        report["plan_integrity_valid"] = core.store.verify_workflow_plan_integrity(plan_id)
+    except Exception as exc:
+        report["plan_integrity_valid"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    try:
+        report["task_policy_authorized"] = core.authorize_workflow_task(task)
+    except Exception as exc:
+        report["task_policy_authorized"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    try:
+        report["approval_valid"] = core.store.has_valid_workflow_approval(plan_id, task.id)
+        conn = core.store._conn()
+        try:
+            rows = conn.execute(
+                "SELECT approval_id, plan_id, task_key, policy_version, binding_json, revoked_at "
+                "FROM workflow_approvals WHERE plan_id=? AND task_key=?",
+                (plan_id, task.id),
+            ).fetchall()
+        finally:
+            conn.close()
+        report["approval_rows"] = [
+            {
+                "approval_id": row["approval_id"],
+                "plan_id": row["plan_id"],
+                "task_key": row["task_key"],
+                "policy_version": row["policy_version"],
+                "binding": json.loads(row["binding_json"]),
+                "revoked_at": row["revoked_at"],
+            }
+            for row in rows
+        ]
+        stored_plan_row = core.store.get_workflow_plan(plan_id)
+        report["stored_plan_status"] = stored_plan_row.get("status")
+        stored_plan = WorkflowPlan.from_dict(stored_plan_row["plan"])
+        stored_task = next(item for item in stored_plan.tasks if item.id == task.id)
+        epoch = core.store.get_workflow_auth_epoch(plan_id)
+        report["authorization_epoch"] = epoch
+        probe_conn = core.store._conn()
+        try:
+            filtered = probe_conn.execute(
+                "SELECT COUNT(*) FROM workflow_approvals "
+                "WHERE plan_id=? AND task_key=? AND policy_version=? AND revoked_at IS NULL",
+                (plan_id, task.id, "policy.v1"),
+            ).fetchone()
+            report["approval_query_match_count"] = filtered[0] if filtered else 0
+            report["approval_validator_shared_connection"] = (
+                core.store.has_valid_workflow_approval(
+                    plan_id, task.id, _connection=probe_conn,
+                ) is True
+            )
+            probe_conn.execute("BEGIN")
+            report["approval_validator_shared_transaction"] = (
+                core.store.has_valid_workflow_approval(
+                    plan_id, task.id, _connection=probe_conn,
+                ) is True
+            )
+            probe_conn.execute("ROLLBACK")
+        finally:
+            probe_conn.close()
+        if rows:
+            value = json.loads(rows[0]["binding_json"])
+            value["permissions"] = tuple(value.get("permissions", ()))
+            binding = ApprovalBinding(**value)
+            now = time.time()
+            report["approval_field_checks"] = {
+                "plan_digest": binding.plan_digest == stored_plan_row["digest"],
+                "task_id": binding.task_id == stored_task.id,
+                "target": binding.target == stored_task.target,
+                "input_digest": binding.input_digest == ApprovalBinding.digest_inputs(stored_task.inputs),
+                "policy_version": binding.policy_version == rows[0]["policy_version"] == "policy.v1",
+                "permissions": binding.permissions == stored_task.permissions,
+                "impact": binding.impact == stored_task.impact,
+                "not_expired": now < binding.expires_at,
+                "binding_is_valid": binding.is_valid(
+                    plan_digest=stored_plan_row["digest"], task=stored_task,
+                    policy_version="policy.v1", now=now,
+                ),
+            }
+    except Exception as exc:
+        report["approval_valid"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    try:
+        report["plan_policy_authorized"] = core.authorize_workflow_task_for_plan(plan_id, task)
+    except Exception as exc:
+        report["plan_policy_authorized"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    return report
+
+
 async def _run_stage(core: Core, stage: str, tasks: tuple[WorkflowTask, ...]):
     plan_id = f"g01-{stage}"
     bindings = {}
@@ -77,8 +201,13 @@ async def _run_stage(core: Core, stage: str, tasks: tuple[WorkflowTask, ...]):
     )
     report = core.workflow_report(plan_id)
     if result.get("complete") is not True or report.get("status") != "complete":
+        diagnostics = {
+            task.id: _authorization_diagnostics(core, plan_id, task)
+            for task in tasks
+        }
         raise RuntimeError(json.dumps({
             "stage": stage, "result": result, "report": report,
+            "authorization_diagnostics": diagnostics,
         }, sort_keys=True))
     return {"plan_id": plan_id, "result": result, "report": report}
 
@@ -122,7 +251,7 @@ async def run(data_dir: Path, artifact: Path) -> dict:
     catalog_path = data_dir / "tools.json"
     catalog = json.loads((Path(__file__).resolve().parents[1]
                           / "src/whaxon/data/tools.json").read_text(encoding="utf-8"))
-    wordlist = Path("/usr/share/wordlists/whaxon-g01.txt")
+    wordlist = data_dir / "wordlists" / "whaxon-g01.txt"
     wordlist.parent.mkdir(parents=True, exist_ok=True)
     wordlist.write_text("admin\nrobots.txt\nsearch\n", encoding="utf-8")
     overrides = {

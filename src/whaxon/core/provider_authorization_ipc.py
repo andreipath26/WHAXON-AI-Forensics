@@ -84,7 +84,7 @@ class CoreAuthorizationIPCServer:
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
                 try:
-                    if self.path not in {"/v1/derive", "/v1/revalidate", "/v1/terminate", "/v1/revoke"}:
+                    if self.path not in {"/v1/derive", "/v1/revalidate", "/v1/network-policy", "/v1/terminate", "/v1/revoke"}:
                         self.send_error(404)
                         return
                     size = int(self.headers.get("Content-Length", "0"))
@@ -113,6 +113,14 @@ class CoreAuthorizationIPCServer:
                             if val and isinstance(val, str):
                                 closed += ProviderEgressBroker.terminate_all_connections(val)
                         result = {"status": "terminated", "closed_sockets": closed}
+                    elif self.path == "/v1/network-policy":
+                        from .network_policy import derive_approved_task_network_policy
+                        result = derive_approved_task_network_policy(
+                            owner.core,
+                            plan_id=payload["plan_id"],
+                            task_id=payload["task_id"],
+                            attempt_id=payload["attempt_id"],
+                        )
                     else:
                         claims = ProviderCapabilityClaims(**payload["claims"])
                         result = {"valid": owner.core.revalidate_provider_capability(claims)}
@@ -222,6 +230,11 @@ class CoreAuthorizationIPCClient:
 
     def revalidate(self, claims: ProviderCapabilityClaims) -> bool:
         return self._post("/v1/revalidate", {"claims": asdict(claims)}).get("valid") is True
+
+    def derive_network_policy(self, plan_id: str, task_id: str, attempt_id: str) -> dict:
+        return self._post("/v1/network-policy", {
+            "plan_id": plan_id, "task_id": task_id, "attempt_id": attempt_id,
+        })
 
     def revoke(
         self, *, plan_id: str = "", approval_id: str = "", task_id: str = "", epoch_id: str = "",

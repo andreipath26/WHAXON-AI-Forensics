@@ -1,9 +1,6 @@
-Warning: truncated output (original token count: 36045)
-Total output lines: 2565
-
 # WHAXON — APPLICATION ARCHITECTURE, AGENTS, TOOLS AND API MASTER
 
-> **Current source / CI reconciliation — 2026-11-21.** `main` is `f32ce0913d460f046f6d984ec54a1f7f5d775409`; PR #226's exact head passed CI [44833852913](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852913) (20/20) before merge. This does not imply production acceptance. Legacy direct `/api/run` and `/api/ai/run` execution paths remain separate from the durable V2 lifecycle; the current caller inventory and Engine V2 release decision define remaining work. The earlier `0cef416` and `55618da` records below are historical.
+> **Current source / CI reconciliation — 2026-12-11.** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed. Post-merge CI #3769 found a supervised-AI UI readiness race and a timing-sensitive scheduler timeout test; the current follow-up addresses both. The full roadmap remains active and Engine V2 release status remains HOLD. Current code, test evidence, and the Engine V2 gate ledger determine what is implemented and accepted; all earlier source heads below are historical snapshots.
 
 **Canonical shared application and developer reference, consolidated 2026-11-05.** This master covers the application outside the separately governed Engine V2 and UI V2 contracts. Operational and implementation assertions in original snapshots must be checked against current code/tests. Security authorization remains deterministic; AI proposals never grant execution permission. The root roadmap controls priorities.
 
@@ -1792,30 +1789,28 @@ Use the default credentials only for a local loopback instance. Never copy these
 
 ---
 
-## Part 14 — Nemesis packet-probe integration
+## Part 14 — Nemesis packet crafting and injection
 
-**Implementation status: active in PR #324, pending CI and review.** [libnet/Nemesis](https://github.com/libnet/nemesis) is a command-line packet crafting and injection utility, not a capture or analysis engine. WHAXON integrates a bounded subset as an Engine V2 capability for explicitly approved IPv4 probes: one TCP SYN, one empty UDP datagram, or one ICMP echo request.
+**Implementation status — 2026-12-11:** PR #326 is merged; exact PR-head CI #3768 passed. WHAXON currently exposes plan-bound IPv4 L3 packet workflows for the listed Nemesis modes. Remaining work includes upstream-mode/field parity, L2 enforcement parity and target-host qualification; this integration is not a full Nemesis capability or release-acceptance claim. [libnet/Nemesis](https://github.com/libnet/nemesis) constructs and injects protocol packets; it is not a capture or analysis engine. WHAXON exposes typed, plan-bound IPv4 L3 packet specifications through the Engine V2 provider for DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP.
 
 ### Operator flow
 
-1. Install Nemesis and run `whaxon workflow plan propose-nemesis --help` for supported inputs. Each proposal binds the literal IPv4 target, protocol, and, for TCP/UDP, one destination port into an immutable V2 plan.
-2. Review and save the plan. Grant an attributable, expiring approval for that exact task and its inputs.
-3. Execute only through the V2 plan runner. The provider rechecks current scope and installation before dispatch.
+A proposal binds one canonical IPv4 target and a closed protocol-specific field set into an immutable V2 task. Plan inputs may include bounded base64 payload, IP option, and TCP option data. The runner decodes these into a private per-task directory, caps each file's size, opens files exclusively with read-only permissions, and binds them read-only into the transient unit. Exact plan approval and current scope are checked before dispatch.
 
-No direct legacy runner, free-form command text, packet payload, source address, interface, repeat count, or arbitrary protocol flags are accepted. TCP/UDP send one packet to the approved port. ICMP is restricted to echo. The provider denies execution when scope enforcement is disabled, the target is not a literal in-scope IPv4 address, or the Linux systemd sandbox is unavailable.
+The provider rebuilds argv from typed task inputs and validates it against the normalized packet specification immediately before process creation. Free-form command text and caller-provided filesystem paths are not accepted. The task timeout is capped at 20 seconds. Repeat count and interval are bounded where upstream option mappings can represent them without collision.
 
-### Process and network boundary
+### L3 process and network boundary
 
-The Nemesis process runs in a transient systemd unit with only `CAP_NET_RAW`, `AF_INET`, no privilege gain, a private temporary directory, and an IP egress allowlist for the single authorized destination. It drops to an unprivileged account. The generated argv is rebuilt from typed plan inputs and checked against a closed command contract immediately before process creation. Target and scope authorization are rechecked at dispatch. Packet count and execution timeout are hard-coded; plan data cannot relax them.
+The L3 Nemesis process runs in a transient systemd unit with CAP_NET_RAW, AF_INET, no privilege gain, a private temporary directory, an IP egress allowlist for the single authorized destination, and an unprivileged user. Scope and the pinned IPv4 destination are rechecked at dispatch. The IP allowlist constrains destination address, not destination port; packet ports are bound by the approved typed task and argv validation.
 
-The unit's kernel egress filter limits the destination IP. Nemesis' one-packet command contract limits the destination port in the generated TCP/UDP packet; systemd's IP filter is not a port filter. WHAXON does not claim otherwise. Layer-2 injection and alternate packet forms are not exposed.
+### Active L2 and repeat gaps
+
+ARP, RARP, and Ethernet packet construction require link-layer access. They remain active implementation gaps because the current systemd IPv4 address filter does not constrain AF_PACKET egress. The provider and runner reject these modes until a per-task kernel boundary can pin interface, destination MAC/IP, protocol, and packet budget. No broadcast or multicast L2 operation is accepted without explicit task approval and matching kernel enforcement.
+
+Nemesis reuses option letters for count/interval and protocol fields in DNS, ICMP, RIP, and OSPF. Repeated sends for those modes are rejected until an unambiguous upstream invocation mapping exists. Other supported L3 modes accept bounded repeated sends where the upstream CLI exposes separate count and interval options.
 
 ### Findings and evidence
 
-WHAXON stores the tool's bounded stdout/stderr and emits a finding that labels the output as generator activity. A successful process exit does not prove that the target received or answered the packet. Target response verification requires a separate capture/observation provider. Nemesis output is not represented as a PCAP or as independently verified target evidence.
+WHAXON stores bounded stdout/stderr and emits a finding that labels output as generator activity. A successful process exit does not prove that the target received or answered a packet. Target response verification requires a separate capture/observation provider. Nemesis output is not represented as a PCAP or as independently verified target evidence.
 
-The capability is advertised through the bound V2 provider. Nemesis remains an independently installed external utility and is not bundled. Its upstream repository declares BSD-3-Clause; verify the exact release and preserve its notices before redistribution.
-
-### Supported and excluded modes
-
-Currently supported: IPv4 TCP SYN, UDP, and ICMP echo, with one packet per approved plan. ARP, DNS, DHCP, Ethernet, IGMP, generic IP, OSPF, RIP, link-layer injection, user payloads, spoofed sources, fragments, redirects, broadcasts, and multicast are not exposed. These require a separate isolated-lab design before admission.
+Nemesis remains an independently installed external utility and is not bundled. Preserve its BSD-3-Clause notice and verify the exact upstream release before redistribution.

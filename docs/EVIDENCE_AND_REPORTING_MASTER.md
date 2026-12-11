@@ -1,6 +1,8 @@
 # WHAXON — FINDINGS, REPORTS, EVIDENCE AND RETENTION MASTER
 
-> **Current code/acceptance boundary — 2026-11-06.** `src/whaxon/core/findings.py` defines typed findings and parser routines; `core/report.py` provides Markdown, JSON, HTML and PDF paths; web and CLI report/evidence endpoints exist. Bounded G04 report/coverage acceptance is frozen at PR #138 merge `20198b3`; PR #142 established the client-facing engagement HTML/PDF baseline, and PR #144 expanded it to the current engagement and per-job reports at `edb427be5449ba511d91a53becee169a2967b0f9`, from exact head `28543e33e9a7480086728f019330d78693754303`, with exact-head CI run `42249696631` passing 20/20 jobs. This validates recorded report rendering and safety regressions; it does **not** establish independently witnessed evidence custody, every scanner in customer environments, an external audit trust anchor, or production readiness. Historical design sections below remain historical.
+> **Current status — 2026-12-11:** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed; post-merge run #3769 found two regressions addressed in the current follow-up. Full G04 evidence/reporting requirements remain open. See the [deployment gate ledger](ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) for current acceptance status.
+>
+> **Historical code/acceptance boundary — 2026-11-06:** The source and bounded G04 evidence summarized below describe their stated baseline only; they do not prove current full-scope evidence custody, independent anchoring, or production readiness.
 
 **Canonical findings/reporting/evidence lifecycle reference, consolidated 2026-11-05.** Preserve raw evidence, provenance, verification state and deterministic authorization. Design proposals are not released features. Data retention requirements and evidence integrity remain binding where applicable, independent of the consolidation.
 

@@ -59,8 +59,8 @@ def test_semantic_catalog_workflow_job_is_sealed_and_reportable(tmp_path):
     try:
         conn.execute(
             "INSERT INTO findings (job_id, seq, kind, severity, source, data_json, "
-            "raw_line, enrichment_json) VALUES (?, 0, 'open_port', 'info', 'nmap', ?, ?, ?)",
-            (attempt_id, '{"port":443,"protocol":"tcp"}', "443/tcp open https", "{}"),
+            "raw_line, enrichment_json) VALUES (?, ?, 'open_port', 'info', 'nmap', ?, ?, ?)",
+            (attempt_id, 0, '{"port":443,"protocol":"tcp"}', "443/tcp open https", "{}"),
         )
     finally:
         conn.close()
@@ -112,8 +112,8 @@ def test_success_terminalization_rejects_provider_output_changed_after_completio
     try:
         conn.execute(
             "INSERT INTO findings (job_id, seq, kind, severity, source, data_json, "
-            "raw_line, enrichment_json) VALUES (?, 0, 'open_port', 'info', 'nmap', ?, ?, ?)",
-            (attempt_id, '{"port":80,"protocol":"tcp"}', "80/tcp open http", "{}"),
+            "raw_line, enrichment_json) VALUES (?, ?, 'open_port', 'info', 'nmap', ?, ?, ?)",
+            (attempt_id, 0, '{"port":80,"protocol":"tcp"}', "80/tcp open http", "{}"),
         )
     finally:
         conn.close()

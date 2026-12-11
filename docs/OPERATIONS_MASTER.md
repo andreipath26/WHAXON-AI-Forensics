@@ -4,7 +4,7 @@
 
 **Authoritative operator guide, consolidated 2026-11-05.** Contains first-run, dependencies, deployment, troubleshooting, demos, screenshots and installation design. Verify configuration and commands against current CLI/service code and installed package; historical aspirations are not current shipped functionality.
 
-> **Engine V2 sequence:** This deployment guidance is for qualification after implementation. Complete the agreed Engine V2, Engine V2 UI, and remaining solo-v1.0 implementation scope first, with internal tests throughout. Defer real-target runs and production-like install/upgrade/rollback/recovery exercises until implementation is complete and internal checks pass. Use staging for candidate qualification; deploy to production only after qualification succeeds.
+> **Current status — full-scope implementation active; HOLD.** An earlier solo-v1.0 completion and HOLD-lift narrative was assistant-authored and is superseded. All Engine V2, UI, provider, operations, and roadmap capabilities remain active implementation and qualification requirements. Real-target, production-like install/upgrade/rollback/recovery, accessibility, and deployment qualification are mandatory gates to complete after their prerequisites; they are not waived or scope exclusions. Production rollout requires a passing exact-candidate qualification and release authorization.
 
 ## Guide navigation
 
@@ -1082,3 +1082,51 @@ A 20-40 second loop showing one workflow end to end. Record with peek or byzanz,
 3. Reference them from README and docs by relative path.
 4. Commit with: docs: add screenshots
 
+
+
+## Sensitive evidence vault key management
+
+Secretsdump output is stored as authenticated AES-256-GCM ciphertext under `/var/lib/whaxon/data/sensitive-evidence`; Hashcat recovered credentials use `/var/lib/whaxon/data/sensitive-artifacts`. Classified sensitive JobStore columns (including job targets/errors, raw output, findings, session metadata, evidence paths/notes, mission and workflow payloads, approval actors, and AI run payloads) are also stored as row-bound AES-256-GCM envelopes in SQLite. The web service and workflow worker use the persistent key path `/var/lib/whaxon/keys/sensitive-vault.key`, outside the data directory and its snapshots. The key file contains exactly 32 random bytes, is owned by the `whaxon` service account, and must have mode `0400` or `0600`.
+
+### Initial setup
+
+Create the service state directory through the installed systemd unit, then create the key as the service account. The command refuses to overwrite an existing file, rejects symlinked or group/world-writable parent directories, creates a mode-0600 file atomically, fsyncs it and its parent, and never prints key material.
+
+```sh
+sudo systemctl start whaxon.service
+sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key create /var/lib/whaxon/keys/sensitive-vault.key
+sudo systemctl daemon-reload
+sudo systemctl restart whaxon.service whaxon-workflow-worker.service
+```
+
+The packaged `whaxon.service` and `whaxon-workflow-worker.service` set `WHAXON_SENSITIVE_VAULT_KEY_FILE` to that path. The web service and worker must use the same key. On startup, the JobStore migrates legacy plaintext in classified columns in one transaction, checkpoints and truncates the WAL, runs VACUUM, and records completion so an interrupted cleanup is retried. A missing or mismatched key, malformed/symlinked key file, wrong owner, or unsafe mode blocks sensitive data reads and writes; the migration fails closed before returning plaintext.
+
+### Backup and restore
+
+Back up the key file as a restricted secret in encrypted, access-controlled storage; do not place it in source control, ordinary reports, tickets, or state snapshots. Database snapshots contain encrypted sensitive columns and encrypted evidence artifacts, but not the key. Record the corresponding vault key ID from evidence metadata alongside the backup inventory, without recording key bytes.
+
+To restore, restore the exact key file before restoring the encrypted evidence directory. Set its owner to `whaxon` and mode to `0400` or `0600`, then confirm the service environment points to it and restart both units. Restoring evidence without its matching key leaves the ciphertext verifiable by digest but not decryptable.
+
+### Key rotation
+
+The database key and all referenced Hydra, secretsdump, and Hashcat evidence artifacts can be rotated in place. Keep both keys available and stop the web service and workflow worker for the entire operation so no process writes with the old key while the rotation runs.
+
+Create a new, versioned key file without replacing the old one:
+
+```sh
+sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key create /var/lib/whaxon/keys/sensitive-vault-2027.key
+```
+
+Stop both services, then re-encrypt classified columns and evidence artifacts:
+
+```sh
+sudo systemctl stop whaxon.service whaxon-workflow-worker.service
+sudo -u whaxon /opt/whaxon/.venv/bin/whaxon sensitive-vault-key rotate \
+  /var/lib/whaxon/data/whaxon.db \
+  /var/lib/whaxon/keys/sensitive-vault.key \
+  /var/lib/whaxon/keys/sensitive-vault-2027.key
+```
+
+The command verifies the old key against the stored key ID, authenticates every row-bound database envelope and artifact, and re-encrypts them under the new key. Database cells change in one exclusive transaction. Artifact replacement uses a durable journal and atomic file replacement; the original artifact ID and task/attempt AAD context are preserved. Evidence metadata, partial seals and provider-result seals are rebound to the new ciphertext digest, and a plan-scoped event records the old-to-new digest transition. The command can be rerun with the same arguments after interruption; it resumes from the journal. Keep the old key file until the command reports success.
+
+After successful rotation, update `WHAXON_SENSITIVE_VAULT_KEY_FILE` for both systemd units to `/var/lib/whaxon/keys/sensitive-vault-2027.key`, run `systemctl daemon-reload`, and restart both units. Keep the old key in restricted encrypted backup for as long as backups containing artifacts or database snapshots encrypted under that key remain in retention.

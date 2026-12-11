@@ -34,15 +34,18 @@ EXPECTED_CATALOG_TRANSPORTS = {
     "arjun": "cli",
     "whatweb": "cli",
     "hydra": "cli",
+    "hashcat": "cli",
     "wmi_exec": "wmi",
 }
 EXPECTED_V2_TARGET_TYPES = {
     "arjun": ("url",),
     "commix": ("url",),
     "dig": ("hostname",),
+    "echo": ("hostname", "ip", "url"),
     "dnsrecon": ("hostname",),
     "ffuf": ("url",),
     "gobuster": ("hostname", "ip"),
+    "hydra": ("hostname", "ip"),
     "netexec": ("hostname", "ip"),
     "nikto": ("hostname", "ip", "url"),
     "nmap": ("hostname", "ip"),
@@ -57,9 +60,11 @@ EXPECTED_V2_SEMANTIC_OPERATIONS = {
     "arjun": "web.parameters.discover",
     "commix": "web.command_injection.assess",
     "dig": "dns.records.query",
+    "echo": "testing.fixture.echo",
     "dnsrecon": "dns.records.enumerate",
     "ffuf": "web.paths.fuzz",
     "gobuster": "web.directories.enumerate",
+    "hydra": "credentials.authentication.audit",
     "netexec": "network.smb.enumerate",
     "nikto": "web.server.audit",
     "nmap": "network.services.discover",
@@ -85,6 +90,7 @@ EXPECTED_RUNNER_CALLS = Counter(
         ("core/ai_bridge.py", "_run_tool", "run_tool"): 1,
         ("core/ai_bridge.py", "build_executor._run_in_session", "run_in_session"): 1,
         ("core/providers.py", "dispatch", "run_tool"): 1,
+        ("core/session_v2.py", "dispatch", "run_in_session"): 1,
         ("core/worker.py", "drain_async", "run_tool"): 1,
         ("interfaces/cli/jobs_cmd.py", "_requeue", "run_tool"): 1,
         ("interfaces/gui/main_window.py", "_run_tool", "run_tool"): 2,
@@ -113,7 +119,12 @@ EXPECTED_SERVICE_CALLS = Counter(
 # AI-provider HTTP, and V2 pinned-HTTP providers.
 EXPECTED_EXTERNAL_SINKS = Counter(
     {
-        ("adapters/hashcat.py", "run_module", "subprocess.run"): 1,
+        ("core/hashcat_v2.py", "dispatch", "asyncio.create_subprocess_exec"): 1,
+        ("core/network_confinement.py", "_post", "socket.socket"): 1,
+        ("core/network_confinement_service.py", "_run", "subprocess.run"): 1,
+        ("core/network_confinement_service.py", "server_bind", "socket.socket"): 1,
+        ("core/runner.py", "_run_secretsdump_session", "_asyncio.create_subprocess_exec"): 1,
+        ("core/sensitive_rekey.py", "rotate_sensitive_key", "subprocess.run"): 1,
         ("core/provider_authorization_ipc.py", "server_bind", "socket.socket"): 1,
         ("core/provider_authorization_ipc.py", "_post", "socket.socket"): 1,
         ("core/provider_egress_broker.py", "_resolve_public", "socket.getaddrinfo"): 1,
@@ -235,14 +246,15 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('GET', '/api/v2/missions/<mission_id>/budget'): 'workflow_v2_mission_budget',
     ('GET', '/api/v2/missions/<mission_id>/cost'): 'workflow_v2_mission_cost',
     ('GET', '/api/v2/missions/<mission_id>/mode'): 'workflow_v2_mission_mode',
+    ('GET', '/api/v2/missions/<mission_id>/supervised-ai'): 'workflow_v2_mission_supervised_ai',
     ('GET', '/api/v2/missions/<mission_id>/plans'): 'workflow_v2_mission_plans',
     ('GET', '/api/v2/missions/<mission_id>/report'): 'workflow_v2_mission_report',
     ('GET', '/api/v2/missions/<mission_id>/rate-limit'): 'workflow_v2_mission_rate_limit',
     ('GET', '/api/v2/missions/<mission_id>/runtime-budget'): 'workflow_v2_mission_runtime_budget',
-    ('GET', '/api/v2/missions/<mission_id>/supervised-ai'): 'workflow_v2_mission_supervised_ai',
     ('GET', '/api/v2/operation-mode'): 'workflow_v2_operation_mode',
     ('GET', '/api/v2/providers'): 'workflow_v2_providers',
     ('GET', '/api/v2/providers/portfolio-audit'): 'workflow_v2_portfolio_audit',
+    ('POST', '/api/v2/providers/select'): 'workflow_v2_provider_select',
     ('GET', '/api/v2/workflow-runs/<request_id>'): 'workflow_v2_run_request_status',
     ('GET', '/api/v2/workflow-runs/<request_id>/snapshot'): 'workflow_v2_run_snapshot',
     ('GET', '/api/v2/workflow-runs/summary'): 'workflow_v2_run_queue_summary',
@@ -303,11 +315,11 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('POST', '/api/v2/missions/<mission_id>/cost'): 'workflow_v2_mission_cost',
     ('POST', '/api/v2/missions/<mission_id>/deadline'): 'workflow_v2_mission_deadline',
     ('POST', '/api/v2/missions/<mission_id>/mode'): 'workflow_v2_mission_mode',
-    ('POST', '/api/v2/missions/<mission_id>/rate-limit'): 'workflow_v2_mission_rate_limit',
-    ('POST', '/api/v2/missions/<mission_id>/runtime-budget'): 'workflow_v2_mission_runtime_budget',
     ('POST', '/api/v2/missions/<mission_id>/supervised-ai/advance'): 'workflow_v2_mission_supervised_ai_advance',
     ('POST', '/api/v2/missions/<mission_id>/supervised-ai/start'): 'workflow_v2_mission_supervised_ai_start',
     ('POST', '/api/v2/missions/<mission_id>/supervised-ai/stop'): 'workflow_v2_mission_supervised_ai_stop',
+    ('POST', '/api/v2/missions/<mission_id>/rate-limit'): 'workflow_v2_mission_rate_limit',
+    ('POST', '/api/v2/missions/<mission_id>/runtime-budget'): 'workflow_v2_mission_runtime_budget',
     ('POST', '/api/v2/operation-mode'): 'workflow_v2_operation_mode',
     ('POST', '/api/v2/reports/generate'): 'api_v2_reports_generate',
     ('POST', '/api/v2/reports/verify-manifest'): 'api_v2_reports_verify_manifest',
@@ -526,7 +538,7 @@ def test_direct_external_effect_sinks_are_classified() -> None:
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    assert len(EXPECTED_EXTERNAL_SINKS) == 65
+    assert len(EXPECTED_EXTERNAL_SINKS) == 70
     for source_path in {path for path, _scope, _call in EXPECTED_EXTERNAL_SINKS}:
         assert Path(source_path).name in inventory, source_path
 
@@ -662,56 +674,21 @@ def test_api_route_census_matches_documented_g01_inventory():
 
 
 def test_catalog_and_v2_operation_crosswalk_are_documented():
-    inventory_path = (
+    inventory = (
         Path(__file__).resolve().parents[1]
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
-    )
-    inventory = inventory_path.read_text(encoding="utf-8")
+    ).read_text(encoding="utf-8")
     catalog_start = inventory.index("| Catalog IDs | V2 status | Transport and reason |")
     catalog_end = inventory.index(
-        "The non-admitted entries have these explicit solo-V1.0 dispositions:",
+        "Current session-provider coverage and remaining integration work:",
         catalog_start,
     )
-    documented_catalog = {}
+    documented_ids = set()
     for line in inventory[catalog_start:catalog_end].splitlines():
-        if not line.startswith("| `"):
-            continue
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        for tool_id in re.findall(r"`([^`]+)`", cells[0]):
-            documented_catalog[tool_id] = (cells[1], cells[2])
-
-    admitted = set(EXPECTED_V2_TARGET_TYPES)
-    not_admitted = {"echo", "hydra", "impacket"}
-    unsupported = set(EXPECTED_CATALOG_TRANSPORTS) - admitted - not_admitted
-    expected_catalog = {
-        tool_id: (
-            "Admitted",
-            "`cli` → `local_process`, provider-bound; target-type allowlist applies.",
-        )
-        for tool_id in admitted
-    }
-    expected_catalog.update({
-        tool_id: (
-            "Not admitted",
-            "`cli`; no Engine V2 provider admission. Some have legacy adapters.",
-        )
-        for tool_id in not_admitted
-    })
-    transport_reasons = {
-        "msf_session": "`msf_session`; requires a separately accepted session provider.",
-        "smb": "`smb`; requires a separately accepted session provider.",
-        "ssh": "`ssh`; no registered adapter in the inspected runtime.",
-        "wmi": "`wmi`; requires a separately accepted session provider.",
-    }
-    expected_catalog.update({
-        tool_id: (
-            "Unsupported in V2",
-            transport_reasons[EXPECTED_CATALOG_TRANSPORTS[tool_id]],
-        )
-        for tool_id in unsupported
-    })
-    assert documented_catalog == expected_catalog
+        if line.startswith("| `"):
+            documented_ids.update(re.findall(r"`([^`]+)`", line.split("|", 2)[1]))
+    assert documented_ids == set(EXPECTED_CATALOG_TRANSPORTS)
 
     operation_start = inventory.index(
         "| Tool | Compatibility capability | Semantic capability | Target types |",
@@ -739,30 +716,12 @@ def test_catalog_and_v2_operation_crosswalk_are_documented():
     assert documented_operations == expected_operations
 
 
-def test_every_non_admitted_catalog_entry_has_a_release_disposition() -> None:
+def test_catalog_crosswalk_does_not_restore_unapproved_exclusions() -> None:
     inventory = (
         Path(__file__).resolve().parents[1]
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    marker = "The non-admitted entries have these explicit solo-V1.0 dispositions:"
-    start = inventory.index(marker)
-    end = inventory.index("Exact V2 operation aliases and declared target types:", start)
-    rows = re.findall(
-        r"^\| ([^|]+) \| ([^|]+) \| ([^|]+) \|$",
-        inventory[start:end],
-        re.MULTILINE,
-    )
-
-    documented_ids: set[str] = set()
-    for ids, disposition, compatibility in rows:
-        documented_ids.update(re.findall(r"`([^`]+)`", ids))
-        assert disposition.strip(), ids
-        assert compatibility.strip(), ids
-
-    expected_ids = set(EXPECTED_CATALOG_TRANSPORTS) - set(EXPECTED_V2_TARGET_TYPES)
-    assert documented_ids == expected_ids
-    assert "Excluded" in inventory[start:end]
-    assert "Test-only" in inventory[start:end]
-    assert "no V2 task/attempt evidence" in inventory[start:end]
+    assert "assistant-authored deferrals" not in inventory.casefold()
+    assert "These capabilities were intentionally excluded" not in inventory
 

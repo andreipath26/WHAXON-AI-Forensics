@@ -171,6 +171,16 @@ def test_systemd_analyze_verifies_production_units_and_egress_dropins_when_avail
                 encoding="utf-8",
             )
 
+        # The worker requires these two hardening units. Stub their
+        # definitions in the temporary root so systemd-analyze can validate
+        # dependency resolution without starting host services.
+        for name in ("whaxon-provider-egress.service", "whaxon-network-confinement.service"):
+            (systemd / name).write_text(
+                "[Unit]\nDescription=CI verifier dependency stub\n"
+                "[Service]\nExecStart=/bin/true\n",
+                encoding="utf-8",
+            )
+
         # systemd-analyze --root checks ExecStart beneath its root and
         # resolves default ordering targets from the unit search path.
         target_dir = root / "usr" / "lib" / "systemd" / "system"

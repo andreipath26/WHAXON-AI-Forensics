@@ -2,7 +2,7 @@
 
 Covers:
 - parsing a valid HAR file
-- verbatim header capture (redaction happens at report time)
+- sensitive header, URL, and body redaction before storage
 - body truncation
 - response body hash presence
 - session_id and principal metadata from ctx
@@ -46,32 +46,63 @@ def test_har_finding_shape():
     assert "status" in f.data
 
 
-def test_har_stores_authorization_header_verbatim():
-    adapter = HarAdapter()
-    findings = adapter.parse_file(FIXTURE)
-    seen = False
-    for f in findings:
-        req_headers = f.data.get("request_headers", {})
-        for k, v in req_headers.items():
-            if k.lower() == "authorization":
-                seen = True
-                assert v != "<redacted>", "authorization was redacted at ingest"
-    assert seen, "fixture must contain an authorization header"
+def test_har_redacts_authorization_header_at_ingest():
+    findings = HarAdapter().parse_file(FIXTURE)
+    values = [
+        value
+        for finding in findings
+        for name, value in finding.data.get("request_headers", {}).items()
+        if name.lower() == "authorization"
+    ]
+    assert values
+    assert all(value == "<redacted>" for value in values)
 
 
-def test_har_stores_cookie_header_verbatim():
-    adapter = HarAdapter()
-    findings = adapter.parse_file(FIXTURE)
-    seen = False
-    for f in findings:
-        for header_name in ("request_headers", "response_headers"):
-            headers = f.data.get(header_name, {})
-            for k, v in headers.items():
-                if k.lower() in ("cookie", "set-cookie"):
-                    seen = True
-                    assert v != "<redacted>", f"{k} was redacted at ingest"
-    assert seen, "fixture must contain a cookie or set-cookie header"
+def test_har_redacts_cookies_at_ingest():
+    findings = HarAdapter().parse_file(FIXTURE)
+    values = [
+        value
+        for finding in findings
+        for field in ("request_headers", "response_headers")
+        for name, value in finding.data.get(field, {}).items()
+        if name.lower() in ("cookie", "set-cookie")
+    ]
+    assert values
+    assert all(value == "<redacted>" for value in values)
 
+
+def test_har_redacts_url_credentials_and_query_values(tmp_path):
+    har = tmp_path / "sensitive-url.har"
+    har.write_text(json.dumps({"log": {"entries": [{
+        "request": {"method": "GET", "url": "https://alice:pw@example.test/private?token=secret&view=details"},
+        "response": {"status": 200, "headers": [], "content": {}},
+    }]}}), encoding="utf-8")
+    finding = HarAdapter().parse_file(har)[0]
+    assert "alice" not in finding.data["url"]
+    assert "pw" not in finding.data["url"]
+    assert "secret" not in finding.data["url"]
+    assert "details" not in finding.data["url"]
+    assert finding.data["host"] == "example.test"
+    assert finding.data["path"].startswith("/private")
+
+
+def test_har_redacts_sensitive_body_fields(tmp_path):
+    har = tmp_path / "sensitive-body.har"
+    har.write_text(json.dumps({"log": {"entries": [{
+        "request": {
+            "method": "POST", "url": "https://example.test/",
+            "postData": {"mimeType": "application/json", "text": '{"username":"alice","password":"pw","access_token":"secret"}'},
+        },
+        "response": {
+            "status": 200, "headers": [],
+            "content": {"mimeType": "application/json", "text": '{"session":"session-secret","ok":true}'},
+        },
+    }]}}), encoding="utf-8")
+    finding = HarAdapter().parse_file(har)[0]
+    for key in ("request_body", "response_body"):
+        assert "secret" not in finding.data[key]
+        assert "pw" not in finding.data[key]
+    assert "<redacted>" in finding.data["request_body"]
 
 def test_har_records_response_body_hash():
     adapter = HarAdapter()
