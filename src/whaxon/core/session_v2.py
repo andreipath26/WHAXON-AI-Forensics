@@ -151,39 +151,6 @@ class MsfSessionCapabilityProvider:
             registry.register(manifest)
             self._manifests[capability_id] = manifest
 
-        secrets_manifest = CapabilityManifest(
-            capability_id=self.SECRETS_DUMP,
-            provider_id=self.PROVIDER_ID,
-            provider_version=self.PROVIDER_VERSION,
-            transports=(self.TRANSPORT,),
-            target_types=("hostname", "ip"),
-            permissions=("session.credential_extract",),
-            side_effects=(
-                "network_traffic", "remote_credential_material_access",
-                "target_service_logs", "sensitive_evidence",
-            ),
-            impact="critical",
-            readiness="registered",
-            timeout_s=300.0,
-            input_schema={
-                "type": "object",
-                "properties": {
-                    "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
-                    "mode": {"type": "string", "enum": ["default_remote", "ntds_ntlm"]},
-                },
-                "required": ["username", "mode"],
-                "additionalProperties": False,
-            },
-            output_schema=output_schema,
-            limitations=(
-                "Runs one fixed Impacket secretsdump mode against the approved SMB target on TCP/445.",
-                "Credentials are read from WHAXON_SMB_PASS and WHAXON_SMB_DOMAIN and supplied through stdin; neither is accepted in plan inputs or argv.",
-                "Extracted hashes and secrets are sensitive forensic evidence and are persisted with the approved task record.",
-                "Requires enabled scope, port 445 authorization, exact critical-impact plan approval, and manual reconciliation.",
-            ),
-        )
-        registry.register(secrets_manifest)
-        self._manifests[self.SECRETS_DUMP] = secrets_manifest
 
     def bindings(self) -> tuple[CapabilityManifest, ...]:
         return tuple(self._manifests[key] for key in sorted(self._manifests))
