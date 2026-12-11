@@ -137,7 +137,8 @@ jobs:
             cat e5-systemd-create.stderr >&2
             exit 1
           fi
-          sudo systemctl restart whaxon-workflow-worker.service whaxon.service
+          sudo systemctl restart whaxon.service
+          sudo systemctl restart whaxon-workflow-worker.service
           python - <<'PY'
           import base64
           import json
