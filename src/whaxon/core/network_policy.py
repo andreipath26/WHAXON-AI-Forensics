@@ -257,7 +257,7 @@ def _target_host(target: str) -> tuple[str, int | None, str]:
 
 def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
     capability_id = task.capability_id
-    target_port = None
+    target_hydra_port = None
     if capability_id == "network.packet.inject":
         from ..adapters.nemesis import normalize_nemesis_packet_spec
         raw = task.inputs.get("packet_spec", task.inputs)
@@ -289,7 +289,7 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
         session = str(task.inputs.get("session_id", ""))
         match = re.search(r":([0-9]{1,5})$", session)
         port = int(match.group(1)) if match else 22
-        return [port], [], []
+        return [hydra_port], [], []
     if capability_id == "session.wmi.command":
         # DCOM endpoint mapper and SMB transport are exact fixed ports. Its
         # separately approved bounded dynamic RPC interval is carried in the
@@ -313,16 +313,16 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
         if tool_id == "hydra":
             values = task.inputs
             raw_port: object = values.get("port")
-            port: int | None
+            hydra_port: int | None
             if raw_port is None:
-                port = None
+                hydra_port = None
             elif isinstance(raw_port, int) and not isinstance(raw_port, bool):
                 if type(raw_port) is not int:
                     raise NetworkPolicyError("Hydra task has no exact approved service port")
-                port = raw_port
+                hydra_port = raw_port
             else:
                 raise NetworkPolicyError("Hydra task has no exact approved service port")
-            if port is None:
+            if hydra_port is None:
                 service = values.get("service", "")
                 defaults = {
                     "ftp": 21, "ssh": 22, "telnet": 23, "smtp": 25,
@@ -333,12 +333,12 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
                     "imap": 143, "imaps": 993, "pop3": 110, "pop3s": 995,
                     "ldap": 389, "ldaps": 636, "vnc": 5900,
                 }
-                port = defaults.get(service)
-            if port is None:
-                port = target_port
-            if type(port) is not int:
+                hydra_port = defaults.get(service)
+            if hydra_port is None:
+                hydra_port = target_port
+            if type(hydra_port) is not int:
                 raise NetworkPolicyError("Hydra task has no exact approved service port")
-            return [port], [], []
+            return [hydra_port], [], []
         try:
             argv = core.runner.build_argv(tool_id, task.target)
         except Exception as exc:
