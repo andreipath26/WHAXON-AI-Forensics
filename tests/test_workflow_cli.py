@@ -147,7 +147,9 @@ class _FakeCore:
     ):
         return True
 
-    def revoke_workflow_approval(self, plan_id, approval_id, *, actor):
+    def revoke_workflow_approval(self, plan_id, approval_id, *, actor, return_details=False):
+        if return_details:
+            return {"revoked": True, "termination": {"stopped": True}}
         return True
 
     def workflow_approvals(self, plan_id):
