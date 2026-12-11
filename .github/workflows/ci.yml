@@ -57,7 +57,11 @@ jobs:
           python -m build --wheel
           sudo useradd --system --user-group --home /opt/whaxon --shell /usr/sbin/nologin whaxon
           sudo install -D -m 0644 whaxon-provider-egress.conf /usr/lib/sysusers.d/whaxon-provider-egress.conf
+          sudo install -D -m 0644 whaxon-network-confinement.conf /usr/lib/sysusers.d/whaxon-network-confinement.conf
           sudo systemd-sysusers
+          sudo install -d -m 0750 /etc/whaxon
+          sudo sh -c 'umask 077; openssl rand -hex 32 > /etc/whaxon/provider-egress.key'
+          sudo chmod 0600 /etc/whaxon/provider-egress.key
           sudo mkdir -p /opt/whaxon /var/lib/whaxon/data
           sudo chown -R whaxon:whaxon /opt/whaxon /var/lib/whaxon
           sudo python3 -m venv /opt/whaxon/.venv
@@ -65,8 +69,11 @@ jobs:
           printf '%s\n' 'WHAXON_AUTH_USER=ci-operator' \
             'WHAXON_AUTH_PASS=ci-unique-secret-not-for-production-use' | sudo tee /etc/whaxon.env >/dev/null
           sudo chmod 0600 /etc/whaxon.env
-          sudo install -m 0644 whaxon.service whaxon-workflow-worker.service /etc/systemd/system/
+          sudo install -m 0644 whaxon.service whaxon-workflow-worker.service \
+            whaxon-provider-egress.service whaxon-network-confinement.service /etc/systemd/system/
           sudo systemctl daemon-reload
+          sudo systemctl enable whaxon.service whaxon-workflow-worker.service \
+            whaxon-provider-egress.service whaxon-network-confinement.service
       - name: Start both services and prove shared state survives supervised restart
         timeout-minutes: 6
         run: |
