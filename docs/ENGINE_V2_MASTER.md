@@ -1,5 +1,5 @@
 # WHAXON — ENGINE V2 MASTER DOCUMENT
-> **Current status — 2026-12-11: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** **Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. No capability is an owner-approved exclusion or deferral.
+> **Current status — 2026-12-11: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. No capability is an owner-approved exclusion or deferral.
 
 > **Historical implementation status — 2026-11-23; exact source baseline `27faf26ecb20f5b22dad33fab031c240fbfcf47e` on PR #268.** PR #268 passed CI; web validation/retest APIs are permanent HTTP 410 responses; crash/recovery regressions exercise the real catalog provider path.
 > **Historical implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`.** PR #226 merged after exact head passed CI (20/20) and dashboard acceptance before merge.
@@ -10,7 +10,7 @@
 
 ## Delivery sequence
 
-Implement the complete roadmap across V2 engine, UI, providers, operations, and advanced product capabilities. Keep verification active throughout. After full internal implementation and checks, complete authorized real-target testing, independent review, manual accessibility/security review, and production-like install/upgrade/rollback/recovery qualification. Production rollout requires passing exact-candidate qualification and explicit release authorization. No P6–P8 or E7–E9 work is excluded or deferred.
+Implement the complete roadmap across V2 engine, UI, providers, operations, and advanced product capabilities. Keep verification active throughout. After full internal implementation and checks, complete authorized real-target testing, independent review, manual accessibility/security review, and production-like install/upgrade/rollback/recovery qualification. Any new production rollout or qualified release requires passing exact-candidate qualification and explicit release authorization; this gate does not override the owner-confirmed active deployment. No P6–P8 or E7–E9 work is excluded or deferred.
 
 ## Reading order and ownership
 
