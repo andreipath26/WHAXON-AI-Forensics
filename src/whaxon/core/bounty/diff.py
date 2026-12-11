@@ -15,10 +15,10 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from whaxon.core.findings import Finding
-from whaxon.core.program_policy import PolicyError, load_policy
+from whaxon.core.program_policy import PolicyError, ProgramPolicy, load_policy
 
 DIFF_CLASSIFICATIONS = (
     "cross_owner_read",
@@ -31,12 +31,26 @@ DIFF_CLASSIFICATIONS = (
 )
 
 _ID_SEGMENT_RE = re.compile(
-    r"^(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,})$",
+    r"^(?:"
+    r"\d+"
+    r"|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    r"|[0-9a-f]{16,}"
+    r"|[0-9A-HJKMNP-TV-Z]{26}"
+    r"|(?:usr|acct|org|inv|ord|doc|item|proj|tok|key|tx|pay)_[A-Za-z0-9_-]{4,}"
+    r")$",
     re.IGNORECASE,
 )
 _STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _AUTH_DENY_STATUSES = frozenset({401, 403, 404})
 _SUCCESS_STATUSES = frozenset({200, 201, 202, 204})
+_VOLATILE_JSON_KEYS = frozenset({
+    "timestamp", "ts", "created_at", "updated_at", "expires_at",
+    "request_id", "trace_id", "correlation_id", "nonce", "csrf_token", "etag",
+})
+_SENSITIVE_LEAK_KEYS = frozenset({
+    "email", "phone", "ssn", "iban", "address", "balance", "token",
+    "secret", "api_key", "owner_id", "user_id", "account_id", "ssn_last4",
+})
 
 
 @dataclass(frozen=True)
@@ -97,19 +111,126 @@ def _normalize_path(raw_path: str) -> str:
     return "/" + "/".join(normalized)
 
 
+def _extract_graphql_op(req: dict[str, Any]) -> str | None:
+    body = req.get("request_body") or req.get("body")
+    if isinstance(body, dict):
+        op = body.get("operationName")
+        return str(op).strip() if op else None
+    if isinstance(body, str) and "operationName" in body:
+        try:
+            parsed = json.loads(body)
+            if isinstance(parsed, dict) and parsed.get("operationName"):
+                return str(parsed["operationName"]).strip()
+        except Exception:
+            pass
+    return None
+
+
 def _logical_key(req: dict[str, Any]) -> str:
     method = str(req.get("method") or "GET").upper()
+    raw_url = str(req.get("url") or "")
     path = str(req.get("path") or "")
-    if not path and req.get("url"):
-        path = urlsplit(str(req["url"])).path or "/"
-    return f"{method} {_normalize_path(path)}"
+    query_str = ""
+    if raw_url:
+        split = urlsplit(raw_url)
+        if not path:
+            path = split.path or "/"
+        query_str = split.query
+    if "?" in path and not query_str:
+        path, query_str = path.split("?", 1)
+    norm_path = _normalize_path(path)
+    is_graphql = norm_path.lower().endswith("/graphql")
+    if query_str:
+        q_keys = sorted({k for k, _v in parse_qsl(query_str, keep_blank_values=True) if k})
+        if q_keys:
+            norm_path = f"{norm_path}?{'&'.join(q_keys)}"
+    if is_graphql:
+        op = _extract_graphql_op(req)
+        if op:
+            norm_path = f"{norm_path}#{op}"
+    return f"{method} {norm_path}"
+
+
+def _strip_volatile(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {
+            k: _strip_volatile(v)
+            for k, v in obj.items()
+            if str(k).lower() not in _VOLATILE_JSON_KEYS
+        }
+    if isinstance(obj, list):
+        return [_strip_volatile(x) for x in obj]
+    return obj
+
+
+def _collect_sensitive_keys(obj: Any, prefix: str = "") -> list[str]:
+    found: list[str] = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            key_path = f"{prefix}.{k}" if prefix else str(k)
+            if str(k).lower() in _SENSITIVE_LEAK_KEYS:
+                found.append(key_path)
+            found.extend(_collect_sensitive_keys(v, key_path))
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj[:5]):
+            found.extend(_collect_sensitive_keys(item, f"{prefix}[{idx}]"))
+    return found
+
+
+def diff_json_bodies(a_req: dict[str, Any], b_req: dict[str, Any]) -> dict[str, Any]:
+    """Compare JSON response bodies after stripping volatile keys."""
+    raw_a = a_req.get("response_body")
+    raw_b = b_req.get("response_body")
+    try:
+        obj_a = json.loads(raw_a) if isinstance(raw_a, str) else raw_a
+        obj_b = json.loads(raw_b) if isinstance(raw_b, str) else raw_b
+    except Exception:
+        return {"is_json": False, "structural_match": False, "leaked_fields": []}
+    if not isinstance(obj_a, (dict, list)) or not isinstance(obj_b, (dict, list)):
+        return {"is_json": False, "structural_match": False, "leaked_fields": []}
+    clean_a = _strip_volatile(obj_a)
+    clean_b = _strip_volatile(obj_b)
+    return {
+        "is_json": True,
+        "structural_match": clean_a == clean_b,
+        "leaked_fields": sorted(set(_collect_sensitive_keys(clean_b))),
+    }
+
+
+def extract_minted_ids(entries: list[dict[str, Any]]) -> set[str]:
+    """Extract object IDs from path segments and JSON response bodies."""
+    ids: set[str] = set()
+    for entry in entries:
+        path = str(entry.get("path") or urlsplit(str(entry.get("url") or "")).path or "")
+        for seg in path.split("?", 1)[0].split("/"):
+            if seg and _ID_SEGMENT_RE.match(seg):
+                ids.add(seg)
+        body = entry.get("response_body")
+        if isinstance(body, str) and body.strip().startswith(("{", "[")):
+            try:
+                parsed = json.loads(body)
+                if isinstance(parsed, dict):
+                    for k in ("id", "uuid", "object_id", "item_id", "invoice_id", "user_id"):
+                        val = parsed.get(k)
+                        if isinstance(val, (str, int)) and str(val):
+                            ids.add(str(val))
+            except Exception:
+                pass
+    return ids
 
 
 def _body_digest(req: dict[str, Any]) -> str:
     if req.get("response_body_hash"):
         return str(req["response_body_hash"])
-    body = str(req.get("response_body") or "")
-    return hashlib.sha256(body.encode("utf-8", errors="replace")).hexdigest()
+    body = req.get("response_body")
+    if isinstance(body, str) and body.strip().startswith(("{", "[")):
+        try:
+            parsed = json.loads(body)
+            normalized = json.dumps(_strip_volatile(parsed), sort_keys=True, ensure_ascii=False)
+            return hashlib.sha256(normalized.encode("utf-8", errors="replace")).hexdigest()
+        except Exception:
+            pass
+    return hashlib.sha256(str(body or "").encode("utf-8", errors="replace")).hexdigest()
 
 
 def _entries_from_har_dict(
@@ -181,7 +302,12 @@ def create_session_pair(
         candidates = b_by_key.get(key) or []
         if not candidates:
             continue
-        b_req = candidates.pop(0)
+        a_url = str(a_req.get("url") or a_req.get("path") or "")
+        match_idx = next(
+            (i for i, c in enumerate(candidates) if str(c.get("url") or c.get("path") or "") == a_url),
+            0,
+        )
+        b_req = candidates.pop(match_idx)
         paired.append(
             RequestPair(
                 request_pair_id=f"rp-{idx}",
@@ -293,6 +419,7 @@ def _classify_pair(
 
     evidence = {
         "logical_key": rp.logical_key,
+        "json_diff": diff_json_bodies(a, b),
         "a": {
             "principal": a_principal,
             "url": a.get("url"),
@@ -438,3 +565,73 @@ def findings_from_diff_results(
             )
         )
     return findings
+
+
+def replay_cross_principal_request(
+    *,
+    policy: ProgramPolicy,
+    a_request: dict[str, Any],
+    b_headers: dict[str, str],
+    b_principal: str = "principal_b",
+    a_principal: str = "principal_a",
+    human_confirmed: bool = False,
+    scope_check=None,
+    sender=None,
+) -> DiffResult:
+    """HITL-gated single-request replay of A's request using B's auth headers."""
+    if not human_confirmed:
+        raise PolicyError("cross-principal live replay requires explicit human_confirmed=True")
+
+    from whaxon.core.bounty.invariants import PolicyRateLimiter, _default_http_sender
+
+    raw_url = str(a_request.get("url") or "").strip()
+    if not raw_url:
+        raise PolicyError("a_request must include a target url for replay")
+    split = urlsplit(raw_url)
+    host = (split.hostname or "").lower()
+    if not host or not policy.matches(host):
+        raise PolicyError(f"target '{raw_url}' is outside program policy '{policy.slug}'")
+    if scope_check is not None:
+        verdict = scope_check(raw_url)
+        allowed = bool(getattr(verdict, "allowed", False)) if not isinstance(verdict, tuple) else bool(verdict[0])
+        if not allowed:
+            raise PolicyError(f"target '{raw_url}' is outside Core scope")
+
+    identity_cfg = policy.data.get("identity") or {}
+    ua_suffix = str(identity_cfg.get("user_agent_suffix") or "")
+    user_agent = ("WHAXON-BountyDiff/1.0 " + ua_suffix).strip()
+    merged_headers: dict[str, str] = {
+        str(k): str(v) for k, v in (identity_cfg.get("headers") or {}).items() if str(k).strip()
+    }
+    merged_headers.update({str(k): str(v) for k, v in b_headers.items()})
+    merged_headers.setdefault("User-Agent", user_agent)
+
+    rate_cfg = policy.data.get("rate_limit") or {}
+    PolicyRateLimiter(rate_cfg.get("requests_per_second"), rate_cfg.get("burst")).wait()
+
+    target = f"{split.scheme}://{split.netloc}"
+    path = split.path or "/"
+    if split.query:
+        path = f"{path}?{split.query}"
+    method = str(a_request.get("method") or "GET").upper()
+    body = str(a_request.get("request_body") or a_request.get("body") or "")
+
+    dispatch = sender or _default_http_sender
+    resp = dispatch(target=target, method=method, path=path, headers=merged_headers, body=body)
+    resp_body = resp.get("body")
+    b_req = {
+        "method": method,
+        "url": raw_url,
+        "path": path,
+        "status": resp.get("status"),
+        "response_body": json.dumps(resp_body, ensure_ascii=False) if isinstance(resp_body, (dict, list)) else str(resp_body or ""),
+    }
+    rp = RequestPair(
+        request_pair_id="rp-live-1",
+        logical_key=_logical_key(a_request),
+        a_request=a_request,
+        b_request=b_req,
+        created_at=time.time(),
+    )
+    return _classify_pair(rp, a_principal=a_principal, b_principal=b_principal)
+

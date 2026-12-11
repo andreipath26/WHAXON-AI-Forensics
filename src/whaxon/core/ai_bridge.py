@@ -1325,3 +1325,123 @@ def _default_model_for(name: str) -> str:
         "anthropic": "claude-3-5-sonnet-20241022",
         "google": "gemini-1.5-flash",
     }.get(name, "")
+
+
+def propose_bounty_invariants(
+    policy: Any,
+    entries: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Propose (never execute) business-logic invariant specs from observed HAR entries."""
+    from urllib.parse import urlsplit
+
+    from whaxon.core.bounty.diff import _logical_key
+
+    proposals: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for entry in entries:
+        raw_url = str(entry.get("url") or "")
+        host = (urlsplit(raw_url).hostname or str(entry.get("host") or "")).lower()
+        if not host or not policy.matches(host):
+            continue
+        key = _logical_key(entry)
+        if key in seen:
+            continue
+        seen.add(key)
+        method = str(entry.get("method") or "GET").upper()
+        path = str(entry.get("path") or urlsplit(raw_url).path or "/")
+        if method in {"POST", "PUT", "PATCH", "DELETE"}:
+            proposals.append({
+                "id": f"inv-{len(proposals) + 1}",
+                "target": f"{urlsplit(raw_url).scheme or 'https'}://{host}",
+                "logical_key": key,
+                "sequence": [{"id": "s1", "request": {"method": method, "path": path}}],
+                "invariants": [{
+                    "id": f"check-{len(proposals) + 1}",
+                    "check_after": "s1",
+                    "assertion": "response.status in [200, 201, 204] or response.status in [401, 403]",
+                    "violation_severity": "medium",
+                }],
+            })
+    return {
+        "program_slug": policy.slug,
+        "mode": "propose_only",
+        "hitl_required": True,
+        "execution_enabled": False,
+        "proposals": proposals,
+    }
+
+
+def propose_bounty_diff_targets(
+    policy: Any,
+    entries: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Prioritize in-scope endpoints for human-confirmed cross-principal diffing."""
+    from urllib.parse import urlsplit
+
+    from whaxon.core.bounty.diff import _logical_key
+
+    candidates: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for entry in entries:
+        raw_url = str(entry.get("url") or "")
+        host = (urlsplit(raw_url).hostname or str(entry.get("host") or "")).lower()
+        if not host or not policy.matches(host):
+            continue
+        key = _logical_key(entry)
+        if key in seen:
+            continue
+        seen.add(key)
+        score = 1
+        reasons: list[str] = []
+        if "{id}" in key:
+            score += 3
+            reasons.append("object_id_in_path")
+        if "#" in key:
+            score += 2
+            reasons.append("graphql_operation")
+        if any(key.startswith(m) for m in ("POST ", "PUT ", "PATCH ", "DELETE ")):
+            score += 2
+            reasons.append("state_changing")
+        if score > 1:
+            candidates.append({
+                "logical_key": key,
+                "url": raw_url,
+                "priority_score": score,
+                "reasons": reasons,
+            })
+    candidates.sort(key=lambda item: (-int(item["priority_score"]), str(item["logical_key"])))
+    return {
+        "program_slug": policy.slug,
+        "mode": "propose_only",
+        "hitl_required": True,
+        "execution_enabled": False,
+        "targets": candidates,
+    }
+
+
+def draft_bounty_report_prose(
+    policy: Any,
+    finding: dict[str, Any],
+) -> dict[str, Any]:
+    """Draft human-reviewable impact and remediation prose strictly from redacted evidence."""
+    from whaxon.core.bounty.report import redact_data, redact_text
+
+    oos = [str(x) for x in ((policy.data.get("scope") or {}).get("out_of_scope") or []) if isinstance(x, str)]
+    kind = str(finding.get("kind") or "finding")
+    raw_line = redact_text(str(finding.get("raw_line") or ""), out_of_scope_hosts=oos)
+    safe_data = redact_data(finding.get("data") or {}, out_of_scope_hosts=oos)
+    endpoint = safe_data.get("logical_key") or safe_data.get("target") or "in-scope endpoint"
+    return {
+        "program_slug": policy.slug,
+        "mode": "propose_only",
+        "hitl_required": True,
+        "redacted": True,
+        "impact_draft": (
+            f"An authorization or business-logic anomaly ({kind}) was observed on {endpoint} "
+            f"within program '{policy.slug}'. {raw_line}".strip()
+        ),
+        "remediation_draft": (
+            "Enforce server-side object-level ownership checks, explicit state-machine preconditions, "
+            "and fail-closed authorization before returning or mutating resource state."
+        ),
+    }

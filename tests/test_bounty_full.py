@@ -303,3 +303,184 @@ def test_cli_bounty_full_workflow(tmp_path: Path, capsys) -> None:
         "--data", str(tmp_path), "report", "cli-pair", "--slug", "acme", "--format", "yeswehack",
     ]) == 0
     assert "Acme Bug Bounty" in capsys.readouterr().out
+
+
+def test_enhanced_redaction_cwe_cvss_poc_dedup_and_bundle(tmp_path: Path) -> None:
+    from whaxon.core.bounty import (
+        check_duplicate_finding,
+        generate_bounty_bundle_report,
+        redact_data,
+        redact_text,
+    )
+
+    _seed_policy(tmp_path, "acme")
+    raw_txt = (
+        "Authorization: Basic dXNlcjpwYXNz\n"
+        "https://api.acme.example/cb?access_token=tok_secret_99&ok=1\n"
+        "leaked key AKIAIOSFODNN7EXAMPLE from 10.20.30.40 for alice@acme.example"
+    )
+    red_txt = redact_text(raw_txt, out_of_scope_hosts=["internal.corp.local"])
+    assert "dXNlcjpwYXNz" not in red_txt
+    assert "tok_secret_99" not in red_txt
+    assert "AKIAIOSFODNN7EXAMPLE" not in red_txt
+    assert "10.20.30.40" not in red_txt
+    assert "alice@acme.example" not in red_txt
+
+    har_headers = [{"name": "Cookie", "value": "sid=supersecret"}, {"name": "Accept", "value": "application/json"}]
+    cleaned = redact_data({"headers": har_headers, "password": "hunter2"})
+    assert cleaned["headers"][0]["value"] == "[REDACTED]"
+    assert cleaned["headers"][1]["value"] == "application/json"
+    assert cleaned["password"] == "[REDACTED]"
+
+    finding = {
+        "kind": "cross_owner_read",
+        "severity": "high",
+        "source": "bounty-diff",
+        "data": {
+            "logical_key": "GET /items/{id}",
+            "evidence": {"b": {"method": "GET", "url": "https://api.acme.example/items/42?token=secret123"}},
+            "headers": [{"name": "Authorization", "value": "Bearer tok_123456789"}],
+        },
+        "raw_line": "cross_owner_read on GET /items/{id}",
+    }
+    first = generate_bounty_report(
+        tmp_path, slug="acme", finding=finding, fmt="yeswehack", record_submission=True,
+    )
+    rep = first["report"]
+    assert rep["cwe"] == "CWE-639"
+    assert rep["cvss_score"] == 6.5
+    assert rep["payout_estimate"]["estimated_amount"] == 1000
+    assert "curl -i -X GET" in rep["curl_poc"]
+    assert "secret123" not in rep["curl_poc"]
+    assert "tok_123456789" not in first["markdown"]
+    assert check_duplicate_finding(tmp_path, slug="acme", finding=finding) is not None
+
+    second = generate_bounty_report(tmp_path, slug="acme", finding=finding, fmt="yeswehack")
+    assert second["report"]["duplicate_warning"] is not None
+
+    bundle = generate_bounty_bundle_report(
+        tmp_path, slug="acme", findings=[finding, finding], fmt="hackerone",
+    )
+    assert bundle["bundle"]["count"] == 2
+    assert "Chain Step 2" in bundle["markdown"]
+
+
+def test_diff_graphql_ulid_volatile_json_and_hitl_replay(tmp_path: Path) -> None:
+    from whaxon.core.bounty import (
+        diff_json_bodies,
+        extract_minted_ids,
+        replay_cross_principal_request,
+    )
+    from whaxon.core.bounty.diff import _logical_key
+
+    _seed_policy(tmp_path, "acme")
+    policy = load_policy(tmp_path, "acme")
+
+    gql_req = {
+        "method": "POST",
+        "url": "https://api.acme.example/graphql?debug=1",
+        "request_body": json.dumps({"operationName": "GetInvoice", "variables": {"id": "1"}}),
+    }
+    assert _logical_key(gql_req) == "POST /graphql?debug#GetInvoice"
+
+    ulid_req = {"method": "GET", "url": "https://api.acme.example/users/usr_abc1234/orders/01ARZ3NDEKTSV4RRFFQ69G5FAV"}
+    assert _logical_key(ulid_req) == "GET /users/{id}/orders/{id}"
+
+    a_req = {
+        "method": "GET",
+        "url": "https://api.acme.example/items/42",
+        "status": 200,
+        "response_body": json.dumps({"id": 42, "email": "victim@acme.example", "timestamp": "2026-01-01T00:00:00Z"}),
+    }
+    b_req = {
+        "method": "GET",
+        "url": "https://api.acme.example/items/42",
+        "status": 200,
+        "response_body": json.dumps({"id": 42, "email": "victim@acme.example", "timestamp": "2026-01-02T12:00:00Z"}),
+    }
+    jdiff = diff_json_bodies(a_req, b_req)
+    assert jdiff["structural_match"] is True
+    assert "email" in jdiff["leaked_fields"]
+    assert "42" in extract_minted_ids([a_req])
+
+    with pytest.raises(PolicyError, match="human_confirmed=True"):
+        replay_cross_principal_request(
+            policy=policy,
+            a_request=a_req,
+            b_headers={"Authorization": "Bearer user_b"},
+            human_confirmed=False,
+        )
+
+    res = replay_cross_principal_request(
+        policy=policy,
+        a_request=a_req,
+        b_headers={"Authorization": "Bearer user_b"},
+        human_confirmed=True,
+        sender=lambda **_kw: {"status": 200, "headers": {}, "body": {"id": 42, "email": "victim@acme.example", "timestamp": "2026-01-03"}},
+    )
+    assert res.classification == "cross_owner_read"
+
+
+def test_invariants_rich_ast_headers_and_redirect_scope_gate(tmp_path: Path) -> None:
+    _seed_policy(tmp_path, "acme")
+    policy = load_policy(tmp_path, "acme")
+    policy.data["identity"]["headers"] = {"X-Bug-Bounty": "whaxon-test"}
+
+    ctx = {
+        "before": 100,
+        "amount": 25,
+        "response": {"status": 200, "body": {"balance": 75, "items": [{"owner": "alice"}]}},
+    }
+    assert evaluate_assertion("response.body.balance == before - amount", ctx) is True
+    assert evaluate_assertion("len(response.body.items) == 1 and response.body.items[0].owner == 'alice'", ctx) is True
+    assert evaluate_assertion("response.status in [200, 201]", ctx) is True
+
+    spec = {
+        "target": "https://api.acme.example",
+        "sequence": [{"id": "s1", "request": {"method": "GET", "path": "/redir"}}],
+        "invariants": [{"id": "ok", "check_after": "s1", "assertion": "response.status == 200"}],
+    }
+    with pytest.raises(PolicyError, match="outside program policy"):
+        run_invariants(
+            spec,
+            policy=policy,
+            sender=lambda **_kw: {"status": 302, "headers": {"location": "https://evil.example/steal"}, "body": ""},
+        )
+
+
+def test_workflow_prereq_rules_csrf_reuse_and_ai_bridge(tmp_path: Path) -> None:
+    from whaxon.core import ai_bridge
+
+    _seed_policy(tmp_path, "acme")
+    policy = load_policy(tmp_path, "acme")
+
+    entries = [
+        {"method": "GET", "url": "https://api.acme.example/login", "status": 200},
+        {"method": "POST", "url": "https://api.acme.example/checkout", "status": 200, "request_headers": {"X-CSRF-Token": "tok-1"}},
+        {"method": "POST", "url": "https://api.acme.example/transfer", "status": 200, "request_headers": {"X-CSRF-Token": "tok-1"}},
+    ]
+    graph = build_workflow_graph(
+        entries,
+        session_id="s-wf",
+        prerequisite_rules=[{"action": "POST /checkout", "requires": "POST /cart"}],
+    )
+    types = {a["type"] for a in graph["anomalies"]}
+    assert "precondition_missing" in types
+    assert "csrf_or_state_reuse" in types
+
+    inv_prop = ai_bridge.propose_bounty_invariants(policy, entries)
+    assert inv_prop["mode"] == "propose_only"
+    assert inv_prop["hitl_required"] is True
+    assert inv_prop["execution_enabled"] is False
+    assert len(inv_prop["proposals"]) == 2
+
+    diff_prop = ai_bridge.propose_bounty_diff_targets(policy, entries)
+    assert diff_prop["hitl_required"] is True
+    assert len(diff_prop["targets"]) == 2
+
+    prose = ai_bridge.draft_bounty_report_prose(
+        policy,
+        {"kind": "cross_owner_read", "raw_line": "Bearer secret_tok_999 leaked", "data": {"logical_key": "GET /items/{id}"}},
+    )
+    assert prose["hitl_required"] is True
+    assert "secret_tok_999" not in prose["impact_draft"]

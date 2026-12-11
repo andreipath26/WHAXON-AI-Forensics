@@ -33,8 +33,29 @@ def _node_key(entry: dict[str, Any]) -> str:
     return f"{method} {norm}"
 
 
+def _extract_state_tokens(entry: dict[str, Any]) -> list[tuple[str, str]]:
+    headers = entry.get("request_headers") or entry.get("headers") or {}
+    tokens: list[tuple[str, str]] = []
+    if isinstance(headers, dict):
+        for k, v in headers.items():
+            kl = str(k).lower()
+            if kl in {"x-csrf-token", "x-xsrf-token", "idempotency-key"} and str(v).strip():
+                tokens.append((kl, str(v).strip()))
+    elif isinstance(headers, list):
+        for item in headers:
+            if isinstance(item, dict):
+                kl = str(item.get("name") or "").lower()
+                val = str(item.get("value") or "").strip()
+                if kl in {"x-csrf-token", "x-xsrf-token", "idempotency-key"} and val:
+                    tokens.append((kl, val))
+    return tokens
+
+
 def build_workflow_graph(
-    entries: list[dict[str, Any]], *, session_id: str = "session",
+    entries: list[dict[str, Any]],
+    *,
+    session_id: str = "session",
+    prerequisite_rules: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Build a deterministic observed state-transition graph and flag anomalies."""
     nodes: dict[str, dict[str, Any]] = {}
@@ -44,12 +65,21 @@ def build_workflow_graph(
     saw_auth = False
     terminated = False
     prev_key: str | None = None
+    succeeded_nodes: set[str] = set()
+    seen_state_tokens: dict[tuple[str, str], str] = {}
+    prereq_map: dict[str, list[str]] = {}
+    for rule in prerequisite_rules or []:
+        action = str(rule.get("action") or "").strip()
+        req_node = str(rule.get("requires") or "").strip()
+        if action and req_node:
+            prereq_map.setdefault(action, []).append(req_node)
 
     for idx, entry in enumerate(entries):
         key = _node_key(entry)
         status = entry.get("status")
         method = str(entry.get("method") or "GET").upper()
         lower_key = key.lower()
+        ok_status = status in {200, 201, 202, 204}
 
         if key not in nodes:
             nodes[key] = {
@@ -68,7 +98,7 @@ def build_workflow_graph(
         is_auth_step = any(tok in lower_key for tok in _AUTH_KEYWORDS)
         is_terminal_step = any(tok in lower_key for tok in _TERMINAL_KEYWORDS)
 
-        if idx == 0 and method in _STATE_CHANGING and not is_auth_step and status in {200, 201, 202, 204}:
+        if idx == 0 and method in _STATE_CHANGING and not is_auth_step and ok_status:
             anomalies.append({
                 "type": "entry_point_unexpected",
                 "severity": "medium",
@@ -77,7 +107,7 @@ def build_workflow_graph(
                 "detail": f"State-changing endpoint {key} succeeded (HTTP {status}) as the very first step without prior setup.",
             })
 
-        if terminated and not is_auth_step and status in {200, 201, 202, 204}:
+        if terminated and not is_auth_step and ok_status:
             anomalies.append({
                 "type": "terminal_reentry",
                 "severity": "high",
@@ -86,7 +116,7 @@ def build_workflow_graph(
                 "detail": f"Endpoint {key} succeeded (HTTP {status}) after a terminal/logout transition.",
             })
 
-        if not saw_auth and not is_auth_step and method in _STATE_CHANGING and status in {200, 201, 202, 204}:
+        if not saw_auth and not is_auth_step and method in _STATE_CHANGING and ok_status:
             # Flag precondition_missing when a state-changing action succeeds before any GET/auth step.
             if prev_key is None:
                 anomalies.append({
@@ -96,6 +126,37 @@ def build_workflow_graph(
                     "index": idx,
                     "detail": f"State-changing {key} succeeded (HTTP {status}) without prior authentication or resource discovery.",
                 })
+
+        if ok_status and key in prereq_map:
+            for req_node in prereq_map[key]:
+                if req_node not in succeeded_nodes:
+                    anomalies.append({
+                        "type": "precondition_missing",
+                        "severity": "high",
+                        "node": key,
+                        "index": idx,
+                        "detail": f"Action {key} succeeded (HTTP {status}) without prerequisite step '{req_node}'.",
+                    })
+
+        if ok_status and method in _STATE_CHANGING:
+            for hdr_name, tok_val in _extract_state_tokens(entry):
+                tok_key = (hdr_name, tok_val)
+                if tok_key in seen_state_tokens:
+                    anomalies.append({
+                        "type": "csrf_or_state_reuse",
+                        "severity": "medium",
+                        "node": key,
+                        "index": idx,
+                        "detail": (
+                            f"State-changing {key} succeeded (HTTP {status}) reusing {hdr_name} "
+                            f"previously accepted at {seen_state_tokens[tok_key]}."
+                        ),
+                    })
+                else:
+                    seen_state_tokens[tok_key] = key
+
+        if ok_status:
+            succeeded_nodes.add(key)
 
         if is_auth_step and status in {200, 201, 204, 302}:
             saw_auth = True

@@ -13,14 +13,16 @@ import json
 import operator
 import re
 import ssl
+import time
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from whaxon.core.findings import Finding
 from whaxon.core.program_policy import PolicyError, ProgramPolicy, resolve_for_host
 
 _TEMPLATE_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}")
+_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 _BIN_OPS = {
     ast.Eq: operator.eq,
@@ -31,9 +33,41 @@ _BIN_OPS = {
     ast.GtE: operator.ge,
 }
 
+_ARITH_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+}
+
 
 class InvariantError(ValueError):
     """Raised when an invariant spec or assertion expression is invalid."""
+
+
+class PolicyRateLimiter:
+    """Simple per-run token/interval rate limiter honoring policy rate_limit."""
+
+    def __init__(self, requests_per_second: float | int | None, burst: int | None = None) -> None:
+        rps = float(requests_per_second or 0)
+        self.interval = (1.0 / rps) if rps > 0 else 0.0
+        self.burst = max(1, int(burst or 1))
+        self._tokens = float(self.burst)
+        self._last = time.monotonic()
+
+    def wait(self) -> None:
+        if self.interval <= 0:
+            return
+        now = time.monotonic()
+        elapsed = now - self._last
+        self._last = now
+        self._tokens = min(float(self.burst), self._tokens + elapsed / self.interval)
+        if self._tokens < 1.0:
+            sleep_for = (1.0 - self._tokens) * self.interval
+            time.sleep(sleep_for)
+            self._tokens = 0.0
+            self._last = time.monotonic()
+        else:
+            self._tokens -= 1.0
 
 
 def _resolve_dotted(path: str, ctx: dict[str, Any]) -> Any:
@@ -62,11 +96,40 @@ def _eval_ast(node: ast.AST, ctx: dict[str, Any]) -> Any:
         if isinstance(node.value, (int, float, str, bool)) or node.value is None:
             return node.value
         raise InvariantError(f"unsupported constant: {node.value!r}")
+    if isinstance(node, (ast.List, ast.Tuple)):
+        return [_eval_ast(elt, ctx) for elt in node.elts]
     if isinstance(node, (ast.Name, ast.Attribute)):
         chain = _extract_attr_chain(node)
         if chain is None:
-            raise InvariantError("invalid dotted path")
+            base = _eval_ast(node.value, ctx) if isinstance(node, ast.Attribute) else None
+            if isinstance(base, dict) and isinstance(node, ast.Attribute):
+                return base.get(node.attr)
+            return None
         return _resolve_dotted(chain, ctx)
+    if isinstance(node, ast.Subscript):
+        container = _eval_ast(node.value, ctx)
+        index = _eval_ast(node.slice, ctx)
+        if isinstance(container, list) and isinstance(index, int) and not isinstance(index, bool):
+            return container[index] if -len(container) <= index < len(container) else None
+        if isinstance(container, dict):
+            return container.get(index)
+        return None
+    if isinstance(node, ast.Call):
+        if isinstance(node.func, ast.Name) and node.func.id == "len" and len(node.args) == 1 and not node.keywords:
+            target = _eval_ast(node.args[0], ctx)
+            if isinstance(target, (list, dict, str, tuple, set)):
+                return len(target)
+            return 0 if target is None else None
+        raise InvariantError("only len() calls are permitted in invariant assertions")
+    if isinstance(node, ast.BinOp):
+        arith_fn = _ARITH_OPS.get(type(node.op))
+        if arith_fn is None:
+            raise InvariantError(f"unsupported arithmetic operator: {type(node.op).__name__}")
+        left = _eval_ast(node.left, ctx)
+        right = _eval_ast(node.right, ctx)
+        if isinstance(left, (int, float)) and not isinstance(left, bool) and isinstance(right, (int, float)) and not isinstance(right, bool):
+            return arith_fn(left, right)
+        raise InvariantError("arithmetic operators require numeric operands")
     if isinstance(node, ast.UnaryOp):
         if isinstance(node.op, ast.Not):
             return not bool(_eval_ast(node.operand, ctx))
@@ -85,22 +148,32 @@ def _eval_ast(node: ast.AST, ctx: dict[str, Any]) -> Any:
     if isinstance(node, ast.Compare):
         left = _eval_ast(node.left, ctx)
         for op, comp in zip(node.ops, node.comparators, strict=True):
-            fn = _BIN_OPS.get(type(op))
-            if fn is None:
-                raise InvariantError(f"unsupported comparison: {type(op).__name__}")
             right = _eval_ast(comp, ctx)
-            if left is None or right is None:
-                if type(op) is ast.Eq:
-                    ok = left is right
-                elif type(op) is ast.NotEq:
-                    ok = left is not right
+            if isinstance(op, (ast.In, ast.NotIn)):
+                if right is None:
+                    ok = isinstance(op, ast.NotIn)
                 else:
-                    return False
+                    try:
+                        contained = left in right
+                    except TypeError:
+                        return False
+                    ok = contained if isinstance(op, ast.In) else not contained
             else:
-                try:
-                    ok = bool(fn(left, right))
-                except TypeError:
-                    return False
+                fn = _BIN_OPS.get(type(op))
+                if fn is None:
+                    raise InvariantError(f"unsupported comparison: {type(op).__name__}")
+                if left is None or right is None:
+                    if type(op) is ast.Eq:
+                        ok = left is right
+                    elif type(op) is ast.NotEq:
+                        ok = left is not right
+                    else:
+                        return False
+                else:
+                    try:
+                        ok = bool(fn(left, right))
+                    except TypeError:
+                        return False
             if not ok:
                 return False
             left = right
@@ -197,8 +270,19 @@ def run_invariants(
     variables: dict[str, Any] = dict(spec.get("variables") or {})
     variables["session_principal"] = {"identity": principal_id}
 
-    ua_suffix = str(((policy.data.get("identity") or {}).get("user_agent_suffix")) or "")
+    identity_cfg = policy.data.get("identity") or {}
+    ua_suffix = str(identity_cfg.get("user_agent_suffix") or "")
     user_agent = ("WHAXON-Invariant/1.0 " + ua_suffix).strip()
+    policy_headers = {
+        str(k): str(v)
+        for k, v in (identity_cfg.get("headers") or {}).items()
+        if str(k).strip()
+    }
+    rate_cfg = policy.data.get("rate_limit") or {}
+    limiter = PolicyRateLimiter(
+        rate_cfg.get("requests_per_second"),
+        rate_cfg.get("burst"),
+    )
 
     sequence = list(spec.get("sequence") or [])
     invariants = list(spec.get("invariants") or [])
@@ -217,14 +301,32 @@ def run_invariants(
         path = _render_template(str(req.get("path") or "/"), variables)
         body = _render_template(str(req.get("body") or ""), variables)
         headers = {str(k): _render_template(str(v), variables) for k, v in (req.get("headers") or {}).items()}
+        for hk, hv in policy_headers.items():
+            headers.setdefault(hk, hv)
         headers.setdefault("User-Agent", user_agent)
 
         if recorded_responses is not None and step_id in recorded_responses:
             resp = dict(recorded_responses[step_id])
         else:
+            limiter.wait()
             resp = dispatch(
                 target=target, method=method, path=path, headers=headers, body=body,
             )
+
+        status_code = resp.get("status")
+        resp_headers_lc = {str(k).lower(): str(v) for k, v in (resp.get("headers") or {}).items()}
+        if status_code in _REDIRECT_STATUSES and "location" in resp_headers_lc:
+            redir_url = urljoin(target, resp_headers_lc["location"])
+            redir_host = (urlsplit(redir_url).hostname or "").lower()
+            if not redir_host or not policy.matches(redir_host):
+                raise PolicyError(
+                    f"redirect target '{redir_url}' is outside program policy '{policy.slug}'"
+                )
+            if scope_check is not None:
+                verdict = scope_check(redir_url)
+                allowed = bool(getattr(verdict, "allowed", False)) if not isinstance(verdict, tuple) else bool(verdict[0])
+                if not allowed:
+                    raise PolicyError(f"redirect target '{redir_url}' is outside Core scope")
 
         step_results[step_id] = resp
         for var_name, extractor in (step.get("capture") or {}).items():
