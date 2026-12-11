@@ -213,6 +213,17 @@
       "capabilities": [
         "web"
       ]
+    },
+    {
+      "id": "cryptography",
+      "name": "cryptography",
+      "kind": "python-package",
+      "required": true,
+      "minimum_version": "42.0",
+      "import_name": "cryptography",
+      "capabilities": [
+        "core"
+      ]
     }
   ],
   "profiles": {
