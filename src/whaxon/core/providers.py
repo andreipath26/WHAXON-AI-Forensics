@@ -13,7 +13,7 @@ import shutil
 import threading
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 from urllib.parse import urlsplit
 
 from .capabilities import (
@@ -1091,8 +1091,18 @@ def _hydra_prepare_credentials(
 
 
 
-def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
+class _HydraCaptureCallback(Protocol):
+    artifact_ref: dict[str, Any] | None
+    context: dict[str, Any] | None
+    proxy_effects: dict[str, Any] | None
+
+    def __call__(self, payload: dict[str, Any]) -> str: ...
+
+
+def _hydra_sensitive_output_handler(store, task, manifest, job_id: str) -> _HydraCaptureCallback:
     """Encrypt complete raw Hydra output before any JobStore line is published."""
+    typed_capture: _HydraCaptureCallback
+
     def capture(payload: dict[str, Any]) -> str:
         import base64
         import json
@@ -1155,9 +1165,9 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
                              "proxy_effects": proxy_effects},
                             sort_keys=True, separators=(",", ":")),
         )
-        setattr(capture, "artifact_ref", artifact)
-        setattr(capture, "context", context)
-        setattr(capture, "proxy_effects", proxy_effects)
+        typed_capture.artifact_ref = artifact
+        typed_capture.context = context
+        typed_capture.proxy_effects = proxy_effects
         from ..adapters import get_adapter
 
         adapter = get_adapter("hydra")
@@ -1181,10 +1191,11 @@ def _hydra_sensitive_output_handler(store, task, manifest, job_id: str):
             proxy_effects["secondary_url_count"], proxy_effects["secondary_urls_sha256"],
             receipt_status,
         )
-    setattr(capture, "artifact_ref", None)
-    setattr(capture, "context", None)
-    setattr(capture, "proxy_effects", None)
-    return capture
+    typed_capture = cast(_HydraCaptureCallback, capture)
+    typed_capture.artifact_ref = None
+    typed_capture.context = None
+    typed_capture.proxy_effects = None
+    return typed_capture
 
 class CatalogAdapterProvider:
     """Resolve bound catalog tools and execute through ToolRunner.
