@@ -1,6 +1,6 @@
 # WHAXON — REPOSITORY GOVERNANCE, EXECUTION RULES AND RETIREMENT MASTER
 
-> **Current repository status — 2026-12-11:** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed. Post-merge run #3769 exposed two test failures now addressed in the current follow-up; consult exact-head GitHub Actions for verification. Full-scope implementation is active and release remains on HOLD.
+> **Current repository status — 2026-12-11:** **Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. Current owner confirmation supersedes stale “Engine V2 HOLD” wording in historical records.
 >
 > **Historical repository audit — 2026-11-06; baseline `0cef416155623199d8cb551b809dd469d62b4778`:** The tree then contained nine subject masters and two live acceptance CSV ledgers. The 75-entry acceptance register and exact-head CI cited below describe that dated audit only.
 
