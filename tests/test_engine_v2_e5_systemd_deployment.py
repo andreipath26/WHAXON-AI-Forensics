@@ -118,10 +118,13 @@ def test_e5_web_unit_delegates_v2_work_to_supervised_worker():
 def test_core_uid_runtime_directory_is_owned_by_application_services():
     web = _unit("whaxon.service")["Service"]
     worker = _unit("whaxon-workflow-worker.service")["Service"]
+    assert "whaxon-core" in web["RuntimeDirectory"].split()
+    assert "whaxon-core" not in worker["RuntimeDirectory"].split()
+    assert "whaxon-scanner" in worker["RuntimeDirectory"].split()
     for service in (web, worker):
-        assert "whaxon-core" in service["RuntimeDirectory"].split()
         assert service["RuntimeDirectoryMode"] == "0750"
         assert service["RuntimeDirectoryPreserve"] == "restart"
+    assert "/run/whaxon-core" in worker["ReadWritePaths"].split()
 
     confinement = _unit("whaxon-network-confinement.service")["Service"]
     assert "whaxon-core" not in confinement.get("ReadWritePaths", "").split()
