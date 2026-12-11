@@ -11,7 +11,7 @@
 # Engine V2 legacy execution inventory
 
 This inventory records Python callsites that invoke `run_tool` or
-`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 136 API method/path bindings. It is guarded by
+`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 137 API method/path bindings. It is guarded by
 `tests/test_engine_v2_legacy_callsite_inventory.py`: adding, removing, or moving
 a callsite requires reviewing its execution path and updating the classification.
 
@@ -216,6 +216,7 @@ Exact V2 operation aliases and declared target types:
 | `dnsrecon` | `tool.dnsrecon` | `dns.records.enumerate` | Hostname |
 | `ffuf` | `tool.ffuf` | `web.paths.fuzz` | URL |
 | `gobuster` | `tool.gobuster` | `web.directories.enumerate` | Hostname, IP |
+| `hydra` | `tool.hydra` | `credentials.authentication.audit` | Hostname, IP |
 | `netexec` | `tool.netexec` | `network.smb.enumerate` | Hostname, IP |
 | `nikto` | `tool.nikto` | `web.server.audit` | Hostname, IP, URL |
 | `nmap` | `tool.nmap` | `network.services.discover` | Hostname, IP |
@@ -225,6 +226,12 @@ Exact V2 operation aliases and declared target types:
 | `whatweb` | `tool.whatweb` | `web.technologies.fingerprint` | URL |
 | `whois` | `tool.whois` | `domain.registration.lookup` | Hostname, IP |
 | `wpscan` | `tool.wpscan` | `web.wordpress.audit` | URL |
+
+The supplemental direct-effect census contains 69 source locations. Current
+V2 additions include `core/hashcat_v2.py`, `core/network_confinement.py`,
+`core/network_confinement_service.py`, `core/runner.py` secretsdump capture,
+and `core/sensitive_rekey.py`. Session-provider dispatch in
+`core/session_v2.py` is also included in the runner-callsite inventory.
 
 The separately bound HTTP verifier adds twelve V2-only operations outside the
 local-process catalog table:
@@ -326,7 +333,7 @@ is not UI acceptance or authorization to change the frozen pages.
 
 #### Exact Flask API method/path/handler census
 
-The following index lists every one of the **136** `/api/*` decorator bindings
+The following index lists every one of the **137** `/api/*` decorator bindings
 from the AST guard. It is a binding census, not a security approval: GET routes
 are reads/status/exports; POST and DELETE routes may mutate state or dispatch
 work, as classified in the family tables below. Handler source and the cited
@@ -424,6 +431,7 @@ test family remain authoritative for side effects and access-control limits.
 | `POST` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | Persist global human-in-the-loop operation mode in `settings.json`; never approves or executes |
 | `GET` | `/api/v2/providers` | `workflow_v2_providers` | Core workflow registry, stores and lifecycle services |
 | `GET` | `/api/v2/providers/portfolio-audit` | `workflow_v2_portfolio_audit` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/providers/select` | `workflow_v2_provider_select` | Durable provider selection; existing plans stay pinned and require reproposal/reapproval after a change |
 | `GET` | `/api/v2/workflow-runs/<request_id>` | `workflow_v2_run_request_status` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/workflow-runs/<request_id>/cancel` | `workflow_v2_cancel_run_request` | Core workflow registry, stores and lifecycle services |
 | `GET` | `/api/v2/workflow-runs/<request_id>/snapshot` | `workflow_v2_run_snapshot` | Core workflow registry, stores and lifecycle services |

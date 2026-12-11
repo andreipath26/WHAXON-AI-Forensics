@@ -45,6 +45,7 @@ EXPECTED_V2_TARGET_TYPES = {
     "dnsrecon": ("hostname",),
     "ffuf": ("url",),
     "gobuster": ("hostname", "ip"),
+    "hydra": ("hostname", "ip"),
     "netexec": ("hostname", "ip"),
     "nikto": ("hostname", "ip", "url"),
     "nmap": ("hostname", "ip"),
@@ -63,6 +64,7 @@ EXPECTED_V2_SEMANTIC_OPERATIONS = {
     "dnsrecon": "dns.records.enumerate",
     "ffuf": "web.paths.fuzz",
     "gobuster": "web.directories.enumerate",
+    "hydra": "credentials.authentication.audit",
     "netexec": "network.smb.enumerate",
     "nikto": "web.server.audit",
     "nmap": "network.services.discover",
@@ -88,6 +90,7 @@ EXPECTED_RUNNER_CALLS = Counter(
         ("core/ai_bridge.py", "_run_tool", "run_tool"): 1,
         ("core/ai_bridge.py", "build_executor._run_in_session", "run_in_session"): 1,
         ("core/providers.py", "dispatch", "run_tool"): 1,
+        ("core/session_v2.py", "dispatch", "run_in_session"): 1,
         ("core/worker.py", "drain_async", "run_tool"): 1,
         ("interfaces/cli/jobs_cmd.py", "_requeue", "run_tool"): 1,
         ("interfaces/gui/main_window.py", "_run_tool", "run_tool"): 2,
@@ -116,7 +119,12 @@ EXPECTED_SERVICE_CALLS = Counter(
 # AI-provider HTTP, and V2 pinned-HTTP providers.
 EXPECTED_EXTERNAL_SINKS = Counter(
     {
-        ("adapters/hashcat.py", "run_module", "subprocess.run"): 1,
+        ("core/hashcat_v2.py", "dispatch", "asyncio.create_subprocess_exec"): 1,
+        ("core/network_confinement.py", "_post", "socket.socket"): 1,
+        ("core/network_confinement_service.py", "_run", "subprocess.run"): 1,
+        ("core/network_confinement_service.py", "server_bind", "socket.socket"): 1,
+        ("core/runner.py", "_run_secretsdump_session", "_asyncio.create_subprocess_exec"): 1,
+        ("core/sensitive_rekey.py", "rotate_sensitive_key", "subprocess.run"): 1,
         ("core/provider_authorization_ipc.py", "server_bind", "socket.socket"): 1,
         ("core/provider_authorization_ipc.py", "_post", "socket.socket"): 1,
         ("core/provider_egress_broker.py", "_resolve_public", "socket.getaddrinfo"): 1,
@@ -243,6 +251,7 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('GET', '/api/v2/operation-mode'): 'workflow_v2_operation_mode',
     ('GET', '/api/v2/providers'): 'workflow_v2_providers',
     ('GET', '/api/v2/providers/portfolio-audit'): 'workflow_v2_portfolio_audit',
+    ('POST', '/api/v2/providers/select'): 'workflow_v2_provider_select',
     ('GET', '/api/v2/workflow-runs/<request_id>'): 'workflow_v2_run_request_status',
     ('GET', '/api/v2/workflow-runs/<request_id>/snapshot'): 'workflow_v2_run_snapshot',
     ('GET', '/api/v2/workflow-runs/summary'): 'workflow_v2_run_queue_summary',
@@ -520,7 +529,7 @@ def test_direct_external_effect_sinks_are_classified() -> None:
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    assert len(EXPECTED_EXTERNAL_SINKS) == 64
+    assert len(EXPECTED_EXTERNAL_SINKS) == 69
     for source_path in {path for path, _scope, _call in EXPECTED_EXTERNAL_SINKS}:
         assert Path(source_path).name in inventory, source_path
 

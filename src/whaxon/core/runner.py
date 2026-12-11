@@ -581,10 +581,15 @@ class ToolRunner:
                     overridable=False,
                 ) from exc
         finally:
-            if network_lease is not None:
-                from .network_confinement import NetworkConfinementClient
-                if not NetworkConfinementClient().release(network_lease.lease_id):
-                    raise RuntimeError("per-task network confinement lease could not be released")
+            try:
+                if network_lease is not None:
+                    from .network_confinement import NetworkConfinementClient
+                    if not NetworkConfinementClient().release(network_lease.lease_id):
+                        raise RuntimeError("per-task network confinement lease could not be released")
+            finally:
+                if outdir is not None:
+                    import shutil
+                    shutil.rmtree(outdir, ignore_errors=True)
 
     async def run_nemesis(
         self, *, target: str, job_id: str, packet_spec: dict | None = None,

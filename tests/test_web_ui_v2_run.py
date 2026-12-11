@@ -48,13 +48,13 @@ def _stub_v2_plan_authoring(page, *, in_scope=True):
             route.fulfill(status=201, content_type="application/json", body='{"created":true}')
 
     def workflows_api(route):
-        url = route.request.url.rstrip("/")
+        url = route.request.url.split("?", 1)[0].rstrip("/")
         if route.request.method == "POST":
             payload = route.request.post_data_json
             calls["plans"].append(payload)
             saved[payload["id"]] = payload["plan"]
             route.fulfill(status=201, content_type="application/json", body='{"created":true}')
-        elif url.endswith("/approvals"):
+        elif url.endswith("/approvals") or url.endswith("/attempts"):
             route.fulfill(status=200, content_type="application/json", body="[]")
         elif url.endswith("/run"):
             calls["runs"].append(url)
@@ -69,6 +69,27 @@ def _stub_v2_plan_authoring(page, *, in_scope=True):
     page.route("**/api/v2/capabilities", capabilities)
     page.route("**/api/v2/providers", providers)
     page.route("**/api/v2/missions**", missions_api)
+    def proposals_api(route):
+        payload = route.request.post_data_json
+        calls["plans"].append(payload)
+        plan = {
+            "id": payload["id"],
+            "mission_id": payload["mission_id"],
+            "tasks": [{
+                "id": "task-1",
+                "capability_id": payload["capability_id"],
+                "target": payload["target"],
+                "impact": "moderate",
+                "inputs": payload.get("inputs", {}),
+            }],
+        }
+        saved[payload["id"]] = plan
+        route.fulfill(
+            status=201, content_type="application/json",
+            body=json.dumps({"status": "proposed", "created": True, "plan": plan}),
+        )
+
+    page.route("**/api/v2/workflow-proposals", proposals_api)
     page.route("**/api/v2/workflows**", workflows_api)
     return calls
 
@@ -371,8 +392,12 @@ def test_v2_run_page_previews_and_saves_followups_without_approval_or_execution(
     page.route("**/api/v2/missions?limit=100", missions)
     page.route("**/api/v2/missions/m/plans", mission_plans)
     page.route("**/api/v2/workflows/ui-test-plan/approvals", approvals)
-    page.route("**/api/v2/workflows/ui-test-plan/report?limit=100", report)
-    page.route("**/api/v2/workflows/ui-test-plan/followups", followups)
+    page.route("**/api/v2/workflows/ui-test-plan/report*", report)
+    page.route("**/api/v2/workflows/ui-test-plan/evidence*", lambda route: route.fulfill(
+        status=200, content_type="application/json",
+        body=json.dumps({"attempts": [], "all_evidence_integrity_verified": False, "truncated": False}),
+    ))
+    page.route("**/api/v2/workflows/ui-test-plan/followups*", followups)
     page.route("**/api/v2/workflows/ui-test-plan", details)
     page.goto(f"{live_server}/ui-v2/run")
     report_button = page.locator("#v2-inspect-report")
