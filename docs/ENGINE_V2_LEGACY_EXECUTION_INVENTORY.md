@@ -11,7 +11,7 @@
 # Engine V2 legacy execution inventory
 
 This inventory records Python callsites that invoke `run_tool` or
-`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 115 API method/path bindings. It is guarded by
+`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 128 API method/path bindings. It is guarded by
 `tests/test_engine_v2_legacy_callsite_inventory.py`: adding, removing, or moving
 a callsite requires reviewing its execution path and updating the classification.
 
@@ -30,12 +30,12 @@ ready; those readiness states remain separate.
 
 | Surface | Current disposition for V2 release | Boundary |
 | --- | --- | --- |
-| V2 catalog tools | The 12 admitted catalog IDs in the table below are the bounded local-process catalog surface. | Fixed catalog arguments/provider binding only; installed/readiness checks and exact plan approval still apply. |
+| V2 catalog tools | The repository catalog contains 26 IDs. The table below records each ID's current V2 implementation state and transport; generic fixed-argument catalog bindings are listed in the semantic-operation crosswalk, while session and specialized providers have their own contracts. | Catalog presence or provider binding does not establish installation, readiness, qualification, or release acceptance. Scope, plan-bound approval, and provider-specific lifecycle checks still apply. |
 | V2 verification | `tool.verify_sqli`, `tool.retest_sqli`, `tool.verify_xss`, `tool.retest_xss`, `tool.verify_http_observation`, and `tool.retest_http_observation` are the bounded HTTP verification operations. | V2-sealed source evidence and separate plan approval required. Provider smoke/lab/end-to-end acceptance flags remain false in the provider inventory. |
 | V2 recon | Only the fixed, explicitly listed V2 recon proposals/providers are in scope. | No full legacy parity. Aggregated `headers`, `tech`, `cookies`, and `waf` checks bind to the same fixed HTTPS profile task, which emits those observations in one request. Redirect handling is first-hop only. |
 | V2 clients | CLI workflow commands, TUI workflow screen, V2 API, and `/ui-v2` are clients of shared Core services. | UI route presence does not close per-control wiring or full client-parity acceptance. |
 | Legacy direct execution | Retired at exposed web and CLI entry points; implementation callsites remain inventoried. | Web `/api/run` and `/api/ai/run` return 410; `run --legacy` and `recon --legacy` exit before dispatch; `ai --legacy` and legacy resume exit before state/provider access. None can be presented as V2 workflows. |
-| Session transports | Metasploit, SMB, SSH, and WMI have typed V2 providers; coverage and client parity are still in progress. | Providers use exact plan approval, scope rechecks and sealed task evidence. Web Metasploit mutation/port-forward routes remain disabled and are separate integration gaps. |
+| Session transports | Metasploit, SMB, SSH, and WMI have typed V2 provider paths; coverage and client parity are still in progress. | Provider-specific authorization, scope, confinement, secret handling, evidence, and lifecycle requirements apply. Metasploit mutation and port-forward route behavior must be checked against current handlers; route presence alone is not acceptance. |
 
 This inventory records current implementation but does not limit the requested scope. Every legacy path and adapter must be migrated through the shared V2 lifecycle with typed plans, current authorization, bounded execution, cancellation, durable evidence, and client parity. No capability is excluded from the complete V2 implementation by this inventory. Documentation alone does not establish completion.
 
