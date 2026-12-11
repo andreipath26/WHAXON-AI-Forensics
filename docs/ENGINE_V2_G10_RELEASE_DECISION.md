@@ -11,9 +11,8 @@
 **Historical-status notice:** Dated decisions and snapshots below are retained for audit traceability. Their old deployment/hold language is historical, not the current operating status.
 
 ---
----
 
-# Engine V2 G10 Delivery Status and Release Decision
+# Historical G10 release qualification record — 2026-11-23 (superseded operating status)
 
 **Assessment date:** 2026-11-23
 
