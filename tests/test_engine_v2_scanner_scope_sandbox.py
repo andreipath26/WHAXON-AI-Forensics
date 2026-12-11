@@ -240,7 +240,9 @@ def test_worker_service_denies_direct_network_and_configures_user_manager():
     assert "IPAddressDeny=any" in unit
     assert "RestrictAddressFamilies=AF_UNIX" in unit
     assert "IPAddressAllow=localhost" not in unit
-    assert "RuntimeDirectory=whaxon-core whaxon-scanner" in unit
+    assert "RuntimeDirectory=whaxon-scanner" in unit
+    assert "RuntimeDirectory=whaxon-core whaxon-scanner" not in unit
+    assert "ReadWritePaths=/var/lib/whaxon/data /var/lib/whaxon/keys /run/whaxon-core" in unit
     assert "XDG_RUNTIME_DIR=/run/whaxon-core" in unit
     assert "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/whaxon-core/bus" in unit
     assert "WHAXON_SCANNER_RUNTIME_DIR=/run/whaxon-scanner" in unit
