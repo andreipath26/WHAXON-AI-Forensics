@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>WHAXON | {{TITLE}}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182333; --muted: #5c6878; --faint: #7c8795;
+      --paper: #fff; --canvas: #eef2f6; --line: #dbe2ea;
+      --soft: #f6f8fa; --navy: #132941; --teal: #087e8b;
+      --critical: #a7212b; --high: #bd4e13; --medium: #9a6800;
+      --low: #247346; --info: #4c607b;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--canvas); color: var(--ink); }
+    body { margin: 0; font-size: 14px; line-height: 1.55; }
+    button, input { font: inherit; }
+    .page { max-width: 1180px; margin: 0 auto; padding: 32px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 0 18px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 12px; color: var(--navy); }
+    .brand-mark { display: grid; place-items: center; width: 38px; height: 38px;
+      border-radius: 9px; background: var(--navy); color: white; font-weight: 800; }
+    .brand-name { font-size: 13px; font-weight: 800; letter-spacing: .16em; }
+    .brand-sub { color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .button { border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px;
+      background: white; color: var(--ink); cursor: pointer; font-weight: 600; }
+    .button.primary { border-color: var(--navy); background: var(--navy); color: white; }
+    .hero { margin: 24px 0 20px; padding: 30px; border-radius: 14px;
+      background: linear-gradient(120deg, #122b45, #1c4760); color: white; }
+    .eyebrow { margin: 0 0 8px; color: #087e8b; font-size: 10px; font-weight: 800;
+      letter-spacing: .14em; text-transform: uppercase; }
+    .hero .eyebrow { color: #64d5d3; }
+    h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); line-height: 1.12;
+      letter-spacing: -.025em; overflow-wrap: anywhere; }
+    .hero-summary { max-width: 820px; margin: 14px 0 0; color: #e0eaf1; font-size: 15px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px; margin-top: 24px; }
+    .meta-card { min-width: 0; padding: 12px; border: 1px solid rgba(255,255,255,.19);
+      border-radius: 8px; background: rgba(255,255,255,.07); }
+    .meta-card span { display: block; color: #bed0df; font-size: 10px;
+      letter-spacing: .1em; text-transform: uppercase; }
+    .meta-card strong { display: block; margin-top: 3px; font-size: 13px; overflow-wrap: anywhere; }
+    .scope-note { margin: 16px 0 28px; padding: 14px 16px;
+      border: 1px solid #c7e3e6; border-left: 4px solid var(--teal);
+      border-radius: 8px; background: #e7f5f6; color: #263d4a; }
+    .scope-note strong { color: #123647; }
+    .section { margin: 34px 0; }
+    .section-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+    .section-number { flex: 0 0 auto; display: grid; place-items: center; width: 30px; height: 30px;
+      border-radius: 8px; background: #e2edf4; color: var(--navy); font-size: 11px; font-weight: 800; }
+    h2 { margin: 0; color: var(--navy); font-size: 22px; line-height: 1.25; letter-spacing: -.015em; }
+    .section-head p { margin: 4px 0 0; color: var(--muted); }
+    .executive-summary { margin: 0 0 16px; padding: 17px 18px;
+      border: 1px solid #cfe1e8; border-radius: 9px; background: #f0f7fa; font-size: 16px; font-weight: 600; }
+    .brief-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .brief-card, .roadmap-band { min-width: 0; padding: 15px; border: 1px solid var(--line);
+      border-radius: 10px; background: var(--paper); break-inside: avoid; }
+    .brief-card-head, .roadmap-band-head { display: flex; justify-content: space-between;
+      align-items: center; gap: 8px; margin-bottom: 10px; }
+    .brief-card h3, .roadmap-band h3 { color: var(--navy); font-size: 15px; }
+    .brief-card p { margin: 8px 0 0; }
+    .roadmap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .roadmap-band-head h3 { margin: 0; }
+    .roadmap-item { margin-top: 10px; padding: 11px; border-radius: 8px; background: var(--soft);
+      break-inside: avoid; }
+    .roadmap-item h4 { margin-bottom: 4px; }
+    .roadmap-item p { margin: 5px 0; }
+    .roadmap-item .finding-meta { margin: 6px 0; }
+    .recurring-panel { margin-top: 12px; padding: 15px; border: 1px solid #cfe1e8;
+      border-radius: 9px; background: #f0f7fa; break-inside: avoid; }
+    .recurring-panel h3 { color: var(--navy); font-size: 15px; }
+    .recurring-panel p { margin: 5px 0; color: var(--muted); }
+    .recurring-panel li { margin: 5px 0; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .metric-card { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .metric-label, .metric-note { display: block; color: var(--muted); }
+    .metric-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .metric-value { display: block; margin: 7px 0 2px; color: var(--navy); font-size: 29px; line-height: 1.1; }
+    .metric-note { font-size: 11px; }
+    .severity-panel { margin-top: 14px; padding: 17px 18px; border: 1px solid var(--line);
+      border-radius: 10px; background: var(--paper); }
+    .severity-panel h3 { margin: 0 0 9px; color: var(--navy); font-size: 14px; }
+    .severity-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .severity-row { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 10px; border-radius: 7px; background: var(--soft); }
+    .severity-name { display: flex; align-items: center; gap: 7px; }
+    .severity-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--info); }
+    .severity-dot.critical { background: var(--critical); }
+    .severity-dot.high { background: var(--high); }
+    .severity-dot.medium { background: var(--medium); }
+    .severity-dot.low { background: var(--low); }
+    .severity-dot.info { background: var(--info); }
+    .muted, .section-intro { color: var(--muted); }
+    .severity-panel .muted { margin: 10px 0 0; font-size: 12px; }
+    .finding-tools { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .finding-tools input { width: min(100%, 380px); padding: 9px 11px;
+      border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); }
+    .finding-card { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 14px;
+      margin: 12px 0; padding: 18px; border: 1px solid var(--line); border-radius: 11px;
+      border-left: 4px solid var(--info); background: var(--paper); break-inside: avoid; }
+    .finding-card.severity-critical { border-left-color: var(--critical); }
+    .finding-card.severity-high { border-left-color: var(--high); }
+    .finding-card.severity-medium { border-left-color: var(--medium); }
+    .finding-card.severity-low { border-left-color: var(--low); }
+    .finding-number { color: var(--faint); font: 700 11px ui-monospace, monospace; padding-top: 3px; }
+    .finding-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .finding-title-row .eyebrow { color: var(--teal); font-size: 9px; }
+    h3 { margin: 0; color: var(--ink); font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+    .priority { color: var(--navy); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .finding-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 11px 0 14px; color: var(--muted); font-size: 11px; }
+    .tag { display: inline-flex; align-items: center; padding: 3px 7px; border: 1px solid var(--line);
+      border-radius: 999px; background: var(--soft); }
+    .tag-severity { border-color: transparent; font-weight: 800; }
+    .tag-severity.critical { background: #fce8e9; color: var(--critical); }
+    .tag-severity.high { background: #fff0e8; color: var(--high); }
+    .tag-severity.medium { background: #fff7dc; color: var(--medium); }
+    .tag-severity.low { background: #e8f5ec; color: var(--low); }
+    .tag-severity.info { background: #edf1f6; color: var(--info); }
+    .tag-verification.verified { color: var(--low); }
+    .tag-verification.refuted { color: var(--critical); }
+    .tag-verification.candidate, .tag-verification.inconclusive { color: var(--medium); }
+    .tag-kev { border-color: #efc1c5; background: #fff2f2; color: var(--critical); font-weight: 700; }
+    .finding-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 16px; }
+    .finding-columns section { min-width: 0; padding: 13px; border-radius: 8px; background: var(--soft); }
+    h4 { margin: 0 0 8px; color: var(--navy); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+    .subheading { margin-top: 14px; }
+    .finding-columns p { margin: 7px 0; }
+    pre { margin: 8px 0; padding: 10px 12px; overflow-wrap: anywhere; white-space: pre-wrap;
+      border: 1px solid var(--line); border-radius: 7px; background: #edf1f5; color: #233144;
+      font: 11px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    code { font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; background: white; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 11px; border-bottom: 1px solid var(--line); text-align: left;
+      vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #edf2f6; color: #405166; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+    td { font-size: 12px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .empty-state { padding: 20px; border: 1px dashed #bdc8d3; border-radius: 9px; background: white; color: var(--muted); }
+    .empty-state h3 { margin-bottom: 6px; }
+    .empty-state p { margin: 3px 0; }
+    .method-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .impact-context { margin-top: 12px; padding: 11px; border-left: 3px solid var(--teal);
+      border-radius: 7px; background: #e9f2f6; }
+    .impact-context h4 { margin-bottom: 5px; }
+    .impact-context p { margin: 5px 0; }
+    .impact-values { display: flex; flex-wrap: wrap; gap: 12px; color: var(--navy); font-size: 12px; }
+    .method-card { padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: white; }
+    .method-card strong { display: block; margin-bottom: 4px; color: var(--navy); font-size: 12px; }
+    .method-card p { margin: 0; color: var(--muted); font-size: 12px; }
+    .report-footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    [hidden] { display: none !important; }
+    @media print {
+      html, body { background: white !important; color: #17202d !important; }
+      .page { max-width: none; margin: 0; padding: 0; }
+      .actions, .finding-tools { display: none !important; }
+      .hero { box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .section { margin: 22px 0; }
+      h2, h3, h4 { break-after: avoid; }
+      table { break-inside: auto; }
+      tr, .metric-card, .severity-row { break-inside: avoid; }
+      .finding-card, .brief-card, .roadmap-band, .roadmap-item, .recurring-panel { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+    @page {
+      size: A4; margin: 16mm 15mm 19mm;
+      @bottom-left { content: "WHAXON | Confidential"; color: #687487; font-size: 8pt; }
+      @bottom-right { content: "Page " counter(page); color: #687487; font-size: 8pt; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">W</div>
+        <div><div class="brand-name">WHAXON</div><div class="brand-sub">Security assessment report</div></div>
+      </div>
+      <div class="actions">
+        <button class="button" id="export-json" type="button">Export source JSON</button>
+        <button class="button primary" id="print-report" type="button">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="report-title">
+      <p class="eyebrow">Engagement report</p>
+      <h1 id="report-title">{{TITLE}}</h1>
+      <p class="hero-summary" id="findings-summary">{{FINDING_SUMMARY}}</p>
+      <div class="meta-grid">
+        <div class="meta-card"><span>Client</span><strong>{{CLIENT}}</strong></div>
+        <div class="meta-card"><span>Prepared by</span><strong>{{PREPARED_BY}}</strong></div>
+        <div class="meta-card"><span>Generated</span><strong>{{GENERATED}}</strong></div>
+        <div class="meta-card"><span>Classification</span><strong>{{CLASSIFICATION}}</strong></div>
+      </div>
+    </section>
+
+    <aside class="scope-note" aria-label="Evidence and report limitations">
+      <strong>Evidence snapshot.</strong> Recorded evidence only.
+      This report summarizes findings and jobs recorded by WHAXON, along with persisted coverage
+      records available for this engagement. A missing finding or an empty result does not establish that a target is free of vulnerabilities. Candidate or inconclusive findings are not verified findings.
+      No listed coverage gaps does not prove that every relevant check was performed.
+    </aside>
+
+    <section class="section" aria-labelledby="overview-heading">
+      <div class="section-head">
+        <span class="section-number">01</span>
+        <div><h2 id="overview-heading">Executive overview</h2>
+          <p>Counts describe the records in this report snapshot.</p>
+        </div>
+      </div>
+      {{OVERVIEW}}
+    </section>
+
+    <section class="section" aria-labelledby="brief-heading">
+      <div class="section-head">
+        <span class="section-number">02</span>
+        <div><h2 id="brief-heading">Executive brief</h2>
+          <p>The highest recorded priorities, with verification state and recommended action.</p>
+        </div>
+      </div>
+      {{BRIEF}}
+    </section>
+
+    <section class="section" aria-labelledby="roadmap-heading">
+      <div class="section-head">
+        <span class="section-number">03</span>
+        <div><h2 id="roadmap-heading">Remediation roadmap</h2>
+          <p>Group findings into deterministic urgency bands for review and planning.</p>
+        </div>
+      </div>
+      {{ROADMAP}}
+    </section>
+
+    <section class="section" aria-labelledby="findings-heading">
+      <div class="section-head">
+        <span class="section-number">04</span>
+        <div><h2 id="findings-heading">Technical findings</h2>
+          <p>Review verification state and recorded evidence before prioritizing action.</p>
+        </div>
+      </div>
+      <div class="finding-tools">
+        <input id="finding-search" type="search" placeholder="Filter findings by text or target" aria-label="Filter findings">
+        <span id="finding-result-count" class="muted"></span>
+      </div>
+      <div id="finding-list">{{FINDINGS}}</div>
+    </section>
+
+    <section class="section" aria-labelledby="coverage-heading">
+      <div class="section-head">
+        <span class="section-number">05</span>
+        <div><h2 id="coverage-heading">Coverage and untested work</h2>
+          <p>Persisted records of checks that were skipped or otherwise incomplete.</p>
+        </div>
+      </div>
+      {{COVERAGE}}
+    </section>
+
+    <section class="section" aria-labelledby="activity-heading">
+      <div class="section-head">
+        <span class="section-number">06</span>
+        <div><h2 id="activity-heading">Job history and provenance</h2>
+          <p>Source jobs that contributed records to this report.</p>
+        </div>
+      </div>
+      {{ACTIVITY}}
+    </section>
+
+    <section class="section" aria-labelledby="method-heading">
+      <div class="section-head">
+        <span class="section-number">07</span>
+        <div><h2 id="method-heading">Interpretation and limitations</h2>
+          <p>Use this report as an evidence summary, not as a claim of exhaustive coverage.</p>
+        </div>
+      </div>
+      <div class="method-list">
+        <div class="method-card"><strong>Verification</strong><p>Only findings explicitly marked verified have that recorded state. Candidate, inconclusive, and refuted outcomes remain distinct.</p></div>
+        <div class="method-card"><strong>Coverage</strong><p>Coverage gaps are shown when persisted. An empty gap list is not proof that all relevant checks were performed.</p></div>
+        <div class="method-card"><strong>Provenance</strong><p>Finding counts are deduplicated for readability. Job IDs and the job-history table retain attribution to recorded source work.</p></div>
+        <div class="method-card"><strong>Incident-cost context</strong><p>Published incident distributions provide context only. Finding-to-pattern mapping is WHAXON's derivation and does not estimate this client's losses.</p></div>
+      </div>
+    </section>
+
+    <footer class="report-footer">
+      <strong>WHAXON</strong> · Generated from persisted assessment records ·
+      <span>{{CLASSIFICATION}}</span>
+    </footer>
+  </main>
+
+  <script id="report-data" type="application/json">{{REPORT_JSON}}</script>
+  <script>
+    (function () {
+      var search = document.getElementById("finding-search");
+      var cards = Array.prototype.slice.call(document.querySelectorAll("[data-report-search]"));
+      var count = document.getElementById("finding-result-count");
+      function applyFilter() {
+        var query = search.value.toLowerCase().trim();
+        var visible = 0;
+        cards.forEach(function (card) {
+          var match = !query || card.getAttribute("data-report-search").indexOf(query) !== -1;
+          card.hidden = !match;
+          if (match) visible += 1;
+        });
+        if (count) count.textContent = visible + " of " + cards.length + " findings shown";
+      }
+      if (search) {
+        search.addEventListener("input", applyFilter);
+        applyFilter();
+      }
+      var printButton = document.getElementById("print-report");
+      if (printButton) printButton.addEventListener("click", function () { window.print(); });
+      var exportButton = document.getElementById("export-json");
+      if (exportButton) exportButton.addEventListener("click", function () {
+        var source = document.getElementById("report-data").textContent;
+        var blob = new Blob([source], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "whaxon-engagement-report.json";
+        link.click();
+        URL.revokeObjectURL(url);
+      });
+    }());
+  </script>
+</body>
+</html>
