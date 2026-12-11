@@ -31,6 +31,10 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 
 ---
 
+## AI assurance and evidence workflow adoption
+
+The [adoption backlog](docs/WHAXON_AI_ASSURANCE_ADOPTION.md) maps the 14-tool review to WA01–WA12, with acceptance criteria and links to the existing platform work. Start with offline advisory assurance, then evidence-to-fix lineage, provider and MCP governance, and review-only defensive telemetry.
+
 ## Authoritative Documentation Links
 
 - [Full Master Roadmap](WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md)
