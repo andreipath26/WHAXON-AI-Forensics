@@ -7,9 +7,9 @@
 
 ## How to use this backlog
 
-“Do everything competitors do” spans security-testing products, source-code scanners, API protection platforms, EDR/SIEM/SOAR vendors, and consulting or managed-service firms. Map each software capability to a native implementation or a qualified integration, then test the real workflow end to end. Human staffing and consulting delivery are separate from software feature parity.
+“Do everything competitors do” spans security-testing products, source-code scanners, API protection platforms, EDR/SIEM/SOAR vendors, and consulting or managed-service firms. Default to first-party WHAXON capabilities. Where customers need data exchange with their existing tools, build and test WHAXON-owned connectors end to end.
 
-For each item, record one of: **implemented and accepted**, **implemented but unqualified**, **partial**, **integrated**, or **not planned with owner approval**. Keep the distinction between an observation, an independently supported verification, and an unresolved result.
+For each item, record one of: **implemented and accepted**, **implemented but unqualified**, **partial**, **missing**, or **not planned with owner approval**. Keep the distinction between an observation, an independently supported verification, and an unresolved result.
 
 ## 1. Assessment, exposure, and asset coverage
 
@@ -112,7 +112,7 @@ For each item, record one of: **implemented and accepted**, **implemented but un
 - [ ] Add organization/project administration, invitations, researcher/customer collaboration roles where applicable, and auditable membership changes.
 - [ ] Support policy segmentation, engagement-specific rules, approvals, exceptions with expiry, and independent review of sensitive actions.
 - [ ] Add central audit search, immutable event history, actor attribution, retention policy, export, and tamper-evidence.
-- [ ] Provide multi-tenant sharing and partner/MSP operations only with explicit customer boundaries, delegated administration, and verifiable isolation.
+- [ ] Provide multi-tenant sharing and managed-service-provider operations with explicit customer boundaries, delegated administration, and verifiable isolation.
 - [ ] Add data-retention, deletion, residency, backup, restore, and export controls suitable for customer and regulatory requirements.
 - [ ] Maintain a permission and threat model for every API, CLI, UI, worker, integration, and headless operation path.
 
@@ -122,7 +122,7 @@ For each item, record one of: **implemented and accepted**, **implemented but un
 
 **Compared with:** Sekoia, HarfangLab, TEHTRIS, WithSecure, Darktrace, Rapid7, Orange Cyberdefense, Wavestone, Almond, Lexfo, Synacktiv, Quarkslab, SysDream, SCRT/Telsys, NCC Group.
 
-These competitors include SOC, EDR, MDR, incident-response, and consulting capabilities. Compare their software workflows separately from staffed service delivery; integrations must be tested end to end.
+These competitors include SOC, EDR, MDR, incident-response, and consulting capabilities. Build WHAXON's equivalent software workflows and measure them end to end.
 
 - [ ] Integrate with SIEM/event platforms for normalized event ingestion, CTI, detection-rule and alert-correlation references, retention/search metadata, case timelines, and evidence handoff.
 - [ ] Add supported alert/case imports with timelines, assignments, comments, notebook notes, edit attribution, and investigation exports.
