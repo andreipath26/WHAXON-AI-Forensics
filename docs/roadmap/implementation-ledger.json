@@ -5,12 +5,8 @@
   "reviewed_at": "2026-12-11",
   "baseline": {
     "branch": "main",
-    "commit": "50f096709a396a614d32f5e0459acc9024894bab",
-    "ci_run": {
-      "number": 3770,
-      "id": 48802945605,
-      "conclusion": "success"
-    }
+    "commit": "74a6dd74d5e20e4ecfc1fe7a7f7ed6c89b6b4ee4",
+    "ci_run": null
   },
   "status_definitions": {
     "present_bounded": "Relevant source/test evidence exists; broader acceptance or qualification remains open.",
@@ -27,14 +23,14 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "partial": 137,
-      "not_located": 95,
-      "present_bounded": 49,
+      "present_bounded": 80,
+      "partial": 121,
+      "not_located": 80,
       "needs_proof": 1
     },
     "acceptance_status": {
-      "open": 281,
-      "in_progress": 1
+      "in_progress": 53,
+      "open": 229
     }
   },
   "items": [
@@ -42,26 +38,88 @@
       "id": "A001",
       "label": "Asset graph",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/target_identity.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_target_identity.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_scope.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`src/whaxon/core/target_identity.py`, `scope.py`, and `store.py` represent normalized targets, scope and job/finding relationships. `tests/test_target_identity.py`, `tests/test_scope.py`. No general asset nodes/edges, graph persistence or asset history found.",
-      "gap": "`src/whaxon/core/target_identity.py`, `scope.py`, and `store.py` represent normalized targets, scope and job/finding relationships. `tests/test_target_identity.py`, `tests/test_scope.py`. No general asset nodes/edges, graph persistence or asset history found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Graph nodes, typed asset records, relations, and revision history exist. CI/security acceptance and complete target-service identity remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Asset graph on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -75,21 +133,87 @@
       "label": "Exploration graph",
       "domain": "Persistent intelligence and asset models",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/interfaces/web/templates/index.html"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_web_pages_unwired.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "The legacy UI contains a graph section in `src/whaxon/interfaces/web/templates/index.html` / `static/app.js`; `tests/test_web_pages_unwired.py` checks navigation activation only. No persisted exploration graph or graph-building service found.",
-      "gap": "The legacy UI contains a graph section in `src/whaxon/interfaces/web/templates/index.html` / `static/app.js`; `tests/test_web_pages_unwired.py` checks navigation activation only. No persisted exploration graph or graph-building service found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "The repository now has persisted exploration graph primitives; graph discovery, visual projection, and a connected UI are not part of this batch.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Exploration graph on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -103,25 +227,87 @@
       "label": "Shared worker memory",
       "domain": "Persistent intelligence and asset models",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
           "path": "src/whaxon/core/store.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/workflow.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_workflow.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`core/store.py` persists missions, plans, tasks, attempts and events; `core/workflow.py` defines durable workflow records. `tests/test_workflow.py` checks durable state. This is shared workflow state, not cross-worker AI memory/retrieval.",
-      "gap": "`core/store.py` persists missions, plans, tasks, attempts and events; `core/workflow.py` defines durable workflow records. `tests/test_workflow.py` checks durable state. This is shared workflow state, not cross-worker AI memory/retrieval.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment-scoped records and lesson retrieval exist, but cross-worker AI memory/context orchestration is not integrated.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Shared worker memory on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -134,18 +320,88 @@
       "id": "A004",
       "label": "Hypothesis ledger",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A001-A067.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No dedicated hypothesis entity/store or lifecycle found. Findings and AI proposal traces are adjacent concepts, not a hypothesis ledger.",
-      "gap": "No dedicated hypothesis entity/store or lifecycle found. Findings and AI proposal traces are adjacent concepts, not a hypothesis ledger.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Hypotheses can be stored as graph records with state and source links; a dedicated hypothesis workflow and UI remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Hypothesis ledger on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -159,25 +415,87 @@
       "label": "Goal ledger",
       "domain": "Persistent intelligence and asset models",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
           "path": "src/whaxon/core/store.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_ai_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_workflow.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`ai_runs.goal`, missions and plans persist goal-related information in `core/store.py`; `tests/test_ai_runs.py`, `tests/test_workflow.py`. No separate goal lifecycle with evidence links, status, ownership and history found.",
-      "gap": "`ai_runs.goal`, missions and plans persist goal-related information in `core/store.py`; `tests/test_ai_runs.py`, `tests/test_workflow.py`. No separate goal lifecycle with evidence links, status, ownership and history found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment objectives create goal nodes and evidence relations; full goal ownership, revision and completion lifecycle remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Goal ledger on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -190,26 +508,88 @@
       "id": "A006",
       "label": "Fact provenance",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/workflow.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
           "path": "src/whaxon/core/store.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_engine_v2_e2_json_contracts.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`core/workflow.py`’s `AIProposalTrace` binds request/source-record digests; evidence seals are in `core/store.py`. `tests/test_engine_v2_e2_json_contracts.py` validates proposal provenance. No general fact/provenance graph across all observations and inferences found.",
-      "gap": "`core/workflow.py`’s `AIProposalTrace` binds request/source-record digests; evidence seals are in `core/store.py`. `tests/test_engine_v2_e2_json_contracts.py` validates proposal provenance. No general fact/provenance graph across all observations and inferences found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Records carry source-row digests and evidence links. Provenance metadata is not an external signature or independent custody proof.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Fact provenance on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -223,25 +603,87 @@
       "label": "Confidence model",
       "domain": "Persistent intelligence and asset models",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/ai/providers/rules.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_rules_prior_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/severity.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`ai/providers/rules.py` adjusts confidence using prior-run history; `tests/test_rules_prior_runs.py` checks deterministic adjustment and bounds. `core/severity.py` is severity classification, not a calibrated confidence model for facts/findings.",
-      "gap": "`ai/providers/rules.py` adjusts confidence using prior-run history; `tests/test_rules_prior_runs.py` checks deterministic adjustment and bounds. `core/severity.py` is severity classification, not a calibrated confidence model for facts/findings.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Deterministic confidence scoring is implemented for lessons only; calibrated confidence across arbitrary facts/findings remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Confidence model on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -254,22 +696,88 @@
       "id": "A008",
       "label": "Historical knowledge",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/ai/prior_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_prior_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`ai/prior_runs.py` summarizes earlier runs; `tests/test_prior_runs.py`. It supports limited reuse/avoidance, not a reviewed, versioned knowledge/lesson system.",
-      "gap": "`ai/prior_runs.py` summarizes earlier runs; `tests/test_prior_runs.py`. It supports limited reuse/avoidance, not a reviewed, versioned knowledge/lesson system.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Reviewed lessons can be versioned and retrieved within their assessment; broad historical knowledge ingestion remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Historical knowledge on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -283,25 +791,87 @@
       "label": "Asset context retrieval",
       "domain": "Persistent intelligence and asset models",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/ai/prior_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_prior_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_rules_prior_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`ai/prior_runs.py` can summarize runs associated with a target; `tests/test_prior_runs.py`, `tests/test_rules_prior_runs.py`. No consolidated asset context from graph, evidence, findings, changes and history found.",
-      "gap": "`ai/prior_runs.py` can summarize runs associated with a target; `tests/test_prior_runs.py`, `tests/test_rules_prior_runs.py`. No consolidated asset context from graph, evidence, findings, changes and history found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Asset context joins current asset data, graph records and evidence refs; complete change, traffic, and workflow context remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Asset context retrieval on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -315,21 +885,87 @@
       "label": "Knowledge lifecycle",
       "domain": "Persistent intelligence and asset models",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/vulndb.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_vulndb.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`core/vulndb.py` updates NVD, EPSS and CISA KEV data and records update timestamps. `tests/test_vulndb.py`. This covers a specific vulnerability database, not general knowledge ingestion, review, versioning, staleness and withdrawal.",
-      "gap": "`core/vulndb.py` updates NVD, EPSS and CISA KEV data and records update timestamps. `tests/test_vulndb.py`. This covers a specific vulnerability database, not general knowledge ingestion, review, versioning, staleness and withdrawal.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Lesson lifecycle is versioned/reviewable; a general knowledge lifecycle with freshness, source ingestion and staleness rules remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Knowledge lifecycle on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -343,17 +979,87 @@
       "label": "Graph visualization",
       "domain": "Persistent intelligence and asset models",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_web_pages_unwired.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "A legacy graph page/navigation exists; `tests/test_web_pages_unwired.py` only verifies page activation. Without a persisted graph model and live service, the full requirement is not met.",
-      "gap": "A legacy graph page/navigation exists; `tests/test_web_pages_unwired.py` only verifies page activation. Without a persisted graph model and live service, the full requirement is not met.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Graph data is persisted and queryable; end-user graph visualization is not wired in this batch.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Graph visualization on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -366,18 +1072,88 @@
       "id": "A012",
       "label": "Assessment context snapshots",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/state_snapshot.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`core/state_snapshot.py` creates, verifies and restores offline state snapshots. Engine V2 state snapshot tests cover that behavior. It is not a semantic, per-assessment context snapshot with asset, hypothesis, lesson and provenance state.",
-      "gap": "`core/state_snapshot.py` creates, verifies and restores offline state snapshots. Engine V2 state snapshot tests cover that behavior. It is not a semantic, per-assessment context snapshot with asset, hypothesis, lesson and provenance state.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment snapshots now include core and historical assessment state with digest verification; restore/recovery qualification remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Assessment context snapshots on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S1"
       ],
@@ -842,22 +1618,88 @@
       "id": "A029",
       "label": "Positive lessons from verified findings",
       "domain": "Learning and adaptation",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/validator.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
           "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Verified findings exist (`core/validator.py`, `core/store.py`), but no reviewed lesson extraction/store was found.",
-      "gap": "Verified findings exist (`core/validator.py`, `core/store.py`), but no reviewed lesson extraction/store was found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Positive outcomes are supported by typed lessons and source references; automated extraction from verified findings is not integrated.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Positive lessons from verified findings on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -870,18 +1712,88 @@
       "id": "A030",
       "label": "Negative lessons from false positives",
       "domain": "Learning and adaptation",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A001-A067.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Validator/security regression tests exercise false-positive handling; no reusable, evidence-linked negative lesson lifecycle found.",
-      "gap": "Validator/security regression tests exercise false-positive handling; no reusable, evidence-linked negative lesson lifecycle found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Negative outcomes are representable as lessons; automated false-positive extraction and review workflow integration remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Negative lessons from false positives on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -894,18 +1806,88 @@
       "id": "A031",
       "label": "Cautionary lessons from inconclusive retests",
       "domain": "Learning and adaptation",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A001-A067.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Retest state exists in validator/V2; no lesson records for inconclusive outcomes found.",
-      "gap": "Retest state exists in validator/V2; no lesson records for inconclusive outcomes found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Inconclusive lessons are representable; automated retest extraction and caution propagation remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Cautionary lessons from inconclusive retests on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -919,17 +1901,87 @@
       "label": "Evidence-linked lesson extraction",
       "domain": "Learning and adaptation",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/workflow.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Proposal provenance and evidence references exist in `core/workflow.py` and V2 evidence records. No lesson extractor producing reviewed lessons from those records found.",
-      "gap": "Proposal provenance and evidence references exist in `core/workflow.py` and V2 evidence records. No lesson extractor producing reviewed lessons from those records found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Lesson source types and digests are validated; automated extraction from review/verification events remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Evidence-linked lesson extraction on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -942,18 +1994,88 @@
       "id": "A033",
       "label": "Lesson confidence and relevance scoring",
       "domain": "Learning and adaptation",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/ai/providers/rules.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Confidence adjustments exist in `ai/providers/rules.py`, but not scoring of lessons by evidence quality, target similarity, age and applicability.",
-      "gap": "Confidence adjustments exist in `ai/providers/rules.py`, but not scoring of lessons by evidence quality, target similarity, age and applicability.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Lesson relevance/confidence inputs and deterministic scoring are implemented; calibration against a labelled corpus remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Lesson confidence and relevance scoring on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -966,22 +2088,88 @@
       "id": "A034",
       "label": "Historical lesson retrieval",
       "domain": "Learning and adaptation",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/ai/prior_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_prior_runs.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`ai/prior_runs.py` retrieves same-target prior runs; `tests/test_prior_runs.py`. This is not retrieval of verified lessons.",
-      "gap": "`ai/prior_runs.py` retrieves same-target prior runs; `tests/test_prior_runs.py`. This is not retrieval of verified lessons.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Accepted applicable lessons can be retrieved deterministically inside their assessment; broader cross-assessment knowledge governance remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Historical lesson retrieval on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -994,18 +2182,88 @@
       "id": "A035",
       "label": "Lesson withdrawal and correction",
       "domain": "Learning and adaptation",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A001-A067.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No lesson status/version/withdrawal model found.",
-      "gap": "No lesson status/version/withdrawal model found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Lessons support revisions, review rejection, withdrawal, and audit events; reviewer policy and independent approval qualification remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Lesson withdrawal and correction on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -1018,18 +2276,88 @@
       "id": "A036",
       "label": "Lesson evidence history",
       "domain": "Learning and adaptation",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A001-A067.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No lesson-specific evidence/provenance history found.",
-      "gap": "No lesson-specific evidence/provenance history found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Lesson records bind source type/id/digest and preserve lifecycle events; immutable external evidence custody remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Lesson evidence history on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -1042,22 +2370,88 @@
       "id": "A037",
       "label": "Engagement-specific memory isolation",
       "domain": "Learning and adaptation",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/ai_advisory.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_engine_v2_ai_advisory.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "V2 records are mission/plan scoped; `core/ai_advisory.py` isolates requests by mission/provider identity. `tests/test_engine_v2_ai_advisory.py` tests identity isolation. A dedicated memory store does not exist to prove isolation for the proposed memory feature.",
-      "gap": "V2 records are mission/plan scoped; `core/ai_advisory.py` isolates requests by mission/provider identity. `tests/test_engine_v2_ai_advisory.py` tests identity isolation. A dedicated memory store does not exist to prove isolation for the proposed memory feature.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Organization membership and assessment-scoped retrieval/source links are enforced; adversarial multi-tenant acceptance remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Engagement-specific memory isolation on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -1070,18 +2464,88 @@
       "id": "A038",
       "label": "Shadow-mode evaluation before AI integration",
       "domain": "Learning and adaptation",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A001-A067.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No shadow-learning evaluation pipeline or comparison report found.",
-      "gap": "No shadow-learning evaluation pipeline or comparison report found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Shadow-mode lesson evaluation records usefulness without execution effects; full shadow-vs-control evaluation is not implemented.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Shadow-mode evaluation before AI integration on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -1094,18 +2558,88 @@
       "id": "A039",
       "label": "Measurement of memory usefulness",
       "domain": "Learning and adaptation",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A001-A067.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No lesson/memory usefulness metrics or benchmark found.",
-      "gap": "No lesson/memory usefulness metrics or benchmark found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment-scoped usefulness metrics are persisted; population-level benchmark and operational monitoring remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Measurement of memory usefulness on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S3"
       ],
@@ -2910,18 +4444,88 @@
       "id": "A111",
       "label": "Structured asset inventory",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Canonical target/scope and jobs/findings-by-target exist in `target_identity.py`, `scope.py`, and `store.py`; no first-class asset table, ownership, history or typed inventory.",
-      "gap": "Canonical target/scope and jobs/findings-by-target exist in `target_identity.py`, `scope.py`, and `store.py`; no first-class asset table, ownership, history or typed inventory.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Typed organization/assessment asset inventory, filters, lifecycle, context and history exist; product-level acceptance remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Structured asset inventory on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -2934,18 +4538,88 @@
       "id": "A112",
       "label": "Organization-level asset ownership",
       "domain": "Assets and assessment",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No organization/tenant entity or ownership model in the tree.",
-      "gap": "No organization/tenant entity or ownership model in the tree.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Organizations own assessments and asset records through membership-scoped storage; external identity-provider integration remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Organization-level asset ownership on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -2958,18 +4632,88 @@
       "id": "A113",
       "label": "Organization-level scope management",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Host-level `ScopeManager` and program-level `ProgramPolicy` scope entries exist; no organization ownership or tenant-scoped scope manager.",
-      "gap": "Host-level `ScopeManager` and program-level `ProgramPolicy` scope entries exist; no organization ownership or tenant-scoped scope manager.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Organization scope is versioned and audited; enforcement at every execution call site is outside this batch.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Organization-level scope management on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -2982,18 +4726,88 @@
       "id": "A114",
       "label": "Assessment-specific asset inventories",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Mission/plan/job/target records exist, but no assessment asset inventory with its own lifecycle.",
-      "gap": "Mission/plan/job/target records exist, but no assessment asset inventory with its own lifecycle.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assets are linked to individual assessments and historical inventory snapshots; portfolio migration remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Assessment-specific asset inventories on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3006,18 +4820,88 @@
       "id": "A115",
       "label": "Asset context summaries",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/ai/prior_runs.py::summarize"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`ai/prior_runs.py::summarize` summarizes prior runs by target; reports provide engagement summaries. No assembled asset profile with linked ownership, history and observations.",
-      "gap": "`ai/prior_runs.py::summarize` summarizes prior runs by target; reports provide engagement summaries. No assembled asset profile with linked ownership, history and observations.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Asset context includes linked graph records and evidence references; traffic and all workflow history are not yet assembled.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Asset context summaries on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3030,18 +4914,88 @@
       "id": "A116",
       "label": "Advanced asset filtering",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`findings_cmd.py` supports severity/kind/source filters and target grouping; no asset-query/filter service over an inventory.",
-      "gap": "`findings_cmd.py` supports severity/kind/source filters and target grouping; no asset-query/filter service over an inventory.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Inventory queries support type/status/text filters with bounded result limits; workload tuning remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Advanced asset filtering on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3054,18 +5008,88 @@
       "id": "A117",
       "label": "Finding-to-asset relationships",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`JobStore.findings_by_target` canonicalizes and groups results by target; no stable asset-ID foreign key or provenance relationship.",
-      "gap": "`JobStore.findings_by_target` canonicalizes and groups results by target; no stable asset-ID foreign key or provenance relationship.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Finding/evidence references link to stable assessment asset nodes after an explicit authorized job import; automatic job ownership binding remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Finding-to-asset relationships on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3078,18 +5102,88 @@
       "id": "A118",
       "label": "Asset change history",
       "domain": "Assets and assessment",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No asset revision/event history.",
-      "gap": "No asset revision/event history.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Asset updates, complete-snapshot removals and relinking are recorded in event history; long-term retention policy remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Asset change history on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3103,17 +5197,87 @@
       "label": "Target identity fingerprinting",
       "domain": "Assets and assessment",
       "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`target_identity.py` canonicalizes DNS/IP and scope tests cover DNS pinning; this is identity normalization, not behavioral/service fingerprint history.",
-      "gap": "`target_identity.py` canonicalizes DNS/IP and scope tests cover DNS pinning; this is identity normalization, not behavioral/service fingerprint history.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Canonical identity digest prevents duplicate host/asset records; behavioral/service fingerprinting and port-level identity remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Target identity fingerprinting on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3126,18 +5290,88 @@
       "id": "A120",
       "label": "External asset inventory synchronization",
       "domain": "Assets and assessment",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "implementation_status": "partial",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No external asset-sync adapter/service.",
-      "gap": "No external asset-sync adapter/service.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Snapshot-based external inventory synchronization supports completeness, deduplication and change history; vendor adapters are not included.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for External asset inventory synchronization on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3151,17 +5385,87 @@
       "label": "Structured scanner-result ingestion",
       "domain": "Assets and assessment",
       "implementation_status": "present_bounded",
-      "acceptance_status": "open",
-      "crosswalk_status": "PRESENT (bounded)",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Findings parsers and multiple tool adapters normalize tool output; adapter/parser tests cover integrated tools. Coverage is limited to integrated adapters, not arbitrary scanner schemas.",
-      "gap": "Findings parsers and multiple tool adapters normalize tool output; adapter/parser tests cover integrated tools. Coverage is limited to integrated adapters, not arbitrary scanner schemas.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Structured result ingestion is supported by existing parsers and the registered BBOT JSONL parser; arbitrary scanner schemas remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Structured scanner-result ingestion on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3174,18 +5478,88 @@
       "id": "A122",
       "label": "BBOT data ingestion",
       "domain": "Assets and assessment",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "TheHarvester exists, but it is not BBOT. No BBOT adapter/source path was found.",
-      "gap": "TheHarvester exists, but it is not BBOT. No BBOT adapter/source path was found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "BBOT JSONL output is parsed and registered with strict bounds; BBOT process execution and its separate sandbox/network qualification remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for BBOT data ingestion on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3198,18 +5572,88 @@
       "id": "A123",
       "label": "Reusable assessment templates",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Workflow proposals/plans and attachable chains exist; no reusable assessment-template lifecycle/catalog with versioning and instantiation acceptance.",
-      "gap": "Workflow proposals/plans and attachable chains exist; no reusable assessment-template lifecycle/catalog with versioning and instantiation acceptance.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Versioned assessment templates instantiate assets, records and relations with template provenance; lifecycle/catalog governance remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Reusable assessment templates on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3223,17 +5667,87 @@
       "label": "Assessment categorization",
       "domain": "Assets and assessment",
       "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Mission/job metadata can hold flexible metadata and the tool catalog has categories; no governed assessment taxonomy/category service.",
-      "gap": "Mission/job metadata can hold flexible metadata and the tool catalog has categories; no governed assessment taxonomy/category service.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment category metadata is stored; governed taxonomy, validation and reporting remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Assessment categorization on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3247,17 +5761,87 @@
       "label": "Assessment metadata management",
       "domain": "Assets and assessment",
       "implementation_status": "present_bounded",
-      "acceptance_status": "open",
-      "crosswalk_status": "PRESENT (bounded)",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`JobStore.create_mission`, `get_mission`, `update_mission_metadata`, workflow plans and reports persist mission context. This is not a full organization portfolio metadata system.",
-      "gap": "`JobStore.create_mission`, `get_mission`, `update_mission_metadata`, workflow plans and reports persist mission context. This is not a full organization portfolio metadata system.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment name, category, objective, scope and metadata have audited update paths; organization portfolio administration remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Assessment metadata management on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3270,18 +5854,88 @@
       "id": "A126",
       "label": "Assessment outcome tracking",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Job/mission/workflow terminal states, attempts/reconciliation and reports exist; no complete assessment outcome model accounting for unresolved and untested requirements.",
-      "gap": "Job/mission/workflow terminal states, attempts/reconciliation and reports exist; no complete assessment outcome model accounting for unresolved and untested requirements.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment outcomes support source links, unresolved state, resolution and events; full roadmap coverage reconciliation remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Assessment outcome tracking on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S8"
       ],
@@ -3654,18 +6308,88 @@
       "id": "A142",
       "label": "Goal-to-evidence relationships",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Missions have objectives; workflow attempts/evidence seals cite plan/task/attempt; no general graph edge from goal to supporting or contradicting evidence.",
-      "gap": "Missions have objectives; workflow attempts/evidence seals cite plan/task/attempt; no general graph edge from goal to supporting or contradicting evidence.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Goals and evidence records share the persisted graph and can be related; automated goal coverage derivation remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Goal-to-evidence relationships on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S9"
       ],
@@ -3678,18 +6402,88 @@
       "id": "A143",
       "label": "Unresolved assessment outcome tracking",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A111-A159.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Workflow attempt statuses/reconciliations distinguish uncertain/recovery cases, and reports disclose coverage; no unified assessment-level unresolved-outcome ledger.",
-      "gap": "Workflow attempt statuses/reconciliations distinguish uncertain/recovery cases, and reports disclose coverage; no unified assessment-level unresolved-outcome ledger.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Unresolved assessment outcomes and resolutions persist with source references and history; end-to-end reconciliation acceptance remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Unresolved assessment outcome tracking on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S9"
       ],
@@ -5627,21 +8421,87 @@
       "label": "More modular persistence services",
       "domain": "Database",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
           "path": "src/whaxon/core/store.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/vulndb.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`src/whaxon/core/store.py` contains a large `JobStore`; `src/whaxon/core/vulndb.py` is a separate store. The main operational store remains monolithic. Split persistence boundaries without breaking schema/recovery behavior.",
-      "gap": "`src/whaxon/core/store.py` contains a large `JobStore`; `src/whaxon/core/vulndb.py` is a separate store. The main operational store remains monolithic. Split persistence boundaries without breaking schema/recovery behavior.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment persistence is now a separate service over the existing JobStore; the underlying monolithic JobStore has not been decomposed.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for More modular persistence services on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5654,18 +8514,88 @@
       "id": "A225",
       "label": "Versioned database migrations",
       "domain": "Database",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_store.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`store.py` has inline schema setup and conditional `ALTER TABLE` changes, including sensitive-column migration state. No numbered/versioned migration runner was located. `tests/test_store.py` covers store and rollback behavior, not a full historical-schema upgrade matrix.",
-      "gap": "`store.py` has inline schema setup and conditional `ALTER TABLE` changes, including sensitive-column migration state. No numbered/versioned migration runner was located. `tests/test_store.py` covers store and rollback behavior, not a full historical-schema upgrade matrix.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Numbered checksummed migrations apply transactionally and preserve legacy rows; supported-version and release upgrade matrix remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Versioned database migrations on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5679,17 +8609,87 @@
       "label": "Database schema compatibility tests",
       "domain": "Database",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_store.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`tests/test_store.py` exercises initialization, CRUD, concurrent writes, workflow persistence and rollback. Dedicated old-schema fixtures and supported-version compatibility coverage were not established.",
-      "gap": "`tests/test_store.py` exercises initialization, CRUD, concurrent writes, workflow persistence and rollback. Dedicated old-schema fixtures and supported-version compatibility coverage were not established.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Tests cover migration restart and legacy job/finding preservation; representative historical schema fixtures and upgrade matrix remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Database schema compatibility tests on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5702,18 +8702,88 @@
       "id": "A227",
       "label": "Dedicated graph persistence",
       "domain": "Database",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A224-A282.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "No graph schema/store or graph persistence service was found; `store.py` has no graph tables.",
-      "gap": "No graph schema/store or graph persistence service was found; `store.py` has no graph tables.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Versioned graph records, relations, evidence links and indexes are persisted; graph query/consistency qualification remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Dedicated graph persistence on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5726,18 +8796,88 @@
       "id": "A228",
       "label": "Database query performance telemetry",
       "domain": "Database",
-      "implementation_status": "not_located",
-      "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A224-A282.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Indexes and database queries exist, but no query-duration or database performance telemetry service was found.",
-      "gap": "Indexes and database queries exist, but no query-duration or database performance telemetry service was found.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Assessment query latency and row counts are recorded by organization; dashboards, retention, and workload baselines remain open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Database query performance telemetry on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5750,18 +8890,88 @@
       "id": "A229",
       "label": "Targeted database indexing",
       "domain": "Database",
-      "implementation_status": "present_bounded",
-      "acceptance_status": "open",
-      "crosswalk_status": "Present, bounded",
+      "implementation_status": "partial",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A224-A282.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`store.py` creates indexes for jobs, lines, evidence, AI runs/steps, plans/tasks, approvals, workflow events and attempts. Workload-based review and performance evidence remain open.",
-      "gap": "`store.py` creates indexes for jobs, lines, evidence, AI runs/steps, plans/tasks, approvals, workflow events and attempts. Workload-based review and performance evidence remain open.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Targeted indexes are added for inventory, graph, history, outcomes and lessons; query-plan/performance evidence remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Targeted database indexing on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5775,21 +8985,87 @@
       "label": "Encrypted sensitive columns",
       "domain": "Database",
       "implementation_status": "present_bounded",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/sensitive_vault.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_store.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`store.py` protects sensitive reads/writes; `src/whaxon/core/sensitive_vault.py`, `sensitive_rekey.py` and `sensitive_artifact_rekey.py` implement vault/key rotation paths. `tests/test_store.py` covers SQL parsing and rollback cases. Complete query-shape, key-rotation and recovery coverage remains to be mapped.",
-      "gap": "`store.py` protects sensitive reads/writes; `src/whaxon/core/sensitive_vault.py`, `sensitive_rekey.py` and `sensitive_artifact_rekey.py` implement vault/key rotation paths. `tests/test_store.py` covers SQL parsing and rollback cases. Complete query-shape, key-rotation and recovery coverage remains to be mapped.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "New sensitive assessment fields use JobStore encryption and migration; full key-rotation, backup/restore, and adversarial query-shape coverage remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Encrypted sensitive columns on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5803,17 +9079,87 @@
       "label": "Durable notification outbox",
       "domain": "Database",
       "implementation_status": "partial",
-      "acceptance_status": "open",
+      "acceptance_status": "in_progress",
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/outbox.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`src/whaxon/core/outbox.py` and workflow event tables implement a durable workflow-event outbox. That is not a user notification delivery outbox with destination, retries, deduplication and delivery status.",
-      "gap": "`src/whaxon/core/outbox.py` and workflow event tables implement a durable workflow-event outbox. That is not a user notification delivery outbox with destination, retries, deduplication and delivery status.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Stage 1 candidate work is present; remaining acceptance and qualification are open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Durable notification outbox on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5826,22 +9172,88 @@
       "id": "A232",
       "label": "Database operation fault-injection tests",
       "domain": "Database",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_store.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_engine_v2_e5_state_snapshot.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`tests/test_store.py` includes rollback/failure cases; `tests/test_engine_v2_e5_state_snapshot.py` tests copy failures and recovery. No broad persistence/migration fault-injection matrix was located.",
-      "gap": "`tests/test_store.py` includes rollback/failure cases; `tests/test_engine_v2_e5_state_snapshot.py` tests copy failures and recovery. No broad persistence/migration fault-injection matrix was located.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Migration tests exercise rollback/fault behavior and legacy data preservation; full store-wide fault-injection remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Database operation fault-injection tests on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5878,26 +9290,88 @@
       "id": "A234",
       "label": "Database backup and restoration validation",
       "domain": "Database",
-      "implementation_status": "present_bounded",
-      "acceptance_status": "open",
-      "crosswalk_status": "Present, bounded",
+      "implementation_status": "partial",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_path_reference",
-          "path": "src/whaxon/core/state_snapshot.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_engine_v2_e5_backup_restore.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
         },
         {
-          "kind": "crosswalk_path_reference",
-          "path": "tests/test_engine_v2_e5_state_snapshot.py"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "`src/whaxon/core/state_snapshot.py` supports offline snapshot/verify/restore. `tests/test_engine_v2_e5_backup_restore.py` and `tests/test_engine_v2_e5_state_snapshot.py` cover queued work, uncertain in-flight work, tampering, broken DBs, symlinks, copy failures and restore safety. This is meaningful validation, but not full disaster-recovery qualification.",
-      "gap": "`src/whaxon/core/state_snapshot.py` supports offline snapshot/verify/restore. `tests/test_engine_v2_e5_backup_restore.py` and `tests/test_engine_v2_e5_state_snapshot.py` cover queued work, uncertain in-flight work, tampering, broken DBs, symlinks, copy failures and restore safety. This is meaningful validation, but not full disaster-recovery qualification.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Stage 1 candidate work is present; remaining acceptance and qualification are open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Database backup and restoration validation on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],
@@ -5910,18 +9384,88 @@
       "id": "A235",
       "label": "Per-engagement data isolation",
       "domain": "Database",
-      "implementation_status": "partial",
-      "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "implementation_status": "present_bounded",
+      "acceptance_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
-          "path": "part_A224-A282.md"
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_source_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_stage1_fixes.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store_jobstore.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_records.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provenance.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_schema_migrations.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bbot_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Mission/plan/task identifiers scope workflow records. No organization/tenant isolation model or comprehensive cross-engagement access-control suite was established.",
-      "gap": "Mission/plan/task identifiers scope workflow records. No organization/tenant isolation model or comprehensive cross-engagement access-control suite was established.",
-      "acceptance_criteria": [],
+      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "gap": "Organization membership gates assessment reads/writes; explicit source imports are audited and cross-assessment references are rejected; adversarial isolation acceptance remains open.",
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Per-engagement data isolation on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
       "workstreams": [
         "S15"
       ],

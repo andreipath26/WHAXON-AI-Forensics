@@ -356,6 +356,26 @@ def _signature_for(kind: str, data: dict) -> str:
 
 
 _SENSITIVE_COLUMNS = {
+    "organizations": ("name", "scope_json", "metadata_json"),
+    "organization_scope_events": ("scope_json", "actor_id"),
+    "assessments": ("name", "objective", "scope_json", "metadata_json", "outcome_json", "owner_id"),
+    "assets": ("canonical_target", "display_name", "ownership_json", "context_json", "fingerprint_json"),
+    "assessment_assets": ("added_by",),
+    "assessment_asset_events": ("snapshot_json", "provenance_json", "actor_id", "asset_id"),
+    "assessment_events": ("payload_json", "actor_id"),
+    "assessment_records": ("label", "data_json", "provenance_json", "withdrawal_reason", "created_by", "supersedes_id"),
+    "assessment_relations": ("source_id", "target_id", "provenance_json", "created_by"),
+    "assessment_evidence_refs": ("asset_id", "note", "job_id"),
+    "assessment_outcomes": ("summary", "reason", "source_record_ids_json", "resolution_note", "recorded_by", "resolved_by"),
+    "assessment_templates": ("name", "description", "template_json", "created_by"),
+    "inventory_syncs": ("source_metadata_json", "source_id", "imported_by"),
+    "assessment_lessons": ("record_json", "created_by"),
+    "assessment_lesson_events": ("payload_json", "actor_id"),
+    "assessment_lesson_evaluations": ("notes", "evaluated_by"),
+    "assessment_snapshots": ("document_json",),
+    "assessment_outcome_events": ("payload_json", "actor_id"),
+    "assessment_source_bindings": ("job_id", "bound_by"),
+    "inventory_asset_sources": ("source_id", "asset_id"),
     "jobs": ("target", "error"),
     "lines": ("text",),
     "findings": ("data_json", "raw_line", "enrichment_json", "verification_reason"),
@@ -374,6 +394,27 @@ _SENSITIVE_COLUMNS = {
     "task_attempts": ("result_json", "error"),
 }
 _SENSITIVE_PRIMARY_KEYS = {
+    "organizations": ("id",),
+    "organization_scope_events": ("id",),
+    "organization_memberships": ("organization_id", "principal_id"),
+    "assessments": ("id",),
+    "assets": ("id",),
+    "assessment_assets": ("assessment_id", "asset_id"),
+    "assessment_asset_events": ("id",),
+    "assessment_events": ("id",),
+    "assessment_records": ("id",),
+    "assessment_relations": ("id",),
+    "assessment_evidence_refs": ("id",),
+    "assessment_outcomes": ("id",),
+    "assessment_templates": ("id",),
+    "inventory_syncs": ("id",),
+    "assessment_lessons": ("revision_id",),
+    "assessment_lesson_events": ("id",),
+    "assessment_lesson_evaluations": ("id",),
+    "assessment_snapshots": ("id",),
+    "assessment_outcome_events": ("id",),
+    "assessment_source_bindings": ("assessment_id", "job_id"),
+    "inventory_asset_sources": ("assessment_id", "source_id", "asset_id"),
     "jobs": ("id",), "lines": ("job_id", "seq"), "findings": ("job_id", "seq"),
     "coverage": ("job_id", "seq"), "sessions": ("id",), "evidence": ("job_id", "seq"),
     "ai_runs": ("id",), "ai_run_steps": ("run_id", "seq"), "approvals": ("run_id", "seq"),
@@ -840,6 +881,8 @@ class JobStore:
                 "plan_id TEXT PRIMARY KEY, auth_epoch INTEGER NOT NULL DEFAULT 1, "
                 "revocation_in_flight INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL)"
             )
+            from .assessment_store import migrate_assessment_schema
+            migrate_assessment_schema(c)
             sensitive_migrated = self._migrate_sensitive_columns(c)
             har_redacted = self._migrate_har_sensitive_data(c)
         finally: c.close()
@@ -1418,6 +1461,20 @@ class JobStore:
             i += 1
         parts.append(projection[part_start:].strip())
 
+        # Only validate columns belonging to tables referenced by this query.
+        # A sensitive field name can also be a normal alias or a column on an
+        # unrelated table (for example, job_id).
+        source_clause = sql[from_start:]
+        source_tables = {
+            table
+            for table in _SENSITIVE_COLUMNS
+            if re.search(
+                rf"\b(?:FROM|JOIN)\s+(?:(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?){re.escape(table)}(?=\s|$|,|\))",
+                source_clause,
+                re.IGNORECASE,
+            )
+        }
+
         from .sensitive_vault import SensitiveVaultError
         for expression in parts:
             # Generated decrypt calls carry the exact source PK and authenticate
@@ -1426,6 +1483,8 @@ class JobStore:
                 continue
             searchable = re.sub(r"'(?:''|[^'])*'", "", expression)
             for table, columns in _SENSITIVE_COLUMNS.items():
+                if table not in source_tables:
+                    continue
                 for column in columns:
                     if not re.search(r"(?<![A-Za-z0-9_])" + re.escape(column) + r"(?![A-Za-z0-9_])", searchable, re.IGNORECASE):
                         continue
@@ -1656,6 +1715,12 @@ class JobStore:
                 return parameters
 
         raise ValueError(f"Unsupported write shape for sensitive table {table}; refusing plaintext write")
+
+    @property
+    def assessments(self):
+        """Return the organization-isolated assessment persistence service."""
+        from .assessment_store import AssessmentStore
+        return AssessmentStore(self)
 
     def _conn(self):
         c = sqlite3.connect(
