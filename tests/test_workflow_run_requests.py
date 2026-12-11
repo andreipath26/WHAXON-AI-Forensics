@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from whaxon.core import Core
+from whaxon.core.assessment_records import Assessment, Organization
 from whaxon.core.workflow import WorkflowPlan, WorkflowTask
 from whaxon.interfaces.cli import workflow_cmd
 from whaxon.interfaces.web.server import AsyncRunner, JobRegistry, create_app, create_app_factory
@@ -56,6 +57,30 @@ def test_run_request_uses_atomic_claim_and_lease_fencing(tmp_path):
         row["id"], claim["lease_token"], status="completed",
     )
     assert first.workflow_run_request(row["id"])["status"] == "completed"
+
+
+def test_assessment_workflow_context_is_authorized_and_kept_private(tmp_path):
+    core = _core(tmp_path)
+    core.assessment_store.create_organization(Organization("org", "Org"), "owner")
+    core.assessment_store.create_assessment(
+        Assessment("assessment", "org", "Assessment"), "owner", mission_id="m",
+    )
+    limits = {"max_tasks": 3, "max_attempts": 2, "max_concurrency": 1}
+    with pytest.raises(PermissionError):
+        core.enqueue_workflow_run("p", **limits)
+    with pytest.raises(PermissionError):
+        core.enqueue_workflow_run("p", principal_id="viewer", **limits)
+    request = core.enqueue_workflow_run("p", principal_id="owner", **limits)
+    # Client-facing queue records do not reveal organization or principal IDs.
+    assert "assessment_execution_context" not in request
+    claimed = core.workflow_requests.claim("worker")
+    assert claimed["assessment_execution_context"] == {
+        "assessment_id": "assessment",
+        "organization_id": "org",
+        "mission_id": "m",
+        "principal_id": "owner",
+        "run_request_id": request["id"],
+    }
 
 
 def test_stale_run_is_uncertain_not_automatically_replayed(tmp_path):

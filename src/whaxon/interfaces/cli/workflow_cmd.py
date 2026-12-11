@@ -1010,6 +1010,7 @@ def main(args: list[str] | None = None) -> int:
             core.configure_workflow_limits(
                 options.id, max_total_attempts=options.max_total_attempts,
                 max_concurrency=options.max_concurrency,
+                principal_id="local",
             )
             print(json.dumps({
                 "plan_id": options.id, "max_total_attempts": options.max_total_attempts,

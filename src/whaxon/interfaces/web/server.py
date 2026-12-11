@@ -1118,7 +1118,11 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         except ValidationError:
             return jsonify({"error": "execution limits must be positive and bounded"}), 400
         try:
-            queued = core.enqueue_workflow_run(plan_id, **run_request.model_dump())
+            queued = core.enqueue_workflow_run(
+                plan_id, principal_id=_request_actor(), **run_request.model_dump(),
+            )
+        except PermissionError as exc:
+            return jsonify({"error": str(exc)}), 403
         except ValueError as exc:
             return jsonify({"error": str(exc)}), (
                 404 if "unknown workflow plan" in str(exc) else 409

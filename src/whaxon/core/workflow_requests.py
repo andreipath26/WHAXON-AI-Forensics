@@ -25,6 +25,7 @@ class WorkflowRunQueue:
                         plan_id TEXT NOT NULL,
                         plan_digest TEXT NOT NULL,
                         limits_json TEXT NOT NULL,
+                        execution_context_json TEXT,
                         status TEXT NOT NULL DEFAULT 'queued',
                         owner TEXT,
                         lease_token TEXT,
@@ -55,6 +56,16 @@ class WorkflowRunQueue:
                     CREATE INDEX IF NOT EXISTS idx_workflow_worker_ready
                       ON workflow_worker_instances(status,heartbeat_at);
                 """)
+                columns = {
+                    row["name"] for row in conn.execute(
+                        "PRAGMA table_info(workflow_run_requests)"
+                    )
+                }
+                if "execution_context_json" not in columns:
+                    conn.execute(
+                        "ALTER TABLE workflow_run_requests "
+                        "ADD COLUMN execution_context_json TEXT"
+                    )
             finally:
                 conn.close()
 
@@ -127,6 +138,13 @@ class WorkflowRunQueue:
     @classmethod
     def _format(cls, row):
         data = dict(row)
+        context_raw = data.pop("execution_context_json", None)
+        if context_raw:
+            context = json.loads(context_raw)
+            context["run_request_id"] = data["id"]
+            data["assessment_execution_context"] = context
+        else:
+            data["assessment_execution_context"] = None
         raw = data.pop("limits_json")
         try:
             limits = json.loads(raw)
@@ -144,9 +162,44 @@ class WorkflowRunQueue:
         """Client-facing queue records never expose worker lease credentials."""
         value = cls._format(row)
         value.pop("lease_token", None)
+        value.pop("assessment_execution_context", None)
         return value
 
-    def enqueue(self, plan_id: str, *, limits: dict) -> dict:
+    @staticmethod
+    def _resolve_execution_context(connection, plan_id: str, principal_id: str | None):
+        plan = connection.execute(
+            "SELECT mission_id FROM workflow_plans WHERE id=?", (plan_id,),
+        ).fetchone()
+        if plan is None:
+            raise ValueError("unknown workflow plan")
+        rows = connection.execute(
+            "SELECT id,organization_id FROM assessments WHERE mission_id=?",
+            (plan["mission_id"],),
+        ).fetchall()
+        if not rows:
+            return None
+        if len(rows) != 1:
+            raise ValueError("workflow mission maps to multiple assessments")
+        if not isinstance(principal_id, str) or not principal_id.strip():
+            raise PermissionError("authenticated assessment principal is required to queue this workflow")
+        assessment = rows[0]
+        membership = connection.execute(
+            "SELECT role FROM organization_memberships "
+            "WHERE organization_id=? AND principal_id=?",
+            (assessment["organization_id"], principal_id),
+        ).fetchone()
+        if membership is None or membership["role"] not in ("owner", "admin", "member"):
+            raise PermissionError("principal cannot execute workflows for this assessment")
+        return {
+            "assessment_id": assessment["id"],
+            "organization_id": assessment["organization_id"],
+            "mission_id": plan["mission_id"],
+            "principal_id": principal_id,
+        }
+
+    def enqueue(
+        self, plan_id: str, *, limits: dict, principal_id: str | None = None,
+    ) -> dict:
         self._check_limits(limits)
         now = time.time()
         request_id = uuid.uuid4().hex
@@ -162,6 +215,13 @@ class WorkflowRunQueue:
                     raise ValueError("unknown workflow plan")
                 if plan["status"] == "cancel_requested":
                     raise ValueError("cannot enqueue cancelled workflow")
+                execution_context = self._resolve_execution_context(
+                    conn, plan_id, principal_id,
+                )
+                context_json = (
+                    json.dumps(execution_context, sort_keys=True, separators=(",", ":"))
+                    if execution_context is not None else None
+                )
                 existing = conn.execute(
                     "SELECT * FROM workflow_run_requests WHERE plan_id=? "
                     "AND status IN ('queued','running','uncertain')",
@@ -185,14 +245,17 @@ class WorkflowRunQueue:
                         ) from exc
                     if persisted_limits != limits:
                         raise ValueError("active workflow request has different limits")
+                    existing_context = existing["execution_context_json"]
+                    if existing_context != context_json:
+                        raise ValueError("active workflow request has different assessment context")
                     conn.execute("COMMIT")
                     return self._public_record(existing)
                 conn.execute(
                     "INSERT INTO workflow_run_requests "
-                    "(id,plan_id,plan_digest,limits_json,submitted_at) "
-                    "VALUES (?,?,?,?,?)",
+                    "(id,plan_id,plan_digest,limits_json,execution_context_json,submitted_at) "
+                    "VALUES (?,?,?,?,?,?)",
                     (request_id, plan_id, plan["digest"],
-                     json.dumps(limits, sort_keys=True), now),
+                     json.dumps(limits, sort_keys=True), context_json, now),
                 )
                 row = conn.execute(
                     "SELECT * FROM workflow_run_requests WHERE id=?",

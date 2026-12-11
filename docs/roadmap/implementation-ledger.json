@@ -5083,12 +5083,43 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/events.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/workflow_requests.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/__init__.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/runner.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/server.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_execution_bindings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_workflow_run_requests.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Finding/evidence references link to stable assessment asset nodes after an explicit authorized job import; automatic job ownership binding remains open.",
+      "source_assessment": "Assessment-backed Engine V2 workflow submissions persist authenticated assessment context from the plan's mission mapping. Before JobStarted is delivered or an external tool is dispatched, the worker rechecks membership and the unique mission mapping, then atomically persists the job, assessment-execution binding, and audit event. Legacy jobs retain the owner/admin explicit-import path.",
+      "gap": "Automatic binding is limited to newly dispatched Engine V2 jobs in assessment-backed workflows. Historical jobs remain explicit imports, and neither binding type authenticates external target ownership.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Finding-to-asset relationships on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Verify the queue derives assessment context only from the persisted workflow mission, rejects missing principals, non-writers, and ambiguous mission mappings, and does not expose attribution in client-facing queue records.",
+        "Verify the synchronous JobStarted preflight rechecks current assessment membership and mission mapping and atomically persists the job, assessment-execution binding, and audit event before ordinary event handlers or external dispatch.",
+        "Preserve owner/admin-only explicit imports, cross-organization isolation, finding/evidence provenance and rollback guarantees; allow linked records from either exact binding type.",
+        "Run the full CI matrix and protected-file workflows on the exact candidate SHA before merge."
       ],
       "workstreams": [
         "S8"

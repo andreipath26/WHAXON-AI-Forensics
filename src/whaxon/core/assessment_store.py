@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import nullcontext
 import math
 import time
 from dataclasses import asdict, is_dataclass
@@ -197,6 +198,24 @@ SCHEMA_MIGRATIONS = (
         ALTER TABLE assessment_evidence_refs
             ADD COLUMN linked_at REAL NOT NULL DEFAULT 0;
         UPDATE assessment_evidence_refs SET linked_at=acquired_at WHERE linked_at=0;
+        """,
+    ),
+    Migration(
+        3,
+        "assessment execution job bindings",
+        """
+        CREATE TABLE assessment_execution_bindings (
+            job_id TEXT PRIMARY KEY,
+            assessment_id TEXT NOT NULL,
+            organization_id TEXT NOT NULL,
+            mission_id TEXT NOT NULL,
+            run_request_id TEXT NOT NULL,
+            binding_kind TEXT NOT NULL CHECK(binding_kind='assessment_execution'),
+            bound_by TEXT NOT NULL,
+            bound_at REAL NOT NULL
+        );
+        CREATE INDEX idx_assessment_execution_bindings_assessment
+            ON assessment_execution_bindings(organization_id,assessment_id);
         """,
     ),
 )
@@ -1011,6 +1030,126 @@ class AssessmentStore:
         finally:
             connection.close()
 
+    def bind_execution_job(
+        self, context: dict, job_id: str, *, tool_id: str, lease_token: str | None = None,
+    ) -> dict:
+        """Atomically bind a new Engine V2 job to its authorized assessment run.
+
+        The context is persisted by the trusted workflow queue and is never
+        accepted from an API request body. This records assessment execution
+        context; it does not authenticate ownership of the external target.
+        """
+        required = ("assessment_id", "organization_id", "mission_id", "principal_id", "run_request_id")
+        if not isinstance(context, dict) or any(
+            not isinstance(context.get(key), str) or not context[key].strip()
+            for key in required
+        ):
+            raise PermissionError("complete persisted assessment execution context is required")
+        if not isinstance(job_id, str) or not job_id.strip():
+            raise ValueError("job_id is required")
+        if not isinstance(tool_id, str) or not tool_id.strip():
+            raise ValueError("tool_id is required")
+        lock = getattr(self.job_store, "_lock", None) or nullcontext()
+        with lock:
+            connection = self._conn()
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+                assessment = connection.execute(
+                    "SELECT organization_id,mission_id FROM assessments WHERE id=?",
+                    (context["assessment_id"],),
+                ).fetchone()
+                if assessment is None or (
+                    assessment["organization_id"] != context["organization_id"]
+                    or assessment["mission_id"] != context["mission_id"]
+                ):
+                    raise PermissionError("assessment execution context no longer matches the persisted assessment")
+                mapped = connection.execute(
+                    "SELECT id,organization_id FROM assessments WHERE mission_id=?",
+                    (context["mission_id"],),
+                ).fetchall()
+                if len(mapped) != 1 or mapped[0]["id"] != context["assessment_id"]:
+                    raise PermissionError("mission does not resolve to exactly one assessment")
+                self._membership(
+                    connection, context["organization_id"], context["principal_id"], write=True,
+                )
+                marker = connection.execute(
+                    "SELECT 1 FROM engine_v2_execution_jobs WHERE job_id=?",
+                    (job_id,),
+                ).fetchone()
+                if marker is None:
+                    raise PermissionError("job is not marked as a supervised Engine V2 execution")
+                imported = connection.execute(
+                    "SELECT assessment_id,organization_id FROM assessment_source_bindings "
+                    "WHERE job_id=? LIMIT 1",
+                    (job_id,),
+                ).fetchone()
+                if imported is not None:
+                    raise PermissionError("explicitly imported jobs cannot be rebound as assessment executions")
+                existing = connection.execute(
+                    "SELECT * FROM assessment_execution_bindings WHERE job_id=?",
+                    (job_id,),
+                ).fetchone()
+                if existing is not None:
+                    if (
+                        existing["assessment_id"] == context["assessment_id"]
+                        and existing["organization_id"] == context["organization_id"]
+                        and existing["mission_id"] == context["mission_id"]
+                        and existing["run_request_id"] == context["run_request_id"]
+                        and existing["bound_by"] == context["principal_id"]
+                    ):
+                        connection.commit()
+                        return dict(existing)
+                    raise PermissionError("job is already bound to another assessment execution")
+                job = connection.execute(
+                    "SELECT 1 FROM jobs WHERE id=?", (job_id,),
+                ).fetchone()
+                if job is None:
+                    connection.execute("INSERT INTO jobs (id) VALUES (?)", (job_id,))
+                now = time.time()
+                binding = {
+                    "job_id": job_id,
+                    "assessment_id": context["assessment_id"],
+                    "organization_id": context["organization_id"],
+                    "mission_id": context["mission_id"],
+                    "run_request_id": context["run_request_id"],
+                    "bound_by": context["principal_id"],
+                    "bound_at": now,
+                }
+                binding["binding_kind"] = "assessment_execution"
+                connection.execute(
+                    "INSERT INTO assessment_execution_bindings "
+                    "(job_id,assessment_id,organization_id,mission_id,run_request_id,binding_kind,bound_by,bound_at) "
+                    "VALUES (?,?,?,?,?,?,?,?)",
+                    tuple(binding[key] for key in (
+                        "job_id", "assessment_id", "organization_id", "mission_id",
+                        "run_request_id", "binding_kind", "bound_by", "bound_at",
+                    )),
+                )
+                connection.execute(
+                    "INSERT INTO assessment_events "
+                    "(id,organization_id,assessment_id,event_type,actor_id,payload_json,occurred_at) "
+                    "VALUES (?,?,?,?,?,?,?)",
+                    (_id("assessment-event"), context["organization_id"],
+                     context["assessment_id"], "assessment_execution_job_bound",
+                     context["principal_id"], _json({
+                         "job_id": job_id,
+                         "tool_id": tool_id,
+                         "mission_id": context["mission_id"],
+                         "run_request_id": context["run_request_id"],
+                         "binding_kind": "assessment_execution",
+                         "lease_token_present": bool(lease_token),
+                         "external_ownership_authenticated": False,
+                     }), now),
+                )
+                connection.commit()
+                return binding
+            except Exception:
+                if connection.in_transaction:
+                    connection.rollback()
+                raise
+            finally:
+                connection.close()
+
     def bind_job_source(
         self, assessment_id: str, job_id: str, actor_id: str,
     ) -> dict:
@@ -1043,6 +1182,13 @@ class AssessmentStore:
                 "SELECT 1 FROM jobs WHERE id=?", (job_id,),
             ).fetchone() is None:
                 raise ValueError("job source does not exist")
+            execution_owner = connection.execute(
+                "SELECT assessment_id,organization_id FROM assessment_execution_bindings "
+                "WHERE job_id=?",
+                (job_id,),
+            ).fetchone()
+            if execution_owner is not None:
+                raise PermissionError("assessment-execution jobs cannot be imported as legacy sources")
             existing = connection.execute(
                 "SELECT assessment_id,organization_id,job_id,binding_kind,bound_by,bound_at "
                 "FROM assessment_source_bindings WHERE assessment_id=? AND job_id=?",
@@ -1140,12 +1286,16 @@ class AssessmentStore:
             binding = connection.execute(
                 "SELECT 1 FROM assessment_source_bindings "
                 "WHERE assessment_id=? AND organization_id=? AND job_id=? "
-                "AND binding_kind='explicit_import'",
-                (assessment_id, organization_id, job_id),
+                "AND binding_kind='explicit_import' "
+                "UNION ALL "
+                "SELECT 1 FROM assessment_execution_bindings "
+                "WHERE assessment_id=? AND organization_id=? AND job_id=? LIMIT 1",
+                (assessment_id, organization_id, job_id,
+                 assessment_id, organization_id, job_id),
             ).fetchone()
             if binding is None:
                 raise PermissionError(
-                    "job source must be explicitly bound to this assessment before linking records"
+                    "job source must be bound to this assessment before linking records"
                 )
             if source_type not in {"finding", "evidence"}:
                 raise ValueError("unsupported source type")
