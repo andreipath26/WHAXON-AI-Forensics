@@ -1549,8 +1549,9 @@ def test_workflow_integrity_detects_persisted_plan_and_dag_tampering(tmp_path):
     conn = store._conn()
     try:
         conn.execute(
-            "UPDATE workflow_tasks SET target='192.0.2.99' "
-            "WHERE plan_id='p' AND task_key='recon'"
+            "UPDATE workflow_tasks SET target=? "
+            "WHERE plan_id=? AND task_key=?",
+            ("192.0.2.99", "p", "recon"),
         )
     finally:
         conn.close()
