@@ -6883,7 +6883,7 @@ class JobStore:
             c = self._conn()
             try:
                 c.execute("INSERT OR REPLACE INTO approvals (run_id, seq, user, answer, note, at) VALUES (?, ?, ?, ?, ?, ?)", (run_id, int(seq), user, answer, note, time.time()))
-                c.execute("UPDATE ai_runs SET status='running', pending_question='' WHERE id=? AND status='waiting'", (run_id,))
+                c.execute("UPDATE ai_runs SET status=?, pending_question=? WHERE id=? AND status=?", ("running", "", run_id, "waiting"))
             finally: c.close()
 
     def list_approvals(self, run_id):
