@@ -2,9 +2,9 @@
 
 # WHAXON
 
-> **Scope and repository status — 2026-12-11:** Previously assistant-authored solo-v1.0 completion and HOLD-lift claims do not reduce the requested scope. All roadmap capabilities remain in scope; unsupported or unadmitted states are implementation gaps.
+> **Scope — 2026-12-11:** All roadmap capabilities remain in scope; no owner-approved exclusion or deferral is recorded.
 >
-> **Repository status — 2026-12-11:** PR #326 is merged at `bba4594cee832dda597a7bbd22f30d81709a7250`. Its exact PR-head CI run [#3768](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48797655506) passed. Post-merge run [#3769](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48799650068) exposed two issues: a supervised-AI UI readiness race (Python 3.12) and a timeout regression test whose 0.3-second budget could expire before a synchronous provider began (Python 3.11). This update fixes both; the exact-head CI result for the update is authoritative. Full-roadmap implementation and qualification remain active, and release status remains **HOLD**.
+> **Operating status — 2026-12-11:** Engine V2 is active and deployed, as confirmed by the project owner. The bug-bounty module is also owner-confirmed active and deployed; this change does not modify that subsystem. Main is at `87ea42745585a9892642ba6642821d4011378fff` after PR #331. Exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. Full-roadmap implementation and formal qualification work remain active; open qualification items do not mean the Engine V2 implementation or deployment is on hold.
 
 ### A001–A282 implementation ledger
 
@@ -14,7 +14,7 @@ Track current source evidence and remaining work in the [machine-readable JSON l
 
 **Discover responsibly. Validate independently. Keep the evidence. Verify remediation.**
 
-[![CI](https://github.com/andreipath26/WHAXON/actions/workflows/ci.yml/badge.svg)](https://github.com/andreipath26/WHAXON/actions/workflows/ci.yml)
+[![CI](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/workflows/ci.yml/badge.svg)](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/workflows/ci.yml)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![Python: 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)](pyproject.toml)
 [![Status: Implementation active](https://img.shields.io/badge/status-implementation%20active-yellow)](#project-status)
@@ -34,7 +34,7 @@ A scan can indicate a potential weakness. It does not prove that a vulnerability
 WHAXON is designed for security practitioners, maintainers, and researchers who want to distinguish **observations**, **supported verification results**, and **unresolved uncertainty**—without treating AI output or a tool's exit code as proof.
 
 > [!IMPORTANT]
-> **Project status: full-scope implementation active; Engine V2 HOLD.** The previous solo-v1.0 release candidate and HOLD-lift statements were assistant-authored and are superseded. The user directed implementation of all roadmap capabilities. Existing code is partial evidence; no release or deployment is authorized by this README. See [Project status](#project-status).
+> **Project status: full-scope implementation active; Engine V2 active and deployed (owner-confirmed).** Implementation, acceptance, and formal qualification work continue across the roadmap. Open items do not put Engine V2 on hold. See [Project status](#project-status).
 
 ## At a glance
 
@@ -87,7 +87,7 @@ The goal is **traceable security decisions**, not the largest possible number of
 ### Install for evaluation
 
 ```bash
-git clone https://github.com/andreipath26/WHAXON.git
+git clone https://github.com/andreipath26/WHAXON-AI-Forensics.git
 cd WHAXON
 
 python3 -m venv .venv
@@ -298,10 +298,10 @@ WHAXON explores a **model-API-key-free communication path** inspired by the [Zal
 | Shared Engine V2 workflow service | **Implemented in part; full acceptance open** |
 | Systemd transient unit confinement and egress filtering | **Implemented in part; full qualification open** |
 | V2 operator web workspace | **Pages/routes exist; full wiring and UI acceptance open** |
-| Full-scope release decision | **HOLD — implementation and qualification open** |
+| Full-scope implementation and qualification | **Active; remaining roadmap and qualification items are open** |
 | Enterprise SaaS / PTaaS / BAS features | **Active implementation work** |
 
-The repository remains on **HOLD for release** while the full roadmap and qualification gates remain open. PR #326 and its passing exact-head CI are implementation evidence, not release acceptance. Consult the current [full-scope roadmap](WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md), [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md), and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md). For evidence and gate details, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
+Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation and formal qualification work remain open; the remaining checklist is not an operational hold. Consult the current [full-scope roadmap](WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md), [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md), and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md). For evidence and gate details, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
 
 ## Documentation
 
@@ -323,7 +323,7 @@ The repository remains on **HOLD for release** while the full roadmap and qualif
 
 Contributions from security engineers, maintainers, researchers, technical writers, and testers are welcome, especially for **correctness, evidence integrity, responsible assessment workflows, integration reliability, accessibility, and reproducible tests**.
 
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request; the repository uses a contributor license agreement (CLA). Use [GitHub Issues](https://github.com/andreipath26/WHAXON/issues) for bugs or proposals **that do not contain sensitive vulnerability details**.
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request; the repository uses a contributor license agreement (CLA). Use [GitHub Issues](https://github.com/andreipath26/WHAXON-AI-Forensics/issues) for bugs or proposals **that do not contain sensitive vulnerability details**.
 
 **Security disclosures:** do not report an exploitable WHAXON vulnerability in a public issue. Follow [SECURITY.md](SECURITY.md) for the private reporting process.
 
@@ -339,6 +339,6 @@ Use WHAXON only against systems you own or have **explicit authorization** to as
 
 **WHAXON — from security observations to defensible evidence.**
 
-[Explore the roadmap](ROADMAP.md) · [Report a bug](https://github.com/andreipath26/WHAXON/issues) · [Read the security policy](SECURITY.md)
+[Explore the roadmap](ROADMAP.md) · [Report a bug](https://github.com/andreipath26/WHAXON-AI-Forensics/issues) · [Read the security policy](SECURITY.md)
 
 </div>
