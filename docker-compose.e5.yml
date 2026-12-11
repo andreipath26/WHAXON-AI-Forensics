@@ -2,6 +2,7 @@
 # separate, intentionally unchanged Metasploitable laboratory definition.
 # Requires explicit credentials via environment or a protected .env file.
 # Deploy only after reviewing network, scope, secrets and host permissions.
+# WHAXON_E5_SENSITIVE_KEY_FILE must point to a raw, 32-byte operator-managed key.
 # CPU, memory, and process limits are finite by default; tune via environment for the host.
 services:
   web:
@@ -28,6 +29,7 @@ services:
       WHAXON_TLS_CERT: /run/e5-cert.pem
       WHAXON_TLS_KEY: /run/e5-key.pem
       WHAXON_DATA: /data
+      WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key
       HOME: /tmp
       WHAXON_V2_EXTERNAL_WORKER: "1"
       WHAXON_AUTH_USER: ${WHAXON_AUTH_USER:?Set a non-default WHAXON_AUTH_USER}
@@ -36,6 +38,7 @@ services:
       - e5-state:/data
       - "${WHAXON_E5_TLS_DIR:?Provide E5 TLS directory}/cert.pem:/run/e5-cert.pem:ro"
       - "${WHAXON_E5_TLS_DIR:?Provide E5 TLS directory}/key.pem:/run/e5-key.pem:ro"
+      - "${WHAXON_E5_SENSITIVE_KEY_FILE:?Set operator-managed 32-byte key path}:/run/whaxon-sensitive-vault.key:ro
     ports:
       - "127.0.0.1:5001:5001"
 
@@ -56,9 +59,11 @@ services:
       - no-new-privileges:true
     environment:
       WHAXON_DATA: /data
+      WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key
       HOME: /tmp
     volumes:
       - e5-state:/data
+      - "${WHAXON_E5_SENSITIVE_KEY_FILE:?Set operator-managed 32-byte key path}:/run/whaxon-sensitive-vault.key:ro"
     command:
       - whaxon
       - workflow

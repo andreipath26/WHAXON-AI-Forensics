@@ -114,3 +114,15 @@ def test_g01_bootstrap_failure_does_not_replace_an_existing_report(tmp_path):
     ensure_failure(artifact, RuntimeError("later failure"))
 
     assert json.loads(artifact.read_text(encoding="utf-8"))["status"] == "complete"
+
+
+def test_g01_runner_receives_ephemeral_sensitive_vault_key():
+    root = Path(__file__).resolve().parents[1]
+    compose = (root / "docker-compose.g01-lab.yml").read_text(encoding="utf-8")
+    workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    runner = compose.split("  sqli-fixture:", 1)[0]
+    assert "WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key" in runner
+    assert "${G01_SENSITIVE_KEY_FILE:?set a CI-only sensitive key path}" in runner
+    assert "openssl rand 32 > \"$G01_VAULT_KEY_FILE\"" in workflow
+    assert "chmod 0400 \"$G01_VAULT_KEY_FILE\"" in workflow
+    assert "rm -f -- \"$G01_SENSITIVE_KEY_FILE\"" in workflow

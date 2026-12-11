@@ -125,3 +125,12 @@ def test_core_uid_runtime_directory_is_owned_by_application_services():
 
     confinement = _unit("whaxon-network-confinement.service")["Service"]
     assert "whaxon-core" not in confinement.get("ReadWritePaths", "").split()
+
+
+def test_systemd_services_use_the_shared_operator_sensitive_key():
+    for filename in ("whaxon.service", "whaxon-workflow-worker.service"):
+        service = _unit(filename)["Service"]
+        assert (
+            "WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key"
+            in service["Environment"].split()
+        )

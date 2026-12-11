@@ -64,6 +64,10 @@ jobs:
           sudo chmod 0600 /etc/whaxon/provider-egress.key
           sudo mkdir -p /opt/whaxon /var/lib/whaxon/data
           sudo chown -R whaxon:whaxon /opt/whaxon /var/lib/whaxon
+          sudo install -d -o whaxon -g whaxon-egress -m 0700 /var/lib/whaxon/keys
+          sudo sh -c 'umask 077; openssl rand 32 > /var/lib/whaxon/keys/sensitive-vault.key'
+          sudo chown whaxon:whaxon-egress /var/lib/whaxon/keys/sensitive-vault.key
+          sudo chmod 0400 /var/lib/whaxon/keys/sensitive-vault.key
           sudo python3 -m venv /opt/whaxon/.venv
           sudo /opt/whaxon/.venv/bin/pip install "$(echo dist/*.whl)[web]"
           printf '%s\n' 'WHAXON_AUTH_USER=ci-operator' \
@@ -162,7 +166,8 @@ jobs:
         run: |
           sudo systemctl stop whaxon.service whaxon-workflow-worker.service \
             whaxon-provider-egress.service whaxon-network-confinement.service || true
-          sudo rm -f /etc/whaxon.env /etc/whaxon/provider-egress.key
+          sudo rm -f /etc/whaxon.env /etc/whaxon/provider-egress.key \
+            /var/lib/whaxon/keys/sensitive-vault.key
 
   engine-v2-e5-docker-deployment:
     needs: plan
@@ -184,8 +189,13 @@ jobs:
             -addext "subjectAltName=IP:127.0.0.1,DNS:localhost" \
             -keyout "$tls_dir/key.pem" -out "$tls_dir/cert.pem"
           chmod 644 "$tls_dir/cert.pem"
-          sudo chown 1000 "$tls_dir/key.pem"
+          sudo chown 1000:1000 "$tls_dir/key.pem"
+          vault_key=$(mktemp "$RUNNER_TEMP/whaxon-e5-vault.XXXXXX")
+          openssl rand 32 > "$vault_key"
+          chmod 0400 "$vault_key"
+          sudo chown 1000:1000 "$vault_key"
           echo "WHAXON_E5_TLS_DIR=$tls_dir" >> "$GITHUB_ENV"
+          echo "WHAXON_E5_SENSITIVE_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
       - name: Validate isolated E5 Compose configuration
         run: docker compose -f docker-compose.e5.yml config --quiet
       - name: Build and start both supervised E5 services
@@ -413,9 +423,13 @@ jobs:
         run: |
           docker compose -f docker-compose.e5.yml ps || true
           docker compose -f docker-compose.e5.yml logs --tail=80 || true
-      - name: Tear down without deleting evidence volume
+      - name: Tear down without deleting evidence volume and remove ephemeral key
         if: always()
-        run: docker compose -f docker-compose.e5.yml down || true
+        run: |
+          docker compose -f docker-compose.e5.yml down || true
+          if [ -n "${WHAXON_E5_SENSITIVE_KEY_FILE:-}" ]; then
+            rm -f -- "$WHAXON_E5_SENSITIVE_KEY_FILE"
+          fi
 
   test:
     needs: plan
@@ -452,6 +466,14 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends pandoc weasyprint
 
+      - name: Provision ephemeral sensitive vault key for tests
+        run: |
+          set -eu
+          vault_key="$RUNNER_TEMP/whaxon-test-vault.key"
+          umask 077
+          openssl rand 32 > "$vault_key"
+          chmod 0400 "$vault_key"
+
       - name: Install (core + dev)
         run: |
           python -m pip install --upgrade pip
@@ -479,6 +501,7 @@ jobs:
         if: matrix.python-version == '3.11'
         id: g02-pytest
         env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-test-vault.key
           SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           TESTED_SHA: ${{ github.sha }}
           WORKFLOW_RUN_ID: ${{ github.run_id }}
@@ -497,6 +520,8 @@ jobs:
 
       - name: Pytest (Python 3.12 and 3.13 lanes)
         if: matrix.python-version != '3.11'
+        env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-test-vault.key
         run: python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
 
       - name: Write machine-readable G02 verification summary
@@ -727,6 +752,10 @@ jobs:
           print("Installed-wheel CLI, catalog, scope, payload, and HTTP validation smoke tests passed.")
           PY
 
+      - name: Remove ephemeral sensitive vault test key
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/whaxon-test-vault.key"
+
 
   setup-platform-smoke:
     needs: plan
@@ -913,6 +942,11 @@ jobs:
           G01_MSF_PASS="$(python -c 'import secrets; print(secrets.token_hex(24))')"
           echo "::add-mask::$G01_MSF_PASS"
           echo "G01_MSF_PASS=$G01_MSF_PASS" >> "$GITHUB_ENV"
+          G01_VAULT_KEY_FILE="$(mktemp "$RUNNER_TEMP/whaxon-g01-vault.XXXXXX")"
+          openssl rand 32 > "$G01_VAULT_KEY_FILE"
+          sudo chown 0:0 "$G01_VAULT_KEY_FILE"
+          sudo chmod 0400 "$G01_VAULT_KEY_FILE"
+          echo "G01_SENSITIVE_KEY_FILE=$G01_VAULT_KEY_FILE" >> "$GITHUB_ENV"
       - name: Validate isolated fixed-address lab topology
         run: docker compose -f docker-compose.g01-lab.yml config --quiet
       - name: Build and start fixed .10 target, .11 runner, and .12 seeded fixture
@@ -960,6 +994,9 @@ jobs:
         run: |
           docker compose -f docker-compose.g01-lab.yml down -v --remove-orphans || true
           sudo rm -rf artifacts/g01
+          if [[ -n "${G01_SENSITIVE_KEY_FILE:-}" ]]; then
+            sudo rm -f -- "$G01_SENSITIVE_KEY_FILE"
+          fi
 
   engine-v2-worker-egress-service-context:
     needs: plan

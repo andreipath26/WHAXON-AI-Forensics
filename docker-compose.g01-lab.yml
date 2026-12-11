@@ -25,9 +25,11 @@ services:
       WHAXON_MSF_TIMEOUT: "30"
       WHAXON_MSF_SSL: "0"
       WHAXON_DATA: /var/lib/whaxon
+      WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key
       WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS: "1"
     volumes:
       - ./artifacts/g01:/artifacts
+      - "${G01_SENSITIVE_KEY_FILE:?set a CI-only sensitive key path}:/run/whaxon-sensitive-vault.key:ro"
     networks:
       whaxon-lab:
         ipv4_address: 172.28.0.11

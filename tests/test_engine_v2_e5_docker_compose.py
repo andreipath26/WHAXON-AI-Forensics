@@ -80,3 +80,16 @@ def test_e5_container_build_contains_all_hatch_forced_systemd_resources():
             '"whaxon/data/systemd/whaxon-provider-egress.service"') in metadata
     assert ('"whaxon-provider-egress.conf" = '
             '"whaxon/data/sysusers.d/whaxon-provider-egress.conf"') in metadata
+
+
+def test_e5_compose_mounts_sensitive_vault_key_into_both_services():
+    content = (ROOT / "docker-compose.e5.yml").read_text(encoding="utf-8")
+    web, worker = content.split("  workflow-worker:", 1)
+    env = "WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key"
+    mount = (
+        "${WHAXON_E5_SENSITIVE_KEY_FILE:?Set operator-managed 32-byte key path}"
+        ":/run/whaxon-sensitive-vault.key:ro"
+    )
+    for service in (web, worker):
+        assert env in service
+        assert mount in service
