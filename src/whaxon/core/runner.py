@@ -506,67 +506,66 @@ class ToolRunner:
                     "scope override could not be audited; refusing out-of-scope execution"
                 )
 
+        argv = self.build_argv(tool_id, effective_target, extra_args=extra_args, outfile=outfile)
+        if pivot_binding is not None:
+            # Route and session state can change while scope and argv checks
+            # run. Re-read both immediately before process creation; a
+            # changed or closed pivot never inherits the earlier approval.
+            current_route = self._route_resolver(pivot_host)
+            if current_route is None:
+                raise ValueError("pivot route changed before process creation")
+            current_binding, _ = self._authorize_pivot_route(
+                pivot_host, current_route,
+                expected_target_port=expected_target_port,
+            )
+            if current_binding != pivot_binding:
+                raise ValueError("pivot route or session changed before process creation")
+        network_lease = None
         try:
-            argv = self.build_argv(tool_id, effective_target, extra_args=extra_args, outfile=outfile)
-            if pivot_binding is not None:
-                # Route and session state can change while scope and argv checks
-                # run. Re-read both immediately before process creation; a
-                # changed or closed pivot never inherits the earlier approval.
-                current_route = self._route_resolver(pivot_host)
-                if current_route is None:
-                    raise ValueError("pivot route changed before process creation")
-                current_binding, _ = self._authorize_pivot_route(
-                    pivot_host, current_route,
-                    expected_target_port=expected_target_port,
-                )
-                if current_binding != pivot_binding:
-                    raise ValueError("pivot route or session changed before process creation")
-            network_lease = None
             try:
-                try:
-                    if task_context is not None and tool_id != "echo":
-                        from .network_confinement import NetworkConfinementClient
-                        plan_id = getattr(task_context, "_plan_id", None)
-                        attempt_id = getattr(task_context, "_attempt_id", None)
-                        task_id = getattr(task_context, "id", None)
-                        if not all(isinstance(value, str) and value for value in (plan_id, attempt_id, task_id)):
-                            raise RuntimeError("V2 network execution requires scheduler-owned attempt context")
-                        network_lease = NetworkConfinementClient().prepare(
-                            plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
-                        )
-                    return await self._run_process(
-                        tool_id=tool_id,
-                        job_id=job_id,
-                        argv=argv,
-                        target=target,  # original host — attribution stays with the target
-                        cwd=cwd,
-                        env=env,
-                        timeout_s=timeout_s,
-                        outfile=outfile,
-                        phase=phase,
-                        lease_token=lease_token,
-                        network_lease=network_lease,
-                        extra_readonly_paths=extra_readonly_paths,
-                        sensitive_output_handler=sensitive_output_handler,
-                    )
-    
-                except _PinnedScopeDenied as exc:
-                    from .events import CoverageSkipped
-                    jid = job_id or uuid.uuid4().hex[:12]
-                    self._bus.publish(CoverageSkipped(
-                        job_id=jid, tool_id=tool_id, target=target,
-                        kind="scope_blocked", detail=exc.reason or str(exc),
-                        phase=phase,
-                    ))
-                    raise OutOfScopeError(
-                        target, exc.reason or str(exc), exc.matched_rule,
-                        overridable=False,
-                    ) from exc
-            finally:
-                if network_lease is not None:
+                if task_context is not None and tool_id != "echo":
                     from .network_confinement import NetworkConfinementClient
-                    if not NetworkConfinementClient().release(network_lease.lease_id):
-                        raise RuntimeError("per-task network confinement lease could not be released")
+                    plan_id = getattr(task_context, "_plan_id", None)
+                    attempt_id = getattr(task_context, "_attempt_id", None)
+                    task_id = getattr(task_context, "id", None)
+                    if not all(isinstance(value, str) and value for value in (plan_id, attempt_id, task_id)):
+                        raise RuntimeError("V2 network execution requires scheduler-owned attempt context")
+                    network_lease = NetworkConfinementClient().prepare(
+                        plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
+                    )
+                return await self._run_process(
+                    tool_id=tool_id,
+                    job_id=job_id,
+                    argv=argv,
+                    target=target,  # original host — attribution stays with the target
+                    cwd=cwd,
+                    env=env,
+                    timeout_s=timeout_s,
+                    outfile=outfile,
+                    phase=phase,
+                    lease_token=lease_token,
+                    network_lease=network_lease,
+                    extra_readonly_paths=extra_readonly_paths,
+                    sensitive_output_handler=sensitive_output_handler,
+                )
+
+            except _PinnedScopeDenied as exc:
+                from .events import CoverageSkipped
+                jid = job_id or uuid.uuid4().hex[:12]
+                self._bus.publish(CoverageSkipped(
+                    job_id=jid, tool_id=tool_id, target=target,
+                    kind="scope_blocked", detail=exc.reason or str(exc),
+                    phase=phase,
+                ))
+                raise OutOfScopeError(
+                    target, exc.reason or str(exc), exc.matched_rule,
+                    overridable=False,
+                ) from exc
+        finally:
+            if network_lease is not None:
+                from .network_confinement import NetworkConfinementClient
+                if not NetworkConfinementClient().release(network_lease.lease_id):
+                    raise RuntimeError("per-task network confinement lease could not be released")
 
     async def run_nemesis(
         self, *, target: str, job_id: str, packet_spec: dict | None = None,
