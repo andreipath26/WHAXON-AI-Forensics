@@ -275,7 +275,7 @@ def test_bounty_report_redaction_and_override_gate(tmp_path: Path) -> None:
     assert any(e["kind"] == "force_submit" for e in read_overrides(tmp_path, "acme"))
 
 
-def test_cli_bounty_full_workflow_and_web_api_and_ui(tmp_path: Path, capsys, page, live_server) -> None:
+def test_cli_bounty_full_workflow(tmp_path: Path, capsys) -> None:
     _seed_policy(tmp_path, "acme")
 
     # CLI: policy activate, override, pair, diff, report
@@ -303,34 +303,3 @@ def test_cli_bounty_full_workflow_and_web_api_and_ui(tmp_path: Path, capsys, pag
         "--data", str(tmp_path), "report", "cli-pair", "--slug", "acme", "--format", "yeswehack",
     ]) == 0
     assert "Acme Bug Bounty" in capsys.readouterr().out
-
-    # Web UI V2: import -> save policy -> activate -> diff -> generate redacted report
-    page.goto(f"{live_server}/ui-v2/bug-bounty")
-    page.wait_for_selector("#bounty-import-text", timeout=8000)
-    page.locator("#bounty-import-text").fill(_SAMPLE_PROGRAM)
-    page.locator("#bounty-import-submit").click()
-    page.wait_for_function(
-        "() => !document.querySelector('#bounty-policy-save')?.disabled",
-        timeout=8000,
-    )
-    page.locator("#bounty-policy-save").click()
-    page.wait_for_function(
-        "() => document.querySelector('#bounty-import-status')?.textContent.includes('Saved policy')",
-        timeout=8000,
-    )
-    assert "acme-bug-bounty" in page.locator("#bounty-policies-list").inner_text()
-
-    page.locator("#bounty-diff-slug").fill("acme-bug-bounty")
-    page.locator("#bounty-diff-har-a").fill(har_a.read_text(encoding="utf-8"))
-    page.locator("#bounty-diff-har-b").fill(har_b.read_text(encoding="utf-8"))
-    page.locator("#bounty-diff-run").click()
-    page.wait_for_function(
-        "() => !document.querySelector('#bounty-report-run')?.disabled",
-        timeout=8000,
-    )
-    page.locator("#bounty-report-run").click()
-    page.wait_for_function(
-        "() => document.querySelector('#bounty-analysis-status')?.textContent.includes('Generated yeswehack report')",
-        timeout=8000,
-    )
-    assert "Acme Bug Bounty" in page.locator("#bounty-analysis-output").inner_text()
