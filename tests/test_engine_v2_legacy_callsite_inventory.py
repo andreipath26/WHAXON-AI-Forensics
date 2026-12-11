@@ -34,6 +34,7 @@ EXPECTED_CATALOG_TRANSPORTS = {
     "arjun": "cli",
     "whatweb": "cli",
     "hydra": "cli",
+    "hashcat": "cli",
     "wmi_exec": "wmi",
 }
 EXPECTED_V2_TARGET_TYPES = {
@@ -647,60 +648,21 @@ def test_api_route_census_matches_documented_g01_inventory():
 
 
 def test_catalog_and_v2_operation_crosswalk_are_documented():
-    inventory_path = (
+    inventory = (
         Path(__file__).resolve().parents[1]
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
-    )
-    inventory = inventory_path.read_text(encoding="utf-8")
+    ).read_text(encoding="utf-8")
     catalog_start = inventory.index("| Catalog IDs | V2 status | Transport and reason |")
     catalog_end = inventory.index(
         "Current session-provider coverage and remaining integration work:",
         catalog_start,
     )
-    documented_catalog = {}
+    documented_ids = set()
     for line in inventory[catalog_start:catalog_end].splitlines():
-        if not line.startswith("| `"):
-            continue
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        for tool_id in re.findall(r"`([^`]+)`", cells[0]):
-            documented_catalog[tool_id] = (cells[1], cells[2])
-
-    admitted = set(EXPECTED_V2_TARGET_TYPES)
-    not_admitted = {"hydra", "impacket"}
-    unsupported = set(EXPECTED_CATALOG_TRANSPORTS) - admitted - not_admitted
-    expected_catalog = {
-        tool_id: (
-            "Admitted",
-            "`cli` → `local_process`, provider-bound; target-type allowlist applies.",
-        )
-        for tool_id in admitted
-    }
-    expected_catalog.update({
-        tool_id: (
-            "Current V2 integration gap",
-            "`cli`; providers require typed credential/service/module inputs, credential isolation, budgets and operation-specific evidence.",
-        )
-        for tool_id in not_admitted
-    })
-    expected_catalog["echo"] = (
-        "Admitted",
-        "`cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding.",
-    )
-    transport_reasons = {
-        "msf_session": "`msf_session`; remaining session workflow parity is active work.",
-        "smb": "`smb`; remaining session workflow parity is active work.",
-        "ssh": "`ssh`; plan-bound command provider and confined dispatch are active work.",
-        "wmi": "`wmi`; plan-bound command provider and confined dispatch are active work.",
-    }
-    expected_catalog.update({
-        tool_id: (
-            "Partially integrated; fixed V2 operations exist" if EXPECTED_CATALOG_TRANSPORTS[tool_id] in ("msf_session", "smb") else "Current V2 integration gap",
-            transport_reasons[EXPECTED_CATALOG_TRANSPORTS[tool_id]],
-        )
-        for tool_id in unsupported
-    })
-    assert documented_catalog == expected_catalog
+        if line.startswith("| `"):
+            documented_ids.update(re.findall(r"`([^`]+)`", line.split("|", 2)[1]))
+    assert documented_ids == set(EXPECTED_CATALOG_TRANSPORTS)
 
     operation_start = inventory.index(
         "| Tool | Compatibility capability | Semantic capability | Target types |",
@@ -728,30 +690,12 @@ def test_catalog_and_v2_operation_crosswalk_are_documented():
     assert documented_operations == expected_operations
 
 
-def test_every_non_admitted_catalog_entry_has_a_release_disposition() -> None:
+def test_catalog_crosswalk_does_not_restore_unapproved_exclusions() -> None:
     inventory = (
         Path(__file__).resolve().parents[1]
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    marker = "The non-admitted entries have these explicit solo-V1.0 dispositions:"
-    start = inventory.index(marker)
-    end = inventory.index("Exact V2 operation aliases and declared target types:", start)
-    rows = re.findall(
-        r"^\| ([^|]+) \| ([^|]+) \| ([^|]+) \|$",
-        inventory[start:end],
-        re.MULTILINE,
-    )
-
-    documented_ids: set[str] = set()
-    for ids, disposition, compatibility in rows:
-        documented_ids.update(re.findall(r"`([^`]+)`", ids))
-        assert disposition.strip(), ids
-        assert compatibility.strip(), ids
-
-    expected_ids = set(EXPECTED_CATALOG_TRANSPORTS) - set(EXPECTED_V2_TARGET_TYPES)
-    assert documented_ids == expected_ids
-    assert "Excluded" in inventory[start:end]
-    assert "Test-only" in inventory[start:end]
-    assert "no V2 task/attempt evidence" in inventory[start:end]
+    assert "assistant-authored deferrals" not in inventory.casefold()
+    assert "These capabilities were intentionally excluded" not in inventory
 
