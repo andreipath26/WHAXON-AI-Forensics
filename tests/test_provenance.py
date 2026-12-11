@@ -12,7 +12,6 @@ from whaxon.core.provenance import (
     UnresolvedOutcomeRecord,
 )
 
-
 ASSESSMENT = "assessment-1"
 STAMP = "2026-12-11T12:00:00Z"
 

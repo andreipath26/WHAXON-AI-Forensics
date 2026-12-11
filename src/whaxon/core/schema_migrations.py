@@ -14,8 +14,8 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
-from dataclasses import dataclass
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 _REGISTRY = "whaxon_schema_migrations"
 _SAVEPOINT = "whaxon_schema_migration_batch"

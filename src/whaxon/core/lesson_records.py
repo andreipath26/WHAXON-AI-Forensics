@@ -9,9 +9,9 @@ import hashlib
 import json
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
-from collections.abc import Sequence
 from typing import Literal
 
 LessonOutcome = Literal["positive", "negative", "inconclusive"]
