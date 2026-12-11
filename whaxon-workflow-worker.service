@@ -1,7 +1,7 @@
 [Unit]
 Description=WHAXON Engine V2 durable workflow request worker
-After=network.target whaxon-provider-egress.service whaxon-network-confinement.service
-Requires=whaxon-provider-egress.service whaxon-network-confinement.service
+After=network.target whaxon.service whaxon-provider-egress.service whaxon-network-confinement.service
+Requires=whaxon.service whaxon-provider-egress.service whaxon-network-confinement.service
 RequiresMountsFor=/var/lib/whaxon/data /var/lib/whaxon/keys
 
 [Service]
@@ -11,7 +11,7 @@ Group=whaxon-egress
 WorkingDirectory=/opt/whaxon
 StateDirectory=whaxon/data whaxon/keys
 StateDirectoryMode=0700
-RuntimeDirectory=whaxon-core whaxon-scanner
+RuntimeDirectory=whaxon-scanner
 RuntimeDirectoryMode=0750
 RuntimeDirectoryPreserve=restart
 EnvironmentFile=-/etc/whaxon.env
