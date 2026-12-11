@@ -1202,8 +1202,41 @@ class JobStore:
             return sql
         projection = sql[projection_start:from_start].strip()
         remainder = sql[from_start + 4:].lstrip()
+        # Only direct sources in this SELECT may supply hidden primary keys.
+        # Nested subqueries can reference the same sensitive table under a
+        # different alias; counting them here would suppress valid identity
+        # projection for the outer source.
+        top_level_remainder = []
+        depth = 0
+        quote = None
+        index = 0
+        while index < len(remainder):
+            char = remainder[index]
+            if quote:
+                top_level_remainder.append(" ")
+                if char == quote:
+                    if index + 1 < len(remainder) and remainder[index + 1] == quote:
+                        top_level_remainder.append(" ")
+                        index += 2
+                        continue
+                    quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+                top_level_remainder.append(" ")
+            elif char == "(":
+                depth += 1
+                top_level_remainder.append(" ")
+            elif char == ")":
+                depth = max(0, depth - 1)
+                top_level_remainder.append(" ")
+            else:
+                top_level_remainder.append(char if depth == 0 else " ")
+            index += 1
         table_matches = []
-        refs = re.finditer(r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_]*))?", "FROM " + remainder, re.IGNORECASE)
+        refs = re.finditer(
+            r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_]*))?",
+            "FROM " + "".join(top_level_remainder), re.IGNORECASE,
+        )
         reserved = {"where", "join", "left", "right", "inner", "outer", "cross", "full", "on", "order", "group", "limit", "offset", "union", "having"}
         for found in refs:
             table = found.group(1).lower()
