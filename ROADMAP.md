@@ -6,9 +6,9 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 
 ## Current Delivery State: Full-Scope Implementation Active — HOLD
 
-> **Status correction — 2026-12-10:** The earlier solo-v1.0 authorization and HOLD-lift statements were assistant-authored and are superseded. The user has directed complete implementation of the roadmap; no roadmap capabilities are owner-approved exclusions or deferrals. This status does not certify implementation or release readiness.
+> **Status — 2026-12-11:** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250`; its exact PR-head CI run #3768 passed. Main run #3769 exposed a supervised-AI UI readiness race and a too-short synchronous-provider timeout test budget. The current follow-up fixes both; its exact-head CI is the next verification gate. The full roadmap remains in scope and release remains on HOLD.
 
-- **Engine V2 status:** HOLD. Full roadmap implementation and qualification remain active. Existing code, tests, and CI evidence establish only the behaviors they directly cover.
+- **Engine V2 status:** HOLD. Full roadmap implementation and qualification remain active. PR #326 adds the provider, evidence, confinement, and workflow updates described in the full-scope roadmap; it does not close G01–G10.
 - **Operator UI:** UI routes and pages exist; complete live wiring, parity, responsive behavior, accessibility, visual acceptance, and end-to-end qualification remain open until evidenced.
 - **Security and confinement:** Existing mechanisms require capability-by-capability and deployment qualification against the full roadmap.
 - **Enterprise and advanced capabilities:** Multi-tenant SaaS, PTaaS portals, BAS validation, continuous monitoring, and all other roadmap requirements remain active work.

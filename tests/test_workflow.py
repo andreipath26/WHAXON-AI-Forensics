@@ -391,7 +391,7 @@ async def test_scheduler_applies_timeout_to_synchronous_provider(tmp_path):
     store.create_mission("m", "objective")
     store.save_workflow_plan(
         "p", WorkflowPlan("m", (
-            WorkflowTask("slow", "provider.sync", "192.0.2.10", timeout_s=0.3),
+            WorkflowTask("slow", "provider.sync", "192.0.2.10", timeout_s=3.0),
         )),
     )
 
@@ -399,7 +399,7 @@ async def test_scheduler_applies_timeout_to_synchronous_provider(tmp_path):
 
     def dispatch(task):
         dispatched.append(task.id)
-        time.sleep(0.8)
+        time.sleep(3.5)
         return {"done": True}
 
     async def authorize(task):

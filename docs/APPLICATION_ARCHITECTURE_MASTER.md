@@ -1,9 +1,6 @@
-Warning: truncated output (original token count: 36045)
-Total output lines: 2565
-
 # WHAXON — APPLICATION ARCHITECTURE, AGENTS, TOOLS AND API MASTER
 
-> **Current source / CI reconciliation — 2026-11-21.** `main` is `f32ce0913d460f046f6d984ec54a1f7f5d775409`; PR #226's exact head passed CI [44833852913](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852913) (20/20) before merge. This does not imply production acceptance. Legacy direct `/api/run` and `/api/ai/run` execution paths remain separate from the durable V2 lifecycle; the current caller inventory and Engine V2 release decision define remaining work. The earlier `0cef416` and `55618da` records below are historical.
+> **Current source / CI reconciliation — 2026-12-11.** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed. Post-merge CI #3769 found a supervised-AI UI readiness race and a timing-sensitive scheduler timeout test; the current follow-up addresses both. The full roadmap remains active and Engine V2 release status remains HOLD. Current code, test evidence, and the Engine V2 gate ledger determine what is implemented and accepted; all earlier source heads below are historical snapshots.
 
 **Canonical shared application and developer reference, consolidated 2026-11-05.** This master covers the application outside the separately governed Engine V2 and UI V2 contracts. Operational and implementation assertions in original snapshots must be checked against current code/tests. Security authorization remains deterministic; AI proposals never grant execution permission. The root roadmap controls priorities.
 
@@ -1794,7 +1791,7 @@ Use the default credentials only for a local loopback instance. Never copy these
 
 ## Part 14 — Nemesis packet crafting and injection
 
-**Implementation status: active in PR #326; CI, review, and remaining parity work are in progress.** [libnet/Nemesis](https://github.com/libnet/nemesis) constructs and injects protocol packets; it is not a capture or analysis engine. WHAXON exposes typed, plan-bound IPv4 L3 packet specifications through the Engine V2 provider for DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP.
+**Implementation status — 2026-12-11:** PR #326 is merged; exact PR-head CI #3768 passed. WHAXON currently exposes plan-bound IPv4 L3 packet workflows for the listed Nemesis modes. Remaining work includes upstream-mode/field parity, L2 enforcement parity and target-host qualification; this integration is not a full Nemesis capability or release-acceptance claim. [libnet/Nemesis](https://github.com/libnet/nemesis) constructs and injects protocol packets; it is not a capture or analysis engine. WHAXON exposes typed, plan-bound IPv4 L3 packet specifications through the Engine V2 provider for DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP.
 
 ### Operator flow
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Merge PR #326 and reconcile repository status
+
+- Merged PR #326 at `bba4594cee832dda597a7bbd22f30d81709a7250` after its exact PR-head CI run #3768 passed.
+- Post-merge CI #3769 exposed a supervised-AI UI readiness race and a scheduler timeout test whose 0.3-second budget could expire before synchronous dispatch under load. The follow-up reorders the UI success state after session refresh and increases the test timeout budget so the synchronous timeout case exercises an in-flight provider.
+- Reconciled the root README, roadmap, canonical documentation index, Engine V2 release/acceptance records, and current implementation inventories with the merged source and active gaps. Full roadmap implementation remains active; release remains on HOLD. CI on the follow-up exact head is authoritative.
+
 ## 2026-11-20 — Restore omitted and truncated documentation
 
 - Audited the 2026-11-05 consolidation against its pre-removal source documents. Restored the complete Engine V2 architecture, baseline, E1/E3/E5/E6 acceptance, privacy, recovery, service-readiness and UI-handoff records, plus the full application session, Metasploit/Armitage, tool-intelligence and engineering-execution designs.

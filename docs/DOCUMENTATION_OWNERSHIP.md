@@ -2,7 +2,7 @@
 
 The Engine V2 requirement and checkpoint ledgers are live CSV navigation indexes. Keep their `implementation_candidate`, `test_candidate`, `source_paths` and `related_test_definition` columns pointing to existing files after every consolidation. `tests/test_documentation_integrity.py` enforces this condition and the 75-entry cardinality in CI. Dated narrative history remains intact.
 
-**Active inventory and status baseline: `main` `6be7673b` (2026-11-29).** Phases 1–8 complete; all 16 confinement & integrity remediations merged in PR #319 (`3ce9906c`); HOLD lifted by operator directive for solo-v1.0; see [the G10 decision](ENGINE_V2_G10_RELEASE_DECISION.md) and [the deployment ledger](ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md). This document specifies canonical owners; [docs/README](README.md) is the reader-facing index.
+**Current status baseline — 2026-12-11:** PR #326 is merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed. Post-merge CI #3769 exposed one Python 3.11 timing-sensitive scheduler test and one Python 3.12 supervised-AI UI readiness race; both are corrected in the current follow-up, whose exact-head CI must confirm them. Full-scope implementation remains active and release remains on HOLD. This document specifies canonical owners; [docs/README](README.md) is the reader-facing index.
 
 ## Authoritative subject ownership
 

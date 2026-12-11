@@ -1,19 +1,10 @@
-Warning: truncated output (original token count: 31406)
-Total output lines: 1148
-
-Warning: truncated output (original token count: 30404)
-Total output lines: 1079
-
-Warning: truncated output (original token count: 60794)
-Total output lines: 2154
-
 # WHAXON — ENGINE V2 MASTER DOCUMENT
-> **Current status — 2026-12-10: FULL-SCOPE IMPLEMENTATION ACTIVE; HOLD.** The Nov. 29 solo-v1.0 completion/HOLD-lift statement was assistant-authored and is superseded. User-directed roadmap implementation remains active across all phases and capabilities. Existing phase tables, source counts, and dated CI are evidence snapshots, not current full-scope acceptance or release authorization. No features are owner-approved deferrals.
+> **Current status — 2026-12-11: FULL-SCOPE IMPLEMENTATION ACTIVE; HOLD.** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after its exact head passed CI #3768. Main CI #3769 found two regressions: the supervised-AI page reported success before its state refresh completed, and the 0.3-second synchronous-provider timeout test could expire before dispatch began under load. The current follow-up fixes both; consult exact-head CI for its verification result. No roadmap capability is an owner-approved exclusion or deferral. Dated phase tables and source counts remain evidence snapshots, not release acceptance.
 
 > **Historical implementation status — 2026-11-23; exact source baseline `27faf26ecb20f5b22dad33fab031c240fbfcf47e` on PR #268.** PR #268 passed CI; web validation/retest APIs are permanent HTTP 410 responses; crash/recovery regressions exercise the real catalog provider path.
 > **Historical implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`.** PR #226 merged after exact head passed CI (20/20) and dashboard acceptance before merge.
 
-**Consolidation date:** 2026-11-06. **Historical consolidation baseline:** `6a41f626536be917e12acd175ffffad716132823`; current status is reconciled to the exact `main` SHA in the audit banner above.
+**Consolidation date:** 2026-11-06. **Historical consolidation baseline:** `6a41f626536be917e12acd175ffffad716132823`; the current status is summarized in the dated audit banner above; historical baselines below are not current status.
 
 > **Authority and interpretation:** This is the single consolidated Engine V2 architecture, implementation, acceptance and evidence reference. The root [master product roadmap](../WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md) remains authoritative for product priorities, release requirements and scheduling. Current source plus exact-head test/CI evidence determine implemented behavior; the historical records below are not independent current-status claims. A phase's implementation evidence is not production approval. Never infer production deployment readiness from a dated green run, merge, or design.
 

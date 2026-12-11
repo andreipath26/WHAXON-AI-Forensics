@@ -2,7 +2,9 @@
 
 # WHAXON
 
-> **Scope correction — 2026-12-10:** Prior documentation in this repository was written by the assistant and incorrectly labeled requested V2 and roadmap capabilities as owner-approved exclusions or deferrals. The user has directed complete implementation. Those capabilities remain active work; current unsupported or unadmitted states are implementation gaps, not scope decisions.
+> **Scope and repository status — 2026-12-11:** Previously assistant-authored solo-v1.0 completion and HOLD-lift claims do not reduce the requested scope. All roadmap capabilities remain in scope; unsupported or unadmitted states are implementation gaps.
+>
+> **Repository status — 2026-12-11:** PR #326 is merged at `bba4594cee832dda597a7bbd22f30d81709a7250`. Its exact PR-head CI run [#3768](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48797655506) passed. Post-merge run [#3769](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48799650068) exposed two issues: a supervised-AI UI readiness race (Python 3.12) and a timeout regression test whose 0.3-second budget could expire before a synchronous provider began (Python 3.11). This update fixes both; the exact-head CI result for the update is authoritative. Full-roadmap implementation and qualification remain active, and release status remains **HOLD**.
 
 ### Evidence-led security assessment and vulnerability management
 
@@ -295,7 +297,7 @@ WHAXON explores a **model-API-key-free communication path** inspired by the [Zal
 | Full-scope release decision | **HOLD — implementation and qualification open** |
 | Enterprise SaaS / PTaaS / BAS features | **Active implementation work** |
 
-Prior status snapshots in this README are historical and superseded; consult the current full-scope roadmap and open deployment gates. For evidence and gate details, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
+The repository remains on **HOLD for release** while the full roadmap and qualification gates remain open. PR #326 and its passing exact-head CI are implementation evidence, not release acceptance. Consult the current [full-scope roadmap](WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md), [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md), and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md). For evidence and gate details, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
 
 ## Documentation
 

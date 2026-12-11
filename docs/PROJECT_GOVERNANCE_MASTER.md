@@ -1,6 +1,8 @@
 # WHAXON — REPOSITORY GOVERNANCE, EXECUTION RULES AND RETIREMENT MASTER
 
-> **Current repository audit boundary — 2026-11-06; implementation baseline at main `0cef416155623199d8cb551b809dd469d62b4778`.** The tree contains nine subject masters and two live acceptance CSV ledgers. `tests/test_documentation_integrity.py` checks 75 unique requirement entries and source/test file-path references. The acceptance register's 4 bounded ACCEPTED / 71 NOT_ACCEPTED requirement entries are not G01–G10 product-release approval. Exact-head main CI run [42253317306](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/42253317306) passed all 20/20 jobs. Historical branch/file counts and retirement candidates remain tied to their stated snapshots.
+> **Current repository status — 2026-12-11:** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed. Post-merge run #3769 exposed two test failures now addressed in the current follow-up; consult exact-head GitHub Actions for verification. Full-scope implementation is active and release remains on HOLD.
+>
+> **Historical repository audit — 2026-11-06; baseline `0cef416155623199d8cb551b809dd469d62b4778`:** The tree then contained nine subject masters and two live acceptance CSV ledgers. The 75-entry acceptance register and exact-head CI cited below describe that dated audit only.
 
 **Consolidated 2026-11-05.** Records engineering execution ownership, documented AI-use audit limitations and prior repository due diligence. Legal licenses, SECURITY.md, CONTRIBUTING.md, CLA.md, AGENTS.md and third-party notices remain separate binding documents. The [documentation index](README.md) and [documentation ownership policy](DOCUMENTATION_OWNERSHIP.md) determine which subject master to edit. Historical retention/deletion candidates in the register are *not* automatically approved changes; review runtime consumers and present HEAD.
 

@@ -1,6 +1,6 @@
 # WHAXON — V1 RELEASE AND ACCEPTANCE MASTER
 
-> **Current status — 2026-12-10: FULL-SCOPE IMPLEMENTATION ACTIVE; HOLD.** The Nov. 29 solo-v1.0 completion/HOLD-lift statement was assistant-authored and is superseded. `pyproject.toml` declares 0.11.16 Beta; the recorded phase, UI, remediation, and CI claims below are historical evidence snapshots and do not establish current full-roadmap completion or release approval. All roadmap requirements remain active unless completed with requirement-specific code and acceptance evidence.
+> **Current status — 2026-12-11: FULL-SCOPE IMPLEMENTATION ACTIVE; HOLD.** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact-head CI #3768 passed. Post-merge CI #3769 exposed two regression failures; the current follow-up corrects a supervised-AI UI readiness race and a Python 3.11 timeout-test budget that could expire before synchronous dispatch. The follow-up's exact-head CI must confirm both. Historical phase, UI, remediation, and CI records below do not establish full-roadmap completion or release approval. All roadmap requirements remain active until requirement-specific evidence closes them.
 
 **Consolidated 2026-11-05.** This is the single V1 baseline, 75-requirement and release acceptance narrative. The product roadmap remains authoritative for priorities. Older checkpoint assertions have their original dates and SHAs, and must not be treated as live deployment approval. CSV ledgers and CI remain machine-checkable underlying evidence.
 
@@ -19,7 +19,7 @@
 **Authority:** [Product trajectory](../WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md), P0–P8 and §38 G01–G10; detailed Engine v2 specification remains subordinate to that trajectory.
 **Status:** P0 is partial; v1.0 acceptance remains OPEN.
 
-This register replaces the older `4019b655` snapshot as the current baseline. It records source inspection, tracked-file counts and exact-baseline remote CI evidence. No local application, external-tool or browser tests were run for this documentation review; the local environment lacks the project test dependencies. Principal paths below are traced, but this is not an exhaustive per-control inventory or a full security audit.
+This register's source inspection, tracked-file counts and CI evidence are historical snapshots from the baseline identified below; the current repository and release state are recorded in the banner and deployment gate ledger. No local application, external-tool or browser tests were run for this documentation review; the local environment lacks the project test dependencies. Principal paths below are traced, but this is not an exhaustive per-control inventory or a full security audit.
 
 ## 1. Repository and release identity
 

@@ -1,10 +1,10 @@
-# Current full-scope delivery and deployment status — 2026-12-10
+# Current full-scope delivery and deployment status — 2026-12-11
 
 **Decision: HOLD — NOT READY TO DEPLOY.** The product roadmap remains the completion scope. No owner-approved solo-v1.0 boundary, feature exclusion, or deferral is recorded by this ledger.
 
 The 2026-11-29 entry claiming “HOLD LIFTED BY OPERATOR DIRECTIVE — SOLO-v1.0 AUTHORIZED” was assistant-authored and is superseded. Its cited main commit and bounded evidence remain historical source evidence only; they do not authorize a reduced scope, complete the full roadmap, or establish current release readiness.
 
-All G01–G10 gates remain active. Existing bounded tests and CI results count only for the exact behavior and source revisions they exercised. They do not close broader requirements without current code crosswalk and exact-head evidence.
+PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact-head CI #3768 passed. Post-merge CI #3769 exposed two regression failures (Python 3.11 synchronous-provider timeout test timing; Python 3.12 supervised-AI UI readiness ordering), addressed in the current follow-up. The follow-up must pass exact-head CI. All G01–G10 gates remain active. Bounded tests and CI establish only the behaviors and source revisions they directly exercised.
 
 | Gate | Current full-scope state | Active closure work | Status |
 |---|---|---|---|
