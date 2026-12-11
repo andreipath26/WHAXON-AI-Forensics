@@ -3,11 +3,9 @@ from __future__ import annotations
 
 import http.client
 import json
-import os
 import socket
 import struct
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 CONFINEMENT_SOCKET = "/run/whaxon-net/confinement.sock"
