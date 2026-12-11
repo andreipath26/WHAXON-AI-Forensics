@@ -177,7 +177,7 @@ def test_new_cli_scanners_registered_and_portfolio_audit_updated(tmp_path):
     assert netexec is not None and "--port 445" in netexec.args
 
     audit = core.capability_portfolio_audit()
-    assert audit["summary"]["bound"] == 15
+    assert audit["summary"]["bound"] == 17
     assert audit["summary"]["not_admitted"] == 3
     rows_by_id = {row["tool_id"]: row for row in audit["rows"]}
     assert rows_by_id["whatweb"]["state"] == "bound"
