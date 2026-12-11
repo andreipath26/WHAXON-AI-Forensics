@@ -1924,7 +1924,10 @@ class AssessmentStore:
     ):
         """Return deterministic, accepted lessons applicable to one assessment context."""
         from .lesson_records import (
-            Applicability, ConfidenceInputs, LessonRecord, SourceRecordRef,
+            Applicability,
+            ConfidenceInputs,
+            LessonRecord,
+            SourceRecordRef,
             eligible_lessons,
         )
 
@@ -2088,8 +2091,6 @@ class AssessmentStore:
             connection.close()
 
     def lesson_usefulness(self, assessment_id: str, principal_id: str) -> dict:
-        from .lesson_records import summarize_usefulness
-
         connection = self._conn()
         try:
             row = connection.execute(

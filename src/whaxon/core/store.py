@@ -1461,6 +1461,20 @@ class JobStore:
             i += 1
         parts.append(projection[part_start:].strip())
 
+        # Only validate columns belonging to tables referenced by this query.
+        # A sensitive field name can also be a normal alias or a column on an
+        # unrelated table (for example, job_id).
+        source_clause = sql[from_start:]
+        source_tables = {
+            table
+            for table in _SENSITIVE_COLUMNS
+            if re.search(
+                rf"\b(?:FROM|JOIN)\s+(?:(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?){re.escape(table)}(?=\s|$|,|\))",
+                source_clause,
+                re.IGNORECASE,
+            )
+        }
+
         from .sensitive_vault import SensitiveVaultError
         for expression in parts:
             # Generated decrypt calls carry the exact source PK and authenticate
@@ -1469,6 +1483,8 @@ class JobStore:
                 continue
             searchable = re.sub(r"'(?:''|[^'])*'", "", expression)
             for table, columns in _SENSITIVE_COLUMNS.items():
+                if table not in source_tables:
+                    continue
                 for column in columns:
                     if not re.search(r"(?<![A-Za-z0-9_])" + re.escape(column) + r"(?![A-Za-z0-9_])", searchable, re.IGNORECASE):
                         continue

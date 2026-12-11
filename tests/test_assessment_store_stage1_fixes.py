@@ -12,7 +12,11 @@ from pathlib import Path
 from whaxon.core.assessment_records import Assessment, AssessmentOutcome, Asset, Organization
 from whaxon.core.assessment_store import AssessmentStore
 from whaxon.core.lesson_records import (
-    Applicability, ConfidenceInputs, SourceRecordRef, create_lesson, revise_lesson,
+    Applicability,
+    ConfidenceInputs,
+    SourceRecordRef,
+    create_lesson,
+    revise_lesson,
 )
 
 

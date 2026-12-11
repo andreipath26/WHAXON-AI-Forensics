@@ -1,7 +1,7 @@
 """Contract tests for standalone Stage 1 provenance records."""
-from dataclasses import FrozenInstanceError
 import hashlib
 import unittest
+from dataclasses import FrozenInstanceError
 
 from whaxon.core.provenance import (
     ArtifactHash,
