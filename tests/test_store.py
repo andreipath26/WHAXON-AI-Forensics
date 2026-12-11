@@ -502,7 +502,7 @@ def test_sensitive_sql_parser_handles_nested_workflow_event_insert():
     assert table == "workflow_events"
     assert columns == ["plan_id", "task_ref", "event_type", "detail_json", "at"]
     assert len(values) == 5
-    assert _sql_count_placeholders(sql) == 4
+    assert _sql_count_placeholders(sql) == 5
 
 
 def test_sensitive_sql_parser_counts_placeholders_outside_literals_comments():
