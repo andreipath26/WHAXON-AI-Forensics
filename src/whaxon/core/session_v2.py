@@ -7,7 +7,6 @@ plan-bound SSH/WMI commands are registered by CommandSessionCapabilityProvider.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
 import ipaddress
 import json
 import os
@@ -16,6 +15,7 @@ import shutil
 import stat
 import time
 import uuid
+from dataclasses import replace
 from typing import Any
 
 from .capabilities import (
@@ -29,6 +29,7 @@ from .provider_execution import provider_execution_job_id
 from .providers import _target_type
 from .workflow import WorkflowPlan, WorkflowTask
 
+_COMMAND_USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 _SESSION_ID_RE = re.compile(r"^[0-9]{1,10}$")
 _SMB_USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 _SMB_DOMAIN_LABEL_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
@@ -814,7 +815,7 @@ class SmbSessionCapabilityProvider:
                 if not self.store.record_terminal_partial_evidence_seal(
                     attempt_id, job_id, partial_artifact, partial_context,
                 ):
-                    raise RuntimeError("could not seal partial secretsdump evidence")
+                    raise RuntimeError("could not seal partial secretsdump evidence") from None
             raise
         except Exception as exc:
             self.store.set_failed(
@@ -1002,7 +1003,7 @@ class CommandSessionCapabilityProvider:
                 allowed_side_effects=expected.side_effects,
             ),
         )
-        tool_id, _transport, binary = self._TOOLS[task.capability_id]
+        _tool_id, _transport, binary = self._TOOLS[task.capability_id]
         if require_installed and shutil.which(binary) is None:
             raise RuntimeError(f"required tool is not installed: {binary}")
         return resolution
