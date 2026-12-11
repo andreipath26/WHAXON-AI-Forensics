@@ -154,7 +154,7 @@ def test_run_tool_rewrites_target_when_route_exists(monkeypatch):
         captured.append(e.line)
     bus.subscribe(JobOutput, _on_out)
     r = ToolRunner(bus, catalog=cat, scope=_AllowV2Scope(), route_resolver=resolver)
-    r._sandbox_tool_argv = lambda argv, _target: list(argv)
+    r._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     r.bind_session_lookup(
         lambda sid: {"status": "open", "host": "10.0.0.5"} if sid == "3" else None
     )
@@ -208,7 +208,7 @@ def test_wmi_keeps_password_out_of_process_arguments(monkeypatch):
 
     async def run():
         with patch("asyncio.create_subprocess_exec", fake_exec):
-            return await r._run_wmi_session("wmi:user@10.0.0.5", "whoami", 5.0)
+            return await r._run_wmi_session("wmi:user@10.0.0.5", "whoami", 5.0, network_lease=object(), job_id="wmi-pivot-test")
 
     out = asyncio.run(run())
     assert "command output" in out
