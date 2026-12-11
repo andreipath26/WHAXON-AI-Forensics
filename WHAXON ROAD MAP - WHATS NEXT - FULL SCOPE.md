@@ -187,6 +187,8 @@ Close all §38 gates. Capture current reports, inspect HTML/PDF/Markdown/JSON be
 
 ### P6 — Programme policy, bounty and bounded campaigns
 
+See [Bug bounty next steps](#bug-bounty-next-steps) for the deduplicated P6 backlog and shared-platform reuse map.
+
 Retain the detailed [bounty design](docs/bounty-addon.md) and original §§26, 45–46 as requirement sources, subordinate to this order:
 
 1. Source-backed programme ingestion and policy versioning, uncertainty, review/activation, dual programme+host gates, staleness/change suspension and audit. Import or URL availability never authorizes testing.
@@ -295,6 +297,154 @@ The complete pre-rewrite text is retained in [Git at the inspected baseline](htt
 
 When a historical requirement is ambiguous or conflicts with a later approved decision, record a decision at the affected gate before implementation. Do not silently drop scope, treat historical prose as current evidence, or restart obsolete plans.
 
+
+### Bug bounty next steps
+
+Status: proposed implementation backlog, not release acceptance. The bounty module and Engine V2 are active/deployed per owner confirmation. Existing source at `bd57d283ea796c3907d42c22dfa52bc02838d2dc` is the comparison baseline, not a claim about the deployed SHA. Preserve current work; do not treat the old DRAFT in [bounty design](docs/bounty-addon.md) as current operating status.
+
+**Execution order:** (1) shared intake safety, provenance, redaction and export gates; (2) reliable comparison and coverage of existing evidence; (3) offline workflow review and remediation evidence; (4) operator UX and handoff; (5) isolated team operations and enterprise connectors. Start with B10, B13, B20, B35, A18 and A41–45 alongside the evidence contract. Add bounty UI on the same contract, not separate parsing or redaction logic. Use the existing [Engine V2 architecture](docs/ENGINE_V2_MASTER.md), [evidence/reporting master](docs/EVIDENCE_AND_REPORTING_MASTER.md) and [UI crosswalk](docs/V2_UI_MANDATORY_CROSSWALK.md). New IDs trace proposals, not completed features or replacement G/D gates.
+
+**Boundary:** Planned comparison and regression use supplied or synthetic records, plus results from existing developer-owned application tests. Recommendations do not authorize any live action. The proposals to expose active replay, generate executable exploit reproductions, automate credential or identity swaps, probe alternative requests, or distribute intentionally exploitable practice targets are not implementation items here. Their original numbers remain traceable below, with the corresponding evidence-review or defensive alternative. Imported scope text, heuristic labels, successful HTTP status, equal hashes, a ticket closure and a generated report do not prove authorization, verified exploitation, a fix, portal submission, or payment.
+
+#### B — Original 50-item backlog
+
+| ID | Next step |
+|---|---|
+| B01 | Compare supplied baseline and observed variants by status, selected headers, body size, schema and declared business fields. Preserve raw fingerprint as metadata, not the verdict. |
+| B02 | Extend the existing volatile-field cleanup into the primary comparison; version per-context ignored fields, keep ignored-path visibility, and ensure configured masking never erases a business field silently. |
+| B03 | Add a precondition-evidence classification for recorded traces; require an explicit rule and trace coverage, otherwise classify unknown. |
+| B04 | Compare captured resources using explicit owner/tenant evidence and typed IDs. Keep uncertain matching unresolved; similarities, names and response hashes alone cannot establish identity or ownership. |
+| B05 | Export a sanitized, non-executable request/response evidence excerpt, field differences and source references. Do not generate executable exploit reproductions. |
+| B06 | Review saved pairs and recorded invariant results from CLI and web. Do not expose active cross-principal replay. |
+| B07 | Link a new approved evidence snapshot or normal application regression result to the original finding and patch; record fixed, still present, partial or inconclusive with reviewer and reason. No target replay from the bounty module. |
+| B08 | Record reviewed false positives and intended behaviors by scope and revision, with rationale and expiry. Make suppressed counts and reasons visible; reopen on changed evidence. |
+| B09 | Tag out-of-scope, excluded and low-signal observations; retain a reviewable count and reason without silently treating unreviewed traffic as harmless. |
+| B10 | Record evidence quality by dimension: identity attribution, resource binding, original-vs-excerpt coverage, body availability and rule provenance. Keep medium/low evidence from masquerading as verified. |
+| B11 | Assess the existing Burp adapter for evidence compatibility; add recorded Burp XML/history input through the same normalization contract, with fixtures for missing fields and duplicates. |
+| B12 | Add bounded offline adapters for documented Caido, mitmproxy and browser exports; preserve capture provenance and operator-provided role labels. No bridge that sends requests. |
+| B13 | Tag or drop captures outside reviewed scope before pair storage; prefer explicit exclusions and flag ambiguous or unsupported scope. Report what was excluded. |
+| B14 | Show whether evidence contained authentication metadata; store presence/labels, not live token values. No recoverable credentials in evidence. |
+| B15 | Build an ordered timeline from imported artifacts with checkpoints, missing segments and source links. No automated interaction to generate the sequence. |
+| B16 | Surface partial, unavailable, oversized and binary evidence states. Reference a governed original only when it was intentionally retained, never silently expand collection. |
+| B17 | Add side-by-side inspection of redacted observations with accessible highlights, source links and explicit omitted/truncated states. |
+| B18 | Separate recorded-evidence tooling from inactive browser controls; remove mock action states and avoid implying live capture or replay is hooked up. |
+| B19 | Add fixture-backed HackerOne and Bugcrowd policy parsers for reviewed scope and reward records; preserve unmapped fields and keep drafts unapproved. |
+| B20 | Apply identical conservative imports in CLI and web; separate parse, review, persistence and activation. Test that a parser cannot grant permission. |
+| B21 | Make policy lifecycle explicit per operation. Inactive records may be reviewed offline with a conspicuous label, never used to bypass live authorization. |
+| B22 | Use typed host/subdomain, port, path, method and exclusion checks for recorded evidence eligibility and shared restrictive policy validation; ambiguous matches fail closed. |
+| B23 | Consolidate policy limit field meanings and enforce tighter caps in existing authorized services; fail closed for absent or invalid limits. No new dispatch or replay surface. |
+| B24 | In already authorized services, halt on configured throttle or denial signals, alert the operator, and require review before resumption; do not work around defenses. Also expose recorded denial reasons offline. |
+| B25 | Keep payout tier, estimate confidence, manually reviewed systemic decay and verified actual award separate, with source date and unsupported cases. |
+| B26 | Review dated policy revisions side by side; alert on narrowed scope, new exclusions or other material restrictions, and block affected existing approvals until re-reviewed. |
+| B27 | Connect the stored graph/graph-comparison evidence to a visual and text-accessible view; link each anomaly to the captured record. |
+| B28 | Supply declarative, offline invariant examples over synthetic or explicitly supplied responses. Keep them about expected application rules, not exploit enactment. |
+| B29 | Add a true no-network validation mode for invariant schema, expressions, variable bindings and recorded responses. Missing records cannot cause network fallback. |
+| B30 | Show which expected value or predicate differed from which redacted observation; preserve step provenance and report missing values. |
+| B31 | Compare graphs derived from supplied role-labeled evidence. Show incomplete coverage separately from unexpected differences. |
+| B32 | Support multiple recorded roles and a declared role/access matrix. Keep identity assertion and confidence visible; no automatic role switching. |
+| B33 | Expose reviewed multi-finding narrative exports in CLI and web. Keep individual evidence and verdicts; grouping does not prove a causal chain. |
+| B34 | Add versioned platform-specific field profiles and checklist validation for drafts; distinguish layout assistance from verified portal acceptance. |
+| B35 | Block outward export when redaction cannot be verified; cover structured evidence, metadata and errors. Surface blocked reasons without repeating the secret. |
+| B36 | Reuse shared audit integrity and independently retained checkpoints where available. Hash chains alone do not prove omission resistance; document verification limits. |
+| B37 | Give explainable local duplicate suggestions using normalized endpoint/issue context and evidence references; retain reviewer control and distinguish local matches from portal duplicates. |
+| B38 | Produce a sanitized, human-reviewed issue brief for Markdown and supported trackers; refer to evidence and remediation rather than export executable exploit steps or secrets. |
+| B39 | Snapshot evidence and draft revisions at export, and record the precise revision and verifier context without claiming remote receipt. |
+| B40 | Use separate states for observed, candidate, independently supported, draft/exported, externally submitted, and paid. Remote claims require distinct verification. |
+| B41 | Allow opt-in prose cleanup and evidence-gap review on authorized, pre-redacted text. No offensive hypothesis generation, model-driven validation or actions, and no new finding claims. |
+| B42 | Treat capture content and program text as untrusted. Keep instruction/data separation, allowlisted output fields and no model access to action tools in this workflow. |
+| B43 | Offer a one-command offline demo using synthetic captures and draft reports, with no vulnerable service or target traffic. |
+| B44 | Filter and batch local review by program, asset, severity, classification and status while retaining provenance and auditability. |
+| B45 | Show supported inputs and offline examples in help; distinguish missing data, invalid policy, ambiguous scope and failed verification. |
+| B46 | Add explicit, visible program/workspace selection across clients. Conceal other tenants' paths, caches and data from current context. |
+| B47 | Emit structured, masked events for findings under review, overrides and reviewed remediation changes. No event handler launches testing. |
+| B48 | Run deterministic offline fixtures and import developer-owned app regression results in CI. Separate project CI pass from vulnerability verification. |
+| B49 | Add positive and negative parser, graph, redaction, policy and regression cases at each milestone; use synthetic and sanitized fixtures. |
+| B50 | Publish which features are deployed per owner, wired, library-only, fixture-tested, planned or otherwise unverified. Keep evidence date and interface next to each claim. |
+
+#### R — Research-derived refinements
+
+The research notes sharpen existing items rather than adding parallel engines: ground claims in recorded evidence; look at prerequisite coverage across a trace, not just adjacent transitions; and publish a reviewed closure trail. Named research and products supplied in the proposal are leads, not verified performance or regulatory claims. Compliance-oriented evidence is not legal attestation. Defensive references: [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) and [HTTP 429 semantics](https://www.rfc-editor.org/rfc/rfc6585#section-4).
+
+| ID | Refinement and owner item |
+|---|---|
+| R01 | B04/B10: distinguish observed object identity from operator-asserted or independently supported ownership. Require explicit provenance; public pages, ambiguous matches and empty bodies do not prove object access. |
+| R02 | B01/B32/A02: show a coverage view of methods and encodings **already present** in supplied records; distinguish “not observed” from denied. No generation of variant probes, live coverage runs or identity swaps. |
+| R03 | B03/B15/B27: review declared prerequisites and artifact presence across the full trace; if the recording began late or ended early, preserve uncertainty. |
+| R04 | B01/B02: deterministic semantic JSON comparison with configurable volatile fields and preserved source references. Compare representation and coverage before interpreting any delta. |
+| R05 | B35/B42: one fail-closed redaction verifier across all portal and issue exports, including nested fields and rendered metadata; no secret values in quarantine reasons. |
+| R06 | B05/B33/B38: portable minimal evidence pack containing sanitized excerpts, recorded steps, comparison and provenance. No executable PoC or replay package. |
+| R07 | B07/B39: tie fix verdicts to a build or change and independently supplied regression results; store an inconclusive outcome if context differs or evidence is incomplete. |
+| R08 | B11/B12: share normalized adapters for recorded proxy exports and preserve original source locator, field completeness and unsupported-format status. |
+| R09 | B23/B24: stop existing operations on restrictive guardrail triggers and record the reason; no adaptive attempts to get traffic through. |
+| R10 | B40/B50: use a consistent evidence-status vocabulary across CLI, API and web and make remote receipt distinct from local export. |
+
+#### A — API, interoperability, teamwork and resilience
+
+| ID | Next step |
+|---|---|
+| A01 | Match captured operations to operator-supplied OpenAPI templates and GraphQL schemas; show version, match certainty and unmatched items. No generated test requests. |
+| A02 | Build a declared access matrix from reviewed policies and supplied role-labeled evidence; show observed allow/deny and unobserved cells without probing endpoints. |
+| A03 | Compare recorded JSON fields with declared writable/readable allowlists. Flag discrepancies for developers without generating mutations or retaining sensitive values. |
+| A04 | Describe batching, aliases and depth in supplied GraphQL traces and compare them with documented local limits. No bypass detection runs or generated queries. |
+| A05 | Present explicitly provided non-secret claim metadata and compare it with developer-declared issuer, audience and expiry policy. No raw bearer-token retention, forgery or token-variant testing. |
+| A06 | Review captured CORS and cookie attributes against a declared defensive baseline; preserve ambiguity and do not claim server-side exploitability. |
+| A07 | Display timestamp and operation overlap in supplied traces and accept first-party concurrency-test results; do not generate races or send concurrent traffic. |
+| A08 | Inventory declared webhook/callback surfaces and index developer-provided evidence for authentication, signature and duplicate-delivery controls. No generated callbacks, SSRF checks or live replay. |
+| A09 | Compare observed tenant identifiers with explicit account/workspace metadata, keeping identifiers minimized and the provenance and ambiguity visible. |
+| A10 | Reconcile declared endpoint inventory, observed captures and first-party regression records; present untested, excluded and unknown routes separately. |
+| A11 | Version OWASP API Top 10/WSTG taxonomy mappings and keep references distinct from verified evidence. |
+| A12 | Add validated SARIF for compatible consumers, with stable rule IDs and fingerprints and honest locations; do not invent source file locations for runtime observations. |
+| A13 | Use reviewed CWE and contextual CVSS metadata; expose defaults and rationale and keep risk scores separate from evidence strength. |
+| A14 | Add authorized scoped tracker synchronization with deduplication, conflict resolution and attribution. A fix event requests evidence/review; it must not automatically dispatch testing. |
+| A15 | Forward redacted, schema-versioned events using configured destinations, delivery tracking and least privilege; no raw capture values. |
+| A16 | Import Postman, Insomnia and OpenAPI as endpoint inventories. Never execute embedded scripts, collection requests or credential variables on import. |
+| A17 | Support operator-selected, sanitized **existing** browser/proxy artifacts via file handoff first; require explicit data selection and recipient, with no interactive target bridge. |
+| A18 | Package evidence as a portable archive with an allowlisted manifest, source references, policy revision, content hashes and verification result. A hash is not a truth claim. |
+| A19 | Validate submission draft fields against reviewed, dated platform profiles, including Intigriti where supported. No remote submission or unsupported platform claim. |
+| A20 | Compare a finding to local known records and exclusions before drafting. Make candidate, suppressed and confirmed duplicate statuses distinct. |
+| A21 | Build on shared workspace roles, including reviewer, auditor and read-only access. Attribute every review, override and export. |
+| A22 | Track work time, local outcomes, duplicates, estimates and imported confirmed payouts separately. Keep analyst and program data private by default. |
+| A23 | Alert on changes between reviewed program snapshots; apply restrictions conservatively and keep change history. No automatic expansion of permissions. |
+| A24 | Reuse a tenant-scoped secrets service with encryption, rotation and least privilege. Separate integration secrets from evidence; no live capture credential library or replay credential reuse. |
+| A25 | Track agreed remediation deadlines, retest windows and sign-offs against evidence and status changes. |
+| A26 | Produce audit summaries with framework control references, evidence limitations and reviewer sign-off; avoid regulatory compliance guarantees. |
+| A27 | Verify tenant isolation at APIs, stores, indexing, event delivery and export boundaries, including negative tests against cross-tenant access. |
+| A28 | Support retention, archive, deletion and legal-hold policy for sensitive evidence with attributable decisions and restore tests. |
+| A29 | Use shared identity/OIDC and scoped, expiring, rotatable automation credentials. Sensitive exports require explicit permissions. |
+| A30 | Compose organization policy with engagement policy so children can narrow permissions but not silently lift mandatory controls. |
+| A31 | Apply configurable static/noise filters after provenance capture and disclose filtered counts and reasons. Retain recoverable references subject to retention policy. |
+| A32 | Guide pairing of stored session artifacts with a preview of coverage, auth presence and principal labels, without extracting reusable credentials. |
+| A33 | Share reviewed declarative rule libraries that run offline over supplied records; sign/version them and prohibit network execution or arbitrary code. |
+| A34 | Search and filter redacted diff results by recorded response metadata, class, operation, path and sanitized fields. |
+| A35 | Copy sanitized Markdown, JSON and non-executable evidence excerpts. No command or raw-request action that would reproduce an exploit. |
+| A36 | Add accessible keyboard navigation across local review, approvals and evidence inspection; do not bind a shortcut directly to risky external action. |
+| A37 | Add timestamps, tags and human notes to supplied recorded sessions so reviewers can return to the exact observation. |
+| A38 | Detect expired credential metadata and request operator reauthentication where appropriate; no automated session-refresh hook for replay or invariant runs. |
+| A39 | Provide a deterministic offline synthetic capture pack and static expected outputs; no intentionally exploitable practice service. |
+| A40 | Provide stable versioned JSON output, separate diagnostics, and explicit status codes across CLI commands. |
+| A41 | Fuzz HAR/program/import boundaries and invariant expression parsing for bounded success or failure; fixtures must not touch the network. |
+| A42 | Cap file and decoded sizes, depth, resource use and stored body excerpts; show truncation, skip, cancellation and limit reasons. |
+| A43 | Qualify authentication, request-forgery protection, origin and session controls in the web workspace, including non-loopback deployment defaults. |
+| A44 | Apply shared scrubbing and access controls before diagnostics, logs, traces and backup snapshots; verify restores do not recreate leaked secrets. |
+| A45 | Use atomic policy/pair updates, durable records and tested interrupted-write recovery. Preserve evidence of recovery rather than silently discarding data. |
+| A46 | Constrain custom analyzers to read-only artifacts with least privilege, resource limits and no network/credential access by default. |
+| A47 | Version policies, pairs, invariant specs and findings; test migrations and rollback with representative data and retain integrity checks. |
+| A48 | Export an opt-in, reviewed diagnostic bundle of versions, bounded parser failures and health data without raw evidence, credentials or sensitive topology. |
+| A49 | Pin build inputs and make offline fixture/report output reproducible from a declared dataset, schema and config version. No replay-seed engine. |
+| A50 | Clearly distinguish review, export and any pre-existing external action. Explain blocked gates; never let a notice substitute for permission or an export safety check. |
+
+#### What WHAXON should reuse across modules
+
+| Shared capability | Reuse in WHAXON core | Leave bounty-specific |
+|---|---|---|
+| Evidence intake and normalization (B11–17, A01/A16–18/A41–42) | Build on the adapter registry and finding model for bounded parsing, source references, completeness, sanitization and schema/version metadata. Apply to assessment imports, remediation records and incident evidence. | Program-source extraction patterns and bounty capture role labels. |
+| Evidence comparison and assurance (B01–04/B07–10/B27–32, R01–04/R07, A02/A09–10) | Share semantic comparisons, uncertainty, source-linked assertions, coverage views and closure status. Connect to existing Trust Layer, Engine V2 review and remediation workflows without giving them a new action path. | Program-specific rules and bounty-oriented classification views. |
+| Policy, identity and tenancy (B13/B20–24/B26/B46, A21/A23–24/A27–30/A43) | Share revisions, exclusion-first scope eligibility, authorization review, rate-limit vocabulary, operator attribution, isolation and scoped integration credentials. Reuse existing policy and audit seams before adding stores. | Program onboarding, portal policy parsing and asset/reward conventions. |
+| Reports, integrity and handoff (B33–40, A11–15/A18–20/A25–26) | Extend existing evidence/reporting and audit pipelines with shared export validation, versioned bundles, independent integrity verification, finding identity, report revisions and reviewed issue handoff. | Platform forms, submitted/paid status and bounty payout analytics (B25/A22). |
+| Operator surfaces and lifecycle events (B17–18/B40/B43–47/B50, A31–37/A40/A48/A50) | Use common inspector, filters, capability indicators, machine-readable output, and masked event/log contracts across web, CLI and TUI. | Bounty pairing and program dashboard language. |
+| Defensible engineering and assistance (B41–42/B48–49, A28/A41–49) | Share no-network fixtures, parser budgets, migration/recovery checks, redaction verification, attributable review-only AI and isolated offline analyzers with other WHAXON modules. | Bounty canned examples and program-page fixtures, kept in the module. |
+
+Acceptance for the first batch: identical web/CLI draft defaults; tests proving unreviewed inputs and ambiguous exclusions cannot become active authorization; no network during offline analysis even when records are missing; completeness and adverse-scope markers in comparison results; and the same fail-closed export policy in every client. Add explicit negative fixtures for truncation, mislabeled or ambiguous evidence, malformed input, mixed tenants and outward leakage. Integrate with existing gate owners; do not declare a feature qualified without exact-revision evidence.
 
 ---
 
