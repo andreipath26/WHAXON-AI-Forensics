@@ -11,13 +11,14 @@ import json
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 try:
     from whaxon.core.findings import Finding
 except ImportError:  # standalone tests; WHAXON supplies its canonical class.
     @dataclass(frozen=True)
-    class Finding:
+    class Finding:  # type: ignore[no-redef]  # fallback when WHAXON is not importable
         kind: str
         severity: str
         source: str
@@ -150,7 +151,7 @@ def _safe_event_metadata(event: dict) -> dict:
     """Keep JSON-compatible provenance while bounding copied metadata."""
     allowed = ("id", "scope_distance", "source", "confidence", "description",
                "tag", "tags", "host", "ip", "port", "protocol", "url")
-    result = {}
+    result: dict[str, Any] = {}
     for key in allowed:
         item = event.get(key)
         if isinstance(item, (str, int, float, bool)) or item is None:

@@ -17,7 +17,7 @@ except ModuleNotFoundError as exc:
     # Asset construction fails clearly until WHAXON's canonical parser is wired.
     if exc.name not in {"whaxon", "whaxon.core"}:
         raise
-    normalize_target = None
+    normalize_target = None  # type: ignore[assignment]  # optional parser in standalone tooling
 
 
 ORGANIZATION_SCHEMA_VERSION = "whaxon.organization.v1"

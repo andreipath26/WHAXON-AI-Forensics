@@ -11,7 +11,7 @@ import json
 import math
 import time
 from dataclasses import asdict, is_dataclass
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from .assessment_records import (
@@ -210,7 +210,7 @@ def migrate_assessment_schema(connection) -> int:
 
 def _json(value: Any) -> str:
     if is_dataclass(value):
-        value = asdict(value)
+        value = asdict(cast(Any, value))
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 
@@ -691,8 +691,8 @@ class AssessmentStore:
             connection.close()
 
     def _upsert_asset(
-        self, connection, asset: Asset, principal_id: str, *, ownership: dict,
-        context: dict, fingerprint: dict, provenance: dict,
+        self, connection, asset: Asset, principal_id: str, *, ownership: dict | None,
+        context: dict | None, fingerprint: dict | None, provenance: dict | None,
         inventory_source_id: str | None = None,
     ) -> tuple[str, bool, bool]:
         if not isinstance(asset, Asset):

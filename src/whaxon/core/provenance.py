@@ -53,6 +53,10 @@ def _keys(value: dict, expected: set[str], label: str) -> None:
 
 class JSONRecord:
     """Canonical JSON serialization for record contracts."""
+    def to_dict(self) -> dict:
+        """Return the record's canonical JSON-compatible fields."""
+        raise NotImplementedError
+
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), sort_keys=True, ensure_ascii=False,
                           separators=(",", ":"), allow_nan=False)
