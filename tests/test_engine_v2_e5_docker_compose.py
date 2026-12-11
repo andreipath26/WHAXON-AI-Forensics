@@ -71,7 +71,8 @@ def test_e5_container_build_contains_all_hatch_forced_systemd_resources():
     metadata = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert (
         "COPY whaxon.service whaxon-workflow-worker.service "
-        "whaxon-provider-egress.service whaxon-provider-egress.conf ./"
+        "whaxon-provider-egress.service whaxon-provider-egress.conf "
+        "whaxon-network-confinement.service whaxon-network-confinement.conf ./"
     ) in image
     assert '"whaxon.service" = "whaxon/data/systemd/whaxon.service"' in metadata
     assert ('"whaxon-workflow-worker.service" = '
