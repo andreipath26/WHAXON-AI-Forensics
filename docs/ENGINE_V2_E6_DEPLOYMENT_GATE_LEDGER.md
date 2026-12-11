@@ -1,6 +1,6 @@
 # Current full-scope delivery and deployment status — 2026-12-11
 
-**Operating status: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed).** This supersedes any stale statement that the engine is on hold or not deployed.
+**Operating status: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed).** This supersedes any stale statement that the engine is on hold or not deployed. The bug-bounty module is separately owner-confirmed active and deployed; this ledger update makes no change to that subsystem.
 
 **Implementation and qualification: OPEN.** The product roadmap remains the completion scope, with no owner-approved feature exclusion or deferral. G01–G10 record outstanding implementation, acceptance, evidence, and qualification work; they do not mean Engine V2 is paused or undeployed. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; exact-head CI run #48840199106 passed after a Python 3.11 retry.
 
