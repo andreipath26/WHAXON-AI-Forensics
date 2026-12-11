@@ -1033,16 +1033,20 @@ jobs:
         run: |
           set -euo pipefail
           docker compose -f docker-compose.g01-lab.yml up -d --build --wait --wait-timeout 180
-          python - <<'PY'
-          import socket
-          with socket.create_connection(("172.28.0.11", 55553), timeout=10):
-              print("Metasploit RPC reachable at fixed lab runner .11")
-          PY
       - name: Provision host-side scanner tools and transient-unit policy
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y nmap sqlmap
+          sudo apt-get install -y nmap sqlmap socat
+          socat TCP-LISTEN:55553,bind=127.0.0.1,reuseaddr,fork TCP:172.28.0.11:55553 \
+            >"$RUNNER_TEMP/whaxon-g01-rpc-forward.log" 2>&1 &
+          rpc_forward_pid=$!
+          echo "$rpc_forward_pid" > "$RUNNER_TEMP/whaxon-g01-rpc-forward.pid"
+          python - <<'PY'
+          import socket
+          with socket.create_connection(("127.0.0.1", 55553), timeout=10):
+              print("Metasploit RPC reachable through host-loopback forward")
+          PY
           curl -fsSL -o "$RUNNER_TEMP/gobuster.tar.gz" https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz
           echo 'c8a8c6a966eeb011d682a0ef2305a3e3a86b8b3fabe744350c00a766cc0f8021  '"$RUNNER_TEMP"'/gobuster.tar.gz' | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/gobuster.tar.gz" -C /usr/local/bin gobuster
@@ -1077,7 +1081,7 @@ jobs:
           export WHAXON_DATA="$RUNNER_TEMP/whaxon-g01-data"
           export WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE"
           export WHAXON_SCANNER_RUNTIME_DIR="$RUNNER_TEMP/whaxon-scanner"
-          export WHAXON_MSF_HOST=172.28.0.11
+          export WHAXON_MSF_HOST=127.0.0.1
           export WHAXON_MSF_PORT=55553
           export WHAXON_MSF_USER=msf
           export WHAXON_MSF_PASS="$G01_MSF_PASS"
