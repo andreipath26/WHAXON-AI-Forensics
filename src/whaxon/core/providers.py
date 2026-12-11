@@ -274,10 +274,15 @@ def _hydra_credential_sources_inventory() -> list[dict[str, Any]]:
         registry = json.loads(raw) if raw else {}
     except (TypeError, ValueError):
         return []
-    if (not isinstance(registry, dict) or len(registry) > 1000 or any(
-        not isinstance(key, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(key)
-        for key in registry
-    )):
+    if (
+        not isinstance(registry, dict)
+        or len(registry) > 1000
+        or any(
+            not isinstance(key, str)
+            or not _HYDRA_SOURCE_ID_RE.fullmatch(key)
+            for key in registry
+        )
+    ):
         return []
     rows = []
     for source_id in sorted(registry):
