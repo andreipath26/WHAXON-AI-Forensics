@@ -66,11 +66,12 @@ High
     assert result["policy_draft"]["tools"]["mode"] == "allowlist"
     assert result["policy_draft"]["tools"]["allowlist"] == []
     ai = result["policy_draft"]["ai_policy"]
-    assert ai["mode"] == "bounded_autonomous_after_approval"
-    assert ai["require_human_confirm"] is False
+    assert ai["mode"] == "human_in_the_loop"
+    assert ai["hitl_enforced"] is True
+    assert ai["require_human_confirm"] is True
+    assert ai["allow_auto_mode"] is False
     assert ai["allow_live_requests"] is False
-    assert "scope_expansion_or_ambiguous_scope" in ai["human_approval_required_for"]
-    assert "draft_report_preparation" in ai["post_approval_autonomous_actions"]
+    assert "every_workflow_plan_and_task" in ai["human_approval_required_for"]
     assert ai["activation"] == "disabled_until_program_approval"
     assert ai["execution_enabled"] is False
     validate_policy(result["policy_draft"])
