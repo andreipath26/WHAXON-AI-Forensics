@@ -4465,12 +4465,14 @@ class JobStore:
                 "EXISTS(SELECT 1 FROM workflow_events e "
                 "WHERE e.plan_id=t.plan_id AND e.attempt_id=a.id "
                 "AND e.event_type='dispatch_started') AS dispatch_recorded, "
-                "(SELECT e.detail_json FROM workflow_events e "
-                "WHERE e.plan_id=t.plan_id AND e.attempt_id=a.id "
-                "AND e.event_type='dispatch_started' LIMIT 1) AS dispatch_detail, "
+                "dispatch.detail_json AS dispatch_detail, "
                 "r.disposition, r.actor, r.evidence_ref, r.note, r.recorded_at "
                 "FROM task_attempts a JOIN workflow_tasks t ON t.id=a.task_id "
                 "LEFT JOIN workflow_attempt_reconciliations r ON r.attempt_id=a.id "
+                "LEFT JOIN workflow_events dispatch ON dispatch.id=("
+                "SELECT e.id FROM workflow_events e "
+                "WHERE e.plan_id=t.plan_id AND e.attempt_id=a.id "
+                "AND e.event_type='dispatch_started' LIMIT 1) "
                 "WHERE t.plan_id=? AND a.status IN ('running', 'uncertain') "
                 "ORDER BY a.started_at, a.id", (plan_id,),
             ).fetchall()
