@@ -48,6 +48,8 @@ class Core:
         # SQLite-backed persistence for all UIs
         state_path = self.data_dir / "whaxon.db"
         self.store = JobStore(state_path)
+        from .assessment_store import AssessmentStore
+        self.assessment_store = AssessmentStore(self.store)
         from .workflow_requests import WorkflowRunQueue
         self.workflow_requests = WorkflowRunQueue(self.store)
         from .ai_advisory import AIAdvisoryLedger

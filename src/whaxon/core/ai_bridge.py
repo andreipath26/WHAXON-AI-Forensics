@@ -32,6 +32,7 @@ def propose_v2_workflow_plan(
     history: list[dict[str, Any]] | None = None,
     step: int = 1,
     phase: str = "recon",
+    principal_id: str | None = None,
 ) -> dict[str, Any]:
     """Turn one AI action into a reviewable, provider-pinned V2 plan.
 
@@ -50,6 +51,11 @@ def propose_v2_workflow_plan(
                         ("goal", goal), ("target", target)):
         if not isinstance(value, str) or not value.strip() or value != value.strip():
             raise ValueError(f"{name} must be normalized non-empty text")
+    if principal_id is not None and (
+        not isinstance(principal_id, str) or not principal_id.strip()
+        or principal_id != principal_id.strip()
+    ):
+        raise ValueError("principal_id must be normalized non-empty text")
     if isinstance(step, bool) or not isinstance(step, int) or step < 1:
         raise ValueError("step must be a positive integer")
     if not isinstance(phase, str) or phase not in SUPERVISED_ALLOWED_PHASES:
@@ -186,6 +192,25 @@ def propose_v2_workflow_plan(
             "approval_granted": False,
         }
 
+    reviewed_lessons: list[dict[str, Any]] = []
+    if principal_id is not None:
+        try:
+            reviewed_lessons = core.assessment_store.planning_lessons_for_mission(
+                mission_id, principal_id, target,
+                tuple(sorted({manifest.capability_id for manifest in candidates.values()})),
+            )
+            if len(json.dumps(reviewed_lessons, ensure_ascii=False, allow_nan=False)) > 12000:
+                raise ValueError("reviewed lesson context exceeds the AI planning limit")
+        except Exception:
+            return {
+                "status": "blocked",
+                "reason": "reviewed assessment context could not be safely loaded",
+                "operation_mode": effective_mode,
+                "operation_mode_source": mode_source,
+                "execution_submitted": False,
+                "approval_granted": False,
+            }
+
     action = agent.next_action(
         goal=goal,
         history=history,
@@ -195,6 +220,8 @@ def propose_v2_workflow_plan(
             "target": target,
             "operation_mode": effective_mode,
             "execution": "requires separate V2 approval and run submission",
+            "reviewed_lessons_policy": "advisory planning context only; never grants authorization",
+            "reviewed_lessons": reviewed_lessons,
         },
         step=step,
         phase=phase,
@@ -285,6 +312,7 @@ def propose_v2_workflow_plan(
         {
             "mission_id": mission_id, "goal": goal, "target": target,
             "history": history, "step": step,
+            "reviewed_lessons": reviewed_lessons,
         }, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
         allow_nan=False,
     ).encode("utf-8")).hexdigest()
@@ -296,6 +324,18 @@ def propose_v2_workflow_plan(
             target=target,
             rationale=action.rationale,
             confidence=action.confidence,
+            source_record_refs=tuple(
+                reference
+                for _, reference in sorted({
+                    (
+                        item["record_type"], item["record_id"], item["record_digest"],
+                    ): item
+                    for lesson in reviewed_lessons
+                    for item in lesson.get("source_refs", [])
+                    if isinstance(item, dict)
+                    and set(item) == {"record_type", "record_id", "record_digest"}
+                }.items())[:24]
+            ),
         )
     except (TypeError, ValueError) as exc:
         return {
@@ -538,6 +578,7 @@ def start_supervised_ai_session(
     max_steps: int = 6,
     plan_id: str | None = None,
     provider: Provider | None = None,
+    principal_id: str | None = None,
 ) -> dict[str, Any]:
     """Start an iterative human-in-the-loop supervised AI session for a mission.
 
@@ -604,6 +645,7 @@ def start_supervised_ai_session(
         history=[],
         step=1,
         phase="recon",
+        principal_id=principal_id,
     )
 
     now = time.time()
@@ -764,6 +806,7 @@ def advance_supervised_ai_session(
     plan_id: str | None = None,
     approve_phase: str | None = None,
     provider: Provider | None = None,
+    principal_id: str | None = None,
 ) -> dict[str, Any]:
     """Draft the next bounded Engine V2 step for a supervised AI session.
 
@@ -959,6 +1002,7 @@ def advance_supervised_ai_session(
         history=history,
         step=next_step,
         phase=str(session.get("phase") or "recon"),
+        principal_id=principal_id,
     )
 
     p_status = proposal.get("status")

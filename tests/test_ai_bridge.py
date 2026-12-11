@@ -135,6 +135,8 @@ def test_ai_plan_persists_a_typed_inference_trace(core: Core, monkeypatch) -> No
                 confidence=0.8, ai_source="trace-fixture",
             )
 
+    observed_context = {}
+
     class OneShotAgent:
         def __init__(self, provider):
             self.provider = provider
@@ -143,6 +145,7 @@ def test_ai_plan_persists_a_typed_inference_trace(core: Core, monkeypatch) -> No
             return {"feasible": True}
 
         def next_action(self, **kwargs):
+            observed_context.update(kwargs)
             return self.provider.plan_step(**kwargs)
 
     manifest = CapabilityManifest(
@@ -173,19 +176,37 @@ def test_ai_plan_persists_a_typed_inference_trace(core: Core, monkeypatch) -> No
     )]
     monkeypatch.setattr("whaxon.ai.Agent", OneShotAgent)
 
+    reviewed_lesson = {
+        "lesson_id": "lesson-1", "revision_id": "a" * 64,
+        "outcome": "positive", "statement": "Reviewed observation for this asset.",
+        "confidence_score": 0.9, "matched_capability_ids": [capability_id],
+        "source_refs": [{
+            "record_type": "finding", "record_id": "finding-1",
+            "record_digest": "b" * 64,
+        }],
+        "statement_truncated": False, "source_refs_truncated": False,
+    }
+    core.assessment_store.planning_lessons_for_mission = (
+        lambda _mission, _principal, _target, _capabilities: [reviewed_lesson]
+    )
     result = propose_v2_workflow_plan(
         core, mission_id="trace-mission", plan_id="trace-plan",
         goal="Inventory my authorized lab", target="192.0.2.10",
         provider=OneShot(),
+        principal_id="owner",
     )
     assert result["status"] == "proposed", result
+    assert observed_context["scope_summary"]["reviewed_lessons"] == [reviewed_lesson]
+    assert observed_context["scope_summary"]["reviewed_lessons_policy"].endswith(
+        "never grants authorization"
+    )
     trace = result["proposal_trace"]
     assert trace["schema_version"] == "whaxon.ai-proposal.v1"
     assert trace["inference"]["rationale"] == "Inventory the authorized lab."
-    assert trace["source_record_refs"] == []
+    assert trace["source_record_refs"] == reviewed_lesson["source_refs"]
     assert trace["observations"] == []
     assert trace["uncertainty"] == [
-        "No persisted observation was supplied to this proposal."
+        "Cited source records are context; the proposed action is still an inference."
     ]
     import json
     saved_trace = json.loads(json.dumps(result["plan"]["metadata"]["ai_proposal"]))

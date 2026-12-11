@@ -117,6 +117,89 @@ class AssessmentStoreTests(unittest.TestCase):
         snapshot = self.store.create_snapshot("assessment-one", "owner")
         self.assertTrue(self.store.verify_snapshot(snapshot["document"], snapshot["digest"]))
 
+    def test_planning_lesson_context_is_reviewed_assessment_and_target_scoped(self):
+        import time
+
+        from whaxon.core.assessment_store import _assessment_record_digest
+        from whaxon.core.lesson_records import (
+            Applicability,
+            ConfidenceInputs,
+            SourceRecordRef,
+            create_lesson,
+            review_lesson,
+        )
+
+        connection = self.job_store._conn()
+        connection.execute("INSERT INTO missions(id) VALUES (?)", ("mission-one",))
+        connection.close()
+        linked = Assessment("assessment-linked", "org-one", "Mission assessment")
+        self.store.create_assessment(
+            linked, "owner", mission_id="mission-one",
+        )
+        self.store.add_asset(
+            Asset("mission-asset", "org-one", linked.id, "example.test", "web_service"),
+            "owner",
+        )
+        self.store.add_assessment_record(
+            linked.id, "owner", record_id="finding-source", record_type="finding",
+            label="Verified observation", data={"status": "verified"},
+        )
+        connection = self.job_store._conn()
+        try:
+            row = connection.execute(
+                "SELECT * FROM assessment_records WHERE id=? AND assessment_id=?",
+                ("finding-source", linked.id),
+            ).fetchone()
+            digest = _assessment_record_digest(row)
+        finally:
+            connection.close()
+        draft = create_lesson(
+            assessment_id=linked.id, outcome="positive",
+            statement="The reviewed issue recurred on the assessed service.",
+            applicability=Applicability(
+                target_ids=("mission-asset",), asset_kinds=("web_service",),
+                capability_ids=("http.headers",),
+            ),
+            confidence_inputs=ConfidenceInputs(
+                evidence_quality=0.9, target_similarity=0.8,
+                applicability=0.85, reviewer_reliability=0.95,
+            ),
+            source_refs=(SourceRecordRef("finding", "finding-source", digest),),
+            created_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            created_by="owner",
+        )
+        revision_id = self.store.store_lesson(draft, "owner")
+        self.store.review_lesson(
+            linked.id, revision_id, "owner", decision="accepted",
+        )
+
+        context = self.store.planning_lessons_for_mission(
+            "mission-one", "owner", "https://example.test/path",
+            ["http.headers"],
+        )
+        self.assertEqual(len(context), 1)
+        self.assertEqual(context[0]["lesson_id"], draft.lesson_id)
+        self.assertEqual(context[0]["revision_id"], revision_id)
+        self.assertEqual(context[0]["source_refs"][0]["record_id"], "finding-source")
+        self.assertEqual(
+            self.store.planning_lessons_for_mission(
+                "mission-one", "owner", "other.example", ["http.headers"],
+            ),
+            [],
+        )
+        self.assertEqual(
+            self.store.planning_lessons_for_mission(
+                "mission-one", "outsider", "example.test", ["http.headers"],
+            ),
+            [],
+        )
+        self.assertEqual(
+            self.store.planning_lessons_for_mission(
+                "mission-one", "owner", "example.test", ["http.headers", "nmap"],
+            )[0]["matched_capability_ids"],
+            ["http.headers"],
+        )
+
     def test_scope_and_lesson_write_permissions(self):
         self.store.add_member("org-one", "reader", "viewer", actor_id="owner")
         self.store.update_organization_scope("org-one", "owner", scope={"targets": ["example.test"]})

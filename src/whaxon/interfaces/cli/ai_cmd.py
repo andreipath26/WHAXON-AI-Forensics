@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import getpass
 import json
 import os
 import shlex
@@ -290,6 +291,7 @@ def _handle_supervised_advance(
     try:
         result = advance_supervised_ai_session(
             core, mission_id=mission_id, approve_phase=approve_phase,
+            principal_id=getpass.getuser(),
         )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -423,6 +425,7 @@ def _propose_v2(
                 target=target,
                 max_steps=bounded_steps,
                 plan_id=plan_id,
+                principal_id=getpass.getuser(),
             )
         except Exception as exc:
             print(f"Supervised AI session failed: {exc}", file=sys.stderr)
@@ -443,6 +446,7 @@ def _propose_v2(
         proposal = propose_v2_workflow_plan(
             core, mission_id=resolved_mission_id, plan_id=plan_id, goal=goal,
             target=target, step=1, history=[],
+            principal_id=getpass.getuser(),
         )
     except Exception as exc:
         print(f"V2 AI proposal failed: {exc}", file=sys.stderr)

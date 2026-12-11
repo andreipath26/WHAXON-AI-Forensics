@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import asyncio
 import json
 import os
@@ -631,6 +632,7 @@ def main(args: list[str] | None = None) -> int:
                 target=options.target,
                 history=history,
                 step=options.step,
+                principal_id=getpass.getuser(),
             )
             created = False
             if options.save and proposal.get("status") == "proposed":
