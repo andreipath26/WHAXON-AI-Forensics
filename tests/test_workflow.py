@@ -1123,6 +1123,26 @@ def test_workflow_approval_is_durable_exact_bound_and_revocable(tmp_path):
     ]
 
 
+def test_workflow_approval_validation_with_sensitive_vault(tmp_path, monkeypatch):
+    import time
+
+    from whaxon.core.store import JobStore
+
+    key_file = tmp_path / "vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+
+    store = JobStore(tmp_path / "vault-approvals.db")
+    store.create_mission("mission-vault", "vault-backed approval")
+    store.save_workflow_plan("vault-plan", _plan())
+    assert store.grant_workflow_approval(
+        "vault-plan", "recon", "vault-approval", "operator",
+        expires_at=time.time() + 300,
+    ) is True
+    assert store.has_valid_workflow_approval("vault-plan", "recon") is True
+
+
 def test_workflow_approval_rejects_expired_and_cancelled_plan(tmp_path):
     import time
 
