@@ -194,7 +194,10 @@ def test_runner_process_tree_termination():
     try:
         assert proc.poll() is None
         terminated = runner.terminate_plan_processes([job_id])
-        assert terminated == 1
+        assert terminated["stopped"] is False
+        assert terminated["attempts"][0]["error"].startswith(
+            "process event loop is not running"
+        )
         time.sleep(0.1)
         # Process was killed with SIGKILL
         assert proc.poll() is not None
