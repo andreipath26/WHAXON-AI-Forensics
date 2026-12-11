@@ -1,10 +1,11 @@
 # WHAXON documentation — canonical index
 
-> **Current status — 2026-12-11:** PR #326 is merged at `bba4594cee832dda597a7bbd22f30d81709a7250`; exact PR-head CI #3768 passed. Main run #3769 found one Python 3.11 timeout-test timing issue and one Python 3.12 supervised-AI UI readiness race. This follow-up corrects both; its exact-head CI remains authoritative. Engine V2 and the full roadmap remain active, with release status **HOLD — NOT READY TO DEPLOY**.
+> **Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; exact-head CI run #48840199106 passed after a Python 3.11 retry. This is operational status; qualification work is tracked separately.
 
 | Area | Single authoritative document | Scope |
 |---|---|---|
 | Product work order and release gates | [Product roadmap](../WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md) | P0–P8, product priorities including competitor benchmarking, embedded Part II remediation roadmap, and dated product-state evidence |
+| Competitor capability parity | [Capability parity backlog](COMPETITOR_CAPABILITY_PARITY_BACKLOG.md) | Evidence-based feature inventory and implementation/integration backlog derived from the supplied 50-competitor matrix |
 | Engine V2 | [Engine V2 master](ENGINE_V2_MASTER.md) | Current synthesis and links to dated architecture, baseline, E1/E3/E5/E6 acceptance, privacy, recovery, readiness and UI handoff records |
 | V1 release | [V1 acceptance master](V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md) | Solo release criteria, bounded acceptance and reconciliations |
 | UI V2 | [UI V2 master](V2_UI_MANDATORY_CROSSWALK.md) | 22-page crosswalk, interaction, accessibility/design inventories and audits |
