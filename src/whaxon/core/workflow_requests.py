@@ -56,6 +56,7 @@ class WorkflowRunQueue:
                     CREATE INDEX IF NOT EXISTS idx_workflow_worker_ready
                       ON workflow_worker_instances(status,heartbeat_at);
                 """)
+                conn.execute("BEGIN IMMEDIATE")
                 columns = {
                     row["name"] for row in conn.execute(
                         "PRAGMA table_info(workflow_run_requests)"
@@ -66,6 +67,7 @@ class WorkflowRunQueue:
                         "ALTER TABLE workflow_run_requests "
                         "ADD COLUMN execution_context_json TEXT"
                     )
+                conn.commit()
             finally:
                 conn.close()
 

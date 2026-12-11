@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import asyncio
-import getpass
 import json
+import os
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -94,9 +94,16 @@ def test_assessment_workflow_context_is_authorized_and_kept_private(tmp_path):
     assert "assessment" not in repr(stored)
 
 
-def test_assessment_cli_submit_uses_local_os_principal(tmp_path, capsys):
+def test_assessment_cli_submit_uses_local_os_principal(tmp_path, capsys, monkeypatch):
     core = _core(tmp_path)
-    principal = getpass.getuser()
+    if os.name == "posix":
+        import pwd
+
+        principal = pwd.getpwuid(os.geteuid()).pw_name
+    else:
+        principal = os.getlogin()
+    for name in ("LOGNAME", "USER", "LNAME", "USERNAME"):
+        monkeypatch.setenv(name, "untrusted-environment-user")
     core.assessment_store.create_organization(Organization("org", "Org"), principal)
     core.assessment_store.create_assessment(
         Assessment("assessment", "org", "Assessment"), principal, mission_id="m",

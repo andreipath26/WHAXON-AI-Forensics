@@ -306,12 +306,13 @@ class AssessmentStore:
         connection = self._conn()
         raw = sqlite3.Connection.cursor(connection)
         try:
+            raw.execute("BEGIN IMMEDIATE")
             columns = {row[1] for row in raw.execute(
                 "PRAGMA table_info(assessment_source_bindings)"
             ).fetchall()}
             if "binding_id" in columns:
+                connection.commit()
                 return
-            raw.execute("BEGIN EXCLUSIVE")
             names = ("assessment_id", "organization_id", "job_id",
                      "binding_kind", "bound_by", "bound_at")
             rows = raw.execute(
@@ -1362,10 +1363,8 @@ class AssessmentStore:
 
             now = time.time()
             binding = {
-                "binding_id": _id("assessment-source-binding"),
                 "assessment_id": assessment_id,
                 "organization_id": organization_id,
-                "job_lookup_key": job_lookup_key,
                 "job_id": job_id,
                 "binding_kind": "explicit_import",
                 "bound_by": actor_id,
@@ -1375,10 +1374,8 @@ class AssessmentStore:
                 "INSERT INTO assessment_source_bindings "
                 "(binding_id,assessment_id,organization_id,job_lookup_key,job_id,"
                 "binding_kind,bound_by,bound_at) VALUES (?,?,?,?,?,?,?,?)",
-                tuple(binding[key] for key in (
-                    "binding_id", "assessment_id", "organization_id", "job_lookup_key",
-                    "job_id", "binding_kind", "bound_by", "bound_at",
-                )),
+                (_id("assessment-source-binding"), assessment_id, organization_id,
+                 job_lookup_key, job_id, "explicit_import", actor_id, now),
             )
             connection.execute(
                 "INSERT INTO assessment_events "
