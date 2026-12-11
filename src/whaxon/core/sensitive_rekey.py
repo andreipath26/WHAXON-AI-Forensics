@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sqlite3
 import stat
+import subprocess
 import time
 from pathlib import Path
 
@@ -136,14 +138,9 @@ def rotate_sensitive_database_key(
 
 def rotate_sensitive_key(database_path: str | Path, old_key_file: str | Path, new_key_file: str | Path) -> dict[str, int | str]:
     """Rotate the database and all referenced evidence artifacts; safe to resume."""
-    import os
-    from .store import JobStore
-
     db_path = Path(database_path).absolute()
     # Prevent a live service or worker from writing with a cached old key
     # after the database transaction has switched to the new key.
-    import shutil
-    import subprocess
     if Path("/run/systemd/system").is_dir():
         systemctl = shutil.which("systemctl")
         if not systemctl:
