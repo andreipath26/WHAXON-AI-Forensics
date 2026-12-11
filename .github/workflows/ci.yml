@@ -996,7 +996,12 @@ jobs:
           echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
           sudo apt-get update
           sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-          sudo systemctl restart docker
+          sudo systemctl reset-failed docker.service docker.socket || true
+          if ! sudo systemctl restart docker.service; then
+            sudo systemctl --no-pager status docker.service || true
+            sudo journalctl --no-pager -u docker.service -n 100 || true
+            exit 1
+          fi
           docker version
           engine_version="$(docker version --format '{{.Server.Version}}')"
           if [[ "$(printf '%s\n' 29.4.3 "$engine_version" | sort -V | head -n1)" != "29.4.3" ]]; then
