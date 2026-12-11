@@ -123,6 +123,40 @@ jobs:
             exit 1
           fi
           sudo systemctl restart whaxon-workflow-worker.service whaxon.service
+          python - <<'PY'
+          import base64
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          credentials = base64.b64encode(
+              b"ci-operator:ci-unique-secret-not-for-production-use"
+          ).decode()
+          deadline = time.monotonic() + 90
+          last_state = None
+          while time.monotonic() < deadline:
+              req = urllib.request.Request(
+                  "http://127.0.0.1:5001/api/health",
+                  headers={"Authorization": f"Basic {credentials}"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=4) as response:
+                      last_state = json.load(response)
+                  if (
+                      last_state.get("core_ready") is True
+                      and last_state.get("checks", {}).get("v2_worker") == "ready"
+                  ):
+                      break
+              except (OSError, urllib.error.HTTPError, ValueError):
+                  pass
+              time.sleep(2)
+          else:
+              raise SystemExit(
+                  "web/worker readiness did not recover after restart: "
+                  + json.dumps(last_state, sort_keys=True)
+              )
+          PY
           sudo systemctl is-active --quiet whaxon.service
           sudo systemctl is-active --quiet whaxon-workflow-worker.service
           echo "Reading durable mission after supervised restart"
