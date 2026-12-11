@@ -29,7 +29,7 @@ def _stub_v2_plan_authoring(page, *, in_scope=True):
         route.fulfill(status=200, content_type="application/json", body=(
             '[{"capability_id":"network.services.discover","provider_id":"test.nmap",'
             '"provider_version":"1","manifest_fingerprint":"test-fingerprint",'
-            '"installed":true,"selected_for_execution":true}]'
+            '"installed":true,"executable":true,"selected_for_execution":true}]'
         ))
 
     def missions_api(route):
