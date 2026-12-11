@@ -111,10 +111,22 @@ jobs:
           print("Initial systemd health state:", json.dumps(state, sort_keys=True))
           assert state.get("checks", {}).get("v2_worker") == "ready", state
           PY
+          check_systemd_active() {
+            local unit="$1"
+            if sudo systemctl is-active --quiet "$unit"; then
+              return 0
+            fi
+            echo "systemd unit is not active: $unit" >&2
+            sudo systemctl show "$unit" -p ActiveState -p SubState -p MainPID \
+              -p ExecMainCode -p ExecMainStatus -p Result || true
+            sudo systemctl status --no-pager -l "$unit" || true
+            sudo journalctl --no-pager -u "$unit" -n 100 || true
+            return 1
+          }
           echo "Checking initial web unit activity"
-          sudo systemctl is-active --quiet whaxon.service
+          check_systemd_active whaxon.service
           echo "Checking initial worker unit activity"
-          sudo systemctl is-active --quiet whaxon-workflow-worker.service
+          check_systemd_active whaxon-workflow-worker.service
           echo "Creating the durable mission through the standalone CLI"
           if ! sudo -u whaxon env \
             WHAXON_DATA=/var/lib/whaxon/data \
@@ -161,9 +173,9 @@ jobs:
               )
           PY
           echo "Checking restarted web unit activity"
-          sudo systemctl is-active --quiet whaxon.service
+          check_systemd_active whaxon.service
           echo "Checking restarted worker unit activity"
-          sudo systemctl is-active --quiet whaxon-workflow-worker.service
+          check_systemd_active whaxon-workflow-worker.service
           echo "Reading durable mission after supervised restart"
           sudo -u whaxon env \
             WHAXON_DATA=/var/lib/whaxon/data \
