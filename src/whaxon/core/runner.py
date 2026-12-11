@@ -64,8 +64,8 @@ class ToolRunner:
 
     def create_provider_staging_dir(self, job_id: str, *, prefix: str = "provider") -> Path:
         """Create a private per-dispatch directory for generated credential files."""
-        import tempfile
         import re
+        import tempfile
 
         if not isinstance(job_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", job_id):
             raise ValueError("invalid provider job id")
@@ -618,7 +618,6 @@ class ToolRunner:
         attempt_id = getattr(task_context, "_attempt_id", None)
         if not all(isinstance(value, str) and value for value in (plan_id, task_id, attempt_id)):
             raise RuntimeError("Nemesis requires a scheduler-owned active attempt identity")
-        argv = build_nemesis_argv(target=target, packet_spec=spec)
         confinement = NetworkConfinementClient()
         lease = confinement.prepare(plan_id=plan_id, task_id=task_id, attempt_id=attempt_id)
         task_dir = None
@@ -1730,7 +1729,7 @@ class ToolRunner:
             self._proc_loops.pop(job_id, None)
             self._lines_by_job.pop(job_id, None)
             if tool_id == "nemesis":
-                raise TimeoutError("Nemesis packet invocation timed out")
+                raise TimeoutError("Nemesis packet invocation timed out") from None
             return job_id
         except asyncio.CancelledError:
             # Scheduler/worker shutdown must not orphan a scanner process.
