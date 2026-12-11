@@ -885,7 +885,7 @@ class ToolRunner:
             argv.append("-just-dc-ntlm")
         argv.extend(["-port", "445", domain_prefix + user + "@" + host])
         argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="impacket")
-        child_env = self._sanitize_tool_environment()
+        child_env = self._sanitize_tool_environment(None)
         proc = None
         overflow = _asyncio.Event()
         captured_bytes = 0
@@ -1067,7 +1067,7 @@ class ToolRunner:
             argv, target_for_scope, tool_id="wmi_exec",
             network_lease=network_lease,
         )
-        child_env = self._sanitize_tool_environment()
+        child_env = self._sanitize_tool_environment(None)
         proc = None
         try:
             proc = await _asyncio.create_subprocess_exec(
@@ -1208,6 +1208,7 @@ class ToolRunner:
 
         execution_code = 0
         output: str
+        result: str | _SessionProcessResult
         if transport == "msf_session":
             if self._session_lookup is None:
                 raise RuntimeError("Metasploit session dispatch requires persisted session authorization context")
