@@ -20,7 +20,6 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
-from .network_confinement import CONFINEMENT_SOCKET
 from .network_policy import (
     NetworkPolicyError,
     derive_approved_task_network_policy,
@@ -51,8 +50,7 @@ def _run(argv: list[str], *, input_text: str | None = None, timeout: float = 15.
     if not argv or any(not isinstance(item, str) or "\0" in item for item in argv):
         raise ValueError("invalid confinement command")
     result = subprocess.run(
-        argv, input=input_text, text=True, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, timeout=timeout, check=False,
+        argv, input=input_text, text=True, capture_output=True, timeout=timeout, check=False,
         env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C"},
     )
     if result.returncode:
