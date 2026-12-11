@@ -126,7 +126,6 @@ class AssessmentStoreTests(unittest.TestCase):
             ConfidenceInputs,
             SourceRecordRef,
             create_lesson,
-            review_lesson,
         )
 
         connection = self.job_store._conn()
