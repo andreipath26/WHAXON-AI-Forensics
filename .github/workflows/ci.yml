@@ -108,6 +108,7 @@ jobs:
               time.sleep(2)
           else:
               raise SystemExit("systemd web Core readiness did not become true")
+          print("Initial systemd health state:", json.dumps(state, sort_keys=True))
           assert state.get("checks", {}).get("v2_worker") == "ready", state
           PY
           sudo systemctl is-active --quiet whaxon.service
