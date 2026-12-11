@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 _SAMPLE_PROGRAM = """Public programs
 Acme Bug Bounty
@@ -54,7 +54,7 @@ def test_web_bounty_full_ui_workflow(page: Page, live_server: str) -> None:
         "() => document.querySelector('#bounty-import-status')?.textContent.includes('Saved policy')",
         timeout=8000,
     )
-    assert "acme-bug-bounty" in page.locator("#bounty-policies-list").inner_text()
+    expect(page.locator("#bounty-policies-list")).to_contain_text("acme-bug-bounty")
 
     page.locator("#bounty-diff-slug").fill("acme-bug-bounty")
     page.locator("#bounty-diff-har-a").fill(har_a)

@@ -48,8 +48,9 @@ def test_job_started_binds_atomically_before_regular_event_handlers(tmp_path):
     try:
         job = conn.execute("SELECT id,tool,target FROM jobs WHERE id=?", (job_id,)).fetchone()
         binding = conn.execute(
-            "SELECT assessment_id,binding_kind FROM assessment_execution_bindings WHERE job_id=?",
-            (job_id,),
+            "SELECT assessment_id,binding_kind FROM assessment_execution_bindings "
+            "WHERE job_lookup_key=?",
+            (core.store.sensitive_lookup_token("assessment_execution_bindings:job_id", job_id),),
         ).fetchone()
         event = conn.execute(
             "SELECT actor_id,payload_json FROM assessment_events "
