@@ -119,7 +119,7 @@ def test_v2_workflow_proposal_api_is_inert_and_validates_contract(
 
     invalid = (
         ([], "JSON object required"),
-        ({"kind": "other"}, "kind must be tool or verification"),
+        ({"kind": "other"}, "kind must be tool, verification, capability, session_command or nemesis"),
         (
             {"kind": "tool", "mission_id": "m", "id": "p"},
             "tool proposal requires mission_id, id, tool and target",
