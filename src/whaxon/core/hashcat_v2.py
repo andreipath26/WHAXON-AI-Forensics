@@ -461,7 +461,7 @@ class HashcatCapabilityProvider:
             raise CapabilityUnavailable(
                 task.capability_id, ("task permissions/impact differ from the bound provider",),
             )
-        selected = self._selected_hashes(task)
+        self._selected_hashes(task)
         for list_id in (wordlist_id, task.inputs.get("wordlist_id2")):
             if list_id is not None and (list_id not in _wordlist_mapping() or not _wordlist_is_ready(list_id)):
                 raise RuntimeError("registered Hashcat wordlist is missing or unsafe")
@@ -507,7 +507,7 @@ class HashcatCapabilityProvider:
             else:
                 process.terminate()
             await asyncio.wait_for(process.wait(), timeout=1.0)
-        except (ProcessLookupError, asyncio.TimeoutError):
+        except (ProcessLookupError, TimeoutError):
             if process.returncode is None:
                 try:
                     if os.name == "posix":
@@ -640,9 +640,9 @@ class HashcatCapabilityProvider:
                         process.communicate(),
                     timeout=min(float(task.timeout_s), runtime + 5.0),
                     )
-                except asyncio.TimeoutError:
+                except TimeoutError as exc:
                     await self._stop_process(process)
-                    raise TimeoutError(f"Hashcat exceeded {runtime} seconds")
+                    raise TimeoutError(f"Hashcat exceeded {runtime} seconds") from exc
                 except asyncio.CancelledError:
                     await asyncio.shield(self._stop_process(process))
                     raise
@@ -733,7 +733,6 @@ class HashcatCapabilityProvider:
                             "wordlist_sha256": wordlist_info.get("sha256", ""),
                             "wordlist_sha256s": [item["sha256"] for item in wordlist_infos],
                             "rule_sha256s": [item["sha256"] for item in rule_infos],
-                            "wordlist_sha256s": [item["sha256"] for item in wordlist_infos],
                         },
                         raw_line=f"Hashcat completed with no recovery among {len(hashes)} selected NTLM hashes.",
                     ))
