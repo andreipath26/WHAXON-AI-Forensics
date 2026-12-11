@@ -1723,14 +1723,36 @@ class JobStore:
                     placeholders = ",".join("?" for _ in excluded)
                     where += f" AND id NOT IN ({placeholders})"
                     params.extend(excluded)
-                row = c.execute(
-                    "UPDATE jobs SET status='running', started_at=?, lease_owner=?, "
-                    "lease_token=?, heartbeat_at=? WHERE id=(SELECT id FROM jobs WHERE "
-                    + where + " ORDER BY started_at, id LIMIT 1) "
-                    "RETURNING id, tool, target, lease_owner, lease_token, heartbeat_at",
-                    (now, owner, token, now, *params),
-                ).fetchone()
-                return dict(row) if row else None
+                c.execute("BEGIN IMMEDIATE")
+                try:
+                    candidate = c.execute(
+                        "SELECT id FROM jobs WHERE " + where
+                        + " ORDER BY started_at, id LIMIT 1",
+                        tuple(params),
+                    ).fetchone()
+                    if candidate is None:
+                        c.execute("COMMIT")
+                        return None
+                    job_id = candidate["id"]
+                    updated = c.execute(
+                        "UPDATE jobs SET status='running', started_at=?, lease_owner=?, "
+                        "lease_token=?, heartbeat_at=? WHERE id=? AND status='pending'",
+                        (now, owner, token, now, job_id),
+                    )
+                    if updated.rowcount != 1:
+                        c.execute("ROLLBACK")
+                        return None
+                    row = c.execute(
+                        "SELECT id, tool, target, lease_owner, lease_token, heartbeat_at "
+                        "FROM jobs WHERE id=?",
+                        (job_id,),
+                    ).fetchone()
+                    c.execute("COMMIT")
+                    return dict(row) if row else None
+                except Exception:
+                    if c.in_transaction:
+                        c.execute("ROLLBACK")
+                    raise
             finally:
                 c.close()
 
