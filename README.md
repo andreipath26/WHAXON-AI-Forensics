@@ -227,8 +227,13 @@ The packaged `src/whaxon/data/tools.json` contains 25 tool entries. Each registe
 - **Isolated AI Provider Egress Broker:** Routes external LLM requests through a Unix domain socket enforcing `SO_PEERCRED` UID checks, single-use HMAC capability tokens backed by a SQLite nonce store, request SHA-256 digests, public-IP pinning, connect-time Core IPC revalidation, 16 MiB payload and wall-clock bounds, and immediate socket termination on revocation.
 - **Cryptographic evidence sealing:** Deterministic SHA-256 sealing of job/provider outputs, evidence chain-of-custody verification, and verifiable report manifests.
 
-### 5. AI advisory, finding correlation, and vulnerability intelligence
+### 5. AI advisory, operation modes, finding correlation, and vulnerability intelligence
 
+- **3 human-in-the-loop operation modes (persisted globally in `settings.json`, overridable per mission across Core, CLI, Web API, and Web UI V2):**
+  - `manual` (**Human-Operated**): Operator drives all workflows directly; AI workflow proposals and supervised AI sessions fail closed.
+  - `assisted` (**AI-Assisted Copilot**, default): Operator drives the workflow and may request bounded single-step Engine V2 AI plan proposals on demand (`whaxon ai`, `POST /api/v2/ai/proposals`). Every saved plan requires explicit human review, approval, and run submission.
+  - `supervised` (**Supervised AI — Iterative Human-in-the-Loop**): Operator supplies an objective, authorized target, and mission; AI iteratively drafts bounded Engine V2 workflow steps from the prompt and integrity-verified sealed Engine V2 evidence (`whaxon ai --supervised-*`, `/api/v2/missions/<id>/supervised-ai/*`, `/ui-v2/ai`), pausing for explicit human review, approval, and execution before every phase or task.
+  - **Hard safety invariant across all 3 modes:** AI never grants approvals (`approval_granted: false`), never submits or dispatches execution (`execution_submitted: false`), never modifies scope or mission budgets, and stays strictly bounded to installed, selected, moderate-impact fixed-argument Engine V2 capabilities.
 - **5 AI backends (advisory-only):** Offline deterministic rule-based planner (`rules`) plus broker-authorized LLM backends for OpenAI, Anthropic, Google Gemini, and Ollama.
 - **Reviewable kill-chain planning:** Phase-gated planning with `ask_human` checkpoints, token/cost estimation, objective feasibility analysis, prior-run context loading, and conversion into Engine V2 plan proposals (AI cannot authorize or dispatch scans directly).
 - **8 deterministic correlation rules:** `web_service`, `exposed_service`, `weak_credential`, `web_vuln`, `weak_tls`, `recon_activity_burst`, `vulnerable_service`, and `web_login_surface`.

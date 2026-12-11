@@ -271,7 +271,100 @@ class Core:
 
     def create_mission(self, mission_id: str, objective: str, metadata=None):
         """Create a durable Engine v2 mission through the shared Core service."""
-        return self.store.create_mission(mission_id, objective, metadata)
+        from .operation_mode import normalize_operation_mode
+
+        cleaned_metadata = None
+        if metadata is not None:
+            if not isinstance(metadata, dict):
+                raise TypeError("mission metadata must be a mapping")
+            cleaned_metadata = dict(metadata)
+            if "operation_mode" in cleaned_metadata:
+                normalized = normalize_operation_mode(
+                    cleaned_metadata["operation_mode"],
+                    allow_none=True,
+                    allow_inherit=True,
+                )
+                if normalized is None:
+                    cleaned_metadata.pop("operation_mode", None)
+                else:
+                    cleaned_metadata["operation_mode"] = normalized
+        return self.store.create_mission(mission_id, objective, cleaned_metadata)
+
+    def operation_mode_catalog(self) -> dict:
+        """Return the catalog of the three human-in-the-loop operation modes."""
+        from .operation_mode import operation_mode_catalog
+
+        return operation_mode_catalog()
+
+    def get_operation_mode(self, mission_id: str | None = None) -> dict:
+        """Resolve the effective operation mode (per-mission override -> global setting)."""
+        from .operation_mode import (
+            DEFAULT_OPERATION_MODE,
+            OPERATION_MODES,
+            operation_mode_policy,
+        )
+
+        raw_global = self.settings.get().get("operation_mode", DEFAULT_OPERATION_MODE)
+        global_mode = (
+            raw_global if raw_global in OPERATION_MODES else DEFAULT_OPERATION_MODE
+        )
+        mission_override: str | None = None
+        effective_mode = global_mode
+        source = "global"
+        if mission_id is not None:
+            if not isinstance(mission_id, str) or not mission_id.strip():
+                raise ValueError("mission_id must be a non-empty string")
+            mission = self.store.get_mission(mission_id)
+            if mission is None:
+                raise ValueError(f"unknown mission: {mission_id}")
+            metadata = mission.get("metadata")
+            raw_override = (
+                metadata.get("operation_mode")
+                if isinstance(metadata, dict)
+                else None
+            )
+            if raw_override in OPERATION_MODES:
+                mission_override = raw_override
+                effective_mode = raw_override
+                source = "mission"
+        return {
+            "mode": effective_mode,
+            "effective_mode": effective_mode,
+            "global_mode": global_mode,
+            "mission_override": mission_override,
+            "mission_id": mission_id,
+            "source": source,
+            "policy": operation_mode_policy(effective_mode),
+            "available_modes": list(OPERATION_MODES),
+            "human_approval_required": True,
+            "ai_can_approve_or_execute": False,
+        }
+
+    def set_operation_mode(self, mode: str) -> dict:
+        """Persist the global operation mode in settings.json."""
+        from .operation_mode import normalize_operation_mode
+
+        normalized = normalize_operation_mode(mode)
+        assert normalized is not None
+        self.settings.save({"operation_mode": normalized})
+        return self.get_operation_mode()
+
+    def set_mission_operation_mode(self, mission_id: str, mode: str | None) -> dict:
+        """Persist or clear a per-mission operation mode override."""
+        from .operation_mode import normalize_operation_mode
+
+        normalized = normalize_operation_mode(
+            mode, allow_none=True, allow_inherit=True,
+        )
+        if normalized is None:
+            self.store.update_mission_metadata(
+                mission_id, remove_keys=("operation_mode",),
+            )
+        else:
+            self.store.update_mission_metadata(
+                mission_id, {"operation_mode": normalized},
+            )
+        return self.get_operation_mode(mission_id=mission_id)
 
     def grant_workflow_approval(
         self, plan_id: str, task_key: str, approval_id: str, actor: str,

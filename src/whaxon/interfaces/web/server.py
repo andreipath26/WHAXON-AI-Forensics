@@ -27,8 +27,13 @@ from whaxon.interfaces.web.api_contracts import (
     DeadlineRequest,
     ExecutionLimitsRequest,
     MissionCostLimitRequest,
+    MissionOperationModeUpdateRequest,
     MissionRuntimeLimitRequest,
+    OperationModeUpdateRequest,
     RateLimitRequest,
+    SupervisedAISessionAdvanceRequest,
+    SupervisedAISessionStartRequest,
+    SupervisedAISessionStopRequest,
     WorkflowApprovalGrantRequest,
     WorkflowAttemptReconciliationRequest,
     WorkflowAuditVerifyRequest,
@@ -851,6 +856,32 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 404 if "unknown source workflow plan" in str(exc) else 409
             )
 
+    @app.route("/api/v2/operation-mode", methods=["GET", "POST"])
+    def workflow_v2_operation_mode():
+        """Read or persist the global human-in-the-loop operation mode."""
+        if request.method == "POST":
+            payload = request.get_json(silent=True)
+            try:
+                mode_request = OperationModeUpdateRequest.model_validate(payload)
+            except ValidationError:
+                return jsonify({
+                    "error": "mode must be one of manual, assisted, supervised",
+                    "approval_granted": False,
+                    "execution_submitted": False,
+                }), 400
+            try:
+                updated = core.set_operation_mode(mode_request.mode)
+            except (ValueError, TypeError) as exc:
+                return jsonify({"error": str(exc)}), 400
+            return jsonify({
+                **updated,
+                "catalog": core.operation_mode_catalog()["modes"],
+            }), 200
+        return jsonify({
+            **core.get_operation_mode(),
+            "catalog": core.operation_mode_catalog()["modes"],
+        }), 200
+
     @app.route("/api/v2/missions", methods=["GET", "POST"])
     def workflow_v2_missions():
         if request.method == "POST":
@@ -860,12 +891,30 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             except ValidationError:
                 return jsonify({"error": "id and objective strings required"}), 400
             try:
-                created = core.create_mission(
-                    mission_request.id, mission_request.objective,
+                metadata = (
+                    {"operation_mode": mission_request.operation_mode}
+                    if mission_request.operation_mode is not None
+                    else None
                 )
-                return jsonify({
+                created = (
+                    core.create_mission(
+                        mission_request.id,
+                        mission_request.objective,
+                        metadata=metadata,
+                    )
+                    if metadata is not None
+                    else core.create_mission(
+                        mission_request.id, mission_request.objective,
+                    )
+                )
+                body: dict[str, Any] = {
                     "mission_id": mission_request.id, "created": bool(created),
-                }), 201
+                }
+                if metadata is not None:
+                    body["operation_mode"] = core.get_operation_mode(
+                        mission_id=mission_request.id,
+                    )["effective_mode"]
+                return jsonify(body), 201
             except (ValueError, TypeError) as exc:
                 return jsonify({"error": str(exc)}), 400
         try:
@@ -873,6 +922,157 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             return jsonify(core.missions(limit=limit))
         except (ValueError, TypeError) as exc:
             return jsonify({"error": str(exc)}), 400
+
+    @app.route("/api/v2/missions/<mission_id>/mode", methods=["GET", "POST"])
+    def workflow_v2_mission_mode(mission_id):
+        """Read or update a per-mission operation mode override."""
+        try:
+            if request.method == "POST":
+                payload = request.get_json(silent=True)
+                try:
+                    mode_request = MissionOperationModeUpdateRequest.model_validate(payload)
+                except ValidationError:
+                    return jsonify({
+                        "error": "mode must be manual, assisted, supervised, inherit, or null",
+                        "approval_granted": False,
+                        "execution_submitted": False,
+                    }), 400
+                return jsonify(
+                    core.set_mission_operation_mode(mission_id, mode_request.mode)
+                ), 200
+            return jsonify(core.get_operation_mode(mission_id=mission_id)), 200
+        except (ValueError, TypeError) as exc:
+            return jsonify({"error": str(exc)}), (
+                404 if "unknown mission" in str(exc) else 400
+            )
+
+    @app.get("/api/v2/missions/<mission_id>/supervised-ai")
+    def workflow_v2_mission_supervised_ai(mission_id):
+        """Read durable iterative supervised AI session state for a mission."""
+        from whaxon.core.ai_bridge import get_supervised_ai_session
+
+        try:
+            return jsonify(get_supervised_ai_session(core, mission_id)), 200
+        except (ValueError, TypeError) as exc:
+            return jsonify({"error": str(exc)}), (
+                404 if "unknown mission" in str(exc) else 400
+            )
+
+    @app.post("/api/v2/missions/<mission_id>/supervised-ai/start")
+    @limiter.limit("10 per minute")
+    def workflow_v2_mission_supervised_ai_start(mission_id):
+        """Start a supervised HITL AI session; drafts Step 1 without approval or execution."""
+        from whaxon.core.ai_bridge import start_supervised_ai_session
+
+        payload = request.get_json(silent=True)
+        try:
+            start_request = SupervisedAISessionStartRequest.model_validate(payload)
+        except ValidationError:
+            return jsonify({
+                "error": "goal, target strings and bounded max_steps (1-12) are required",
+                "approval_granted": False,
+                "execution_submitted": False,
+            }), 400
+        try:
+            result = start_supervised_ai_session(
+                core,
+                mission_id=mission_id,
+                goal=start_request.goal,
+                target=start_request.target,
+                max_steps=start_request.max_steps,
+                plan_id=start_request.plan_id,
+            )
+            return jsonify({
+                **result,
+                "approval_granted": False,
+                "execution_submitted": False,
+            }), 200
+        except (ValueError, TypeError) as exc:
+            message = str(exc)
+            status_code = (
+                404 if message.startswith("unknown mission:")
+                else 409 if "already has an active supervised AI session" in message
+                else 400
+            )
+            return jsonify({
+                "error": message,
+                "approval_granted": False,
+                "execution_submitted": False,
+            }), status_code
+
+    @app.post("/api/v2/missions/<mission_id>/supervised-ai/advance")
+    @limiter.limit("10 per minute")
+    def workflow_v2_mission_supervised_ai_advance(mission_id):
+        """Draft the next bounded V2 plan from sealed evidence; never approves or executes."""
+        from whaxon.core.ai_bridge import advance_supervised_ai_session
+
+        payload = request.get_json(silent=True)
+        if payload is None:
+            payload = {}
+        try:
+            advance_request = SupervisedAISessionAdvanceRequest.model_validate(payload)
+        except ValidationError:
+            return jsonify({
+                "error": "invalid supervised AI advance request",
+                "approval_granted": False,
+                "execution_submitted": False,
+            }), 400
+        try:
+            result = advance_supervised_ai_session(
+                core,
+                mission_id=mission_id,
+                plan_id=advance_request.plan_id,
+                approve_phase=advance_request.approve_phase,
+            )
+            return jsonify({
+                **result,
+                "approval_granted": False,
+                "execution_submitted": False,
+            }), 200
+        except (ValueError, TypeError) as exc:
+            message = str(exc)
+            status_code = (
+                404
+                if message.startswith("unknown mission:")
+                or message.startswith("no supervised AI session")
+                else 400
+            )
+            return jsonify({
+                "error": message,
+                "approval_granted": False,
+                "execution_submitted": False,
+            }), status_code
+
+    @app.post("/api/v2/missions/<mission_id>/supervised-ai/stop")
+    def workflow_v2_mission_supervised_ai_stop(mission_id):
+        """Stop an active supervised AI session cleanly."""
+        from whaxon.core.ai_bridge import stop_supervised_ai_session
+
+        payload = request.get_json(silent=True)
+        if payload is None:
+            payload = {}
+        try:
+            stop_request = SupervisedAISessionStopRequest.model_validate(payload)
+        except ValidationError:
+            return jsonify({"error": "invalid stop reason"}), 400
+        try:
+            result = stop_supervised_ai_session(
+                core, mission_id, reason=stop_request.reason,
+            )
+            return jsonify({
+                **result,
+                "approval_granted": False,
+                "execution_submitted": False,
+            }), 200
+        except (ValueError, TypeError) as exc:
+            message = str(exc)
+            status_code = (
+                404
+                if message.startswith("unknown mission:")
+                or message.startswith("no supervised AI session")
+                else 400
+            )
+            return jsonify({"error": message}), status_code
 
     @app.route("/api/v2/missions/<mission_id>/rate-limit", methods=["GET", "POST"])
     def workflow_v2_mission_rate_limit(mission_id):
@@ -3058,6 +3258,8 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         data = request.get_json(silent=True) or {}
         try:
             updated = registry.core.settings.save(data)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
         except Exception as e:
             return jsonify({"error": str(e)}), 500
         return jsonify(_redact_sensitive_settings(updated))

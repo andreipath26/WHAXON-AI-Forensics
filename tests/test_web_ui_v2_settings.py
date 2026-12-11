@@ -83,9 +83,18 @@ def test_settings_api_redacts_values_for_get_and_post(tmp_path, monkeypatch):
 def test_settings_reference_controls_are_not_mistaken_for_live_writes(page, live_server):
     page.goto(f"{live_server}/ui-v2/settings")
     page.wait_for_function("() => document.querySelector('#settings-status') && !document.querySelector('#settings-status').textContent.includes('Loading settings')")
-    # Static design-reference controls remain visible for layout continuity but cannot submit writes.
-    assert page.locator("main input, main select, main textarea").count() > 0
-    assert page.locator("main input:disabled, main select:disabled, main textarea:disabled").count() == page.locator("main input, main select, main textarea").count()
+    # Static design-reference controls outside the live panel remain visible for layout continuity but cannot submit writes.
+    reference_fields = page.evaluate("""() => {
+        const panel = document.querySelector('#whaxon-live-settings');
+        const fields = [...document.querySelectorAll('main input, main select, main textarea')]
+            .filter(node => !panel.contains(node));
+        return {
+            total: fields.length,
+            disabled: fields.filter(node => node.disabled).length,
+        };
+    }""")
+    assert reference_fields["total"] > 0
+    assert reference_fields["disabled"] == reference_fields["total"]
     assert page.locator("main button:disabled").count() > 0
     assert "configuration writes are not connected" in page.locator("main").inner_text()
 
@@ -140,16 +149,41 @@ def test_settings_emergency_halt_includes_durable_v2_run_requests(page, live_ser
     assert calls == ["POST"]
 
 
-def test_settings_reference_controls_are_disabled_except_live_refresh(page, live_server):
+def test_settings_reference_controls_are_disabled_except_live_panel_controls(page, live_server):
     page.goto(f"{live_server}/ui-v2/settings")
     page.wait_for_function(
         "() => document.querySelector('#settings-status')?.textContent.includes('Settings loaded read-only')"
         " || document.querySelector('#settings-status')?.textContent.includes('could not be loaded')",
         timeout=8000,
     )
+    live_button_ids = {"settings-refresh", "operation-mode-save"}
     for button in page.locator("main button:visible").all():
-        if button.get_attribute("id") != "settings-refresh":
+        if button.get_attribute("id") not in live_button_ids:
             assert button.is_disabled(), f"Unwired settings control is enabled: {button.inner_text()}"
+
+
+def test_settings_operation_mode_persists_across_reloads(page, live_server):
+    page.goto(f"{live_server}/ui-v2/settings")
+    page.wait_for_function(
+        "() => document.querySelector('#operation-mode-badge')?.textContent.includes('MODE:')",
+        timeout=8000,
+    )
+    page.locator("#operation-mode-select").select_option("supervised")
+    page.locator("#operation-mode-save").click()
+    page.wait_for_function(
+        "() => document.querySelector('#operation-mode-status')?.textContent.includes(\"'supervised'\")",
+        timeout=8000,
+    )
+    assert "SUPERVISED" in page.locator("#operation-mode-badge").inner_text()
+    assert '"operation_mode": "supervised"' in page.locator("#settings-json").inner_text()
+
+    # Switch back to assisted so other browser tests sharing live_server see default mode.
+    page.locator("#operation-mode-select").select_option("assisted")
+    page.locator("#operation-mode-save").click()
+    page.wait_for_function(
+        "() => document.querySelector('#operation-mode-status')?.textContent.includes(\"'assisted'\")",
+        timeout=8000,
+    )
 
 
 def test_settings_header_reflects_live_engagement_and_scope(page, live_server):
