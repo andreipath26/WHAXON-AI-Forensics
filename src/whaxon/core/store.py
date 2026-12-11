@@ -1090,7 +1090,7 @@ class JobStore:
                 expression += " AS " + output_name
             else:
                 expression += " AS \"" + match.group("aggregate") + "(" + column + ")\""
-            return match.group("head") + expression + match.group("gap") + match.group("table") + ((" " + match.group("alias")) if has_alias else "")
+            return match.group("head") + expression + match.group("gap") + match.group("table") + ((" " + match.group("alias")) if match.group("alias") else "")
 
         sql = aggregate_pattern.sub(replace_aggregate, sql)
 
@@ -1114,7 +1114,7 @@ class JobStore:
             expression = "COUNT(DISTINCT whaxon_decrypt(" + ", ".join(args) + "))"
             output_name = match.group("out")
             expression += (" AS " + output_name) if output_name else " AS \"COUNT(DISTINCT " + column + ")\""
-            return match.group("head") + expression + match.group("gap") + match.group("table") + ((" " + match.group("alias")) if has_alias else "")
+            return match.group("head") + expression + match.group("gap") + match.group("table") + ((" " + match.group("alias")) if match.group("alias") else "")
 
         sql = count_distinct_pattern.sub(replace_count_distinct, sql)
 
@@ -1144,7 +1144,7 @@ class JobStore:
                 match.group("head")
                 + "whaxon_decrypt(" + ", ".join(args) + ") AS " + output_name
                 + match.group("gap") + match.group("table")
-                + ((" " + match.group("alias")) if has_alias else "")
+                + ((" " + match.group("alias")) if match.group("alias") else "")
             )
 
         return select_pattern.sub(replace, sql)
