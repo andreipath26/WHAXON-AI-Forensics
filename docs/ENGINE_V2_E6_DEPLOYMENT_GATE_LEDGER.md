@@ -1,10 +1,10 @@
 # Current full-scope delivery and deployment status — 2026-12-11
 
-**Decision: HOLD — NOT READY TO DEPLOY.** The product roadmap remains the completion scope. No owner-approved solo-v1.0 boundary, feature exclusion, or deferral is recorded by this ledger.
+**Operating status: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed).** This supersedes any stale statement that the engine is on hold or not deployed. The bug-bounty module is separately owner-confirmed active and deployed; this ledger update makes no change to that subsystem.
 
-The 2026-11-29 entry claiming “HOLD LIFTED BY OPERATOR DIRECTIVE — SOLO-v1.0 AUTHORIZED” was assistant-authored and is superseded. Its cited main commit and bounded evidence remain historical source evidence only; they do not authorize a reduced scope, complete the full roadmap, or establish current release readiness.
+**Implementation and qualification: OPEN.** The product roadmap remains the completion scope, with no owner-approved feature exclusion or deferral. G01–G10 record outstanding implementation, acceptance, evidence, and qualification work; they do not mean Engine V2 is paused or undeployed. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; exact-head CI run #48840199106 passed after a Python 3.11 retry.
 
-PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact-head CI #3768 passed. Post-merge CI #3769 exposed two regression failures (Python 3.11 synchronous-provider timeout test timing; Python 3.12 supervised-AI UI readiness ordering), addressed in the current follow-up. The follow-up must pass exact-head CI. All G01–G10 gates remain active. Bounded tests and CI establish only the behaviors and source revisions they directly exercised.
+Historical status statements and CI snapshots below retain their original dates and baselines. They are not current operating decisions.
 
 | Gate | Current full-scope state | Active closure work | Status |
 |---|---|---|---|

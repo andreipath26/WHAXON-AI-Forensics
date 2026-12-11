@@ -4,11 +4,11 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 
 ---
 
-## Current Delivery State: Full-Scope Implementation Active — HOLD
+## Current Delivery State: Full-Scope Implementation Active; Engine V2 Active and Deployed
 
-> **Status — 2026-12-11:** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250`; its exact PR-head CI run #3768 passed. Main run #3769 exposed a supervised-AI UI readiness race and a too-short synchronous-provider timeout test budget. The current follow-up fixes both; its exact-head CI is the next verification gate. The full roadmap remains in scope and release remains on HOLD.
+> **Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry.
 
-- **Engine V2 status:** HOLD. Full roadmap implementation and qualification remain active. PR #326 adds the provider, evidence, confinement, and workflow updates described in the full-scope roadmap; it does not close G01–G10.
+- **Engine V2 status:** Active and deployed per owner confirmation. Full-roadmap implementation and qualification remain active; G01–G10 track open work and do not mean the running engine is on hold.
 - **Operator UI:** UI routes and pages exist; complete live wiring, parity, responsive behavior, accessibility, visual acceptance, and end-to-end qualification remain open until evidenced.
 - **Security and confinement:** Existing mechanisms require capability-by-capability and deployment qualification against the full roadmap.
 - **Enterprise and advanced capabilities:** Multi-tenant SaaS, PTaaS portals, BAS validation, continuous monitoring, and all other roadmap requirements remain active work.

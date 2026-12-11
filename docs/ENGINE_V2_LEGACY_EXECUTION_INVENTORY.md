@@ -1,8 +1,8 @@
-# Engine V2 execution-path inventory — current main snapshot after PR #326 (2026-12-11)
+# Engine V2 execution-path inventory — current main snapshot after PR #331 (2026-12-11)
 
-> **Status — 2026-12-11:** Full-roadmap implementation remains active; Engine V2 is on HOLD. No catalog, adapter, transport, protocol mode, or workflow capability is owner-approved for exclusion or deferral. “Not admitted,” “retired,” “bounded,” and “unsupported” describe implementation state only; each requested capability remains active work until integrated and accepted.
+> **Status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation and qualification work remain active. No catalog, adapter, transport, protocol mode, or workflow capability is owner-approved for exclusion or deferral; open gaps do not put the engine on hold.
 
-> **Merged source state:** PR #326 is on main at merge commit `bba4594cee832dda597a7bbd22f30d81709a7250`; exact PR-head CI #3768 passed. The merged source includes plan-bound provider selection, echo/Hydra/Impacket/Hashcat/Nemesis workflows, systemd/BPF confinement, task-bound encrypted evidence, and recovery surfaces. Remaining gaps include WMI DCOM/RPC port qualification; complete Hydra, Impacket, and catalog parity; Nemesis upstream-mode/L2 enforcement parity and host qualification; client/control parity; exhaustive callsite reconciliation; and full exact-candidate acceptance.
+> **Merged source state:** Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; exact-head CI run #48840199106 passed after a Python 3.11 retry. PR #330 added Stage 1 assessment persistence; PR #331 integrated reviewed lessons into AI planning. The detailed implementation inventory must be reconciled against this current source.
 
 > **Historical execution-path snapshot — 2026-11-23, PR #268, source 27faf26ecb20f5b22dad33fab031c240fbfcf47e:** The following route and CLI dispositions describe that source snapshot only. At that time, the listed web compatibility endpoints returned HTTP 410, the human-resolution endpoint returned HTTP 409, and legacy CLI dispatch paths were classified as stated below. Preserve these records as historical behavior; recheck current PR #326 source before using them to assert current route behavior or acceptance.
 

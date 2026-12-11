@@ -2,7 +2,7 @@
 
 The Engine V2 requirement and checkpoint ledgers are live CSV navigation indexes. Keep their `implementation_candidate`, `test_candidate`, `source_paths` and `related_test_definition` columns pointing to existing files after every consolidation. `tests/test_documentation_integrity.py` enforces this condition and the 75-entry cardinality in CI. Dated narrative history remains intact.
 
-**Current status baseline — 2026-12-11:** PR #326 is merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed. Post-merge CI #3769 exposed one Python 3.11 timing-sensitive scheduler test and one Python 3.12 supervised-AI UI readiness race; both are corrected in the current follow-up, whose exact-head CI must confirm them. Full-scope implementation remains active and release remains on HOLD. This document specifies canonical owners; [docs/README](README.md) is the reader-facing index.
+**Current status baseline — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; exact-head CI run #48840199106 passed after a Python 3.11 retry. Older source documents and baseline snapshots remain historical.
 
 ## Authoritative subject ownership
 

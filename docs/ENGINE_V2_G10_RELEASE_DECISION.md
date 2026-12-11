@@ -1,18 +1,18 @@
-# Current Engine V2 release decision — 2026-12-11
+# Current Engine V2 operating and qualification status — 2026-12-11
 
-**Decision: HOLD — NOT READY TO DEPLOY.** The full product roadmap and all listed implementation and qualification requirements remain active.
+**Operating status: ACTIVE AND DEPLOYED (owner-confirmed).** The earlier “HOLD — NOT READY TO DEPLOY” statement below is stale as an operational decision and is superseded by the owner's explicit status confirmation. It must not be used to describe Engine V2 as paused or undeployed.
 
-PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI run [#3768](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48797655506) passed. Post-merge run [#3769](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48799650068) found two regressions: a supervised-AI UI readiness race and a Python 3.11 scheduler timeout-test timing issue. The follow-up change addresses both; its exact-head CI must establish the result. These internal CI checks do not close G01–G10 or change the release decision.
+**Qualification status: OPEN.** The full product roadmap and its implementation, security, accessibility, and exact-candidate evidence requirements remain active. This record does not claim that every roadmap item or qualification gate has passed. Track remaining work in the [full-scope deployment ledger](ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md). The open checklist is not an operational hold on the deployed engine.
 
-The 2026-11-29 claim “HOLD LIFTED BY OPERATOR DIRECTIVE — SOLO-v1.0 AUTHORIZED” was written by the assistant and is superseded. The user did not authorize a solo-v1.0 scope limit or feature deferrals. The cited 2026-11-29 main commit and its bounded evidence remain historical records only; they do not prove full-scope completion, authorize a release, or close current gates.
+**Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry.
 
-The current state and gate obligations are maintained in [the full-scope deployment ledger](ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md). No release tag, package publication, or production deployment is approved by this record.
+**Decision-record correction:** The 2026-11-29 assistant-authored “HOLD LIFTED BY OPERATOR DIRECTIVE — SOLO-v1.0 AUTHORIZED” claim was also incorrect. No reduced scope is authorized. The current owner-confirmed operating status and the full roadmap are the controlling statements.
 
-**Historical-status notice:** All dated decision snapshots below remain for audit traceability. They are not current authorization, current branch status, or a basis for excluding roadmap work.
+**Historical-status notice:** Dated decisions and snapshots below are retained for audit traceability. Their old deployment/hold language is historical, not the current operating status.
 
 ---
 
-# Engine V2 G10 Delivery Status and Release Decision
+# Historical G10 release qualification record — 2026-11-23 (superseded operating status)
 
 **Assessment date:** 2026-11-23
 
