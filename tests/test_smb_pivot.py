@@ -180,7 +180,7 @@ def test_run_tool_no_rewrite_when_not_pivot_capable():
         captured.append(e.line)
     bus.subscribe(JobOutput, _on_out)
     r = ToolRunner(bus, catalog=cat, scope=_AllowV2Scope(), route_resolver=resolver)
-    r._sandbox_tool_argv = lambda argv, _target: list(argv)
+    r._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     async def _go():
         return await r.run_tool("nmap", "10.0.0.7", timeout_s=5.0)
     asyncio.run(_go())
@@ -191,6 +191,7 @@ def test_run_tool_no_rewrite_when_not_pivot_capable():
 def test_wmi_keeps_password_out_of_process_arguments(monkeypatch):
     monkeypatch.setenv("WHAXON_WMI_PASS", "wmi-secret")
     r = ToolRunner(EventBus(), scope=_AllowV2Scope())
+    r._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     captured = {}
 
     async def fake_exec(*args, **kwargs):
