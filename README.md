@@ -6,6 +6,10 @@
 >
 > **Repository status — 2026-12-11:** PR #326 is merged at `bba4594cee832dda597a7bbd22f30d81709a7250`. Its exact PR-head CI run [#3768](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48797655506) passed. Post-merge run [#3769](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48799650068) exposed two issues: a supervised-AI UI readiness race (Python 3.12) and a timeout regression test whose 0.3-second budget could expire before a synchronous provider began (Python 3.11). This update fixes both; the exact-head CI result for the update is authoritative. Full-roadmap implementation and qualification remain active, and release status remains **HOLD**.
 
+### A001–A282 implementation ledger
+
+Track current source evidence and remaining work in the [machine-readable JSON ledger](docs/roadmap/implementation-ledger.json) or its [CSV export](docs/roadmap/implementation-ledger.csv). The register distinguishes implementation status from acceptance; roadmap work and release qualification remain open.
+
 ### Evidence-led security assessment and vulnerability management
 
 **Discover responsibly. Validate independently. Keep the evidence. Verify remediation.**

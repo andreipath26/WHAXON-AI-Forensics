@@ -15,6 +15,7 @@ from .provider_execution import (
     provider_supports_result_only_recovery,
     provider_tool_id_for_capability,
 )
+from .sensitive_redaction import redact_har_finding
 
 
 def _workflow_attempt_error_category(status, error):
@@ -840,8 +841,9 @@ class JobStore:
                 "revocation_in_flight INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL)"
             )
             sensitive_migrated = self._migrate_sensitive_columns(c)
+            har_redacted = self._migrate_har_sensitive_data(c)
         finally: c.close()
-        if sensitive_migrated:
+        if sensitive_migrated or har_redacted:
             maintenance = sqlite3.connect(self.path, timeout=10.0, isolation_level=None)
             try:
                 maintenance.execute("PRAGMA secure_delete=ON")
@@ -856,6 +858,55 @@ class JobStore:
                 maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             finally:
                 maintenance.close()
+    def _migrate_har_sensitive_data(self, connection):
+        """Redact legacy HAR credentials once, before the store serves findings."""
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS whaxon_data_migrations ("
+            "migration_id TEXT PRIMARY KEY, completed_at REAL NOT NULL, row_count INTEGER NOT NULL)"
+        )
+        migration_id = "har-sensitive-redaction-v1"
+        if connection.execute(
+            "SELECT 1 FROM whaxon_data_migrations WHERE migration_id=?", (migration_id,)
+        ).fetchone():
+            return False
+
+        changed = False
+        changed_rows = 0
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            rows = connection.execute(
+                "SELECT job_id, seq, source, data_json, raw_line FROM findings "
+                "WHERE lower(source)='har'"
+            ).fetchall()
+            for row in rows:
+                try:
+                    data = json.loads(row["data_json"] or "{}")
+                except (json.JSONDecodeError, TypeError):
+                    # Leave malformed historical payloads untouched for a
+                    # separate integrity review; never rewrite them as empty data.
+                    continue
+                safe_data, safe_line = redact_har_finding(data, row["raw_line"] or "")
+                encoded = json.dumps(safe_data, ensure_ascii=False, separators=(",", ":"))
+                if encoded == row["data_json"] and safe_line == (row["raw_line"] or ""):
+                    continue
+                connection.execute(
+                    "UPDATE findings SET data_json=?, raw_line=? WHERE job_id=? AND seq=?",
+                    (encoded, safe_line, row["job_id"], row["seq"]),
+                )
+                changed = True
+                changed_rows += 1
+            connection.execute(
+                "INSERT INTO whaxon_data_migrations (migration_id, completed_at, row_count) "
+                "VALUES (?, ?, ?)",
+                (migration_id, time.time(), changed_rows),
+            )
+            connection.commit()
+        except Exception:
+            if connection.in_transaction:
+                connection.rollback()
+            raise
+        return changed
+
     def _migrate_sensitive_columns(self, connection):
         """Encrypt legacy plaintext cells and report whether VACUUM is pending."""
         from .sensitive_vault import SensitiveVaultError
@@ -1872,6 +1923,11 @@ class JobStore:
     def append_finding(self, job_id, f, seq):
         if hasattr(f, "to_dict"):
             f = f.to_dict()
+        if f.get("source") == "har":
+            f = dict(f)
+            f["data"], f["raw_line"] = redact_har_finding(
+                f.get("data", {}), f.get("raw_line", ""),
+            )
         enrichment = {
             "remediation": f.get("remediation", ""),
             "impact": f.get("impact", ""),
@@ -2330,6 +2386,10 @@ class JobStore:
                     enrichment = json.loads(r["enrichment_json"] or "{}")
                 except (json.JSONDecodeError, TypeError):
                     pass
+                data = json.loads(r["data_json"])
+                raw_line = r["raw_line"]
+                if r["source"] == "har":
+                    data, raw_line = redact_har_finding(data, raw_line)
                 out.append({
                     "seq": r["seq"],
                     "verification_status": r["verification_status"],
@@ -2338,8 +2398,8 @@ class JobStore:
                     "kind": r["kind"],
                     "severity": r["severity"],
                     "source": r["source"],
-                    "data": json.loads(r["data_json"]),
-                    "raw_line": r["raw_line"],
+                    "data": data,
+                    "raw_line": raw_line,
                     "remediation": enrichment.get("remediation", ""),
                     "impact": enrichment.get("impact", ""),
                     "cvss": enrichment.get("cvss"),
@@ -2427,6 +2487,12 @@ class JobStore:
                         enrichment = json.loads(finding["enrichment_json"] or "{}")
                     except (json.JSONDecodeError, TypeError):
                         pass
+                    finding_data = json.loads(finding["data_json"])
+                    finding_raw_line = finding["raw_line"]
+                    if finding["source"] == "har":
+                        finding_data, finding_raw_line = redact_har_finding(
+                            finding_data, finding_raw_line,
+                        )
                     findings.append({
                         "seq": finding["seq"],
                         "verification_status": finding["verification_status"],
@@ -2435,8 +2501,8 @@ class JobStore:
                         "kind": finding["kind"],
                         "severity": finding["severity"],
                         "source": finding["source"],
-                        "data": json.loads(finding["data_json"]),
-                        "raw_line": finding["raw_line"],
+                        "data": finding_data,
+                        "raw_line": finding_raw_line,
                         "remediation": enrichment.get("remediation", ""),
                         "impact": enrichment.get("impact", ""),
                         "cvss": enrichment.get("cvss"),
@@ -2520,6 +2586,9 @@ class JobStore:
                         except Exception:
                             enrich = {}
 
+                        raw_line = f["raw_line"]
+                        if f["source"] == "har":
+                            data, raw_line = redact_har_finding(data, raw_line)
                         sig = _signature_for(f["kind"], data)
                         # Preserve source provenance for path discoveries:
                         # two tools may report the same path with conflicting
@@ -2543,7 +2612,7 @@ class JobStore:
                             "signature": sig,
                             "count": 1,
                             "data": data,
-                            "raw_line": f["raw_line"],
+                            "raw_line": raw_line,
                             "remediation": enrich.get("remediation", ""),
                             "impact": enrich.get("impact", ""),
                             "cvss": enrich.get("cvss"),
