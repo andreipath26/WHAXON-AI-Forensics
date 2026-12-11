@@ -4,7 +4,7 @@
 
 > **Scope — 2026-12-11:** All roadmap capabilities remain in scope; no owner-approved exclusion or deferral is recorded.
 >
-> **Operating status — 2026-12-11:** Engine V2 is active and deployed, as confirmed by the project owner. The bug-bounty module is also owner-confirmed active and deployed; this change does not modify that subsystem. Main is at `87ea42745585a9892642ba6642821d4011378fff` after PR #331. Exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. Full-roadmap implementation and formal qualification work remain active; open qualification items do not mean the Engine V2 implementation or deployment is on hold.
+> **Operating status — 2026-12-11:** Engine V2 is active and deployed, as confirmed by the project owner. Main is at `87ea42745585a9892642ba6642821d4011378fff` after PR #331. Exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. Full-roadmap implementation and formal qualification work remain active; open qualification items do not mean the Engine V2 implementation or deployment is on hold.
 
 ### A001–A282 implementation ledger
 
