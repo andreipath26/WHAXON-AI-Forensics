@@ -82,7 +82,8 @@ jobs:
         timeout-minutes: 6
         run: |
           set -euo pipefail
-          sudo systemctl start whaxon-workflow-worker.service whaxon.service
+          sudo systemctl start whaxon.service
+          sudo systemctl start whaxon-workflow-worker.service
           python - <<'PY'
           import base64
           import json
