@@ -257,7 +257,6 @@ def _target_host(target: str) -> tuple[str, int | None, str]:
 
 def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
     capability_id = task.capability_id
-    target_hydra_port = None
     if capability_id == "network.packet.inject":
         from ..adapters.nemesis import normalize_nemesis_packet_spec
         raw = task.inputs.get("packet_spec", task.inputs)
@@ -289,7 +288,7 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
         session = str(task.inputs.get("session_id", ""))
         match = re.search(r":([0-9]{1,5})$", session)
         port = int(match.group(1)) if match else 22
-        return [hydra_port], [], []
+        return [port], [], []
     if capability_id == "session.wmi.command":
         # DCOM endpoint mapper and SMB transport are exact fixed ports. Its
         # separately approved bounded dynamic RPC interval is carried in the
