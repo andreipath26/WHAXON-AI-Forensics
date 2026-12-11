@@ -1039,7 +1039,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y nmap sqlmap socat
-          socat TCP-LISTEN:55553,bind=127.0.0.1,reuseaddr,fork TCP:172.28.0.11:55553 \
+          socat TCP-LISTEN:55553,bind=127.0.0.1,reuseaddr,fork TCP:172.29.0.11:55553 \
             >"$RUNNER_TEMP/whaxon-g01-rpc-forward.log" 2>&1 &
           rpc_forward_pid=$!
           echo "$rpc_forward_pid" > "$RUNNER_TEMP/whaxon-g01-rpc-forward.pid"
