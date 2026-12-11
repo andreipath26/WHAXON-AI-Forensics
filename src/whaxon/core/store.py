@@ -3126,7 +3126,7 @@ class JobStore:
         own_conn = _connection is None
         try:
             if own_conn:
-                c.execute("BEGIN")
+                c.execute("BEGIN IMMEDIATE")
             epoch_row = c.execute(
                 "SELECT revocation_in_flight FROM workflow_auth_epochs WHERE plan_id=?",
                 (plan_id,),
