@@ -548,7 +548,7 @@ registration alone.
 
 Top-level CLI modes from `src/whaxon/cli.py` are `setup`, `doctor`, `init`,
 `up`, `down`, `serve`, `web`, `tui`, `gui`, `msf`, `bounty`, `scope`,
-`install`, `suggest`, `burp-import`, `evidence`, `report`, `jobs`, `ai`,
+`install`, `suggest`, `burp-import`, `evidence`, `sensitive-vault-key`, `report`, `jobs`, `ai`,
 `cve`, `vulndb`, `lookup`, `validate`, `retest`, `coverage`, `recon`,
 `findings`, `run`, `workflow`, and `state`. `workflow` and the default `recon`
 proposal path use Engine V2 capability and plan services. Of the assessment
