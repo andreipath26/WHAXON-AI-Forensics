@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 from whaxon.core import Core
-from whaxon.core.workflow import WorkflowPlan, WorkflowTask
+from whaxon.core.workflow import ApprovalBinding, WorkflowPlan, WorkflowTask
 
 MISSION_ID = "g01-controlled-lab"
 SQLI_URL = "http://172.28.0.10:8080/search?id=1"
@@ -118,6 +118,30 @@ def _authorization_diagnostics(core: Core, plan_id: str, task: WorkflowTask) -> 
             }
             for row in rows
         ]
+        stored_plan_row = core.store.get_workflow_plan(plan_id)
+        stored_plan = WorkflowPlan.from_dict(stored_plan_row["plan"])
+        stored_task = next(item for item in stored_plan.tasks if item.id == task.id)
+        epoch = core.store.get_workflow_auth_epoch(plan_id)
+        report["authorization_epoch"] = epoch
+        if rows:
+            value = json.loads(rows[0]["binding_json"])
+            value["permissions"] = tuple(value.get("permissions", ()))
+            binding = ApprovalBinding(**value)
+            now = time.time()
+            report["approval_field_checks"] = {
+                "plan_digest": binding.plan_digest == stored_plan_row["digest"],
+                "task_id": binding.task_id == stored_task.id,
+                "target": binding.target == stored_task.target,
+                "input_digest": binding.input_digest == ApprovalBinding.digest_inputs(stored_task.inputs),
+                "policy_version": binding.policy_version == rows[0]["policy_version"] == "policy.v1",
+                "permissions": binding.permissions == stored_task.permissions,
+                "impact": binding.impact == stored_task.impact,
+                "not_expired": now < binding.expires_at,
+                "binding_is_valid": binding.is_valid(
+                    plan_digest=stored_plan_row["digest"], task=stored_task,
+                    policy_version="policy.v1", now=now,
+                ),
+            }
     except Exception as exc:
         report["approval_valid"] = f"{type(exc).__name__}: {str(exc)[:240]}"
     try:
