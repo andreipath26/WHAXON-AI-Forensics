@@ -1582,6 +1582,28 @@ class JobStore:
                         row_params[bind_index] = self._seal_sensitive_cell(table, column, identity, value)
                 statements.append((statement, tuple(row_params + [identity[key] for key in keys])))
             return _SensitiveBatch(statements)
+
+        # Updates that do not touch protected columns need no row binding.
+        # This also permits safe maintenance updates that intentionally affect
+        # multiple rows and therefore have no WHERE clause.
+        update_head = re.match(
+            r"\s*UPDATE(?:\s+OR\s+\w+)?\s+" + re.escape(table) + r"\s+SET\b",
+            sql, re.IGNORECASE,
+        )
+        if update_head:
+            set_end = _sql_find_top_level_keyword(sql, "WHERE")
+            set_clause = sql[update_head.end():set_end] if set_end is not None else sql[update_head.end():]
+            assignment_columns = []
+            for assignment in _sql_split_top_level(set_clause):
+                parsed_assignment = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", assignment)
+                if not parsed_assignment:
+                    break
+                assignment_columns.append(parsed_assignment.group(1).lower())
+            if assignment_columns and not any(
+                column in _SENSITIVE_COLUMNS[table] for column in assignment_columns
+            ):
+                return parameters
+
         raise ValueError(f"Unsupported write shape for sensitive table {table}; refusing plaintext write")
 
     def _conn(self):
