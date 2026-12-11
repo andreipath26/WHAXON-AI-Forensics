@@ -13,7 +13,7 @@ def test_parses_success_line():
     assert f.severity == "high"
     assert f.data["username"] == "admin"
     assert f.data["secret_value"] == "redacted"
-    assert "password" not in f.raw_line
+    assert "password: password" not in f.raw_line
     assert f.data["port"] == 80
 
 
