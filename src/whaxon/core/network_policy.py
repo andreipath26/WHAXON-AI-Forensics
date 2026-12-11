@@ -393,7 +393,7 @@ def derive_approved_task_network_policy(
         raise NetworkPolicyError("task provider is unavailable") from exc
     capability_id = manifest.capability_id
     if capability_id == "network.packet.inject":
-        from ..adapters.nemesis import normalize_nemesis_packet_spec, nemesis_l2_policy
+        from ..adapters.nemesis import nemesis_l2_policy, normalize_nemesis_packet_spec
         packet_spec = task.inputs.get("packet_spec", task.inputs)
         normalized = normalize_nemesis_packet_spec(packet_spec, task.target)
         if normalized["layer"] == "l2":

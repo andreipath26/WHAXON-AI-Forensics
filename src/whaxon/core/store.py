@@ -1471,10 +1471,10 @@ class JobStore:
             try:
                 cur = c.execute(
                     "UPDATE jobs SET status='failed', "
-                    "error='worker lease expired; execution outcome requires reconciliation', "
+                    "error=?, "
                     "finished_at=?, lease_owner=NULL, lease_token=NULL, heartbeat_at=NULL "
                     "WHERE status='running' AND COALESCE(heartbeat_at, started_at) < ?",
-                    (now, cutoff),
+                    ("worker lease expired; execution outcome requires reconciliation", now, cutoff),
                 )
                 return cur.rowcount
             finally:

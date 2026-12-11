@@ -13,7 +13,13 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from .sensitive_vault import _canonical_json, _MAGIC, _VERSION, SensitiveEvidenceVault, SensitiveVaultError
+from .sensitive_vault import (
+    _MAGIC,
+    _VERSION,
+    SensitiveEvidenceVault,
+    SensitiveVaultError,
+    _canonical_json,
+)
 
 
 def _sha(path: Path) -> str:

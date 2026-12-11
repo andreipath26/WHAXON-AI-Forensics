@@ -10,7 +10,6 @@ import json
 import os
 import pwd
 import re
-import signal
 import socket
 import struct
 import subprocess
@@ -20,12 +19,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
-from .network_policy import (
-    NetworkPolicyError,
-    derive_approved_task_network_policy,
-    network_policy_digest,
-    validate_network_policy,
-)
+from .network_policy import network_policy_digest, validate_network_policy
 from .provider_authorization_ipc import CoreAuthorizationIPCClient
 
 RUNTIME_DIR = Path("/run/whaxon-net")

@@ -580,8 +580,8 @@ class ToolRunner:
         import tempfile
         from pathlib import Path
 
-        from .network_confinement import NetworkConfinementClient
         from ..adapters.nemesis import build_nemesis_argv, normalize_nemesis_packet_spec
+        from .network_confinement import NetworkConfinementClient
 
         if not isinstance(job_id, str) or not job_id:
             raise ValueError("a durable V2 execution identity is required for Nemesis")

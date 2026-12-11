@@ -252,9 +252,7 @@ def _tool_available(tool) -> bool:
     if tool is None or not bool(getattr(tool, "available", False)):
         return False
     binary = getattr(tool, "binary", "")
-    if binary and shutil.which(binary) is None:
-        return False
-    return True
+    return not (binary and shutil.which(binary) is None)
 
 
 _HYDRA_SERVICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
@@ -960,7 +958,7 @@ def _hydra_prepare_credentials(inputs: dict[str, Any], tool, directory: Path) ->
         evidence_rows = inputs.get("credential_source_fingerprint", [])
         source_rows = {}
         evidence = []
-        for (field, source_id), pinned in zip(specs, evidence_rows):
+        for (field, source_id), pinned in zip(specs, evidence_rows, strict=False):
             rows = _hydra_source_text(source_id, pinned)
             source_rows[field] = rows
             evidence.append({key: value for key, value in pinned.items() if key != "source_id"})

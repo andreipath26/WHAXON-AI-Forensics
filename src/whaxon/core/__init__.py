@@ -1789,6 +1789,7 @@ class Core:
             return False
         try:
             from urllib.parse import urlsplit
+
             from .providers import _hydra_normalize_target_url
             checker = getattr(self.scope, "check_for_pinned_execution", None)
             if not callable(checker):

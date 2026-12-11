@@ -643,7 +643,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @limiter.limit("20 per minute")
     def workflow_v2_workflow_proposal():
         """Prepare a typed provider/evidence plan for review and approval."""
-        from whaxon.core.workflow import WorkflowPlan
         from whaxon.core.workflow_proposals import (
             propose_capability_workflow_plan,
             propose_finding_verification_plan,
@@ -651,6 +650,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         )
         from whaxon.core.nemesis_provider import propose_nemesis_workflow_plan
         from whaxon.core.session_v2 import propose_session_command_workflow_plan
+        from whaxon.core.workflow import WorkflowPlan
 
         payload = request.get_json(silent=True)
         if not isinstance(payload, dict):
