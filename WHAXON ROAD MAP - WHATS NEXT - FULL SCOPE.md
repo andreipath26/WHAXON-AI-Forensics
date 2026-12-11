@@ -26,7 +26,7 @@ The original product roadmap below is the governing source. The competitor-capab
 
 ## Engine V2 implementation-first sequence
 
-Complete the agreed V2 engine, V2 UI, and remaining solo-v1.0 implementation scope before beginning final external validation. Keep internal unit, integration, static, adversarial, and browser testing active throughout development; fix defects as they are found. These checks support implementation and do not substitute for final external qualification.
+Complete the full V2 engine and supplied UI roadmap scope across P1–P8 and E0–E9 before beginning final external qualification. Keep internal unit, integration, static, adversarial, and browser testing active throughout development; fix defects as they are found. These checks support implementation and do not substitute for final external qualification.
 
 Complete these qualification activities as release acceptance work after the corresponding implementation is ready: controlled target testing with explicit authorization, independent evidence/audit review, manual accessibility and security review, production-like multi-worker operation, and install/upgrade/rollback/restore exercises. Production rollout follows a passing exact-candidate qualification; it is not a development test or a prerequisite to finishing features.
 
@@ -39,13 +39,13 @@ Existing bounded lab and CI results remain historical engineering evidence. Comp
 
 **Reviewed:** 2026-11-02 · **Repository:** `andreipath26/WHAXON-AI-Forensics`
 **Inspected baseline:** `6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b` · **Package:** `0.11.16`, Beta
-**Decision:** finish and accept one reliable solo assessment product before expanding the platform. **v1.0 acceptance is OPEN.**
+**Decision:** implement and qualify the complete roadmap scope. **Full-scope acceptance is OPEN; no roadmap phase or requirement is excluded or deferred.**
 
 This is the single active work order. It replaces the accumulated schedules, session diaries, tool-count targets and contradictory status snapshots in the previous roadmap. It does not turn implemented components into accepted product workflows; every requested capability remains active until verified complete. Current source/tests establish behavior; this file establishes priorities and acceptance; operator guides explain use. [Due diligence](docs/PROJECT_GOVERNANCE_MASTER.md) records removal and retirement decisions; [baseline register](docs/V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md) records source/test/CI evidence.
 
 ## 0. How to use this trajectory
 
-Read the current baseline, follow P0–P5 in dependency order, and close §38 with evidence. A mapped critical correctness/security defect may move immediately into P1 while independent P0 inventory continues; P0 is not a serial waiting gate for a known bounded repair. P6–P8 are gated expansion. Work on independent tasks concurrently only when contracts, ownership, integration order and tests are agreed; follow [the engineering execution model](docs/PROJECT_GOVERNANCE_MASTER.md). Do not spawn work merely to increase concurrency.
+Read the current baseline and implement all P0–P8 requirements in dependency order, closing §38 with exact evidence. A mapped critical correctness/security defect may move immediately into P1 while independent P0 inventory continues; P0 is not a serial waiting gate for a known bounded repair. P6–P8 remain active implementation scope, not gated expansion. Work on independent tasks concurrently only when contracts, ownership, integration order and tests are agreed; follow [the engineering execution model](docs/PROJECT_GOVERNANCE_MASTER.md).
 
 Status meanings:
 
@@ -99,21 +99,21 @@ The old Route/session-host collection failure is **closed at this baseline**: `r
 
 ## 2. Critical path and active workstreams
 
-| ID | Outcome | Status at baseline | Depends on | Acceptance / owner boundary |
+| ID | Outcome | Current status | Dependencies and execution | Acceptance / owner boundary |
 |---|---|---|---|---|
-| P0 | One trustworthy baseline and cleanup decisions | COMPLETE (Solo-v1.0) | Current main/CI | Full census verified, AST guards and fences active |
-| P1 | Correct execution, scope and Trust Layer semantics | COMPLETE (Solo-v1.0) | P0 baseline | Strict authorization, zero startup dispatch, fail-closed boundaries |
-| P2 | Shared durable lifecycle and compatibility seams | COMPLETE (Solo-v1.0) | P1 contracts | Shared V2 worker, leased execution, crash recovery, parity |
-| P3 | Truthful first run and headless deployment | COMPLETE (Solo-v1.0) | P2 lifecycle | Python 3.11–3.13 entrypoints, doctor, systemd units, Docker verified |
-| P4 | Supplied UI accepted against real services | COMPLETE (Solo-v1.0) | P2 & P3 | All 7 core operator UI pages wired to live V2 endpoints, zero mocks |
-| P5 | Solo end-to-end v1.0 and release | COMPLETE (Solo-v1.0) | P1–P4 integrated | Confinement remediated, CLI smoke verified, HOLD lifted for solo-v1.0 |
-| P6 | Programme policy and bounded autonomy | Partial implementation — complete subsystem is active work | P5 and policy/authorization gates | Isolated customer/bounty policies and audited in-envelope operations |
-| P7 | Multi-target and competitive measurement | Not implemented — active work | P4 and P5 accepted | Per-target policy, bounded fan-out, seeded lab comparison |
-| P8 | Selective platform/business expansion | Not implemented — active work | Accepted need and prerequisite contracts | Per-capability business case, unique value, license/support/test evidence |
+| P0 | One trustworthy baseline and cleanup decisions | Active; exhaustive census and acceptance open | Foundation; continue inventory alongside independent repairs | Complete source/control census, AST guards, dispatch fences, retained evidence |
+| P1 | Correct execution, scope and Trust Layer semantics | Active; full-scope acceptance open | Build on P0 contracts; fix known critical issues immediately | Strict authorization, zero startup dispatch, fail-closed boundaries, end-to-end evidence |
+| P2 | Shared durable lifecycle and compatibility seams | Active; lifecycle and client parity open | Implement against P1 contracts; migrate callers without bypass | Shared V2 worker, durable budgets, crash recovery, cancellation and parity |
+| P3 | Truthful first run and headless deployment | Active; supported-mode acceptance open | Implement alongside P2 integration | Python 3.11–3.13 entrypoints, doctor, systemd, Docker, upgrade and recovery evidence |
+| P4 | Supplied UI integrated with real services | Active; full control and client acceptance open | Wire against P2/P3 service contracts while implementation proceeds | Every requested control backed by live V2 behavior, truthful state, accessibility and parity |
+| P5 | Full-scope end-to-end readiness and release qualification | Active; HOLD remains | Integrate P1–P4 and all remaining roadmap scope; qualify after implementation | Confinement, CLI/API/UI workflows, G01–G10 evidence and final release decision |
+| P6 | Programme policy and bounded autonomy | Active; complete subsystem acceptance open | Implement policy and authorization contracts in parallel with prerequisite hardening | Isolated customer/bounty policies and audited in-envelope operations |
+| P7 | Multi-target and competitive measurement | Active; implementation and acceptance open | Implement target policy and fan-out on shared lifecycle contracts | Per-target policy, bounded fan-out, seeded lab comparison |
+| P8 | Selective platform/business expansion | Active; implementation and acceptance open | Implement every roadmap-named domain; sequence by technical dependency | Per-capability design, support, test evidence and qualification |
 
-**Implementation queue:** (1) finish the exhaustive execution-path, capability, and UI-control inventories; (2) migrate remaining legacy direct execution clients onto shared V2 services and close cross-client policy parity; (3) complete provider-effect recovery, evidence/report behavior, and all agreed engine/UI workflows; (4) finish supported installation, headless operation, and internal regression/security/browser coverage. Run internal checks continuously and fix issues before declaring implementation complete.
+**Implementation queue:** (1) finish exhaustive execution-path, capability, and UI-control inventories; (2) migrate remaining legacy direct-execution clients onto shared V2 services and close cross-client policy parity; (3) complete provider-effect recovery, evidence/report behavior, and every engine/UI workflow named in the roadmap; (4) finish supported installation, headless operation, and internal regression/security/browser coverage across all phases. Run internal checks continuously and fix issues before declaring implementation complete.
 
-**Qualification work queue:** Only after all agreed V2 engine, V2 UI, and remaining solo-v1.0 implementation work is complete and internal checks pass, run controlled real-target validation, independent evidence/security review, manual accessibility review, production-like deployment, and rollback/restore exercises. These are post-implementation qualification gates. Earlier bounded test evidence remains historical and does not need to be repeated during feature implementation.
+**Qualification work queue:** After full roadmap implementation is complete and internal checks pass, run controlled real-target validation, independent evidence/security review, manual accessibility review, production-like deployment, and rollback/restore exercises. These are release qualification gates, not permission to omit implementation work. Earlier bounded test evidence remains historical and does not substitute for exact-candidate qualification.
 
 ### P0 — Baseline and repository simplification
 
@@ -236,7 +236,7 @@ This section retains the established release-gate number so references to §38 r
 | Gate | Required evidence | Baseline state |
 |---|---|---|
 
-> **G10 implementation checkpoint (2026-11-06):** The [release decision record](docs/ENGINE_V2_G10_RELEASE_DECISION.md) remains **HOLD — NOT READY TO DEPLOY** because agreed V2 implementation and integration work is incomplete. External qualification follows completion of the V2 engine, V2 UI, and remaining implementation scope, with internal checks throughout.
+> **G10 implementation checkpoint (2026-11-06):** The [release decision record](docs/ENGINE_V2_G10_RELEASE_DECISION.md) remains **HOLD — NOT READY TO DEPLOY** because full-scope V2 implementation and integration work is incomplete. External qualification follows completion of the V2 engine, V2 UI, and all remaining roadmap implementation, with internal checks throughout.
 
 
 | G01 Capability/workflow crosswalk | All advertised CLI/API/UI/tool/transport/deployment surfaces, source/tests, supported limits and complete controlled-lab chain | Bounded V2 crosswalk/lab acceptance is recorded at exact head `90e099f` / CI #2194 (14/14). Current main additionally contains `docs/ENGINE_V2_G01_CLI_MODE_INVENTORY.csv` and its AST guard; exhaustive V1 caller inventory and real authorized-target evidence remain OPEN |
@@ -244,7 +244,7 @@ This section retains the established release-gate number so references to §38 r
 | G03 Independent validation/retest | Supported replay/SQL/XSS/timing/observation paths; candidate/inconclusive never promoted by AI/UI; eligible retest and conservative outcomes with reasons | Bounded acceptance is recorded at PR #137 merge `fd8e2db`; exact head `c98b99d` / CI #2214 passed 14/14; unsupported methods/kinds stay candidate, timing alone is not proof, and missing replay does not prove a fix |
 | G04 Evidence, coverage and reports | Reproducible raw proof/provenance, honest skipped/failed/unrequested disclosures, redaction/format review, timestamped audit IDs/digests, export/integrity verification, explicit trust anchor/limits and audit failure/crash/recovery behavior | Bounded report/coverage acceptance is recorded at PR #138. PR #142 established the client-facing engagement HTML/PDF baseline; PR #144 then expanded the engagement and per-job reports at `edb427b` / exact head `28543e3`; CI run `42249696631` passed 20/20. Markdown, HTML and PDF regression coverage includes evidence, remediation, coverage, provenance, empty states and escaping. Unsigned digests, external audit anchoring, production custody and broader recovery remain OPEN |
 | G05 Shared durable lifecycle | CLI/API/web/headless service parity; persisted jobs/approvals/progress; budgets, cancellation, restart/reconciliation and no unsafe replay | Bounded acceptance is recorded at exact head `53d3535` / CI #2227 passed 14/14; shared CLI/API persistence, approvals, budgets, cancellation, reconciliation and uncertain-attempt no-replay covered. Generic provider-effect uncertainty/no-replay and manual reconciliation also have focused internal tests; in-scope legacy migration, supported-client parity, provider-specific outcome verification and production recovery remain OPEN |
-| G06 Supplied UI | Complete all agreed UI workflows and wire visible controls to real V2 services; keep unsupported actions truthful and inaccessible | Implementation remains in progress. The 22 routes and browser suites are present, but per-control behavior and integration are not complete. Continue implementation and internal browser/API checks. Complete external visual approval, manual accessibility/security review, and deployment/rollback qualification after the entire agreed V2 implementation is ready |
+| G06 Supplied UI | Complete every roadmap UI workflow and wire visible controls to real V2 services; keep unsupported actions truthful and inaccessible | Implementation remains in progress. The 22 routes and browser suites are present, but per-control behavior and integration are not complete. Continue implementation and internal browser/API checks. Complete external visual approval, manual accessibility/security review, and deployment/rollback qualification after the full-scope V2 implementation is ready |
 | G07 Installation/deployment | Clean wheel/sdist/core/extras install and upgrade; catalog/payload resources; safe doctor/setup; supported platform/service modes, offline/partial failure, secrets, backup/restore and restart tests | Bounded setup/staging acceptance is recorded at exact head `53d3535` / CI #2227 passed 14/14, including approved installer behavior, platform setup and staging/restart/offline-restore lanes. PR #141 added the initial same-version upgrade preservation smoke (`d8ed413`, head `8132269`, CI #2266 passed 14/14). PR #143 expanded this to 0.11.14 → candidate 0.11.16 and same-version 0.11.16 reinstall on Python 3.11–3.13; exact head `b54957a` / CI #2283 (`42232819920`) passed 22/22, merge `78470c8`. It preserves catalog, scope, legacy jobs and V2 mission storage. Snapshot restore now detects mutation during copy; injected snapshot/restore interruptions leave no partial destination. Broader release-history compatibility, package-install rollback, production security and whole-system disaster recovery remain OPEN |
 | G08 Candidate CI | Required Python 3.11–3.13 tests/static/build, browser and supported-platform checks green on exact release candidate; skips/limitations recorded | Bounded acceptance is recorded at PR #139 / exact head `35cf928` / CI #2239 (14/14). Current `main` exact-head CI run `42253317306` also passed; no V2 release-candidate identity exists |
 | G09 Release identity | Matching intended version/tag/commit, successful release workflow and verified expected index publication | Release-safety acceptance is bounded at PR #140 / CI #2249 (14/14). No V2 release tag, publication or GitHub Release exists; full G09 remains OPEN |
@@ -254,13 +254,13 @@ Any unmet correctness, safety, user-visible workflow, report-honesty or installa
 
 ## 49. Engine architecture authority and specification boundaries
 
-Keep [Engine v2 architecture/crosswalk](docs/ENGINE_V2_MASTER.md) as the detailed architecture source, subordinate to this trajectory. E0 inventory is historical; E1 guards, E2 contracts, E3 scheduler primitives and initial E4 providers exist. E1 acceptance, durable mission-wide guarantees, broad E4 reconciliation, E5 shared lifecycle and E6 product/UI acceptance remain open. E7 autonomy, E8 multi-target and E9 expansion follow P6–P8.
+Keep [Engine v2 architecture/crosswalk](docs/ENGINE_V2_MASTER.md) as the detailed architecture source, subordinate to this trajectory. E0 inventory is historical; E1 guards, E2 contracts, E3 scheduler primitives and initial E4 providers exist. E1 acceptance, durable mission-wide guarantees, broad E4 reconciliation, E5 shared lifecycle and E6 product/UI acceptance remain open. E7 autonomy, E8 multi-target and E9 expansion are active requirements under P6–P8 and proceed according to their technical dependencies.
 
 Required contracts remain Mission/AuthorizationContext/Plan/Task/TaskAttempt/CapabilityManifest/ProviderRegistration/PolicyDecision/Approval/BudgetLedger/ExecutionContext/Observation/Finding/VerificationRun/EvidenceArtifact/AuditEvent/ReadinessSnapshot, delivered only where implemented and tested. Local process, session, API, browser, cloud SDK and local analysis are separate execution kinds—not automatically supported transports. No manifest, AI agent, plugin or browser becomes a second authority.
 
 ## 50. Previous-roadmap reconciliation and retained scope
 
-The complete pre-rewrite text is retained in [Git at the inspected baseline](https://github.com/andreipath26/WHAXON-AI-Forensics/blob/6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b/WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md). No duplicate 296 KB archive is added to the working tree. Its detailed requirements remain reference material where not superseded below; its priorities, estimates, current-state assertions and implementation instructions are superseded by this file. Detailed future scope is retained without enabling it or turning it into a v1.0 prerequisite.
+The complete pre-rewrite text is retained in [Git at the inspected baseline](https://github.com/andreipath26/WHAXON-AI-Forensics/blob/6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b/WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md). No duplicate 296 KB archive is added to the working tree. Its detailed requirements remain reference material where not superseded below; its priorities, estimates, current-state assertions and implementation instructions are superseded by this file. All detailed scope remains active implementation work until implemented and verified. Dependency ordering controls execution sequencing; it does not defer a roadmap phase or requirement.
 
 | Previous section(s) | Disposition and destination |
 |---|---|
@@ -548,7 +548,7 @@ Remaining trajectory:
 | P3 install/headless | CI smoke passes; clean-platform/upgrade/offline/partial-failure/restart, backup/restore and advertised service-mode acceptance remain open |
 | P4 supplied UI | Integration exists; complete control inventory, desktop visual/accessibility/parity, external assets and desktop default remain open |
 | P5 release | Controlled-lab end-to-end proof and §38 G01–G10 acceptance remain open |
-| P6–P8 expansion | Full bounty autonomy, multi-target/competition, broad providers, vulnerability patch application and enterprise remain active implementation work |
+| P6–P8 full roadmap scope | Full bounty autonomy, multi-target/competition, broad providers, vulnerability patch application and enterprise remain active implementation requirements; none is deferred |
 
 ## Repository simplification
 
