@@ -1,6 +1,7 @@
 """Integration tests for organization-isolated assessment persistence."""
 from __future__ import annotations
 
+import hmac
 import sqlite3
 import tempfile
 import unittest
@@ -28,6 +29,11 @@ class PlainTestJobStore:
         )
         connection.commit()
         connection.close()
+
+    def sensitive_lookup_token(self, namespace, value):
+        return hmac.digest(
+            b"unit-test-only-lookup-key", f"{namespace}\0{value}".encode(), "sha256",
+        ).hex()
 
     def _conn(self):
         connection = sqlite3.connect(self.path, isolation_level=None)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -273,6 +274,20 @@ class SensitiveEvidenceVault:
         except Exception as exc:
             raise SensitiveVaultError("Sensitive evidence authentication failed") from exc
         return plaintext, context, ref
+
+    def lookup_token(self, namespace: str, value: str) -> str:
+        """Return a keyed, domain-separated blind index for an exact database lookup."""
+        if not isinstance(namespace, str) or not namespace or not isinstance(value, str) or not value:
+            raise SensitiveVaultError("Sensitive lookup namespace and value are required")
+        derived_key = hmac.new(
+            self._key, b"whaxon-db-lookup-key-v1", hashlib.sha256,
+        ).digest()
+        message = _canonical_json({
+            "domain": "whaxon-db-lookup-v1",
+            "namespace": namespace,
+            "value": value,
+        })
+        return hmac.new(derived_key, message, hashlib.sha256).hexdigest()
 
     def seal_column(
         self, value: str, *, table: str, column: str, row_id: str | int

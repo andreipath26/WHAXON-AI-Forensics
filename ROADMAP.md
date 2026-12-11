@@ -12,6 +12,7 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 - **Operator UI:** UI routes and pages exist; complete live wiring, parity, responsive behavior, accessibility, visual acceptance, and end-to-end qualification remain open until evidenced.
 - **Security and confinement:** Existing mechanisms require capability-by-capability and deployment qualification against the full roadmap.
 - **Enterprise and advanced capabilities:** Multi-tenant SaaS, PTaaS portals, BAS validation, continuous monitoring, and all other roadmap requirements remain active work.
+- **Competitor capability parity:** The complete dated capabilities comparison and adopt/improve/implement backlog is in [Part II — Competitor capability parity backlog](WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md#competitor-capability-parity-backlog-2026-12-11); it is now incorporated into this canonical roadmap.
 
 ---
 

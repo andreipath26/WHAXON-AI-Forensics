@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import getpass
 import json
 import os
 import sys
@@ -12,6 +11,18 @@ from pathlib import Path
 
 from whaxon.core import Core
 from whaxon.core.workflow import WorkflowPlan
+
+
+def _local_principal() -> str | None:
+    """Resolve the local OS account for assessment authorization."""
+    try:
+        if os.name == "posix":
+            import pwd
+
+            return pwd.getpwuid(os.geteuid()).pw_name
+        return os.getlogin()
+    except (OSError, KeyError):
+        return None
 
 
 def _run_async(coroutine):
@@ -632,7 +643,7 @@ def main(args: list[str] | None = None) -> int:
                 target=options.target,
                 history=history,
                 step=options.step,
-                principal_id=getpass.getuser(),
+                principal_id=_local_principal(),
             )
             created = False
             if options.save and proposal.get("status") == "proposed":
@@ -1021,6 +1032,7 @@ def main(args: list[str] | None = None) -> int:
                 options.id, max_tasks=options.max_tasks,
                 max_attempts=options.max_attempts,
                 max_concurrency=options.max_concurrency,
+                principal_id=_local_principal(),
             )
             print(json.dumps({
                 "plan_id": queued["plan_id"],
@@ -1135,6 +1147,7 @@ def main(args: list[str] | None = None) -> int:
                 options.id, max_tasks=options.max_tasks,
                 max_attempts=options.max_attempts,
                 max_concurrency=options.max_concurrency,
+                principal_id=_local_principal(),
             )
             command_prefix = (
                 f"whaxon workflow --data-dir {options.data_dir} plan"

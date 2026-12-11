@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import sqlite3
 import tempfile
@@ -25,9 +26,20 @@ class PlainJobStore:
             "CREATE TABLE evidence (job_id TEXT, seq INTEGER, kind TEXT, name TEXT, path TEXT, "
             "note TEXT, added_at REAL, PRIMARY KEY(job_id,seq));"
             "CREATE TABLE missions (id TEXT PRIMARY KEY);"
+            "CREATE TABLE engine_v2_execution_jobs (job_id TEXT PRIMARY KEY, marked_at REAL);"
+            "CREATE TABLE workflow_plans (id TEXT PRIMARY KEY, mission_id TEXT, digest TEXT);"
+            "CREATE TABLE workflow_run_requests (id TEXT PRIMARY KEY, plan_id TEXT, "
+            "plan_digest TEXT, status TEXT, execution_context_json TEXT);"
         )
         connection.commit()
         connection.close()
+
+    def sensitive_lookup_token(self, namespace, value):
+        return hmac.new(
+            b"unit-test-only-lookup-key",
+            (namespace + "\\0" + value).encode(),
+            hashlib.sha256,
+        ).hexdigest()
 
     def _conn(self):
         connection = sqlite3.connect(self.path, isolation_level=None)
@@ -41,7 +53,12 @@ class AssessmentSourceBindingTests(unittest.TestCase):
         self.jobs = PlainJobStore(str(Path(self.temp.name) / "state.db"))
         self.store = AssessmentStore(self.jobs)
         self.store.create_organization(Organization("org", "Organization"), "owner")
-        self.store.create_assessment(Assessment("assessment", "org", "Assessment"), "owner")
+        conn = self.jobs._conn()
+        conn.execute("INSERT INTO missions(id) VALUES ('mission')")
+        conn.close()
+        self.store.create_assessment(
+            Assessment("assessment", "org", "Assessment"), "owner", mission_id="mission",
+        )
         conn = self.jobs._conn()
         conn.execute("INSERT INTO jobs(id,target) VALUES ('job', 'target.example')")
         conn.execute(
@@ -56,6 +73,25 @@ class AssessmentSourceBindingTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def _seed_execution_request(self, context):
+        context_json = json.dumps({
+            key: context[key] for key in (
+                "assessment_id", "organization_id", "mission_id", "principal_id",
+            )
+        }, sort_keys=True, separators=(",", ":"))
+        plan_id = "plan-" + context["run_request_id"]
+        conn = self.jobs._conn()
+        conn.execute(
+            "INSERT INTO workflow_plans(id,mission_id,digest) VALUES (?,?,?)",
+            (plan_id, context["mission_id"], "digest"),
+        )
+        conn.execute(
+            "INSERT INTO workflow_run_requests "
+            "(id,plan_id,plan_digest,status,execution_context_json) VALUES (?,?,?,?,?)",
+            (context["run_request_id"], plan_id, "digest", "running", context_json),
+        )
+        conn.close()
 
     def test_owner_binding_is_audited_and_required_before_link(self):
         self.store.add_member("org", "member", "member", actor_id="owner")
@@ -75,6 +111,107 @@ class AssessmentSourceBindingTests(unittest.TestCase):
         ).fetchone()
         self.assertIsNotNone(event)
         self.assertFalse(json.loads(event["payload_json"])["external_ownership_authenticated"])
+        conn.close()
+
+    def test_execution_binding_is_audited_idempotent_and_linkable(self):
+        self.store.add_member("org", "member", "member", actor_id="owner")
+        conn = self.jobs._conn()
+        conn.execute(
+            "INSERT INTO engine_v2_execution_jobs(job_id,marked_at) VALUES (?,?)",
+            ("new-execution-job", 1.0),
+        )
+        conn.close()
+        context = {
+            "assessment_id": "assessment",
+            "organization_id": "org",
+            "mission_id": "mission",
+            "principal_id": "member",
+            "run_request_id": "run-1",
+        }
+        self._seed_execution_request(context)
+        first = self.store.bind_execution_job(
+            context, "new-execution-job", tool_id="fixture", lease_token="lease",
+        )
+        second = self.store.bind_execution_job(
+            context, "new-execution-job", tool_id="fixture", lease_token="lease",
+        )
+        self.assertEqual(first, second)
+        self.assertEqual(first["binding_kind"], "assessment_execution")
+        self.jobs._conn().execute(
+            "INSERT INTO findings(job_id,seq,kind,severity,source,data_json,raw_line,enrichment_json) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            ("new-execution-job", 1, "test", "info", "fixture", "{}", "", "{}"),
+        )
+        self.jobs._conn().execute(
+            "INSERT INTO evidence(job_id,seq,kind,name,path,note,added_at) VALUES (?,?,?,?,?,?,?)",
+            ("new-execution-job", 2, "test", "fixture", "", "", 1.0),
+        )
+        self.store.link_finding("assessment", "new-execution-job", 1, "member")
+        evidence_ref = self.store.link_evidence("assessment", "new-execution-job", 2, "member")
+        self.assertTrue(evidence_ref)
+        with self.assertRaises(PermissionError):
+            self.store.bind_job_source("assessment", "new-execution-job", "owner")
+        conn = self.jobs._conn()
+        event = conn.execute(
+            "SELECT actor_id,payload_json FROM assessment_events "
+            "WHERE event_type='assessment_execution_job_bound'"
+        ).fetchone()
+        self.assertEqual(event["actor_id"], "member")
+        payload = json.loads(event["payload_json"])
+        self.assertEqual(payload["binding_kind"], "assessment_execution")
+        self.assertFalse(payload["external_ownership_authenticated"])
+        self.assertEqual(conn.execute(
+            "SELECT count(*) FROM assessment_execution_bindings WHERE job_lookup_key=?",
+            (self.store._lookup_token("assessment_execution_bindings:job_id", "new-execution-job"),),
+        ).fetchone()[0], 1)
+        conn.close()
+
+    def test_explicit_imported_job_cannot_be_reclassified_as_execution(self):
+        context = {
+            "assessment_id": "assessment", "organization_id": "org",
+            "mission_id": "mission", "principal_id": "owner",
+            "run_request_id": "run-import-conflict",
+        }
+        self._seed_execution_request(context)
+        conn = self.jobs._conn()
+        conn.execute(
+            "INSERT INTO engine_v2_execution_jobs(job_id,marked_at) VALUES (?,?)",
+            ("job", 1.0),
+        )
+        conn.close()
+        self.store.bind_job_source("assessment", "job", "owner")
+        with self.assertRaises(PermissionError):
+            self.store.bind_execution_job(context, "job", tool_id="fixture")
+
+    def test_execution_binding_audit_failure_rolls_back_job_and_binding(self):
+        conn = self.jobs._conn()
+        conn.execute(
+            "INSERT INTO engine_v2_execution_jobs(job_id,marked_at) VALUES (?,?)",
+            ("new-job", 1.0),
+        )
+        conn.execute(
+            "CREATE TRIGGER reject_execution_audit BEFORE INSERT ON assessment_events "
+            "WHEN NEW.event_type='assessment_execution_job_bound' "
+            "BEGIN SELECT RAISE(ABORT,'rejected'); END"
+        )
+        conn.close()
+        context = {
+            "assessment_id": "assessment", "organization_id": "org",
+            "mission_id": "mission", "principal_id": "owner",
+            "run_request_id": "run-rollback",
+        }
+        self._seed_execution_request(context)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.store.bind_execution_job(
+                context, "new-job", tool_id="fixture",
+            )
+        conn = self.jobs._conn()
+        self.assertIsNone(conn.execute(
+            "SELECT 1 FROM jobs WHERE id='new-job'"
+        ).fetchone())
+        self.assertEqual(conn.execute(
+            "SELECT count(*) FROM assessment_execution_bindings WHERE job_id='new-job'"
+        ).fetchone()[0], 0)
         conn.close()
 
     def test_full_source_row_hash_and_original_evidence_time_are_preserved(self):

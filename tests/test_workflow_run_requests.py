@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 from whaxon.core import Core
+from whaxon.core.assessment_records import Assessment, Organization
 from whaxon.core.workflow import WorkflowPlan, WorkflowTask
 from whaxon.interfaces.cli import workflow_cmd
 from whaxon.interfaces.web.server import AsyncRunner, JobRegistry, create_app, create_app_factory
@@ -56,6 +59,87 @@ def test_run_request_uses_atomic_claim_and_lease_fencing(tmp_path):
         row["id"], claim["lease_token"], status="completed",
     )
     assert first.workflow_run_request(row["id"])["status"] == "completed"
+
+
+def test_assessment_workflow_context_is_authorized_and_kept_private(tmp_path):
+    core = _core(tmp_path)
+    core.assessment_store.create_organization(Organization("org", "Org"), "owner")
+    core.assessment_store.create_assessment(
+        Assessment("assessment", "org", "Assessment"), "owner", mission_id="m",
+    )
+    limits = {"max_tasks": 3, "max_attempts": 2, "max_concurrency": 1}
+    with pytest.raises(PermissionError):
+        core.enqueue_workflow_run("p", **limits)
+    with pytest.raises(PermissionError):
+        core.enqueue_workflow_run("p", principal_id="viewer", **limits)
+    request = core.enqueue_workflow_run("p", principal_id="owner", **limits)
+    # Client-facing queue records do not reveal organization or principal IDs.
+    assert "assessment_execution_context" not in request
+    claimed = core.workflow_requests.claim("worker")
+    expected = {
+        "assessment_id": "assessment",
+        "organization_id": "org",
+        "mission_id": "m",
+        "principal_id": "owner",
+        "run_request_id": request["id"],
+    }
+    assert claimed["assessment_execution_context"] == expected
+    raw = sqlite3.connect(core.store.path)
+    stored = raw.execute(
+        "SELECT execution_context_json FROM workflow_run_requests WHERE id=?",
+        (request["id"],),
+    ).fetchone()[0]
+    raw.close()
+    assert "owner" not in repr(stored)
+    assert "assessment" not in repr(stored)
+
+
+def test_assessment_cli_submit_uses_local_os_principal(tmp_path, capsys, monkeypatch):
+    core = _core(tmp_path)
+    if os.name == "posix":
+        import pwd
+
+        principal = pwd.getpwuid(os.geteuid()).pw_name
+    else:
+        principal = os.getlogin()
+    for name in ("LOGNAME", "USER", "LNAME", "USERNAME"):
+        monkeypatch.setenv(name, "untrusted-environment-user")
+    core.assessment_store.create_organization(Organization("org", "Org"), principal)
+    core.assessment_store.create_assessment(
+        Assessment("assessment", "org", "Assessment"), principal, mission_id="m",
+    )
+    args = [
+        "--data-dir", str(tmp_path), "plan", "submit-run", "--id", "p",
+        "--max-tasks", "3", "--max-attempts", "2", "--max-concurrency", "1",
+    ]
+    assert workflow_cmd.main(args) == 0
+    submitted = json.loads(capsys.readouterr().out)
+    run_args = [
+        "--data-dir", str(tmp_path), "plan", "run", "--id", "p",
+        "--max-tasks", "3", "--max-attempts", "2", "--max-concurrency", "1",
+    ]
+    assert workflow_cmd.main(run_args) == 0
+    run_result = json.loads(capsys.readouterr().out)
+    assert run_result["run_request"]["id"] == submitted["run_request_id"]
+    claimed = core.workflow_requests.claim("worker")
+    assert claimed["id"] == submitted["run_request_id"]
+    assert claimed["assessment_execution_context"]["principal_id"] == principal
+
+
+def test_existing_queue_schema_upgrades_without_losing_requests(tmp_path):
+    core = _core(tmp_path)
+    request = core.enqueue_workflow_run("p")
+    raw = sqlite3.connect(core.store.path)
+    raw.execute("ALTER TABLE workflow_run_requests DROP COLUMN execution_context_json")
+    raw.commit()
+    raw.close()
+
+    upgraded = Core(tmp_path)
+    public = upgraded.workflow_run_request(request["id"])
+    assert public["status"] == "queued"
+    assert "assessment_execution_context" not in public
+    claimed = upgraded.workflow_requests.claim("upgrade-worker")
+    assert claimed["assessment_execution_context"] is None
 
 
 def test_stale_run_is_uncertain_not_automatically_replayed(tmp_path):

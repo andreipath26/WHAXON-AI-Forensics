@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,8 @@ from .events import (
     JobFinished,
     JobOutput,
     JobStarted,
+    assessment_execution_context,
+    current_assessment_execution_context,
 )
 from .msf import MSFClient
 from .msf_tracker import MSFTracker
@@ -247,6 +250,13 @@ class Core:
 
     def _wire_store(self) -> None:
         """Subscribe the store to every job event so history persists."""
+        def _before_assessment_job_start(e):
+            context = current_assessment_execution_context()
+            if context is not None:
+                self.assessment_store.bind_execution_job(
+                    context, e.job_id, tool_id=e.tool_id, lease_token=e.lease_token,
+                )
+
         def _on_started(e):
             self.store.create(e.job_id)
             self.store.set_started(e.job_id, e.tool_id, e.target, lease_token=e.lease_token)
@@ -262,6 +272,7 @@ class Core:
                 return
             for i, f in enumerate(e.findings):
                 self.store.append_finding(e.job_id, f, i)
+        self.bus.subscribe_preflight(JobStarted, _before_assessment_job_start)
         self.bus.subscribe(JobStarted, _on_started)
         self.bus.subscribe(JobOutput, _on_output)
         self.bus.subscribe(JobFinished, _on_finished)
@@ -1484,12 +1495,13 @@ class Core:
         }
 
     def enqueue_workflow_run(self, plan_id: str, *, max_tasks: int = 100,
-                             max_attempts: int = 2, max_concurrency: int = 4):
-        """Persist an execution request before acknowledging any client."""
+                             max_attempts: int = 2, max_concurrency: int = 4,
+                             principal_id: str | None = None):
+        """Persist execution intent and any assessment authorization context."""
         return self.workflow_requests.enqueue(plan_id, limits={
             "max_tasks": max_tasks, "max_attempts": max_attempts,
             "max_concurrency": max_concurrency,
-        })
+        }, principal_id=principal_id)
 
     def workflow_run_queue_summary(self):
         """Shared read-only queue diagnostics for API, CLI and headless."""
@@ -1597,9 +1609,12 @@ class Core:
             status = "uncertain"
             error = ""
             try:
-                work = asyncio.create_task(self.run_workflow_plan(
-                    request["plan_id"], worker_id=owner, **request["limits"],
-                ))
+                with assessment_execution_context(
+                    request.get("assessment_execution_context"),
+                ):
+                    work = asyncio.create_task(self.run_workflow_plan(
+                        request["plan_id"], worker_id=owner, **request["limits"],
+                    ))
                 ownership_watch = asyncio.create_task(lease_lost.wait())
                 done, _ = await asyncio.wait(
                     (work, ownership_watch), return_when=asyncio.FIRST_COMPLETED,
@@ -2501,6 +2516,64 @@ class Core:
         max_concurrency: int = 4,
     ):
         """Run a persisted plan; all authorization and dispatch stay injected."""
+        context = current_assessment_execution_context()
+        connection = self.store._conn()
+        try:
+            plan = connection.execute(
+                "SELECT mission_id,digest FROM workflow_plans WHERE id=?", (plan_id,),
+            ).fetchone()
+            if plan is not None:
+                mapped = connection.execute(
+                    "SELECT id,organization_id FROM assessments WHERE mission_id=?",
+                    (plan["mission_id"],),
+                ).fetchall()
+                if mapped:
+                    if len(mapped) != 1:
+                        raise PermissionError("assessment-backed mission must map to exactly one assessment")
+                    assessment = mapped[0]
+                    if not isinstance(context, dict):
+                        raise PermissionError(
+                            "assessment-backed workflows must run through the authorized durable queue"
+                        )
+                    request = connection.execute(
+                        "SELECT plan_id,plan_digest,status,execution_context_json "
+                        "FROM workflow_run_requests WHERE id=?",
+                        (context.get("run_request_id"),),
+                    ).fetchone()
+                    expected = {
+                        "assessment_id": assessment["id"],
+                        "organization_id": assessment["organization_id"],
+                        "mission_id": plan["mission_id"],
+                        "principal_id": context.get("principal_id"),
+                    }
+                    try:
+                        persisted = (
+                            json.loads(request["execution_context_json"])
+                            if request is not None and request["execution_context_json"] else None
+                        )
+                    except (TypeError, ValueError):
+                        persisted = None
+                    if (
+                        not isinstance(context.get("principal_id"), str)
+                        or not context["principal_id"].strip()
+                        or request is None
+                        or request["status"] != "running"
+                        or request["plan_id"] != plan_id
+                        or request["plan_digest"] != plan["digest"]
+                        or persisted != expected
+                        or context.get("assessment_id") != assessment["id"]
+                        or context.get("organization_id") != assessment["organization_id"]
+                        or context.get("mission_id") != plan["mission_id"]
+                    ):
+                        raise PermissionError(
+                            "assessment execution requires a matching running durable request"
+                        )
+                    self.assessment_store._membership(
+                        connection, assessment["organization_id"],
+                        context["principal_id"], write=True,
+                    )
+        finally:
+            connection.close()
         discover_followups = authorize is None and dispatch is None
         if authorize is None:
             def authorize(task):

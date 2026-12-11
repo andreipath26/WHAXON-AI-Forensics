@@ -3,9 +3,31 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from contextlib import contextmanager
+from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, TypeVar
+
+_assessment_execution: ContextVar[dict | None] = ContextVar(
+    "whaxon_assessment_execution", default=None,
+)
+
+
+@contextmanager
+def assessment_execution_context(value: dict | None):
+    """Propagate trusted durable assessment context through one workflow task."""
+    token: Token = _assessment_execution.set(value)
+    try:
+        yield
+    finally:
+        _assessment_execution.reset(token)
+
+
+def current_assessment_execution_context() -> dict | None:
+    value = _assessment_execution.get()
+    return dict(value) if value is not None else None
+
 
 # ---------- Event types ----------
 
@@ -101,6 +123,7 @@ class EventBus:
 
     def __init__(self) -> None:
         self._subs: dict[type[Event], list[Callable[[Any], None]]] = {}
+        self._preflight: dict[type[Event], list[Callable[[Any], None]]] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
 
     def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
@@ -112,12 +135,28 @@ class EventBus:
             self._subs[event_type].remove(handler)
         return _unsub
 
+    def subscribe_preflight(
+        self, event_type: type[E], handler: Callable[[E], None],
+    ) -> Callable[[], None]:
+        """Register a synchronous gate that must pass before event delivery."""
+        self._preflight.setdefault(event_type, []).append(handler)
+        def _unsub() -> None:
+            self._preflight[event_type].remove(handler)
+        return _unsub
+
     def subscribe_queue(self, event_type: type[E]) -> asyncio.Queue[E]:
         q: asyncio.Queue[E] = asyncio.Queue()
         self.subscribe(event_type, q.put_nowait)
         return q
 
     def publish(self, event: Event) -> None:
+        preflight: list[Callable[[Any], None]] = []
+        for cls in type(event).__mro__:
+            preflight.extend(self._preflight.get(cls, []))
+        # Authorization and durable binding gates must run in the publishing
+        # task. An exception aborts publication before dispatch can continue.
+        for h in preflight:
+            h(event)
         handlers: list[Callable[[Any], None]] = []
         for cls in type(event).__mro__:
             handlers.extend(self._subs.get(cls, []))
