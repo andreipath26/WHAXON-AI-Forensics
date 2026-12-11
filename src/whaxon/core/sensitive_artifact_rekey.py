@@ -257,8 +257,13 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file, additi
             finally:
                 jdb.close()
 
+            if rec is not None and rec["state"] == "complete":
+                rec = None
+            if rec is not None and rec["new_key"] != new_id:
+                raise SensitiveVaultError("resume the pending artifact rotation with its original destination key")
+
             if rec is None:
-                raw_bytes, header, ref = probe_vault._resolve(path)
+                _, header, ref = probe_vault._resolve(path)
                 artifact_old_id = header.get("key_id")
                 if artifact_old_id == new_id:
                     continue
@@ -298,6 +303,12 @@ def rotate_sensitive_artifacts(database_path, old_key_file, new_key_file, additi
                 }
                 jdb = sqlite3.connect(db, timeout=30.0)
                 try:
+                    jdb.execute("BEGIN IMMEDIATE")
+                    jdb.execute(
+                        "DELETE FROM sensitive_artifact_rekey_journal "
+                        "WHERE vault_name=? AND artifact_id=? AND state='complete'",
+                        (name, aid),
+                    )
                     jdb.execute(
                         "INSERT INTO sensitive_artifact_rekey_journal VALUES "
                         "(:vault_name,:artifact_id,:path,:old_digest,:new_digest,:old_cipher,:new_cipher,"
