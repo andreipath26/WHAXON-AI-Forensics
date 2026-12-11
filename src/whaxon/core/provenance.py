@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 RelationKind = Literal["supports", "contradicts", "context"]
@@ -37,7 +37,7 @@ def _time(value: object, field: str) -> str:
         raise ValueError(f"{field} must be ISO-8601") from exc
     if dt.tzinfo is None or dt.utcoffset() is None:
         raise ValueError(f"{field} must include a UTC offset")
-    return dt.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+    return dt.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
 def _dict(value: object, label: str) -> dict:

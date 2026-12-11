@@ -5,8 +5,9 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+
 from whaxon.core.assessment_records import Assessment, Asset, Organization
-from whaxon.core.assessment_store import AssessmentStore, CURRENT_SCHEMA_VERSION
+from whaxon.core.assessment_store import CURRENT_SCHEMA_VERSION, AssessmentStore
 
 
 class PlainTestJobStore:

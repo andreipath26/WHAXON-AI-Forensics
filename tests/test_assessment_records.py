@@ -80,9 +80,10 @@ class AssessmentRecordTests(unittest.TestCase):
             asset.validate_assessment(other_assessment)
 
     def test_asset_requires_whaxon_canonical_target_parser(self):
-        with patch.object(records, "normalize_target", None):
-            with self.assertRaisesRegex(RuntimeError, "normalize_target"):
-                records.Asset(
+        with patch.object(records, "normalize_target", None), self.assertRaisesRegex(
+            RuntimeError, "normalize_target",
+        ):
+            records.Asset(
                     id="asset-01", organization_id=self.org.id,
                     assessment_id=self.assessment.id, target="example.test",
                 )

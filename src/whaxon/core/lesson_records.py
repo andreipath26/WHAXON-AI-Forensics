@@ -11,7 +11,8 @@ import math
 import re
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
-from typing import Literal, Sequence
+from collections.abc import Sequence
+from typing import Literal
 
 LessonOutcome = Literal["positive", "negative", "inconclusive"]
 ReviewState = Literal["pending", "accepted", "rejected", "withdrawn"]

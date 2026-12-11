@@ -15,7 +15,7 @@ import hashlib
 import re
 import sqlite3
 from dataclasses import dataclass
-from typing import Iterable
+from collections.abc import Iterable
 
 _REGISTRY = "whaxon_schema_migrations"
 _SAVEPOINT = "whaxon_schema_migration_batch"
@@ -52,7 +52,7 @@ class Migration:
     @property
     def checksum(self) -> str:
         """Return a stable SHA-256 binding the migration identity and SQL."""
-        payload = f"{self.version}\0{self.name}\0{self.sql}".encode("utf-8")
+        payload = f"{self.version}\0{self.name}\0{self.sql}".encode()
         return hashlib.sha256(payload).hexdigest()
 
 
@@ -152,7 +152,7 @@ def _verify_applied(
         raise MigrationDriftError(
             "database contains migration versions absent from the supplied history"
         )
-    for expected, row in zip(migrations, rows):
+    for expected, row in zip(migrations, rows, strict=True):
         version, name, checksum = row
         if version != expected.version:
             raise MigrationDriftError(
