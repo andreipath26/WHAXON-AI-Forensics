@@ -210,7 +210,7 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
             elif is_multicast:
                 raise NetworkPolicyError("L2 multicast MAC requires an exact IPv4 multicast target")
         arp_operation = value.get("arp_operation")
-        if kind == 1 and type(arp_operation) is not int or kind == 2 and type(arp_operation) is not int:
+        if (kind == 1 and type(arp_operation) is not int) or (kind == 2 and type(arp_operation) is not int):
             raise NetworkPolicyError("L2 ARP/RARP operation is required")
         expected_operations = {1: {1, 2}, 2: {3}, 3: {0}, 4: {0}}
         if arp_operation is None and kind in {3, 4}:
@@ -265,7 +265,6 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
         spec = normalize_nemesis_packet_spec(raw, task.target)
         protocol = spec["protocol"]
         if spec["layer"] == "l2":
-            from ..adapters.nemesis import nemesis_l2_policy
             return [], [], []
         if protocol == "tcp":
             return [spec["destination_port"]], [], []
