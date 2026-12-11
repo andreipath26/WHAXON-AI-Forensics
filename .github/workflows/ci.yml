@@ -978,6 +978,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
       - name: Install patched Docker Engine with 32-bit socket compatibility
         run: |
           set -euo pipefail
@@ -1007,8 +1010,7 @@ jobs:
           echo "G01_MSF_PASS=$G01_MSF_PASS" >> "$GITHUB_ENV"
           G01_VAULT_KEY_FILE="$(mktemp "$RUNNER_TEMP/whaxon-g01-vault.XXXXXX")"
           openssl rand 32 > "$G01_VAULT_KEY_FILE"
-          sudo chown 0:0 "$G01_VAULT_KEY_FILE"
-          sudo chmod 0400 "$G01_VAULT_KEY_FILE"
+          chmod 0400 "$G01_VAULT_KEY_FILE"
           echo "G01_SENSITIVE_KEY_FILE=$G01_VAULT_KEY_FILE" >> "$GITHUB_ENV"
       - name: Validate isolated fixed-address lab topology
         run: docker compose -f docker-compose.g01-lab.yml config --quiet
@@ -1017,25 +1019,59 @@ jobs:
         run: |
           set -euo pipefail
           docker compose -f docker-compose.g01-lab.yml up -d --build --wait --wait-timeout 180
+      - name: Provision host-side scanner tools and transient-unit policy
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y nmap sqlmap
+          curl -fsSL -o "$RUNNER_TEMP/gobuster.tar.gz" https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz
+          echo 'c8a8c6a966eeb011d682a0ef2305a3e3a86b8b3fabe744350c00a766cc0f8021  '"$RUNNER_TEMP"'/gobuster.tar.gz' | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/gobuster.tar.gz" -C /usr/local/bin gobuster
+          python -m venv "$RUNNER_TEMP/whaxon-g01-venv"
+          "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install --upgrade pip
+          "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install '.[metasploit]'
+          scanner_runtime="$RUNNER_TEMP/whaxon-scanner"
+          install -d -m 0750 "$scanner_runtime"
+          operator="$(id -un)"
+          sudo install -d -m 0755 /etc/polkit-1/rules.d
+          sudo tee /etc/polkit-1/rules.d/49-whaxon-g01-scanner.rules >/dev/null <<EOF
+          polkit.addRule(function(action, subject) {
+              if (action.id == "org.freedesktop.systemd1.manage-units" &&
+                  subject.user == "$operator") {
+                  var unit = action.lookup("unit") || "";
+                  var verb = action.lookup("verb") || "";
+                  if (unit.indexOf("whaxon-scan-") === 0 &&
+                      (verb == "start" || verb == "stop" || verb == "restart")) {
+                      return polkit.Result.YES;
+                  }
+              }
+          });
+          EOF
+          sudo systemctl reload polkit.service || true
       - name: Run scope through retest with persisted seals and mission report
         timeout-minutes: 12
         run: |
           set -euo pipefail
-          docker compose -f docker-compose.g01-lab.yml exec -T g01-runner \
-            /opt/whaxon-venv/bin/python /opt/whaxon-src/scripts/g01-lab-chain.py \
-            --data-dir /var/lib/whaxon \
-            --artifact /artifacts/g01-mission-report.json
+          export WHAXON_DATA="$RUNNER_TEMP/whaxon-g01-data"
+          export WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE"
+          export WHAXON_SCANNER_RUNTIME_DIR="$RUNNER_TEMP/whaxon-scanner"
+          export WHAXON_MSF_HOST=127.0.0.1
+          export WHAXON_MSF_PORT=55553
+          export WHAXON_MSF_USER=msf
+          export WHAXON_MSF_PASS="$G01_MSF_PASS"
+          export WHAXON_MSF_TIMEOUT=30
+          export WHAXON_MSF_SSL=0
+          export WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1
+          mkdir -p "$WHAXON_DATA" artifacts/g01
+          "$RUNNER_TEMP/whaxon-g01-venv/bin/python" scripts/g01-lab-chain.py \
+            --data-dir "$WHAXON_DATA" \
+            --artifact "$GITHUB_WORKSPACE/artifacts/g01/g01-mission-report.json"
           test -s artifacts/g01/g01-mission-report.json
           test -s artifacts/g01/g01-mission-report.json.sha256
           (cd artifacts/g01 && sha256sum -c g01-mission-report.json.sha256)
       - name: Collect controlled-lab startup diagnostics
         if: always()
         run: |
-          # The lab runner writes its report through a root-owned bind mount.
-          # Return ownership to the hosted runner before writing diagnostics/uploading.
-          if [[ -d artifacts/g01 ]]; then
-            sudo chown -R "$(id -u):$(id -g)" artifacts/g01
-          fi
           mkdir -p artifacts/g01
           docker compose -f docker-compose.g01-lab.yml ps -a > artifacts/g01/compose-ps.txt 2>&1 || true
           docker compose -f docker-compose.g01-lab.yml logs --no-color > artifacts/g01/compose.log 2>&1 || true
