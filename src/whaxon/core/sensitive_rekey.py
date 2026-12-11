@@ -89,6 +89,27 @@ def rotate_sensitive_database_key(
                     plaintext = old_vault.open_column(
                         value, table=table, column=column, row_id=row_id
                     )
+                    if table == "assessment_execution_bindings" and column == "job_id":
+                        connection.execute(
+                            "UPDATE assessment_execution_bindings SET job_lookup_key=? WHERE binding_id=?",
+                            (new_vault.lookup_token(
+                                "assessment_execution_bindings:job_id", plaintext,
+                            ), identity_values["binding_id"]),
+                        )
+                    elif table == "assessment_execution_bindings" and column == "assessment_id":
+                        connection.execute(
+                            "UPDATE assessment_execution_bindings SET assessment_lookup_key=? WHERE binding_id=?",
+                            (new_vault.lookup_token(
+                                "assessment_execution_bindings:assessment_id", plaintext,
+                            ), identity_values["binding_id"]),
+                        )
+                    elif table == "assessment_source_bindings" and column == "job_id":
+                        connection.execute(
+                            "UPDATE assessment_source_bindings SET job_lookup_key=? WHERE binding_id=?",
+                            (new_vault.lookup_token(
+                                "assessment_source_bindings:job_id", plaintext,
+                            ), identity_values["binding_id"]),
+                        )
                     replacement = new_vault.seal_column(
                         plaintext, table=table, column=column, row_id=row_id
                     )

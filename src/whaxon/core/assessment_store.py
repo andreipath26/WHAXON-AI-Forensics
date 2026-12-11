@@ -6,8 +6,10 @@ principal and checks organization membership before returning assessment data.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
+import sqlite3
 from contextlib import nullcontext
 import math
 import time
@@ -205,7 +207,10 @@ SCHEMA_MIGRATIONS = (
         "assessment execution job bindings",
         """
         CREATE TABLE assessment_execution_bindings (
-            job_id TEXT PRIMARY KEY,
+            binding_id TEXT PRIMARY KEY,
+            job_lookup_key TEXT NOT NULL UNIQUE,
+            assessment_lookup_key TEXT NOT NULL,
+            job_id TEXT NOT NULL,
             assessment_id TEXT NOT NULL,
             organization_id TEXT NOT NULL,
             mission_id TEXT NOT NULL,
@@ -215,7 +220,7 @@ SCHEMA_MIGRATIONS = (
             bound_at REAL NOT NULL
         );
         CREATE INDEX idx_assessment_execution_bindings_assessment
-            ON assessment_execution_bindings(organization_id,assessment_id);
+            ON assessment_execution_bindings(assessment_lookup_key,job_lookup_key);
         """,
     ),
 )
@@ -294,6 +299,123 @@ class AssessmentStore:
             migrate_assessment_schema(connection)
         finally:
             connection.close()
+        self._migrate_source_binding_lookup()
+
+    def _migrate_source_binding_lookup(self):
+        """Re-key legacy source bindings to an opaque row ID and keyed job index."""
+        connection = self._conn()
+        raw = sqlite3.Connection.cursor(connection)
+        try:
+            columns = {row[1] for row in raw.execute(
+                "PRAGMA table_info(assessment_source_bindings)"
+            ).fetchall()}
+            if "binding_id" in columns:
+                return
+            raw.execute("BEGIN EXCLUSIVE")
+            names = ("assessment_id", "organization_id", "job_id",
+                     "binding_kind", "bound_by", "bound_at")
+            rows = raw.execute(
+                "SELECT assessment_id,organization_id,job_id,binding_kind,bound_by,bound_at "
+                "FROM assessment_source_bindings"
+            ).fetchall()
+            vault = None
+            if rows and callable(getattr(self.job_store, "_sensitive_vault", None)):
+                vault = self.job_store._sensitive_vault()
+
+            def plaintext(value, column, old_identity):
+                if not isinstance(value, str) or not value.startswith("whaxon:encrypted-column:"):
+                    return value
+                if vault is None:
+                    raise RuntimeError("sensitive vault is required to migrate encrypted source bindings")
+                envelope = json.loads(base64.b64decode(
+                    value[len("whaxon:encrypted-column:"):], validate=True,
+                ))
+                context = envelope.get("context", {})
+                if (context.get("table") != "assessment_source_bindings"
+                        or context.get("column") != column
+                        or context.get("row_id") != old_identity):
+                    raise RuntimeError("legacy source binding encryption identity mismatch")
+                return vault.open_column(
+                    value, table="assessment_source_bindings", column=column,
+                    row_id=old_identity,
+                )
+
+            raw.execute(
+                "CREATE TABLE assessment_source_bindings__v4 ("
+                "binding_id TEXT PRIMARY KEY, assessment_id TEXT NOT NULL, "
+                "organization_id TEXT NOT NULL, job_lookup_key TEXT NOT NULL, "
+                "job_id TEXT NOT NULL, binding_kind TEXT NOT NULL "
+                "CHECK(binding_kind='explicit_import'), bound_by TEXT NOT NULL, "
+                "bound_at REAL NOT NULL, UNIQUE(assessment_id,job_lookup_key))"
+            )
+            for values in rows:
+                row = dict(zip(names, values, strict=True))
+                if (isinstance(row["job_id"], str)
+                        and row["job_id"].startswith("whaxon:encrypted-column:")):
+                    job_envelope = json.loads(base64.b64decode(
+                        row["job_id"][len("whaxon:encrypted-column:"):], validate=True,
+                    ))
+                    old_id = job_envelope["context"]["row_id"]
+                else:
+                    old_id = json.dumps(
+                        {"assessment_id": row["assessment_id"], "job_id": row["job_id"]},
+                        sort_keys=True, separators=(",", ":"), default=str,
+                    )
+                job_id = plaintext(row["job_id"], "job_id", old_id)
+                expected_old_id = json.dumps(
+                    {"assessment_id": row["assessment_id"], "job_id": job_id},
+                    sort_keys=True, separators=(",", ":"), default=str,
+                )
+                if old_id != expected_old_id:
+                    raise RuntimeError("legacy source binding row identity mismatch")
+                bound_by = plaintext(row["bound_by"], "bound_by", old_id)
+                binding_id = _id("assessment-source-binding")
+                new_id = json.dumps(
+                    {"binding_id": binding_id}, sort_keys=True, separators=(",", ":"),
+                )
+                if vault is not None:
+                    job_value = vault.seal_column(
+                        job_id, table="assessment_source_bindings",
+                        column="job_id", row_id=new_id,
+                    )
+                    actor_value = vault.seal_column(
+                        bound_by, table="assessment_source_bindings",
+                        column="bound_by", row_id=new_id,
+                    )
+                    lookup = vault.lookup_token("assessment_source_bindings:job_id", job_id)
+                else:
+                    job_value, actor_value = job_id, bound_by
+                    lookup = self._lookup_token("assessment_source_bindings:job_id", job_id)
+                raw.execute(
+                    "INSERT INTO assessment_source_bindings__v4 "
+                    "(binding_id,assessment_id,organization_id,job_lookup_key,job_id,"
+                    "binding_kind,bound_by,bound_at) VALUES (?,?,?,?,?,?,?,?)",
+                    (binding_id, row["assessment_id"], row["organization_id"], lookup,
+                     job_value, row["binding_kind"], actor_value, row["bound_at"]),
+                )
+            if raw.execute(
+                "SELECT count(*) FROM assessment_source_bindings__v4"
+            ).fetchone()[0] != len(rows):
+                raise RuntimeError("source binding migration row-count verification failed")
+            raw.execute("DROP TABLE assessment_source_bindings")
+            raw.execute(
+                "ALTER TABLE assessment_source_bindings__v4 RENAME TO assessment_source_bindings"
+            )
+            raw.execute(
+                "CREATE INDEX idx_assessment_source_bindings_org "
+                "ON assessment_source_bindings(organization_id,assessment_id)"
+            )
+            raw.execute("COMMIT")
+        except Exception:
+            if connection.in_transaction:
+                raw.execute("ROLLBACK")
+            raise
+        finally:
+            raw.close()
+            connection.close()
+
+    def _lookup_token(self, namespace: str, value: str) -> str:
+        return self.job_store.sensitive_lookup_token(namespace, value)
 
     def _conn(self):
         connection = self.job_store._conn()
@@ -1049,6 +1171,10 @@ class AssessmentStore:
             raise ValueError("job_id is required")
         if not isinstance(tool_id, str) or not tool_id.strip():
             raise ValueError("tool_id is required")
+        job_lookup_key = self._lookup_token("assessment_execution_bindings:job_id", job_id)
+        assessment_lookup_key = self._lookup_token(
+            "assessment_execution_bindings:assessment_id", context["assessment_id"],
+        )
         lock = getattr(self.job_store, "_lock", None) or nullcontext()
         with lock:
             connection = self._conn()
@@ -1100,24 +1226,19 @@ class AssessmentStore:
                     or plan["mission_id"] != context["mission_id"]
                 ):
                     raise PermissionError("assessment execution context is not bound to a running durable request")
-                marker = connection.execute(
+                if connection.execute(
                     "SELECT 1 FROM engine_v2_execution_jobs WHERE job_id=?",
                     (job_id,),
-                ).fetchone()
-                if marker is None:
+                ).fetchone() is None:
                     raise PermissionError("job is not marked as a supervised Engine V2 execution")
-                imported = connection.execute(
-                    "SELECT assessment_id,organization_id FROM assessment_source_bindings "
-                    "WHERE job_id=? LIMIT 1",
-                    (job_id,),
-                ).fetchone()
-                if imported is not None:
-                    raise PermissionError("explicitly imported jobs cannot be rebound as assessment executions")
                 existing = connection.execute(
-                    "SELECT * FROM assessment_execution_bindings WHERE job_id=?",
-                    (job_id,),
+                    "SELECT * FROM assessment_execution_bindings WHERE job_lookup_key=?",
+                    (job_lookup_key,),
                 ).fetchone()
                 if existing is not None:
+                    import hmac
+                    if not hmac.compare_digest(existing["job_id"], job_id):
+                        raise PermissionError("assessment execution lookup did not match the stored job")
                     if (
                         existing["assessment_id"] == context["assessment_id"]
                         and existing["organization_id"] == context["organization_id"]
@@ -1128,13 +1249,18 @@ class AssessmentStore:
                         connection.commit()
                         return dict(existing)
                     raise PermissionError("job is already bound to another assessment execution")
-                job = connection.execute(
+                # A pre-existing job is historical or manually imported. Only a
+                # job first observed at this trusted preflight can be auto-bound.
+                if connection.execute(
                     "SELECT 1 FROM jobs WHERE id=?", (job_id,),
-                ).fetchone()
-                if job is None:
-                    connection.execute("INSERT INTO jobs (id) VALUES (?)", (job_id,))
+                ).fetchone() is not None:
+                    raise PermissionError("pre-existing jobs require an explicit owner/admin import")
                 now = time.time()
+                binding_id = _id("assessment-execution-binding")
                 binding = {
+                    "binding_id": binding_id,
+                    "job_lookup_key": job_lookup_key,
+                    "assessment_lookup_key": assessment_lookup_key,
                     "job_id": job_id,
                     "assessment_id": context["assessment_id"],
                     "organization_id": context["organization_id"],
@@ -1142,17 +1268,20 @@ class AssessmentStore:
                     "run_request_id": context["run_request_id"],
                     "bound_by": context["principal_id"],
                     "bound_at": now,
+                    "binding_kind": "assessment_execution",
                 }
-                binding["binding_kind"] = "assessment_execution"
                 connection.execute(
                     "INSERT INTO assessment_execution_bindings "
-                    "(job_id,assessment_id,organization_id,mission_id,run_request_id,binding_kind,bound_by,bound_at) "
-                    "VALUES (?,?,?,?,?,?,?,?)",
+                    "(binding_id,job_lookup_key,assessment_lookup_key,job_id,assessment_id,"
+                    "organization_id,mission_id,run_request_id,binding_kind,bound_by,bound_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     tuple(binding[key] for key in (
-                        "job_id", "assessment_id", "organization_id", "mission_id",
-                        "run_request_id", "binding_kind", "bound_by", "bound_at",
+                        "binding_id", "job_lookup_key", "assessment_lookup_key", "job_id",
+                        "assessment_id", "organization_id", "mission_id", "run_request_id",
+                        "binding_kind", "bound_by", "bound_at",
                     )),
                 )
+                connection.execute("INSERT INTO jobs (id) VALUES (?)", (job_id,))
                 connection.execute(
                     "INSERT INTO assessment_events "
                     "(id,organization_id,assessment_id,event_type,actor_id,payload_json,occurred_at) "
@@ -1210,17 +1339,22 @@ class AssessmentStore:
                 "SELECT 1 FROM jobs WHERE id=?", (job_id,),
             ).fetchone() is None:
                 raise ValueError("job source does not exist")
+            job_lookup_key = self._lookup_token(
+                "assessment_execution_bindings:job_id", job_id,
+            )
             execution_owner = connection.execute(
-                "SELECT assessment_id,organization_id FROM assessment_execution_bindings "
-                "WHERE job_id=?",
-                (job_id,),
+                "SELECT * FROM assessment_execution_bindings WHERE job_lookup_key=?",
+                (job_lookup_key,),
             ).fetchone()
             if execution_owner is not None:
                 raise PermissionError("assessment-execution jobs cannot be imported as legacy sources")
+            job_lookup_key = self._lookup_token(
+                "assessment_source_bindings:job_id", job_id,
+            )
             existing = connection.execute(
                 "SELECT assessment_id,organization_id,job_id,binding_kind,bound_by,bound_at "
-                "FROM assessment_source_bindings WHERE assessment_id=? AND job_id=?",
-                (assessment_id, job_id),
+                "FROM assessment_source_bindings WHERE assessment_id=? AND job_lookup_key=?",
+                (assessment_id, job_lookup_key),
             ).fetchone()
             if existing is not None:
                 connection.commit()
@@ -1228,8 +1362,10 @@ class AssessmentStore:
 
             now = time.time()
             binding = {
+                "binding_id": _id("assessment-source-binding"),
                 "assessment_id": assessment_id,
                 "organization_id": organization_id,
+                "job_lookup_key": job_lookup_key,
                 "job_id": job_id,
                 "binding_kind": "explicit_import",
                 "bound_by": actor_id,
@@ -1237,11 +1373,11 @@ class AssessmentStore:
             }
             connection.execute(
                 "INSERT INTO assessment_source_bindings "
-                "(assessment_id,organization_id,job_id,binding_kind,bound_by,bound_at) "
-                "VALUES (?,?,?,?,?,?)",
+                "(binding_id,assessment_id,organization_id,job_lookup_key,job_id,"
+                "binding_kind,bound_by,bound_at) VALUES (?,?,?,?,?,?,?,?)",
                 tuple(binding[key] for key in (
-                    "assessment_id", "organization_id", "job_id",
-                    "binding_kind", "bound_by", "bound_at",
+                    "binding_id", "assessment_id", "organization_id", "job_lookup_key",
+                    "job_id", "binding_kind", "bound_by", "bound_at",
                 )),
             )
             connection.execute(
@@ -1311,15 +1447,22 @@ class AssessmentStore:
                 raise KeyError(assessment_id)
             organization_id = assessment["organization_id"]
             self._membership(connection, organization_id, principal_id, write=True)
+            assessment_lookup_key = self._lookup_token(
+                "assessment_execution_bindings:assessment_id", assessment_id,
+            )
+            job_lookup_key = self._lookup_token(
+                "assessment_execution_bindings:job_id", job_id,
+            )
             binding = connection.execute(
                 "SELECT 1 FROM assessment_source_bindings "
-                "WHERE assessment_id=? AND organization_id=? AND job_id=? "
+                "WHERE assessment_id=? AND organization_id=? AND job_lookup_key=? "
                 "AND binding_kind='explicit_import' "
                 "UNION ALL "
                 "SELECT 1 FROM assessment_execution_bindings "
-                "WHERE assessment_id=? AND organization_id=? AND job_id=? LIMIT 1",
-                (assessment_id, organization_id, job_id,
-                 assessment_id, organization_id, job_id),
+                "WHERE assessment_lookup_key=? AND job_lookup_key=? LIMIT 1",
+                (assessment_id, organization_id,
+                 self._lookup_token("assessment_source_bindings:job_id", job_id),
+                 assessment_lookup_key, job_lookup_key),
             ).fetchone()
             if binding is None:
                 raise PermissionError(

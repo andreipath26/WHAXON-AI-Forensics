@@ -14,6 +14,14 @@ from whaxon.core import Core
 from whaxon.core.workflow import WorkflowPlan
 
 
+def _local_principal():
+    """Resolve the current local OS account without trusting user-name environment variables."""
+    if hasattr(os, "getuid"):
+        import pwd
+        return pwd.getpwuid(os.getuid()).pw_name
+    return getpass.getuser()
+
+
 def _run_async(coroutine):
     """Run an async command from both ordinary and event-loop-hosted callers."""
     try:
@@ -632,7 +640,7 @@ def main(args: list[str] | None = None) -> int:
                 target=options.target,
                 history=history,
                 step=options.step,
-                principal_id=getpass.getuser(),
+                principal_id=_local_principal(),
             )
             created = False
             if options.save and proposal.get("status") == "proposed":

@@ -63,7 +63,7 @@ def test_job_started_binds_atomically_before_regular_event_handlers(tmp_path):
     assert json.loads(event["payload_json"])["run_request_id"] == context["run_request_id"]
     raw = sqlite3.connect(core.store.path)
     stored_binding = raw.execute(
-        "SELECT assessment_id,organization_id,mission_id,run_request_id,bound_by "
+        "SELECT job_id,assessment_id,organization_id,mission_id,run_request_id,bound_by "
         "FROM assessment_execution_bindings"
     ).fetchone()
     stored_context = raw.execute(
@@ -71,11 +71,44 @@ def test_job_started_binds_atomically_before_regular_event_handlers(tmp_path):
         (context["run_request_id"],),
     ).fetchone()[0]
     raw.close()
-    assert "owner" not in repr(stored_binding)
-    assert "assessment" not in repr(stored_binding)
-    assert "owner" not in repr(stored_context)
-    assert "assessment" not in repr(stored_context)
+    for identifier in ("v2-assessment-job", "owner", "assessment", "org", "mission"):
+        assert identifier not in repr(stored_binding)
+        assert identifier not in repr(stored_context)
 
+def test_direct_assessment_plan_run_is_rejected_before_dispatch(tmp_path):
+    core = _assessment_core(tmp_path)
+    dispatched = []
+
+    async def dispatch(*args, **kwargs):
+        dispatched.append((args, kwargs))
+
+    with pytest.raises(PermissionError, match="authorized durable queue"):
+        asyncio.run(core.run_workflow_plan(
+            "plan", authorize=lambda _task: True, dispatch=dispatch,
+        ))
+
+    assert dispatched == []
+    conn = core.store._conn()
+    try:
+        assert conn.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+        assert conn.execute("SELECT count(*) FROM task_attempts").fetchone()[0] == 0
+        assert conn.execute("SELECT count(*) FROM assessment_execution_bindings").fetchone()[0] == 0
+    finally:
+        conn.close()
+
+
+def test_forged_cross_organization_execution_context_is_rejected(tmp_path):
+    core = _assessment_core(tmp_path)
+    job_id = "v2-cross-organization"
+    core.store.mark_engine_v2_execution_job(job_id)
+    context = dict(_claim_context(core))
+    context["organization_id"] = "attacker-org"
+
+    with assessment_execution_context(context), pytest.raises(PermissionError):
+        core.bus.publish(JobStarted(
+            job_id=job_id, tool_id="fixture", target="192.0.2.10",
+        ))
+    assert core.store.get(job_id) is None
 
 def test_invalid_assessment_context_blocks_job_started_persistence(tmp_path):
     core = _assessment_core(tmp_path)

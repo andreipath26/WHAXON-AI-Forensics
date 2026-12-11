@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 from typing import Any
 
@@ -2515,6 +2516,64 @@ class Core:
         max_concurrency: int = 4,
     ):
         """Run a persisted plan; all authorization and dispatch stay injected."""
+        context = current_assessment_execution_context()
+        connection = self.store._conn()
+        try:
+            plan = connection.execute(
+                "SELECT mission_id,digest FROM workflow_plans WHERE id=?", (plan_id,),
+            ).fetchone()
+            if plan is not None:
+                mapped = connection.execute(
+                    "SELECT id,organization_id FROM assessments WHERE mission_id=?",
+                    (plan["mission_id"],),
+                ).fetchall()
+                if mapped:
+                    if len(mapped) != 1:
+                        raise PermissionError("assessment-backed mission must map to exactly one assessment")
+                    assessment = mapped[0]
+                    if not isinstance(context, dict):
+                        raise PermissionError(
+                            "assessment-backed workflows must run through the authorized durable queue"
+                        )
+                    request = connection.execute(
+                        "SELECT plan_id,plan_digest,status,execution_context_json "
+                        "FROM workflow_run_requests WHERE id=?",
+                        (context.get("run_request_id"),),
+                    ).fetchone()
+                    expected = {
+                        "assessment_id": assessment["id"],
+                        "organization_id": assessment["organization_id"],
+                        "mission_id": plan["mission_id"],
+                        "principal_id": context.get("principal_id"),
+                    }
+                    try:
+                        persisted = (
+                            json.loads(request["execution_context_json"])
+                            if request is not None and request["execution_context_json"] else None
+                        )
+                    except (TypeError, ValueError):
+                        persisted = None
+                    if (
+                        not isinstance(context.get("principal_id"), str)
+                        or not context["principal_id"].strip()
+                        or request is None
+                        or request["status"] != "running"
+                        or request["plan_id"] != plan_id
+                        or request["plan_digest"] != plan["digest"]
+                        or persisted != expected
+                        or context.get("assessment_id") != assessment["id"]
+                        or context.get("organization_id") != assessment["organization_id"]
+                        or context.get("mission_id") != plan["mission_id"]
+                    ):
+                        raise PermissionError(
+                            "assessment execution requires a matching running durable request"
+                        )
+                    self.assessment_store._membership(
+                        connection, assessment["organization_id"],
+                        context["principal_id"], write=True,
+                    )
+        finally:
+            connection.close()
         discover_followups = authorize is None and dispatch is None
         if authorize is None:
             def authorize(task):

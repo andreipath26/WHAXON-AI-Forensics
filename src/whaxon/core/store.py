@@ -418,8 +418,8 @@ _SENSITIVE_PRIMARY_KEYS = {
     "assessment_lesson_evaluations": ("id",),
     "assessment_snapshots": ("id",),
     "assessment_outcome_events": ("id",),
-    "assessment_source_bindings": ("assessment_id", "job_id"),
-    "assessment_execution_bindings": ("job_id",),
+    "assessment_source_bindings": ("binding_id",),
+    "assessment_execution_bindings": ("binding_id",),
     "workflow_run_requests": ("id",),
     "inventory_asset_sources": ("assessment_id", "source_id", "asset_id"),
     "jobs": ("id",), "lines": ("job_id", "seq"), "findings": ("job_id", "seq"),
@@ -1098,6 +1098,10 @@ class JobStore:
                 from .sensitive_vault import SensitiveVaultError
                 raise SensitiveVaultError("Sensitive JobStore data is locked: configure WHAXON_SENSITIVE_VAULT_KEY_FILE with the operator-managed key") from exc
         return self._vault
+
+    def sensitive_lookup_token(self, namespace, value):
+        """Create a stable keyed index without storing plaintext sensitive identifiers."""
+        return self._sensitive_vault().lookup_token(namespace, value)
 
     @staticmethod
     def _row_identity(table, values):

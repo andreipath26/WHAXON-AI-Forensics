@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import sqlite3
 import tempfile
@@ -32,6 +33,13 @@ class PlainJobStore:
         )
         connection.commit()
         connection.close()
+
+    def sensitive_lookup_token(self, namespace, value):
+        return hmac.new(
+            b"unit-test-only-lookup-key",
+            (namespace + "\\0" + value).encode(),
+            hashlib.sha256,
+        ).hexdigest()
 
     def _conn(self):
         connection = sqlite3.connect(self.path, isolation_level=None)
@@ -110,7 +118,7 @@ class AssessmentSourceBindingTests(unittest.TestCase):
         conn = self.jobs._conn()
         conn.execute(
             "INSERT INTO engine_v2_execution_jobs(job_id,marked_at) VALUES (?,?)",
-            ("job", 1.0),
+            ("new-execution-job", 1.0),
         )
         conn.close()
         context = {
@@ -122,18 +130,27 @@ class AssessmentSourceBindingTests(unittest.TestCase):
         }
         self._seed_execution_request(context)
         first = self.store.bind_execution_job(
-            context, "job", tool_id="fixture", lease_token="lease",
+            context, "new-execution-job", tool_id="fixture", lease_token="lease",
         )
         second = self.store.bind_execution_job(
-            context, "job", tool_id="fixture", lease_token="lease",
+            context, "new-execution-job", tool_id="fixture", lease_token="lease",
         )
         self.assertEqual(first, second)
         self.assertEqual(first["binding_kind"], "assessment_execution")
-        self.store.link_finding("assessment", "job", 1, "member")
-        evidence_ref = self.store.link_evidence("assessment", "job", 2, "member")
+        self.jobs._conn().execute(
+            "INSERT INTO findings(job_id,seq,kind,severity,source,data_json,raw_line,enrichment_json) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            ("new-execution-job", 1, "test", "info", "fixture", "{}", "", "{}"),
+        )
+        self.jobs._conn().execute(
+            "INSERT INTO evidence(job_id,seq,kind,name,path,note,added_at) VALUES (?,?,?,?,?,?,?)",
+            ("new-execution-job", 2, "test", "fixture", "", "", 1.0),
+        )
+        self.store.link_finding("assessment", "new-execution-job", 1, "member")
+        evidence_ref = self.store.link_evidence("assessment", "new-execution-job", 2, "member")
         self.assertTrue(evidence_ref)
         with self.assertRaises(PermissionError):
-            self.store.bind_job_source("assessment", "job", "owner")
+            self.store.bind_job_source("assessment", "new-execution-job", "owner")
         conn = self.jobs._conn()
         event = conn.execute(
             "SELECT actor_id,payload_json FROM assessment_events "
@@ -144,7 +161,8 @@ class AssessmentSourceBindingTests(unittest.TestCase):
         self.assertEqual(payload["binding_kind"], "assessment_execution")
         self.assertFalse(payload["external_ownership_authenticated"])
         self.assertEqual(conn.execute(
-            "SELECT count(*) FROM assessment_execution_bindings WHERE job_id='job'"
+            "SELECT count(*) FROM assessment_execution_bindings WHERE job_lookup_key=?",
+            (self.store._lookup_token("assessment_execution_bindings:job_id", "new-execution-job"),),
         ).fetchone()[0], 1)
         conn.close()
 

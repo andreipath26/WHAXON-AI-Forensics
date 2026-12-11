@@ -115,7 +115,7 @@
           "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
+      "source_assessment": "Assessment-scoped finding and evidence links now support explicit owner/admin imports and automatic binding for newly dispatched Engine V2 jobs submitted through the authorized durable workflow queue. This remains bounded to assessment execution context; external target ownership is not authenticated, and full CI is still required.",
       "gap": "Graph nodes, typed asset records, relations, and revision history exist. CI/security acceptance and complete target-service identity remain open.",
       "acceptance_criteria": [
         "Verify the Stage 1 behavior for Asset graph on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
@@ -5087,14 +5087,27 @@
         {
           "kind": "source_or_test_path",
           "path": "src/whaxon/interfaces/cli/workflow_cmd.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/sensitive_vault.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/sensitive_rekey.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_execution_bindings.py"
         }
       ],
       "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Finding/evidence references link to stable assessment asset nodes after an explicit authorized job import; automatic job ownership binding remains open.",
+      "gap": "Finding/evidence references link to stable assessment asset nodes after an explicit import or a verified Engine V2 assessment execution binding. Direct execution of assessment-linked plans is rejected. External target ownership remains unauthenticated.",
       "acceptance_criteria": [
         "Verify the Stage 1 behavior for Finding-to-asset relationships on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes.",
         "Verify the synchronous JobStarted preflight on Engine V2 provider runs rechecks current assessment membership and mission mapping and atomically persists the job, assessment-execution binding, and audit event before ordinary event handlers or external dispatch.",
-        "Verify assessment execution bindings and queued attribution context are encrypted at rest and raw SQLite reads do not disclose the principal, assessment, organization, or mission identifiers."
+        "Verify assessment execution bindings and queued attribution context are encrypted at rest, keyed blind indexes support exact lookups without exposing identifiers, and raw SQLite reads disclose no job, principal, assessment, organization, or mission identifiers.",
+        "Verify direct Core.run_workflow_plan callers cannot dispatch assessment-linked plans without a matching running durable request and current writable membership."
       ],
       "workstreams": [
         "S8"
