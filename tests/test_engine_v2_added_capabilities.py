@@ -39,7 +39,7 @@ def _write_loopback_scope(
     extra_in_scope: list[str] | None = None,
     out_of_scope: list[str] | None = None,
 ) -> None:
-    in_scope = ["127.0.0.1", "192.0.2.10", "example.test", *(extra_in_scope or [])]
+    in_scope = ["127.0.0.1", "127.0.0.1", "example.test", *(extra_in_scope or [])]
     core.scope.path.write_text(
         json.dumps({
             "engagement": "v2-added-capabilities-test",
@@ -177,8 +177,8 @@ def test_new_cli_scanners_registered_and_portfolio_audit_updated(tmp_path):
     assert netexec is not None and "--port 445" in netexec.args
 
     audit = core.capability_portfolio_audit()
-    assert audit["summary"]["bound"] == 15
-    assert audit["summary"]["not_admitted"] == 3
+    assert audit["summary"]["bound"] == 17
+    assert audit["summary"]["not_admitted"] == 2
     rows_by_id = {row["tool_id"]: row for row in audit["rows"]}
     assert rows_by_id["whatweb"]["state"] == "bound"
     assert rows_by_id["netexec"]["state"] == "bound"
@@ -428,8 +428,8 @@ def test_v2_msf_session_capabilities_enforce_scope_peer_type_and_seal(tmp_path):
 
             def sessions(self):
                 return {
-                    "7": {"type": "meterpreter", "target_host": "192.0.2.10"},
-                    "8": {"type": "shell", "target_host": "192.0.2.10"},
+                    "7": {"type": "meterpreter", "target_host": "127.0.0.1"},
+                    "8": {"type": "shell", "target_host": "127.0.0.1"},
                     "9": {"type": "meterpreter", "target_host": "198.51.100.99"},
                 }
 
@@ -448,7 +448,7 @@ def test_v2_msf_session_capabilities_enforce_scope_peer_type_and_seal(tmp_path):
 
         _bound_plan(
             core, plan_id="msf-sysinfo-ok", capability_id="session.msf.sysinfo",
-            target="192.0.2.10", inputs={"session_id": "7"},
+            target="127.0.0.1", inputs={"session_id": "7"},
         )
         summary, evidence = await _run_plan(core, "msf-sysinfo-ok")
         assert summary["tasks"] == [{"id": "task-1", "status": "succeeded"}], summary
@@ -460,7 +460,7 @@ def test_v2_msf_session_capabilities_enforce_scope_peer_type_and_seal(tmp_path):
         # Shell session must be rejected by meterpreter-only sysinfo.
         _bound_plan(
             core, plan_id="msf-wrong-type", capability_id="session.msf.sysinfo",
-            target="192.0.2.10", inputs={"session_id": "8"},
+            target="127.0.0.1", inputs={"session_id": "8"},
         )
         wrong_type, _ = await _run_plan(core, "msf-wrong-type")
         assert wrong_type["tasks"][0]["status"] in {"failed", "uncertain"}
@@ -469,7 +469,7 @@ def test_v2_msf_session_capabilities_enforce_scope_peer_type_and_seal(tmp_path):
         # Mismatched live peer host must be rejected.
         _bound_plan(
             core, plan_id="msf-wrong-peer", capability_id="session.msf.getuid",
-            target="192.0.2.10", inputs={"session_id": "9"},
+            target="127.0.0.1", inputs={"session_id": "9"},
         )
         wrong_peer, _ = await _run_plan(core, "msf-wrong-peer")
         assert wrong_peer["tasks"][0]["status"] in {"failed", "uncertain"}
@@ -486,11 +486,12 @@ def test_v2_smb_session_capabilities_validate_inputs_and_seal(tmp_path, monkeypa
         core = Core(tmp_path)
         await core.initialize(drain=False)
         _write_loopback_scope(core)
+        monkeypatch.setenv("WHAXON_SMB_PASS", "test-password")
         monkeypatch.setattr("whaxon.core.session_v2.shutil.which", lambda name: "/usr/bin/impacket-smbclient")
 
         seen: list[tuple[str, str]] = []
 
-        async def _fake_smb(session_id: str, command: str, timeout_s: float) -> str:
+        async def _fake_smb(session_id: str, command: str, timeout_s: float, *, network_lease=None, job_id="") -> str:
             seen.append((session_id, command))
             if command == "shares":
                 return "Sharename       Type      Comment\nADMIN$          Disk      Remote Admin\npublic          Disk      Public\n"
@@ -500,22 +501,22 @@ def test_v2_smb_session_capabilities_validate_inputs_and_seal(tmp_path, monkeypa
 
         _bound_plan(
             core, plan_id="smb-shares-ok", capability_id="session.smb.shares",
-            target="192.0.2.10", inputs={"username": "analyst", "port": 445},
+            target="127.0.0.1", inputs={"username": "analyst", "port": 445},
         )
         shares_summary, shares_ev = await _run_plan(core, "smb-shares-ok")
         assert shares_summary["tasks"] == [{"id": "task-1", "status": "succeeded"}], shares_summary
-        assert seen[-1] == ("smb:analyst@192.0.2.10:445", "shares")
+        assert seen[-1] == ("smb:analyst@127.0.0.1:445", "shares")
         shares_job = shares_ev["attempts"][0]["job_id"]
         assert any(f["kind"] == "smb_share" and f["data"]["name"] == "public" for f in core.store.get_findings(shares_job))
         assert shares_ev["all_evidence_integrity_verified"] is True
 
         _bound_plan(
             core, plan_id="smb-list-ok", capability_id="session.smb.list",
-            target="192.0.2.10", inputs={"username": "analyst", "share": "public"},
+            target="127.0.0.1", inputs={"username": "analyst", "share": "public"},
         )
         list_summary, list_ev = await _run_plan(core, "smb-list-ok")
         assert list_summary["tasks"] == [{"id": "task-1", "status": "succeeded"}], list_summary
-        assert seen[-1] == ("smb:analyst@192.0.2.10", "use public\nls")
+        assert seen[-1] == ("smb:analyst@127.0.0.1", "use public\nls")
         list_job = list_ev["attempts"][0]["job_id"]
         assert any(f["kind"] == "smb_entry" for f in core.store.get_findings(list_job))
 
@@ -528,7 +529,7 @@ def test_v2_smb_session_capabilities_validate_inputs_and_seal(tmp_path, monkeypa
                 WorkflowTask(
                     id="bad",
                     capability_id="session.smb.list",
-                    target="192.0.2.10",
+                    target="127.0.0.1",
                     inputs={"username": "analyst", "share": "public;id"},
                     permissions=manifest.permissions,
                     impact=manifest.impact,

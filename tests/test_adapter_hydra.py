@@ -9,10 +9,11 @@ def test_parses_success_line():
     out = HydraAdapter().parse(lines, ctx={"target": "172.17.0.3"})
     assert len(out) == 1
     f = out[0]
-    assert f.kind == "weak_credential"
+    assert f.kind == "credential_check_success"
     assert f.severity == "high"
-    assert f.data["login"] == "admin"
-    assert f.data["password"] == "password"
+    assert f.data["username"] == "admin"
+    assert f.data["secret_value"] == "redacted"
+    assert "password: password" not in f.raw_line
     assert f.data["port"] == 80
 
 
@@ -41,5 +42,6 @@ def test_parses_real_output_with_misc_segment():
     )
     out = HydraAdapter().parse([line], ctx={})
     assert len(out) == 1
-    assert out[0].data["login"] == "admin"
-    assert out[0].data["password"] == "admin"
+    assert out[0].data["username"] == "admin"
+    assert out[0].data["secret_value"] == "redacted"
+    assert "password: admin" not in out[0].raw_line

@@ -32,6 +32,8 @@ class Tool:
     # If True, the runner may rewrite this tools target to a
     # local forwarded port when a pivot route exists for the target.
     pivot_capable: bool = False
+    # Capability IDs implemented through Engine V2 (catalog metadata only).
+    v2_capability_ids: tuple[str, ...] = ()
 
 
 class ToolCatalog:
@@ -51,7 +53,17 @@ class ToolCatalog:
         for entry in raw.get("tools", []):
             from dataclasses import fields as _dc_fields
             _K = {x.name for x in _dc_fields(Tool)}
-            tool = Tool(**{k: v for k, v in entry.items() if k in _K})
+            values = {k: v for k, v in entry.items() if k in _K}
+            capability_ids = values.get("v2_capability_ids", ())
+            if isinstance(capability_ids, list):
+                capability_ids = tuple(capability_ids)
+            if not isinstance(capability_ids, tuple) or any(
+                not isinstance(item, str) or not item.startswith(("tool.", "session."))
+                for item in capability_ids
+            ):
+                raise ValueError(f"invalid v2_capability_ids for catalog tool {entry.get('id', '')}")
+            values["v2_capability_ids"] = capability_ids
+            tool = Tool(**values)
             # Detect whether the binary is on PATH
             if tool.transport == "msf_session":
                 from dataclasses import replace

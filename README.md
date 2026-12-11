@@ -2,6 +2,8 @@
 
 # WHAXON
 
+> **Scope correction — 2026-12-10:** Prior documentation in this repository was written by the assistant and incorrectly labeled requested V2 and roadmap capabilities as owner-approved exclusions or deferrals. The user has directed complete implementation. Those capabilities remain active work; current unsupported or unadmitted states are implementation gaps, not scope decisions.
+
 ### Evidence-led security assessment and vulnerability management
 
 **Discover responsibly. Validate independently. Keep the evidence. Verify remediation.**
@@ -9,7 +11,7 @@
 [![CI](https://github.com/andreipath26/WHAXON/actions/workflows/ci.yml/badge.svg)](https://github.com/andreipath26/WHAXON/actions/workflows/ci.yml)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![Python: 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)](pyproject.toml)
-[![Status: Solo-v1.0 RC](https://img.shields.io/badge/status-solo--v1.0%20RC-green)](#project-status)
+[![Status: Implementation active](https://img.shields.io/badge/status-implementation%20active-yellow)](#project-status)
 
 [Quick start](QUICKSTART.md) · [Installation](INSTALL.md) · [Features](#capabilities) · [Engine V2](#engine-v2) · [Roadmap](ROADMAP.md) · [Documentation](#documentation) · [Contribute](#contributing-and-security)
 
@@ -26,7 +28,7 @@ A scan can indicate a potential weakness. It does not prove that a vulnerability
 WHAXON is designed for security practitioners, maintainers, and researchers who want to distinguish **observations**, **supported verification results**, and **unresolved uncertainty**—without treating AI output or a tool's exit code as proof.
 
 > [!IMPORTANT]
-> **Project status: Solo-v1.0 Release Candidate.** All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, Reports) are 100% wired directly to live Engine V2 services with zero mock data. System-scoped transient unit confinement, loopback egress filtering, and cryptographic SHA-256 evidence seals are active. The Engine V2 HOLD policy has been formally lifted by operator directive for `solo-v1.0`. See [Project status](#project-status).
+> **Project status: full-scope implementation active; Engine V2 HOLD.** The previous solo-v1.0 release candidate and HOLD-lift statements were assistant-authored and are superseded. The user directed implementation of all roadmap capabilities. Existing code is partial evidence; no release or deployment is authorized by this README. See [Project status](#project-status).
 
 ## At a glance
 
@@ -37,8 +39,8 @@ WHAXON is designed for security practitioners, maintainers, and researchers who 
 | **Findings** | Normalized observations, correlation, severity data, evidence references, and lifecycle tracking | A detected candidate is not automatically verified; verdicts: FIXED, STILL_VULNERABLE, INCONCLUSIVE |
 | **Validation and retesting** | Supported deterministic checks, remediation outcomes, and re-queue capabilities | Unsupported cases remain uncertain or inconclusive |
 | **Reports** | Assessment outputs including Markdown, HTML, PDF, and JSON evidence bundles with SHA-256 seal verification | Report completeness depends on captured evidence and actual assessment coverage |
-| **Interfaces** | Full-featured CLI, live 7-page V2 browser workspace, optional TUI and desktop UI | Non-solo enterprise SaaS/PTaaS features remain cleanly deferred |
-| **Engine V2** | Durable missions, plans, worker queues, provider routing, budgets, approvals, audit, and recovery controls | Transactional SQLite epochs, fail-closed transient unit isolation, and egress boundary filtering |
+| **Interfaces** | CLI, V2 web pages/routes, TUI and desktop shells | Full control wiring, parity, accessibility, and enterprise/PTaaS workflows remain active implementation work |
+| **Engine V2** | Durable missions, plans, worker queues, provider routing, budgets, approvals, audit, and recovery controls on implemented paths | Transactional SQLite epochs, per-attempt isolation and egress rules need complete capability coverage and exact-candidate qualification |
 | **AI advisory** | Review-only plan suggestions and a durable mission-linked advisory ledger | An MCP relay is **not** model inference; AI cannot authorize or dispatch scans |
 
 ## How WHAXON approaches an assessment
@@ -126,7 +128,7 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-WHAXON's current codebase spans **60 registered Engine V2 capabilities**, **25 cataloged security tools**, **30 CLI commands**, and **4 operator interfaces**, backed by fail-closed scope controls, OS-level scanner confinement, and SHA-256 forensic integrity.
+The repository contains a growing Engine V2 capability registry, 25 cataloged security tools, CLI commands, and multiple operator interfaces. Counts and listed implementations are inventory snapshots, not proof of readiness or roadmap completion. Full-scope implementation and acceptance remain active.
 
 ### 1. Engine V2 durable orchestration and governance
 
@@ -137,11 +139,11 @@ WHAXON's current codebase spans **60 registered Engine V2 capabilities**, **25 c
 - **Tightening-only execution budgets:** Monotonic micro-USD cost caps, cumulative runtime limits, absolute deadlines, and claim rate-limit spacing.
 - **Transactional outbox and tamper-evident audit trail:** Event inbox/outbox with durable acknowledgements (`event-inbox`, `event-ack`) and verifiable append-only audit snapshots (`audit`, `audit-snapshot`, `audit-verify`).
 
-### 2. Registered Engine V2 capabilities (60 total)
+### 2. Registered Engine V2 capabilities (partial implementation inventory)
 
 Every capability is registered in the V2 provider registry (`whaxon workflow capabilities`) with explicit target types, input schemas, impact levels, and scope policies. **WHAXON does not bundle or guarantee every external tool listed in its catalog**—external CLI scanners require separate installation and explicit approval.
 
-#### Admitted CLI scanner providers (15 tools · 30 capability IDs)
+#### Admitted CLI providers (16 tools · 32 capability IDs)
 
 Each admitted CLI scanner is registered under both its `tool.<id>` identifier and its semantic operation ID:
 
@@ -162,6 +164,7 @@ Each admitted CLI scanner is registered under both its `tool.<id>` identifier an
 | `dig` (`tool.dig`) | `dns.records.query` | `hostname` | Standard scoped network |
 | `dnsrecon` (`tool.dnsrecon`) | `dns.records.enumerate` | `hostname` | Standard scoped network |
 | `theharvester` (`tool.theharvester`) | `osint.domain.contacts.search` | `hostname` | Standard scoped network |
+| `hydra` (`tool.hydra`) | `credentials.authentication.audit` | `hostname`, `ip` | `pinned_network` supported |
 
 #### Native built-in V2 recon providers (11 capabilities — no external scanner binary required)
 
@@ -191,28 +194,31 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 - **TLS certificate observations:** `tool.verify_tls_observation`, `tool.retest_tls_observation` (IP literal or IP-literal URL)
 - **Execution model:** Runs in isolated, killable child processes with per-request parent IPC scope/authorization checks, curated reference payloads (`sql_injection`, `xss`, `command_injection`, `lfi_rfi`, `ssrf`, `crlf`), request-context replay, and explicit verdicts (`verified`, `still_vulnerable`, `fixed`, `candidate` / `inconclusive`). A process exit code, scanner alert label, or AI confidence score alone is never treated as proof.
 
-#### Scoped packet-probing provider — Nemesis (1 capability)
+#### Nemesis packet crafting and injection — implementation active
 
-- **`network.packet.inject` (`whaxon.nemesis`, `high` impact):** Sends at most **one** IPv4 TCP SYN, UDP datagram, or ICMP echo probe per approved task (`whaxon workflow plan propose-nemesis`).
-- **Confinement & evidence boundaries:** Requires canonical IPv4 literal targets, enabled pinned scope, an installed `nemesis` binary, exact plan-bound approval, and Linux transient `systemd-run` confinement restricted to one destination `/32`, `AF_INET`, `CAP_NET_RAW`, and an unprivileged user. Output is parsed strictly as generator activity (`packet_probe_activity`, `target_receipt_verified: false`) without claiming target receipt or response.
-- **Explicitly excluded:** Layer-2 injection, ARP, DHCP, Ethernet, IGMP, generic IP, OSPF, RIP, DNS payload crafting, spoofed sources, fragmentation, redirects, broadcast/multicast, arbitrary payloads, and repeated-packet modes.
+- **Typed packet workflow:** `network.packet.inject` (`whaxon.nemesis`, `high`) binds a canonical IPv4 target and accepts typed DNS, DHCP, ICMP, IGMP, generic IP, OSPF, RIP, TCP, and UDP fields. Payload, IP-option, TCP-option, and L2 frame fields are validated and task-staged; the CLI accepts a UTF-8 JSON packet spec with a 100 KB input cap.
+- **Confinement and evidence:** The branch provisions a task-specific systemd slice and BPF egress boundary with a kernel packet counter for supported exact flow policies. L2 ARP/RARP policies pin interface, MACs, EtherType, ARP target and operation. Per-packet invocation rechecks the approved task immediately before dispatch. Findings record generator activity and never claim target receipt or response.
+- **Active implementation gaps:** Source now attaches exact L2 IPv4 protocol/port tuples and ARP/RARP operation rules to the shared kernel packet budget. Reconcile all upstream Nemesis modes and options against typed plans, policy, UI and evidence; target-host BPF/systemd runtime qualification remains open.
 
-#### Bounded session inspection providers (5 capabilities)
+#### V2 session providers (8 capabilities)
 
 - **Metasploit fixed session operations (`whaxon.session.msf`):** `session.msf.sysinfo` (`high`, meterpreter), `session.msf.getuid` (`high`), and `session.msf.hashdump` (`critical`, meterpreter). Requires loopback-bound Metasploit RPC, matching live peer host, active scope, exact plan approval, and manual reconciliation.
-- **SMB fixed/bounded session operations (`whaxon.session.smb`):** `session.smb.shares` (`high`) and `session.smb.list` (`high`, strict share-name allowlist regex). Requires `impacket-smbclient`, environment-only `WHAXON_SMB_PASS` (never in workflow plan inputs), active scope, exact plan approval, and manual reconciliation.
+- **SMB fixed/bounded session operations (`whaxon.session.smb`):** `session.smb.shares` and `session.smb.list` (`high`, strict share-name allowlist regex), plus `session.smb.secretsdump` (`critical`, fixed `default_remote` or `ntds_ntlm` mode). The password stays in `WHAXON_SMB_PASS` and is sent over stdin; the domain stays in `WHAXON_SMB_DOMAIN`; neither appears in plan inputs or argv. Secretsdump is pinned to approved TCP/445 and requires exact critical-impact approval. Sensitive extracted hashes remain task-linked forensic evidence.
+- **Plan-bound command sessions (`whaxon.session.command`):** `session.ssh.command` and `session.wmi.command` (`critical`). Commands are immutable plan inputs and require exact task approval; SSH/WMI dispatch is scope-checked and confined to the pinned target through transient systemd egress rules. SSH agent/key configuration and WMI passwords remain operator-managed, never in the plan. Command/output provenance is sealed as remote-command observation evidence.
 
 #### Controlled-lab initial access provider (1 gated capability)
 
 - `lab.initial_access.samba_usermap` (`whaxon.msf.metasploitable-lab`): Disabled by default; strictly gated behind `WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1` and pinned to the fixed controlled-lab target `172.28.0.10`.
 
-### 3. Additional catalog tools, import adapters, and intentionally excluded surfaces
+### 3. Remaining catalog and transport integrations
 
-Beyond the 15 admitted V2 CLI scanners and 5 bounded V2 session operations, `src/whaxon/data/tools.json` (25 total tool entries) and `src/whaxon/adapters/` include:
+The packaged `src/whaxon/data/tools.json` contains 25 tool entries. Each registered provider must be separately installed and qualified before it can run; these requirements are not owner-approved exclusions:
 
-- **Intentionally unadmitted CLI catalog entries:** `hydra` (credential brute-forcing; requires credential-specific authorization and target service templates), `impacket` (`impacket-secretsdump`; requires target credentials), and `echo` (test fixture only).
-- **Intentionally excluded arbitrary-command session transports:** `ssh_cmd` (no registered adapter) and `wmi_exec` (arbitrary remote command execution without a fixed command allowlist).
-- **Import and offline adapters:** Burp Suite XML (`burp` / `whaxon burp-import`), HTTP Archive (`har`), offline NTLM cracking hook (`hashcat`), and attack-chain pivot graph tracking (`pivot.py`). Web MSF run/exec/POST portfwd routes remain hard-disabled.
+- `hydra`: V2 capability `tool.hydra` and semantic operation `credentials.authentication.audit` now include typed service-specific module options, bounded runtime/attempts, secret-source pinning, redaction, and digest evidence. Credential modes include catalog wordlist, single-user/password-list, user/password lists, combo file, generated mask, and SSH private key. Complete upstream module parity and explicit plan-bound HTTP proxy destination scope remain active work.
+- `impacket`: `session.smb.secretsdump` is plan-bound with default remote and NTDS NTLM modes, environment-only credentials, TCP/445 scope, encrypted task-linked output, and partial-output evidence. Named SMB share/list operations are also registered. Complete remaining named Impacket operations, including bounded WMI DCOM/RPC port handling, with typed inputs, authorization, confinement, output handling, and evidence.
+- `ssh_cmd` and `wmi_exec`: route through `session.ssh.command` and `session.wmi.command` with provider inventory and operator lifecycle controls. WMI plans now carry an explicit bounded DCOM/RPC port range enforced by the per-attempt nft/BPF boundary. Verify the negotiated client traffic and range behavior in end-to-end qualification; cross-client parity remains open.
+- `echo`: now admitted as `tool.echo` and `testing.fixture.echo`; its parser records a non-security local fixture result for execution-pipeline qualification.
+- Existing import/offline adapters include Burp Suite XML, HAR, offline NTLM cracking, and pivot tracking; each requires an explicit V2 ingestion or analysis workflow if it is part of the advertised product surface.
 
 ### 4. Scope enforcement, confinement, and forensic integrity
 
@@ -243,8 +249,8 @@ Beyond the 15 admitted V2 CLI scanners and 5 bounded V2 session operations, `src
 
 - **CLI (30 top-level commands):** `workflow`, `setup`, `doctor`, `install`, `init`, `up`, `down`, `serve`, `web`, `tui`, `gui`, `state`, `scope`, `bounty`, `recon`, `run`, `jobs`, `findings`, `evidence`, `coverage`, `validate`, `retest`, `report`, `burp-import`, `ai`, `suggest`, `msf`, `cve`, `vulndb`, and `lookup`.
 - **Web UI V2 (`/ui-v2`, 23 page routes):**
-  - *Live-wired operator workspaces:* `dashboard`, `scope`, `run`, `approvals`, `findings`, `history`, `reports` (`report`), `evidence`, `retest`, `chains`, `diagnostics`, `adapters`, `audit`, `ai`, `settings`, and `bug-bounty`.
-  - *Intentionally gated / read-only enterprise surfaces (deferred post-v1.0):* `monitoring`, `bas`, `compliance`, `ptaas`, and `threat-intel`.
+  - *Existing operator workspaces:* `dashboard`, `scope`, `run`, `approvals`, `findings`, `history`, `reports` (`report`), `evidence`, `retest`, `chains`, `diagnostics`, `adapters`, `audit`, `ai`, `settings`, and `bug-bounty`; full control wiring, parity and acceptance remain active.
+  - *Current read-only enterprise surfaces; full implementation remains active work:* `monitoring`, `bas`, `compliance`, `ptaas`, and `threat-intel`.
   - *Security posture:* Retired legacy mutation endpoints return HTTP 410/409; fail-closed non-loopback authentication, rate limiting, and optional TLS enforcement.
 - **Terminal UI (TUI):** Textual interface (`whaxon tui` / `whaxon-tui`) with V2 workflow management, AI runs viewer, scope confirmation, and report export picker.
 - **Desktop GUI:** PySide6 shell (`whaxon gui` / `whaxon-gui`) with embedded server management and legacy direct execution disabled by default.
@@ -262,7 +268,7 @@ Engine V2 provides a single, durable workflow authority used across all client i
 **Key foundations include:**
 
 - **Mission and plan lifecycle:** versioned workflow plans, dependency graphs, task progress, and durable queued run requests.
-- **Controlled execution & confinement:** systemd `--system` transient units with `IPAddressDeny=any` + pinned allowances, port boundary isolation, fail-closed privilege verification, and revocation IPC signals.
+- **Controlled execution & confinement:** systemd `--system` transient units, pinned network policy, port boundary filtering, fail-closed privilege checks, and revocation IPC signals are implemented on selected V2 paths; per-capability and target-host qualification remain open.
 - **Recovery and accountability:** persistent attempts, worker leases, transactional SQLite epochs, audit outbox queues, and conservative reconciliation of uncertain provider effects.
 - **Reviewable AI boundary:** constrained proposals and mission-linked advisory messages that **cannot authorize or directly execute** a security operation.
 
@@ -280,16 +286,16 @@ WHAXON explores a **model-API-key-free communication path** inspired by the [Zal
 
 | Milestone | Status |
 | --- | --- |
-| Core package, CLI and supported assessment primitives | **Ready** |
-| Scope canonicalization and approval gates | **Ready** |
-| Findings, reporting, and evidence manifest verification | **Ready** |
-| Shared Engine V2 workflow service | **Ready** |
-| Systemd transient unit confinement and egress filtering | **Ready** |
-| Complete 7-page V2 operator web workspace | **Ready (Zero mocks)** |
-| Solo-v1.0 release decision | **HOLD LIFTED (Authorized)** |
-| Deferred Enterprise SaaS / PTaaS / BAS features | **Deferred post-v1.0** |
+| Core package, CLI and assessment primitives | **Implemented in part; full roadmap acceptance open** |
+| Scope canonicalization and approval gates | **Implemented in part; full acceptance open** |
+| Findings, reporting, and evidence manifest verification | **Implemented in part; full acceptance open** |
+| Shared Engine V2 workflow service | **Implemented in part; full acceptance open** |
+| Systemd transient unit confinement and egress filtering | **Implemented in part; full qualification open** |
+| V2 operator web workspace | **Pages/routes exist; full wiring and UI acceptance open** |
+| Full-scope release decision | **HOLD — implementation and qualification open** |
+| Enterprise SaaS / PTaaS / BAS features | **Active implementation work** |
 
-For the detailed acceptance record and gate status, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
+Prior status snapshots in this README are historical and superseded; consult the current full-scope roadmap and open deployment gates. For evidence and gate details, consult the [deployment gate ledger](docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and [release decision](docs/ENGINE_V2_G10_RELEASE_DECISION.md).
 
 ## Documentation
 

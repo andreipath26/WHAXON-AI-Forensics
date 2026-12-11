@@ -26,7 +26,8 @@ def test_g01_compose_is_fixed_private_lab_without_published_ports():
     assert "gobuster_Linux_x86_64.tar.gz" in runner
     assert "c8a8c6a966eeb011d682a0ef2305a3e3a86b8b3fabe744350c00a766cc0f8021" in runner
     assert "tleemcjr/metasploitable2@sha256:e559450b37dccc1909eafa2df5b20bb052e1bd801246f4539a3ef183d5f7288a" in compose
-    assert "-a 127.0.0.1" in entrypoint
+    assert "-a 172.29.0.11" in entrypoint
+    assert "172.29.0.11" in compose
     assert "ruby /usr/src/metasploit-framework/msfrpcd" in entrypoint
     assert "engine-v2-g01-controlled-lab:" in workflow
     assert "scripts/g01-lab-chain.py" in workflow
@@ -114,3 +115,15 @@ def test_g01_bootstrap_failure_does_not_replace_an_existing_report(tmp_path):
     ensure_failure(artifact, RuntimeError("later failure"))
 
     assert json.loads(artifact.read_text(encoding="utf-8"))["status"] == "complete"
+
+
+def test_g01_runner_receives_ephemeral_sensitive_vault_key():
+    root = Path(__file__).resolve().parents[1]
+    compose = (root / "docker-compose.g01-lab.yml").read_text(encoding="utf-8")
+    workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    runner = compose.split("  sqli-fixture:", 1)[0]
+    assert "WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key" in runner
+    assert "${G01_SENSITIVE_KEY_FILE:?set a CI-only sensitive key path}" in runner
+    assert "openssl rand 32 > \"$G01_VAULT_KEY_FILE\"" in workflow
+    assert "chmod 0400 \"$G01_VAULT_KEY_FILE\"" in workflow
+    assert "rm -f -- \"$G01_SENSITIVE_KEY_FILE\"" in workflow

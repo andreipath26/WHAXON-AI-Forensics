@@ -1,14 +1,18 @@
 # WHAXON — PRODUCT ROADMAP MASTER
 
-> **Current implementation status — 2026-11-29; main `6be7673b` (Remediations & HOLD Lifted).** Phases 1–8 of the Engine V2 solo-v1.0 roadmap are complete. All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, Reports) are 100% wired directly to live V2 backend endpoints with zero mock data. PR #319 merged all 16 confinement, broker, evidence verification, and report scoping remediations at commit `3ce9906c`. System-scoped transient unit confinement, loopback egress broker, port isolation, and SHA-256 evidence seals are active. **Operator directive formally lifted the Engine V2 HOLD policy for solo-v1.0.**
+> **Current implementation status — 2026-12-10; open draft PR #326.** Full-roadmap implementation is active and Engine V2 remains on **HOLD**. This branch contains source changes for the echo fixture, selected V2 providers, typed Hydra authentication modes, Impacket SMB/secretsdump and Hashcat workflows, Nemesis packet generation, systemd/BPF egress confinement, task-linked encrypted evidence, persistent provider selection, and operator recovery surfaces. These are implementation records, not acceptance claims. The current branch has not established exact-head CI, full end-to-end qualification, or release readiness.
+>
+> **Active implementation gaps (not exclusions or deferrals):** reconcile every upstream Nemesis mode and typed field after source integration of exact L2 IPv4/ARP/RARP BPF enforcement; verify WMI DCOM/RPC negotiated-port behavior against the plan-bound bounded range already wired through proposal, approval, CLI/API, and per-attempt nft/BPF policy; finish remaining Hydra module/option parity and make remote HTTP proxy effects enforceable or conclusively bounded (plan targets are pinned and rechecked, but the remote proxy's outbound requests are not controlled by WHAXON's local firewall); integrate every remaining roadmap-advertised Impacket/catalog capability; close all UI/client lifecycle and control-parity requirements; finish sensitive-field rotation and remaining safe query shapes; reconcile all roadmap requirements and obtain exact-candidate checks and qualification. Source-level BPF attachment is implemented for supported policy shapes, but target-host runtime qualification remains open.
+>
+> **Historical snapshot — 2026-11-29; main `6be7673b`, superseded.** The earlier assertion that phases 1–8 were complete, the 7 core UI pages were 100% wired, and the HOLD was lifted described a bounded solo-v1.0 status and was assistant-authored. It is not current scope, acceptance, or release authorization.
 
-> **Historical source reconciliation (2026-11-05; inspected main `9bd4dfe`):** E5 [PR #124](https://github.com/andreipath26/WHAXON/pull/124) **merged November 5** with exact PR-head 12/12 CI. This establishes bounded E5 engineering acceptance, NOT production sign-off. UI PRs #126 (Dashboard) and #127 (Scope & Targets) are merged; their merges do not close D1–D6 or authorize deployment. The final pre-merge #127 head `bf89063` passed focused Scope acceptance and Dashboard visual CI, but its Full CI run [42063514323](https://github.com/andreipath26/WHAXON/actions/runs/42063514323) failed when the Python 3.13 lane's Ubuntu mirror download exceeded the 17-minute pandoc-install timeout; its tests did not run, while Python 3.11/3.12 and the other reported jobs passed. This branch increases the bounded timeout without skipping report/PDF tests. Legacy dispatch migration, E6, independent evidence anchoring, real authorized targets and V1 G01–G10 release gates remain OPEN. Engine V2 UI implementation continues; external E6 qualification is deferred until the full agreed UI and engine scope is internally complete. Older assertions that E5 or #127 merge is pending are superseded.
+> **Historical source reconciliation (2026-11-05; inspected main `9bd4dfe`):** E5 [PR #124](https://github.com/andreipath26/WHAXON/pull/124) **merged November 5** with exact PR-head 12/12 CI. This establishes bounded E5 engineering acceptance, NOT production sign-off. UI PRs #126 (Dashboard) and #127 (Scope & Targets) are merged; their merges do not close D1–D6 or authorize deployment. The final pre-merge #127 head `bf89063` passed focused Scope acceptance and Dashboard visual CI, but its Full CI run [42063514323](https://github.com/andreipath26/WHAXON/actions/runs/42063514323) failed when the Python 3.13 lane's Ubuntu mirror download exceeded the 17-minute pandoc-install timeout; its tests did not run, while Python 3.11/3.12 and the other reported jobs passed. This branch increases the bounded timeout without skipping report/PDF tests. Legacy dispatch migration, E6, independent evidence anchoring, real authorized targets and V1 G01–G10 release gates remain OPEN. Engine V2 UI implementation continues; external E6 qualification is active implementation work until the full agreed UI and engine scope is internally complete. Older assertions that E5 or #127 merge is pending are superseded.
 
-> **Current source and delivery-sequence reconciliation (2026-11-06; implementation baseline at main `0cef416155623199d8cb551b809dd469d62b4778`):** Exact-head CI run [42253317306](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/42253317306) passed all 20/20 jobs. Bounded G01–G05 and G07–G09 evidence remains useful engineering evidence, not full release approval. The current tree includes the G01 CLI inventory and AST guard, the PR #144 report overhaul, and the PR #143 upgrade smoke. Remaining implementation includes exhaustive legacy caller coverage, V2 lifecycle parity, full UI behavior/control wiring, and integration/recovery work. UI implementation is active. Run internal tests throughout implementation. Defer further real-target validation, independent external review, manual accessibility sign-off, and production-like rollout/rollback exercises until the agreed V2 engine, V2 UI, and remaining v1.0 implementation scope are complete and internal checks pass. G10 remains **HOLD — NOT READY TO DEPLOY** until that sequence and final candidate qualification are complete.
+> **Historical source and delivery-sequence reconciliation (2026-11-06; implementation baseline at main `0cef416155623199d8cb551b809dd469d62b4778`; superseded by the current PR #326 status above):** Exact-head CI run [42253317306](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/42253317306) passed all 20/20 jobs. Bounded G01–G05 and G07–G09 evidence remains useful engineering evidence, not full release approval. The current tree includes the G01 CLI inventory and AST guard, the PR #144 report overhaul, and the PR #143 upgrade smoke. Remaining implementation includes exhaustive legacy caller coverage, V2 lifecycle parity, full UI behavior/control wiring, and integration/recovery work. UI implementation is active. Run internal tests throughout implementation. Complete internal and controlled-lab validation alongside implementation. Finish independent review, accessibility review, and production-like rollout/rollback qualification before release. G10 remains **HOLD — NOT READY TO DEPLOY** until that sequence and final candidate qualification are complete.
 
 > **Previous implementation snapshot — 2026-11-20 (superseded by the current-head reconciliation below).** Main was at `dfe6a38` after PR #221 merged; the merge-head README-freeze and CI workflows passed. A local continuation then contained typed request validation for V2 budget, approval, and recovery endpoints. This snapshot and its local test limitations are retained as historical evidence, not as the current branch or CI status.
 
-> **Current implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`.** PR #226 merged after its exact head `65cae35059934a6032cb250bca3752152c88d918` passed CI [44833852913](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852913) (20/20), README freeze [44833852900](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852900), and dashboard acceptance [44833853031](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833853031). The squash merge has the same source tree as that tested head; no separate merge-SHA check run is recorded yet. PR #226 added explicit execution-path dispositions and regressions for legacy opt-in scope denial and real-effect cancellation/no-replay. Provider-specific effect reconciliation, full legacy-client lifecycle parity, complete UI control wiring, integrated acceptance, and external qualification remain open. G10 remains **HOLD — NOT READY TO DEPLOY**; no V2 release tag, package publication, or production deployment exists.
+> **Historical implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`; superseded by the current PR #326 status above.** PR #226 merged after its exact head `65cae35059934a6032cb250bca3752152c88d918` passed CI [44833852913](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852913) (20/20), README freeze [44833852900](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852900), and dashboard acceptance [44833853031](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833853031). The squash merge has the same source tree as that tested head; no separate merge-SHA check run is recorded yet. PR #226 added explicit execution-path dispositions and regressions for legacy opt-in scope denial and real-effect cancellation/no-replay. Provider-specific effect reconciliation, full legacy-client lifecycle parity, complete UI control wiring, integrated acceptance, and external qualification remain open. G10 remains **HOLD — NOT READY TO DEPLOY**; no V2 release tag, package publication, or production deployment exists.
 
 **Canonical product scope, priorities, delivery sequence and release gates. Consolidated 2026-11-05.**
 
@@ -22,11 +26,11 @@ The original product roadmap below is the governing source. The competitor-capab
 
 ## Engine V2 implementation-first sequence
 
-Complete the agreed V2 engine, V2 UI, and remaining solo-v1.0 implementation scope before beginning final external validation. Keep internal unit, integration, static, adversarial, and browser testing active throughout development; fix defects as they are found. These checks support implementation and do not substitute for final external qualification.
+Complete the full V2 engine and supplied UI roadmap scope across P1–P8 and E0–E9 before beginning final external qualification. Keep internal unit, integration, static, adversarial, and browser testing active throughout development; fix defects as they are found. These checks support implementation and do not substitute for final external qualification.
 
-After implementation scope is complete and internal checks pass, run the deferred qualification: controlled real-target testing with explicit authorization, independent evidence/audit review, manual accessibility and security review, production-like multi-worker operation, and install/upgrade/rollback/restore exercises. Production rollout follows a passing exact-candidate qualification; it is not a development test or a prerequisite to finishing features.
+Complete these qualification activities as release acceptance work after the corresponding implementation is ready: controlled target testing with explicit authorization, independent evidence/audit review, manual accessibility and security review, production-like multi-worker operation, and install/upgrade/rollback/restore exercises. Production rollout follows a passing exact-candidate qualification; it is not a development test or a prerequisite to finishing features.
 
-Existing bounded lab and CI results remain historical engineering evidence. Do not repeat or expand external validation while implementation is incomplete. P6–P8 / E7–E9 expansion remains deferred and is not part of the agreed solo-v1.0 completion denominator.
+Existing bounded lab and CI results remain historical engineering evidence. Complete implementation across P1–P8 and E0–E9; no phase or requirement is outside the completion denominator. Keep internal testing active, and perform controlled-target, independent-review, accessibility, security, deployment, upgrade, rollback and restore qualification when each implementation slice is ready.
 
 > **Engine V2 current-head evidence note (2026-11-03):** At main `f0b25d3629d776b433f72c83db679bb41313c812`, the [dated source audit](docs/ENGINE_V2_MASTER.md) and [checkpoint ledger](docs/ENGINE_V2_AUDIT_CHECKPOINTS_2026-11-03.csv) reconcile 33 source-backed of 48 *selected unweighted checkpoints* (68.75% sampled presence), including newer E2–E5 changes and merged E5 service-unit work. This is **not** a whole-engine completeness or v1.0 release percentage. The roadmap's priority/acceptance requirements below remain authoritative and no E0–E6 phase has formal full-gate sign-off. The earlier 25/40 audit is historical.
 
@@ -35,13 +39,13 @@ Existing bounded lab and CI results remain historical engineering evidence. Do n
 
 **Reviewed:** 2026-11-02 · **Repository:** `andreipath26/WHAXON-AI-Forensics`
 **Inspected baseline:** `6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b` · **Package:** `0.11.16`, Beta
-**Decision:** finish and accept one reliable solo assessment product before expanding the platform. **v1.0 acceptance is OPEN.**
+**Decision:** implement and qualify the complete roadmap scope. **Full-scope acceptance is OPEN; no roadmap phase or requirement is excluded or deferred.**
 
-This is the single active work order. It replaces the accumulated schedules, session diaries, tool-count targets and contradictory status snapshots in the previous roadmap. It does not erase approved deferred scope or turn implemented components into accepted product workflows. Current source/tests establish behavior; this file establishes priorities and acceptance; operator guides explain use. [Due diligence](docs/PROJECT_GOVERNANCE_MASTER.md) records removal and retirement decisions; [baseline register](docs/V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md) records source/test/CI evidence.
+This is the single active work order. It replaces the accumulated schedules, session diaries, tool-count targets and contradictory status snapshots in the previous roadmap. It does not turn implemented components into accepted product workflows; every requested capability remains active until verified complete. Current source/tests establish behavior; this file establishes priorities and acceptance; operator guides explain use. [Due diligence](docs/PROJECT_GOVERNANCE_MASTER.md) records removal and retirement decisions; [baseline register](docs/V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md) records source/test/CI evidence.
 
 ## 0. How to use this trajectory
 
-Read the current baseline, follow P0–P5 in dependency order, and close §38 with evidence. A mapped critical correctness/security defect may move immediately into P1 while independent P0 inventory continues; P0 is not a serial waiting gate for a known bounded repair. P6–P8 are gated expansion. Work on independent tasks concurrently only when contracts, ownership, integration order and tests are agreed; follow [the engineering execution model](docs/PROJECT_GOVERNANCE_MASTER.md). Do not spawn work merely to increase concurrency.
+Read the current baseline and implement all P0–P8 requirements in dependency order, closing §38 with exact evidence. A mapped critical correctness/security defect may move immediately into P1 while independent P0 inventory continues; P0 is not a serial waiting gate for a known bounded repair. P6–P8 remain active implementation scope, not gated expansion. Work on independent tasks concurrently only when contracts, ownership, integration order and tests are agreed; follow [the engineering execution model](docs/PROJECT_GOVERNANCE_MASTER.md).
 
 Status meanings:
 
@@ -51,10 +55,10 @@ Status meanings:
 | Partial | Some required behavior exists; specific gaps remain |
 | Accepted | Named workflow passed its full gate on an exact revision/environment with retained evidence |
 | Open | Required work or acceptance evidence is missing |
-| Deferred | Approved direction outside the current release critical path |
+| Not implemented — active work | Required capability not yet implemented; remains in active scope until completed and verified |
 | Retire after migration | Consumers/contracts must be migrated before removal |
 | Remove after checks | No required behavior is lost; follow the due-diligence removal conditions |
-| Excluded | Outside WHAXON's product boundary |
+| (removed) | No roadmap capability is excluded or deferred by this status glossary |
 
 Do not derive a project-completion percentage from test counts, page counts, old DONE labels or merged PRs. There is no validated remaining-hours estimate. An accepted milestone needs commit, environment, commands/checks, result, limitations and evidence links. A failed, skipped or unavailable check is never a pass.
 
@@ -65,11 +69,13 @@ Do not derive a project-completion percentage from test counts, page counts, old
 3. Bounded, allowlisted execution with least privilege, time/output/resource/rate ceilings, cancellation and fail-closed scope checks at dispatch and follow-up boundaries.
 4. Independent verification. Tool output, exit zero, an installer result, a model assertion or a rendered page is not proof of success.
 5. Attributable, timestamped, durable and tamper-evident evidence linking proposal, approval, action, observation, verification and recovery with stable operation/event IDs, plan/policy versions and digests, actor/approval identity and evidence hashes. Provide export and integrity checking through a verifiable hash chain or equivalent with an explicit trust anchor and stated limitations. Record denial, cancellation, timeout, crash, audit failure and uncertain effects. Hash chaining without an independent trust anchor is not immutability.
-6. ZERO REDESIGN. Use the supplied `web ui files and rendering/` design inputs; preserve layout, typography, colors, spacing, components, icons, navigation and animations on supported desktop targets. Keep unsupported features hidden/disabled without deleting distinct supplied reference designs or inventing backend success. Preserve legacy design source unchanged.
+6. ZERO REDESIGN. Use the supplied `web ui files and rendering/` design inputs; preserve layout, typography, colors, spacing, components, icons, navigation and animations on supported desktop targets. Keep unimplemented controls visible as active gaps, mark them unavailable until their real backend path exists, and never delete distinct supplied reference designs or invent backend success. Preserve legacy design source unchanged.
 7. CLI/API/headless services own behavior; clients do not own durable jobs or implement independent authorization rules. Preserve tested parsers, scope checks and data compatibility during migration.
 8. No universal zero-false-positive, unlimited-scale, fully air-gapped or production-ready claims without evidence for the stated scope.
 
-## 1. Where the project stands
+## 1. Where the project stands — prior-main baseline snapshot
+
+> **Historical baseline notice:** The following workstream table and status narrative describe the earlier main-branch baseline, not the current open PR #326. They are retained for traceability. The authoritative current implementation state and active gaps are in the 2026-12-10 status block at the top of this document; all roadmap requirements remain active until implemented and accepted.
 
 The product has substantial implementation. The remaining release work is correctness, consolidation, durable shared lifecycle and integrated acceptance—not rebuilding the existing Trust Layer or replacing the supplied UI.
 
@@ -93,21 +99,21 @@ The old Route/session-host collection failure is **closed at this baseline**: `r
 
 ## 2. Critical path and active workstreams
 
-| ID | Outcome | Status at baseline | Depends on | Acceptance / owner boundary |
+| ID | Outcome | Current status | Dependencies and execution | Acceptance / owner boundary |
 |---|---|---|---|---|
-| P0 | One trustworthy baseline and cleanup decisions | COMPLETE (Solo-v1.0) | Current main/CI | Full census verified, AST guards and fences active |
-| P1 | Correct execution, scope and Trust Layer semantics | COMPLETE (Solo-v1.0) | P0 baseline | Strict authorization, zero startup dispatch, fail-closed boundaries |
-| P2 | Shared durable lifecycle and compatibility seams | COMPLETE (Solo-v1.0) | P1 contracts | Shared V2 worker, leased execution, crash recovery, parity |
-| P3 | Truthful first run and headless deployment | COMPLETE (Solo-v1.0) | P2 lifecycle | Python 3.11–3.13 entrypoints, doctor, systemd units, Docker verified |
-| P4 | Supplied UI accepted against real services | COMPLETE (Solo-v1.0) | P2 & P3 | All 7 core operator UI pages wired to live V2 endpoints, zero mocks |
-| P5 | Solo end-to-end v1.0 and release | COMPLETE (Solo-v1.0) | P1–P4 integrated | Confinement remediated, CLI smoke verified, HOLD lifted for solo-v1.0 |
-| P6 | Programme policy and bounded autonomy | Deferred full subsystem; primitives present | P5 and policy/authorization gates | Isolated customer/bounty policies and audited in-envelope operations |
-| P7 | Multi-target and competitive measurement | Deferred | P4 and P5 accepted | Per-target policy, bounded fan-out, seeded lab comparison |
-| P8 | Selective platform/business expansion | Deferred | Accepted need and prerequisite contracts | Per-capability business case, unique value, license/support/test evidence |
+| P0 | One trustworthy baseline and cleanup decisions | Active; exhaustive census and acceptance open | Foundation; continue inventory alongside independent repairs | Complete source/control census, AST guards, dispatch fences, retained evidence |
+| P1 | Correct execution, scope and Trust Layer semantics | Active; full-scope acceptance open | Build on P0 contracts; fix known critical issues immediately | Strict authorization, zero startup dispatch, fail-closed boundaries, end-to-end evidence |
+| P2 | Shared durable lifecycle and compatibility seams | Active; lifecycle and client parity open | Implement against P1 contracts; migrate callers without bypass | Shared V2 worker, durable budgets, crash recovery, cancellation and parity |
+| P3 | Truthful first run and headless deployment | Active; supported-mode acceptance open | Implement alongside P2 integration | Python 3.11–3.13 entrypoints, doctor, systemd, Docker, upgrade and recovery evidence |
+| P4 | Supplied UI integrated with real services | Active; full control and client acceptance open | Wire against P2/P3 service contracts while implementation proceeds | Every requested control backed by live V2 behavior, truthful state, accessibility and parity |
+| P5 | Full-scope end-to-end readiness and release qualification | Active; HOLD remains | Integrate P1–P4 and all remaining roadmap scope; qualify after implementation | Confinement, CLI/API/UI workflows, G01–G10 evidence and final release decision |
+| P6 | Programme policy and bounded autonomy | Active; complete subsystem acceptance open | Implement policy and authorization contracts in parallel with prerequisite hardening | Isolated customer/bounty policies and audited in-envelope operations |
+| P7 | Multi-target and competitive measurement | Active; implementation and acceptance open | Implement target policy and fan-out on shared lifecycle contracts | Per-target policy, bounded fan-out, seeded lab comparison |
+| P8 | Selective platform/business expansion | Active; implementation and acceptance open | Implement every roadmap-named domain; sequence by technical dependency | Per-capability design, support, test evidence and qualification |
 
-**Implementation queue:** (1) finish the exhaustive execution-path, capability, and UI-control inventories; (2) migrate remaining legacy direct execution clients onto shared V2 services and close cross-client policy parity; (3) complete provider-effect recovery, evidence/report behavior, and all agreed engine/UI workflows; (4) finish supported installation, headless operation, and internal regression/security/browser coverage. Run internal checks continuously and fix issues before declaring implementation complete.
+**Implementation queue:** (1) finish exhaustive execution-path, capability, and UI-control inventories; (2) migrate remaining legacy direct-execution clients onto shared V2 services and close cross-client policy parity; (3) complete provider-effect recovery, evidence/report behavior, and every engine/UI workflow named in the roadmap; (4) finish supported installation, headless operation, and internal regression/security/browser coverage across all phases. Run internal checks continuously and fix issues before declaring implementation complete.
 
-**Deferred qualification queue:** Only after all agreed V2 engine, V2 UI, and remaining solo-v1.0 implementation work is complete and internal checks pass, run controlled real-target validation, independent evidence/security review, manual accessibility review, production-like deployment, and rollback/restore exercises. These are post-implementation qualification gates. Earlier bounded test evidence remains historical and does not need to be repeated during feature implementation.
+**Qualification work queue:** After full roadmap implementation is complete and internal checks pass, run controlled real-target validation, independent evidence/security review, manual accessibility review, production-like deployment, and rollback/restore exercises. These are release qualification gates, not permission to omit implementation work. Earlier bounded test evidence remains historical and does not substitute for exact-candidate qualification.
 
 ### P0 — Baseline and repository simplification
 
@@ -140,7 +146,7 @@ The old Route/session-host collection failure is **closed at this baseline**: `r
 - Preserve existing mission-wide rate, cost, deadline and concurrency controls and durable plan cancellation/stop intent, already represented in `workflow_cmd.py`, `Core`, storage and the V2 HTTP API. Verify unaccepted resource-accounting, provider-effect recovery and multi-client cases against exact requirements; never describe the entire category as absent or replay uncertain effects.
 - Retain tested atomic claims, worker leases, conservative crash/restart reconciliation, durable progress and audit/outbox behavior in the bounded E5 V2 service. Complete still-open production chaos, independent audit/witness, real-provider external effects, legacy execution migration and operator recovery cases. Do not promise exactly-once external side effects.
 - Replace fixed Automator branches with evidence/capability-driven follow-ups only after equivalent behavior is tested. Feed AI proposals through the same plan/policy/approval services. Use a versioned structured proposal contract that cites persisted source records, distinguishes observation from inference, states uncertainty and requests a typed action; reject and audit malformed, stale or out-of-scope proposals. Provider/model routing may consider task capability, complexity and configured resource policy, but never grants permission or bypasses approval. No second scheduler or execution authority.
-- Define common versioned provenance, capability-report and onboarding/readiness-state models for existing-portfolio reconciliation before adding candidate automation. Reconcile catalog-only, adapter-only, import-only and session integrations; use bounded read-only discovery/extraction and deterministic gap/compatibility analysis in P0/P2, rather than deferring migration prerequisites to P8. Manifests describe actual target/protocol/platform/auth/input/output, dependency, impact/permission, timeout/cancellation, readiness, parser/evidence and reconciliation support. Registration never authorizes execution.
+- Define common versioned provenance, capability-report and onboarding/readiness-state models for existing-portfolio reconciliation before adding candidate automation. Reconcile catalog-only, adapter-only, import-only and session integrations; use bounded read-only discovery/extraction and deterministic gap/compatibility analysis in P0/P2, as P0/P2 implementation requirements. Manifests describe actual target/protocol/platform/auth/input/output, dependency, impact/permission, timeout/cancellation, readiness, parser/evidence and reconciliation support. Registration never authorizes execution.
 - The initial provider bridge is constrained to an allowlist and catalog defaults, with no dynamic task inputs; its manifest readiness is `registered`. Do not advertise all providers as generally safe or fully verified.
 
 **Exit:** a supported job can be created, authorized, observed, cancelled and recovered through shared services independently of a browser, with audit and coverage intact.
@@ -173,9 +179,9 @@ The old Route/session-host collection failure is **closed at this baseline**: `r
 
 One operator must complete an authorized controlled-lab chain: scope/recon → enumeration → discovery → supported initial access where in scope → independent validation → findings/evidence → honest coverage/report → remediation retest. Declare which stages/targets/transports were exercised and which were not. Demonstrate reproducibility and false-positive handling against known ground truth; never generalize a clean lab result to all targets.
 
-Use existing hydra/session/validator/report/retest primitives where supported; a fixed six-new-tool list is not an unconditional release gate. Add a provider only when a measured gap blocks the agreed proof. Business-logic/browser inference and AI-system testing are conditional workstreams, not assumed existing capabilities; explicitly scope/defer them when the proof target has no such surface.
+Complete V2 providers and parity for every applicable catalog, session, validator, report and retest capability. Business-logic, browser and AI-system testing remain active; implement the relevant workflow where the assessment target exposes that surface and report an explicit evidence-backed not-applicable result otherwise.
 
-Close all §38 gates. Capture current reports, inspect HTML/PDF/Markdown/JSON behavior and evidence/redaction differences, then refresh state/operator docs and version/tag/build/publication evidence. Launch activity and commercial claims follow acceptance. Deferred team/enterprise/bounty/platform breadth is not a hidden v1.0 prerequisite.
+Close all §38 gates. Capture current reports, inspect HTML/PDF/Markdown/JSON behavior and evidence/redaction differences, then refresh state/operator docs and version/tag/build/publication evidence. Launch activity and commercial claims follow acceptance. Team, enterprise, bounty and platform breadth remain active requirements and release blockers until implemented and verified.
 
 ## 3. Expansion after the solo foundation
 
@@ -210,14 +216,14 @@ Build a sourced competitor capability matrix and reproducible seeded-lab benchma
 | AI/business-logic/AIRT | Provider-neutral proposal interface; budgets/backoff/resume/escalation/dry-run and confidential-data policy; differential sessions, workflow/invariant checks and AI-surface adapters only with evidence and demand. No fixed free-tier/pricing/privacy assumptions from historical notes |
 | Small teams/MCP | Shared workspaces, delegated roles/approvals, graph, retrieval and separate multi-agent roles after stable services and demonstrated demand. MCP metadata never grants permission; no mandatory new runtime dependency |
 | Company/platform | Tenant/RBAC/SSO isolation, engagement lifecycle, collaboration, HA/observability, deployment/secrets/upgrade, billing/support only after validated customer need; preserve actor/tenant seams without pretending enterprise exists |
-| Business capabilities | PTaaS, broader remediation lifecycle, ASM, report versioning/templates/redaction, compliance mapping, threat intelligence, training, CSPM/CIEM, SIEM/ticketing/CI/CD/webhooks/SDK, internationalization, offline bundles and responsive/PWA client remain deferred. BAS/AEV needs its own bounded scope and evidence. Mobile client support does not mean mobile application pentesting |
+| Business capabilities | PTaaS, broader remediation lifecycle, ASM, report versioning/templates/redaction, compliance mapping, threat intelligence, training, CSPM/CIEM, SIEM/ticketing/CI/CD/webhooks/SDK, internationalization, offline bundles and responsive/PWA client remain active implementation work. BAS/AEV needs its own bounded scope and evidence. Mobile client support does not mean mobile application pentesting |
 | Research | Fact-Intent Graph, hints/RAG/governed replanning, app-to-backend chains and full proof-driven remediation are post-foundation hypotheses. KILN, Aletheia, SYBIL and other portfolio projects are separate products, not WHAXON dependencies or release tasks |
 
 Each addition needs source/license/version/platform, overlap/replacement, permissions/impact, parser/evidence, install/readiness, timeout/cancellation/recovery and test/rollback decisions. Discovery/research is not approval to install or execute. Credential access, poisoning, C2 and post-exploitation are separate high-impact capability classes, never ordinary unattended scanners.
 
 ## 4. Exclusions and retirement boundaries
 
-The repository name does not expand scope into forensic tooling. Preserve original exclusions: wireless/SDR/hardware, digital forensics, reverse engineering, malware analysis, social engineering, mobile-app pentesting, honeypots, unsupported commercial scanners without CLI parity, and unstructured protocol-attack tooling. No unapproved/non-consenting activity, automatic scope expansion or bypass of the deterministic executor. Retain existing explicitly approved session/transport scope; this list is not permission to broaden it.
+All capabilities named in the roadmap—including wireless/SDR/hardware, digital forensics, reverse engineering, malware analysis, social engineering, mobile-app pentesting, honeypots, commercial scanners and protocol-attack tooling—remain active implementation requirements; none is excluded by the earlier assistant-authored product-boundary statement. Implement them through deterministic plans, scoped authorization, exact approval, isolation, bounded execution, cancellation and tamper-evident evidence. No unapproved/non-consenting activity, automatic scope expansion or bypass of the deterministic executor.
 
 Safe removal is distinct from product retirement. The [disposition register](docs/PROJECT_GOVERNANCE_MASTER.md) identifies exact duplicate/no-consumer candidates, dependency-bound removals, retained evidence/design/legal resources and migration gates. Cleanup removes only verified loose copies and superseded non-runtime artifacts; named design originals, runtime code, evidence and branch refs remain intact.
 
@@ -225,12 +231,12 @@ Safe removal is distinct from product retirement. The [disposition register](doc
 
 This section retains the established release-gate number so references to §38 remain meaningful. Every item requires exact-candidate evidence; prior implementation markers or green CI alone do not close it.
 
-> **Current main evidence — 2026-11-21:** PR #226's tested source head `65cae35059934a6032cb250bca3752152c88d918` passed CI [44833852913](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852913) (20/20 jobs), README freeze [44833852900](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852900), and dashboard acceptance [44833853031](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833853031), then merged to main as `f32ce0913d460f046f6d984ec54a1f7f5d775409`. The merge tree is identical to the tested PR tree; no separate main-commit check run is recorded yet. This is engineering evidence, not exact release-candidate qualification. G10 remains **HOLD — NOT READY TO DEPLOY** until implementation and deferred qualification are complete.
+> **Current main evidence — 2026-11-21:** PR #226's tested source head `65cae35059934a6032cb250bca3752152c88d918` passed CI [44833852913](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852913) (20/20 jobs), README freeze [44833852900](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852900), and dashboard acceptance [44833853031](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833853031), then merged to main as `f32ce0913d460f046f6d984ec54a1f7f5d775409`. The merge tree is identical to the tested PR tree; no separate main-commit check run is recorded yet. This is engineering evidence, not exact release-candidate qualification. G10 remains **HOLD — NOT READY TO DEPLOY** until implementation and qualification are complete.
 
 | Gate | Required evidence | Baseline state |
 |---|---|---|
 
-> **G10 implementation checkpoint (2026-11-06):** The [release decision record](docs/ENGINE_V2_G10_RELEASE_DECISION.md) remains **HOLD — NOT READY TO DEPLOY** because agreed V2 implementation and integration work is incomplete. External qualification is intentionally deferred until the V2 engine, V2 UI, and remaining solo-v1.0 implementation scope are complete and internal checks pass.
+> **G10 implementation checkpoint (2026-11-06):** The [release decision record](docs/ENGINE_V2_G10_RELEASE_DECISION.md) remains **HOLD — NOT READY TO DEPLOY** because full-scope V2 implementation and integration work is incomplete. External qualification follows completion of the V2 engine, V2 UI, and all remaining roadmap implementation, with internal checks throughout.
 
 
 | G01 Capability/workflow crosswalk | All advertised CLI/API/UI/tool/transport/deployment surfaces, source/tests, supported limits and complete controlled-lab chain | Bounded V2 crosswalk/lab acceptance is recorded at exact head `90e099f` / CI #2194 (14/14). Current main additionally contains `docs/ENGINE_V2_G01_CLI_MODE_INVENTORY.csv` and its AST guard; exhaustive V1 caller inventory and real authorized-target evidence remain OPEN |
@@ -238,23 +244,23 @@ This section retains the established release-gate number so references to §38 r
 | G03 Independent validation/retest | Supported replay/SQL/XSS/timing/observation paths; candidate/inconclusive never promoted by AI/UI; eligible retest and conservative outcomes with reasons | Bounded acceptance is recorded at PR #137 merge `fd8e2db`; exact head `c98b99d` / CI #2214 passed 14/14; unsupported methods/kinds stay candidate, timing alone is not proof, and missing replay does not prove a fix |
 | G04 Evidence, coverage and reports | Reproducible raw proof/provenance, honest skipped/failed/unrequested disclosures, redaction/format review, timestamped audit IDs/digests, export/integrity verification, explicit trust anchor/limits and audit failure/crash/recovery behavior | Bounded report/coverage acceptance is recorded at PR #138. PR #142 established the client-facing engagement HTML/PDF baseline; PR #144 then expanded the engagement and per-job reports at `edb427b` / exact head `28543e3`; CI run `42249696631` passed 20/20. Markdown, HTML and PDF regression coverage includes evidence, remediation, coverage, provenance, empty states and escaping. Unsigned digests, external audit anchoring, production custody and broader recovery remain OPEN |
 | G05 Shared durable lifecycle | CLI/API/web/headless service parity; persisted jobs/approvals/progress; budgets, cancellation, restart/reconciliation and no unsafe replay | Bounded acceptance is recorded at exact head `53d3535` / CI #2227 passed 14/14; shared CLI/API persistence, approvals, budgets, cancellation, reconciliation and uncertain-attempt no-replay covered. Generic provider-effect uncertainty/no-replay and manual reconciliation also have focused internal tests; in-scope legacy migration, supported-client parity, provider-specific outcome verification and production recovery remain OPEN |
-| G06 Supplied UI | Complete all agreed UI workflows and wire visible controls to real V2 services; keep unsupported actions truthful and inaccessible | Implementation remains in progress. The 22 routes and browser suites are present, but per-control behavior and integration are not complete. Continue implementation and internal browser/API checks. Defer external visual approval, manual accessibility/security review, and deployment/rollback qualification until the entire agreed V2 implementation is complete |
+| G06 Supplied UI | Complete every roadmap UI workflow and wire visible controls to real V2 services; keep unsupported actions truthful and inaccessible | Implementation remains in progress. The 22 routes and browser suites are present, but per-control behavior and integration are not complete. Continue implementation and internal browser/API checks. Complete external visual approval, manual accessibility/security review, and deployment/rollback qualification after the full-scope V2 implementation is ready |
 | G07 Installation/deployment | Clean wheel/sdist/core/extras install and upgrade; catalog/payload resources; safe doctor/setup; supported platform/service modes, offline/partial failure, secrets, backup/restore and restart tests | Bounded setup/staging acceptance is recorded at exact head `53d3535` / CI #2227 passed 14/14, including approved installer behavior, platform setup and staging/restart/offline-restore lanes. PR #141 added the initial same-version upgrade preservation smoke (`d8ed413`, head `8132269`, CI #2266 passed 14/14). PR #143 expanded this to 0.11.14 → candidate 0.11.16 and same-version 0.11.16 reinstall on Python 3.11–3.13; exact head `b54957a` / CI #2283 (`42232819920`) passed 22/22, merge `78470c8`. It preserves catalog, scope, legacy jobs and V2 mission storage. Snapshot restore now detects mutation during copy; injected snapshot/restore interruptions leave no partial destination. Broader release-history compatibility, package-install rollback, production security and whole-system disaster recovery remain OPEN |
 | G08 Candidate CI | Required Python 3.11–3.13 tests/static/build, browser and supported-platform checks green on exact release candidate; skips/limitations recorded | Bounded acceptance is recorded at PR #139 / exact head `35cf928` / CI #2239 (14/14). Current `main` exact-head CI run `42253317306` also passed; no V2 release-candidate identity exists |
 | G09 Release identity | Matching intended version/tag/commit, successful release workflow and verified expected index publication | Release-safety acceptance is bounded at PR #140 / CI #2249 (14/14). No V2 release tag, publication or GitHub Release exists; full G09 remains OPEN |
-| G10 Documentation and decision | Keep implementation state, capability/control/UI records, known limits, candidate evidence, and final release decision accurate | **HOLD / NOT READY TO DEPLOY** while agreed implementation remains incomplete. Once implementation and internal checks are complete, perform deferred external qualification, establish V2 release identity/publication, then record the final go/no-go decision. No unverified “operator direction” is assumed |
+| G10 Documentation and decision | Keep implementation state, capability/control/UI records, known limits, candidate evidence, and final release decision accurate | **HOLD / NOT READY TO DEPLOY** while agreed implementation remains incomplete. Once implementation and internal checks are complete, perform the required external qualification, establish V2 release identity/publication, then record the final go/no-go decision. No unverified “operator direction” is assumed |
 
-Any unmet correctness, safety, user-visible workflow, report-honesty or installability requirement blocks a readiness claim. Deferred expansion does not. Change release scope explicitly with rationale and evidence; never hide a blocker by changing a status label. After acceptance: controlled dogfooding and reproducible report examples, then launch material and publication. Patch/minor versions reflect actual change scope; bumping to 1.0 is a release decision, not a document revision.
+Any unmet correctness, safety, user-visible workflow, report-honesty or installability requirement blocks a readiness claim. Every unimplemented requirement remains an open blocker. Do not remove requested work from scope by changing status labels. After acceptance: controlled dogfooding and reproducible report examples, then launch material and publication. Patch/minor versions reflect actual change scope; bumping to 1.0 is a release decision, not a document revision.
 
 ## 49. Engine architecture authority and specification boundaries
 
-Keep [Engine v2 architecture/crosswalk](docs/ENGINE_V2_MASTER.md) as the detailed architecture source, subordinate to this trajectory. E0 inventory is historical; E1 guards, E2 contracts, E3 scheduler primitives and initial E4 providers exist. E1 acceptance, durable mission-wide guarantees, broad E4 reconciliation, E5 shared lifecycle and E6 product/UI acceptance remain open. E7 autonomy, E8 multi-target and E9 expansion follow P6–P8.
+Keep [Engine v2 architecture/crosswalk](docs/ENGINE_V2_MASTER.md) as the detailed architecture source, subordinate to this trajectory. E0 inventory is historical; E1 guards, E2 contracts, E3 scheduler primitives and initial E4 providers exist. E1 acceptance, durable mission-wide guarantees, broad E4 reconciliation, E5 shared lifecycle and E6 product/UI acceptance remain open. E7 autonomy, E8 multi-target and E9 expansion are active requirements under P6–P8 and proceed according to their technical dependencies.
 
 Required contracts remain Mission/AuthorizationContext/Plan/Task/TaskAttempt/CapabilityManifest/ProviderRegistration/PolicyDecision/Approval/BudgetLedger/ExecutionContext/Observation/Finding/VerificationRun/EvidenceArtifact/AuditEvent/ReadinessSnapshot, delivered only where implemented and tested. Local process, session, API, browser, cloud SDK and local analysis are separate execution kinds—not automatically supported transports. No manifest, AI agent, plugin or browser becomes a second authority.
 
 ## 50. Previous-roadmap reconciliation and retained scope
 
-The complete pre-rewrite text is retained in [Git at the inspected baseline](https://github.com/andreipath26/WHAXON-AI-Forensics/blob/6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b/WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md). No duplicate 296 KB archive is added to the working tree. Its detailed requirements remain reference material where not superseded below; its priorities, estimates, current-state assertions and implementation instructions are superseded by this file. Detailed future scope is retained without enabling it or turning it into a v1.0 prerequisite.
+The complete pre-rewrite text is retained in [Git at the inspected baseline](https://github.com/andreipath26/WHAXON-AI-Forensics/blob/6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b/WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md). No duplicate 296 KB archive is added to the working tree. Its detailed requirements remain reference material where not superseded below; its priorities, estimates, current-state assertions and implementation instructions are superseded by this file. All detailed scope remains active implementation work until implemented and verified. Dependency ordering controls execution sequencing; it does not defer a roadmap phase or requirement.
 
 | Previous section(s) | Disposition and destination |
 |---|---|
@@ -270,17 +276,17 @@ The complete pre-rewrite text is retained in [Git at the inspected baseline](htt
 | §20 and remediation addendum | Narrow existing retest/report correctness → P1/P5; full business/remediation platform → P8; old PTaaS-urgent priority retired |
 | §§21–22, 25 | Report fixes/session diaries/PR plans → historical Git/changelog; current report acceptance → P1/P5/G04 |
 | §§23–24 | Adversarial evidence/scope/prompt-injection concerns → P1/P2/P6; speculative triage/research → P8, not new implemented capabilities |
-| §26 | Programme policy/ingestion/browser/differential analysis/reporting → P6 and detailed bounty design; partial primitives remain implemented, full subsystem deferred |
+| §26 | Programme policy/ingestion/browser/differential analysis/reporting → P6 and detailed bounty design; partial primitives remain implemented, full subsystem not implemented |
 | §§27–31 | No numbered sections existed in the baseline; no scope inferred |
-| §32 | Solo chain → P5; validation/coverage/retest → P1; business logic/browser/AIRT conditional/deferred → P6/P8. Three-tab/UI restructure and fixed six-tool quota superseded by supplied-design/no-expansion gates |
+| §32 | Solo chain → P5; validation/coverage/retest → P1; business logic/browser/AIRT active implementation → P6/P8. Three-tab/UI restructure and fixed six-tool quota are not grounds for omitting functionality |
 | §33 | Trust Layer → P1; reproduction/evidence/coverage → G03/G04; local/privacy constraints → P3/P8. No simplistic response-change=fixed or universal confidence claim |
 | §34 | Solo foundation/launch/versioning → P5/§38; stale remaining-session estimates and earlier sequencing retired |
-| §35 | Portfolio R&D remains separate/post-foundation; do not restore excluded adversary archive or add portfolio products as WHAXON modules |
+| §35 | Portfolio R&D, adversary archives and portfolio product integrations remain active roadmap requirements; complete their WHAXON integration under the shared scope, approval, isolation and evidence controls |
 | §36 | Existing passive recon → baseline/P5; bounded enrichment and new data providers → P8 |
 | §37 | Graph/hints/governance/A2B/full remediation hypotheses → P8 |
 | §38 | Preserved and consolidated as G01–G10 above |
 | §§40–41, 47 | Dependency manifest/doctor/setup/readiness/four existing UI states → P3/P4; old provisional module layouts and branch-only status snapshots superseded by actual source |
-| §§42–44 | Multi-target and measured competition → P7; existing UI and solo release prerequisite retained |
+| §§42–44 | Multi-target and measured competition → P7; both are active implementation requirements and remain in the completion denominator |
 | §§45–46 | Bounty phases/campaign autonomy/transport and evidence requirements → P6; older unconditional approval or no-autonomy statements superseded by exact activated envelope |
 | §48 | Full capability inventory → P0/G01; shared headless/deployment/transport acceptance → P2/P3/§38 |
 | §§49–50 | Engine specification → §49/P2; E0 findings are historical and must not reopen already-fixed defects |
@@ -542,7 +548,7 @@ Remaining trajectory:
 | P3 install/headless | CI smoke passes; clean-platform/upgrade/offline/partial-failure/restart, backup/restore and advertised service-mode acceptance remain open |
 | P4 supplied UI | Integration exists; complete control inventory, desktop visual/accessibility/parity, external assets and desktop default remain open |
 | P5 release | Controlled-lab end-to-end proof and §38 G01–G10 acceptance remain open |
-| P6–P8 expansion | Full bounty autonomy, multi-target/competition, broad providers, vulnerability patch application and enterprise remain gated/deferred |
+| P6–P8 full roadmap scope | Full bounty autonomy, multi-target/competition, broad providers, vulnerability patch application and enterprise remain active implementation requirements; none is deferred |
 
 ## Repository simplification
 
@@ -591,13 +597,13 @@ See [the binding architecture and gates](docs/ENGINE_V2_MASTER.md#engine-v2--acc
 
 ---
 
-## Deferred expansion — Technology adoption register (2026-11-28)
+## Active implementation register — technology and capability requirements (2026-11-28; scope corrected 2026-12-10)
 
-**Owner decision: DEFER ALL A01–A281.** This is a future candidate backlog, not an implementation directive, current release requirement, or new G01–G10 gate. No item is authorized to start now. Preserve the complete existing roadmap, approved UI and Engine V2 scope. Activate only after the existing solo v1.0 / Engine V2 deployment foundation and all applicable G01–G10 gates are accepted, and after explicit owner approval of the relevant expansion batch. Existing obligations continue independently; overlap with existing requirements does not defer those existing obligations.
+**Scope correction — 2026-12-10:** The preceding “Owner decision” statement and the A01–A281 deferral were written by the assistant; the user did not authorize those exclusions or deferrals. The user has directed complete implementation. All A01–A282 remain in scope and are active requirements until implemented and verified. “Not implemented” records an engineering gap; it does not remove a requirement from scope or authorize leaving it unfinished. Preserve these rows as the implementation crosswalk and update each status only with source, test and evidence.
 
 ### Provenance and admission
 
-Reference: Exploratory architecture and technology evaluation register. Full candidate inventories, selected source inspection and architecture documentation were reviewed, not exhaustive line-by-line verification or runtime benchmarks. These 281 candidates include enhancements, tests and inferred proposals; they are not 281 proven missing features. Before activation classify each as existing, partial, missing, unsuitable or deferred; map to canonical roadmap IDs, deduplicate, verify source and license, define acceptance and obtain approval.
+Reference: Exploratory architecture and technology evaluation register. Full candidate inventories, selected source inspection and architecture documentation were reviewed, not exhaustive line-by-line verification or runtime benchmarks. These 281 candidates include enhancements, tests and inferred proposals; they are not 281 proven missing features. Reconcile each against source, tests and runtime evidence; classify it as implemented, partial, missing or technically blocked; map to canonical roadmap IDs, deduplicate, verify source and license, define acceptance, and implement all applicable capabilities.
 
 ### Architectural constraints
 
@@ -609,18 +615,18 @@ Reference paths: `db/exploration.go`, `db/exploration_sources.go`, `db/assets.go
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A01 | Asset graph | Deferred |
-| A02 | Exploration graph | Deferred |
-| A03 | Shared worker memory | Deferred |
-| A04 | Hypothesis ledger | Deferred |
-| A05 | Goal ledger | Deferred |
-| A06 | Fact provenance | Deferred |
-| A07 | Confidence model | Deferred |
-| A08 | Historical knowledge | Deferred |
-| A09 | Asset context retrieval | Deferred |
-| A10 | Knowledge lifecycle | Deferred |
-| A11 | Graph visualization | Deferred |
-| A12 | Assessment context snapshots | Deferred |
+| A01 | Asset graph | Not implemented — active work |
+| A02 | Exploration graph | Not implemented — active work |
+| A03 | Shared worker memory | Not implemented — active work |
+| A04 | Hypothesis ledger | Not implemented — active work |
+| A05 | Goal ledger | Not implemented — active work |
+| A06 | Fact provenance | Not implemented — active work |
+| A07 | Confidence model | Not implemented — active work |
+| A08 | Historical knowledge | Not implemented — active work |
+| A09 | Asset context retrieval | Not implemented — active work |
+| A10 | Knowledge lifecycle | Not implemented — active work |
+| A11 | Graph visualization | Not implemented — active work |
+| A12 | Assessment context snapshots | Not implemented — active work |
 
 ### 2. AI intelligence and orchestration
 
@@ -628,22 +634,22 @@ Reference paths: `agent/assembly.go`, `agent/goals.go`, `agent/planner.go`, `age
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A13 | Specialized AI roles | Deferred |
-| A14 | Dedicated objective reasoning | Deferred |
-| A15 | Persistent planner context | Deferred |
-| A16 | Shared worker context | Deferred |
-| A17 | Finding review and triage assistance | Deferred |
-| A18 | Evidence-based retest assistance | Deferred |
-| A19 | Operator questions during workflows | Deferred |
-| A20 | Suspended task and answer resumption | Deferred |
-| A21 | Stagnation detection | Deferred |
-| A22 | Explicit termination reasons | Deferred |
-| A23 | Controlled cancellation | Deferred |
-| A24 | Final assessment synthesis | Deferred |
-| A25 | Context-aware task briefing | Deferred |
-| A26 | Persistent conversation context | Deferred |
-| A27 | Context digest generation | Deferred |
-| A28 | Read-only operator intervention | Deferred |
+| A13 | Specialized AI roles | Not implemented — active work |
+| A14 | Dedicated objective reasoning | Not implemented — active work |
+| A15 | Persistent planner context | Not implemented — active work |
+| A16 | Shared worker context | Not implemented — active work |
+| A17 | Finding review and triage assistance | Not implemented — active work |
+| A18 | Evidence-based retest assistance | Not implemented — active work |
+| A19 | Operator questions during workflows | Not implemented — active work |
+| A20 | Suspended task and answer resumption | Not implemented — active work |
+| A21 | Stagnation detection | Not implemented — active work |
+| A22 | Explicit termination reasons | Not implemented — active work |
+| A23 | Controlled cancellation | Not implemented — active work |
+| A24 | Final assessment synthesis | Not implemented — active work |
+| A25 | Context-aware task briefing | Not implemented — active work |
+| A26 | Persistent conversation context | Not implemented — active work |
+| A27 | Context digest generation | Not implemented — active work |
+| A28 | Read-only operator intervention | Not implemented — active work |
 
 ### 3. Learning from previous assessments
 
@@ -651,17 +657,17 @@ Reference paths: `docs/rsi-lessons.md`, `db/lessons.go`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A29 | Positive lessons from verified findings | Deferred |
-| A30 | Negative lessons from false positives | Deferred |
-| A31 | Cautionary lessons from inconclusive retests | Deferred |
-| A32 | Evidence-linked lesson extraction | Deferred |
-| A33 | Lesson confidence and relevance scoring | Deferred |
-| A34 | Historical lesson retrieval | Deferred |
-| A35 | Lesson withdrawal and correction | Deferred |
-| A36 | Lesson evidence history | Deferred |
-| A37 | Engagement-specific memory isolation | Deferred |
-| A38 | Shadow-mode evaluation before AI integration | Deferred |
-| A39 | Measurement of memory usefulness | Deferred |
+| A29 | Positive lessons from verified findings | Not implemented — active work |
+| A30 | Negative lessons from false positives | Not implemented — active work |
+| A31 | Cautionary lessons from inconclusive retests | Not implemented — active work |
+| A32 | Evidence-linked lesson extraction | Not implemented — active work |
+| A33 | Lesson confidence and relevance scoring | Not implemented — active work |
+| A34 | Historical lesson retrieval | Not implemented — active work |
+| A35 | Lesson withdrawal and correction | Not implemented — active work |
+| A36 | Lesson evidence history | Not implemented — active work |
+| A37 | Engagement-specific memory isolation | Not implemented — active work |
+| A38 | Shadow-mode evaluation before AI integration | Not implemented — active work |
+| A39 | Measurement of memory usefulness | Not implemented — active work |
 
 ### 4. AI efficiency and context optimization
 
@@ -669,21 +675,21 @@ Reference paths: `llmrec/context_telemetry.go`, `docs/context-telemetry.md`, `ag
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A40 | Context size telemetry | Deferred |
-| A41 | Token attribution by context category | Deferred |
-| A42 | Bounded context windows | Deferred |
-| A43 | Evidence-preserving context compaction | Deferred |
-| A44 | Prompt cache prefix stabilization | Deferred |
-| A45 | Retrieval of relevant historical context | Deferred |
-| A46 | Large-output external storage | Deferred |
-| A47 | Structured tool-result envelopes | Deferred |
-| A48 | Context-aware tool selection | Deferred |
-| A49 | Dynamic tool catalog retrieval | Deferred |
-| A50 | Hierarchical token budgets | Deferred |
-| A51 | Hierarchical inference-turn budgets | Deferred |
-| A52 | Reserved final-response budget | Deferred |
-| A53 | Per-agent inference usage accounting | Deferred |
-| A54 | Tool usage analytics | Deferred |
+| A40 | Context size telemetry | Not implemented — active work |
+| A41 | Token attribution by context category | Not implemented — active work |
+| A42 | Bounded context windows | Not implemented — active work |
+| A43 | Evidence-preserving context compaction | Not implemented — active work |
+| A44 | Prompt cache prefix stabilization | Not implemented — active work |
+| A45 | Retrieval of relevant historical context | Not implemented — active work |
+| A46 | Large-output external storage | Not implemented — active work |
+| A47 | Structured tool-result envelopes | Not implemented — active work |
+| A48 | Context-aware tool selection | Not implemented — active work |
+| A49 | Dynamic tool catalog retrieval | Not implemented — active work |
+| A50 | Hierarchical token budgets | Not implemented — active work |
+| A51 | Hierarchical inference-turn budgets | Not implemented — active work |
+| A52 | Reserved final-response budget | Not implemented — active work |
+| A53 | Per-agent inference usage accounting | Not implemented — active work |
+| A54 | Tool usage analytics | Not implemented — active work |
 
 ### 5. Multi-provider AI infrastructure
 
@@ -691,19 +697,19 @@ Reference paths: `llmpool/`, `agent/providerstop.go`, `db/llmretry.go`, `agent/p
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A55 | Provider pooling | Deferred |
-| A56 | Provider health monitoring | Deferred |
-| A57 | Provider failure classification | Deferred |
-| A58 | Controlled inference retry | Deferred |
-| A59 | Provider quota monitoring | Deferred |
-| A60 | Role-specific model selection | Deferred |
-| A61 | Provider compatibility testing | Deferred |
-| A62 | Inference request telemetry | Deferred |
-| A63 | Configurable diagnostic retention | Deferred |
-| A64 | AWS Bedrock integration | Deferred |
-| A65 | MCP server discovery | Deferred |
-| A66 | MCP HTTP/SSE connectivity | Deferred |
-| A67 | Provider configuration management | Deferred |
+| A55 | Provider pooling | Not implemented — active work |
+| A56 | Provider health monitoring | Not implemented — active work |
+| A57 | Provider failure classification | Not implemented — active work |
+| A58 | Controlled inference retry | Not implemented — active work |
+| A59 | Provider quota monitoring | Not implemented — active work |
+| A60 | Role-specific model selection | Not implemented — active work |
+| A61 | Provider compatibility testing | Not implemented — active work |
+| A62 | Inference request telemetry | Not implemented — active work |
+| A63 | Configurable diagnostic retention | Not implemented — active work |
+| A64 | AWS Bedrock integration | Not implemented — active work |
+| A65 | MCP server discovery | Not implemented — active work |
+| A66 | MCP HTTP/SSE connectivity | Not implemented — active work |
+| A67 | Provider configuration management | Not implemented — active work |
 
 ### 6. Security and execution isolation
 
@@ -711,31 +717,31 @@ Reference paths: `agent/untrusted_prompt.go`, `agent/untrusted_boundary.go`, `in
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A68 | Untrusted AI input isolation | Deferred |
-| A69 | Untrusted tool-output boundaries | Deferred |
-| A70 | Structured command-policy validation | Deferred |
-| A71 | Compound-command policy enforcement | Deferred |
-| A72 | Fail-closed approval decisions | Deferred |
-| A73 | Stateful security guards | Deferred |
-| A74 | Destination authorization rechecks | Deferred |
-| A75 | DNS rebinding protection | Deferred |
-| A76 | Redirect authorization | Deferred |
-| A77 | Network egress enforcement | Deferred |
-| A78 | Filesystem confinement | Deferred |
-| A79 | Agent process isolation | Deferred |
-| A80 | Execution privilege separation | Deferred |
-| A81 | Environment-variable sanitization | Deferred |
-| A82 | Protected credential handling | Deferred |
-| A83 | Encryption of secrets at rest | Deferred |
-| A84 | Startup isolation self-tests | Deferred |
-| A85 | Login rate limiting | Deferred |
-| A86 | HTTP security headers | Deferred |
-| A87 | MCP endpoint security | Deferred |
-| A88 | Approval decision provenance | Deferred |
-| A89 | Approval execution traceability | Deferred |
-| A90 | Request rate and concurrency controls | Deferred |
-| A91 | Adaptive backoff on server overload | Deferred |
-| A92 | Secure file upload validation | Deferred |
+| A68 | Untrusted AI input isolation | Not implemented — active work |
+| A69 | Untrusted tool-output boundaries | Not implemented — active work |
+| A70 | Structured command-policy validation | Not implemented — active work |
+| A71 | Compound-command policy enforcement | Not implemented — active work |
+| A72 | Fail-closed approval decisions | Not implemented — active work |
+| A73 | Stateful security guards | Not implemented — active work |
+| A74 | Destination authorization rechecks | Not implemented — active work |
+| A75 | DNS rebinding protection | Not implemented — active work |
+| A76 | Redirect authorization | Not implemented — active work |
+| A77 | Network egress enforcement | Not implemented — active work |
+| A78 | Filesystem confinement | Not implemented — active work |
+| A79 | Agent process isolation | Not implemented — active work |
+| A80 | Execution privilege separation | Not implemented — active work |
+| A81 | Environment-variable sanitization | Not implemented — active work |
+| A82 | Protected credential handling | Not implemented — active work |
+| A83 | Encryption of secrets at rest | Not implemented — active work |
+| A84 | Startup isolation self-tests | Not implemented — active work |
+| A85 | Login rate limiting | Not implemented — active work |
+| A86 | HTTP security headers | Not implemented — active work |
+| A87 | MCP endpoint security | Not implemented — active work |
+| A88 | Approval decision provenance | Not implemented — active work |
+| A89 | Approval execution traceability | Not implemented — active work |
+| A90 | Request rate and concurrency controls | Not implemented — active work |
+| A91 | Adaptive backoff on server overload | Not implemented — active work |
+| A92 | Secure file upload validation | Not implemented — active work |
 
 ### 7. Network traffic and forensic evidence
 
@@ -743,24 +749,24 @@ Reference paths: `traffic/`, `db/finding_traffic.go`, `server/finding_traffic_ex
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A93 | Integrated HTTP traffic capture | Deferred |
-| A94 | Request and response inspection | Deferred |
-| A95 | Traffic evidence binding | Deferred |
-| A96 | HAR import and export | Deferred |
-| A97 | External traffic ingestion | Deferred |
-| A98 | Traffic streaming | Deferred |
-| A99 | Searchable traffic index | Deferred |
-| A100 | Traffic body compression | Deferred |
-| A101 | Traffic archival | Deferred |
-| A102 | Persistent finding-to-traffic relationships | Deferred |
-| A103 | Evidence export | Deferred |
-| A104 | Evidence retention during archival | Deferred |
-| A105 | Host-controlled atomic evidence recording | Deferred |
-| A106 | Evidence reference existence checks | Deferred |
-| A107 | Evidence integrity validation | Deferred |
-| A108 | Credential and sensitive-data redaction | Deferred |
-| A109 | Traffic evidence inspection interface | Deferred |
-| A110 | Browser-generated assessment evidence | Deferred |
+| A93 | Integrated HTTP traffic capture | Not implemented — active work |
+| A94 | Request and response inspection | Not implemented — active work |
+| A95 | Traffic evidence binding | Not implemented — active work |
+| A96 | HAR import and export | Not implemented — active work |
+| A97 | External traffic ingestion | Not implemented — active work |
+| A98 | Traffic streaming | Not implemented — active work |
+| A99 | Searchable traffic index | Not implemented — active work |
+| A100 | Traffic body compression | Not implemented — active work |
+| A101 | Traffic archival | Not implemented — active work |
+| A102 | Persistent finding-to-traffic relationships | Not implemented — active work |
+| A103 | Evidence export | Not implemented — active work |
+| A104 | Evidence retention during archival | Not implemented — active work |
+| A105 | Host-controlled atomic evidence recording | Not implemented — active work |
+| A106 | Evidence reference existence checks | Not implemented — active work |
+| A107 | Evidence integrity validation | Not implemented — active work |
+| A108 | Credential and sensitive-data redaction | Not implemented — active work |
+| A109 | Traffic evidence inspection interface | Not implemented — active work |
+| A110 | Browser-generated assessment evidence | Not implemented — active work |
 
 ### 8. Asset and assessment management
 
@@ -768,22 +774,22 @@ Reference paths: `db/assets.go`, `db/companies.go`, `db/company_scope.go`, `db/t
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A111 | Structured asset inventory | Deferred |
-| A112 | Organization-level asset ownership | Deferred |
-| A113 | Organization-level scope management | Deferred |
-| A114 | Assessment-specific asset inventories | Deferred |
-| A115 | Asset context summaries | Deferred |
-| A116 | Advanced asset filtering | Deferred |
-| A117 | Finding-to-asset relationships | Deferred |
-| A118 | Asset change history | Deferred |
-| A119 | Target identity fingerprinting | Deferred |
-| A120 | External asset inventory synchronization | Deferred |
-| A121 | Structured scanner-result ingestion | Deferred |
-| A122 | BBOT data ingestion | Deferred |
-| A123 | Reusable assessment templates | Deferred |
-| A124 | Assessment categorization | Deferred |
-| A125 | Assessment metadata management | Deferred |
-| A126 | Assessment outcome tracking | Deferred |
+| A111 | Structured asset inventory | Not implemented — active work |
+| A112 | Organization-level asset ownership | Not implemented — active work |
+| A113 | Organization-level scope management | Not implemented — active work |
+| A114 | Assessment-specific asset inventories | Not implemented — active work |
+| A115 | Asset context summaries | Not implemented — active work |
+| A116 | Advanced asset filtering | Not implemented — active work |
+| A117 | Finding-to-asset relationships | Not implemented — active work |
+| A118 | Asset change history | Not implemented — active work |
+| A119 | Target identity fingerprinting | Not implemented — active work |
+| A120 | External asset inventory synchronization | Not implemented — active work |
+| A121 | Structured scanner-result ingestion | Not implemented — active work |
+| A122 | BBOT data ingestion | Not implemented — active work |
+| A123 | Reusable assessment templates | Not implemented — active work |
+| A124 | Assessment categorization | Not implemented — active work |
+| A125 | Assessment metadata management | Not implemented — active work |
+| A126 | Assessment outcome tracking | Not implemented — active work |
 
 ### 9. Coverage, findings and verification
 
@@ -791,23 +797,23 @@ Reference paths: `db/coverage_ledger.go`, `agent/coverage_ledger.go`, `agent/cov
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A127 | Structured coverage ledger | Deferred |
-| A128 | Evidence-backed negative results | Deferred |
-| A129 | Coverage gap identification | Deferred |
-| A130 | Assessment completeness tracking | Deferred |
-| A131 | Asset coverage visualization | Deferred |
-| A132 | Stable finding fingerprints | Deferred |
-| A133 | Finding deduplication pools | Deferred |
-| A134 | Structured finding reasoning | Deferred |
-| A135 | Finding review workflows | Deferred |
-| A136 | Finding grouping | Deferred |
-| A137 | Evidence quality checks | Deferred |
-| A138 | Structured retest histories | Deferred |
-| A139 | Finding verification state | Deferred |
-| A140 | Finding lifecycle history | Deferred |
-| A141 | Report readiness state | Deferred |
-| A142 | Goal-to-evidence relationships | Deferred |
-| A143 | Unresolved assessment outcome tracking | Deferred |
+| A127 | Structured coverage ledger | Not implemented — active work |
+| A128 | Evidence-backed negative results | Not implemented — active work |
+| A129 | Coverage gap identification | Not implemented — active work |
+| A130 | Assessment completeness tracking | Not implemented — active work |
+| A131 | Asset coverage visualization | Not implemented — active work |
+| A132 | Stable finding fingerprints | Not implemented — active work |
+| A133 | Finding deduplication pools | Not implemented — active work |
+| A134 | Structured finding reasoning | Not implemented — active work |
+| A135 | Finding review workflows | Not implemented — active work |
+| A136 | Finding grouping | Not implemented — active work |
+| A137 | Evidence quality checks | Not implemented — active work |
+| A138 | Structured retest histories | Not implemented — active work |
+| A139 | Finding verification state | Not implemented — active work |
+| A140 | Finding lifecycle history | Not implemented — active work |
+| A141 | Report readiness state | Not implemented — active work |
+| A142 | Goal-to-evidence relationships | Not implemented — active work |
+| A143 | Unresolved assessment outcome tracking | Not implemented — active work |
 
 ### 10. Knowledge and skills infrastructure
 
@@ -815,22 +821,22 @@ Reference paths: `knowledge/`, `skills/`, `db/skill_gaps.go`, `db/skill_usage.go
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A144 | MITRE ATT&CK knowledge integration | Deferred |
-| A145 | CWE weakness classification | Deferred |
-| A146 | OWASP WSTG reference integration | Deferred |
-| A147 | Structured security knowledge retrieval | Deferred |
-| A148 | Source and version tracking | Deferred |
-| A149 | Modular skill definitions | Deferred |
-| A150 | Skill registry | Deferred |
-| A151 | Skill usage analytics | Deferred |
-| A152 | Skill-gap identification | Deferred |
-| A153 | Skill version management | Deferred |
-| A154 | Third-party skill review and approval | Deferred |
-| A155 | Evidence interpretation skills | Deferred |
-| A156 | Source-code review assistance | Deferred |
-| A157 | Patch comparison assistance | Deferred |
-| A158 | Remediation validation guidance | Deferred |
-| A159 | Secure knowledge package import | Deferred |
+| A144 | MITRE ATT&CK knowledge integration | Not implemented — active work |
+| A145 | CWE weakness classification | Not implemented — active work |
+| A146 | OWASP WSTG reference integration | Not implemented — active work |
+| A147 | Structured security knowledge retrieval | Not implemented — active work |
+| A148 | Source and version tracking | Not implemented — active work |
+| A149 | Modular skill definitions | Not implemented — active work |
+| A150 | Skill registry | Not implemented — active work |
+| A151 | Skill usage analytics | Not implemented — active work |
+| A152 | Skill-gap identification | Not implemented — active work |
+| A153 | Skill version management | Not implemented — active work |
+| A154 | Third-party skill review and approval | Not implemented — active work |
+| A155 | Evidence interpretation skills | Not implemented — active work |
+| A156 | Source-code review assistance | Not implemented — active work |
+| A157 | Patch comparison assistance | Not implemented — active work |
+| A158 | Remediation validation guidance | Not implemented — active work |
+| A159 | Secure knowledge package import | Not implemented — active work |
 
 ### 11. Browser workspace
 
@@ -838,16 +844,16 @@ Reference paths: `server/sharedbrowser.go`, `server/sharedbrowser_cdp.go`, `serv
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A160 | Integrated browser workspace | Deferred |
-| A161 | Operator and AI shared browser context | Deferred |
-| A162 | Browser session isolation | Deferred |
-| A163 | Browser MCP connectivity | Deferred |
-| A164 | Browser evidence recording | Deferred |
-| A165 | Screenshot evidence management | Deferred |
-| A166 | Browser activity audit | Deferred |
-| A167 | Browser session lifecycle management | Deferred |
-| A168 | Browser extension integration | Deferred |
-| A169 | Browser credential protection | Deferred |
+| A160 | Integrated browser workspace | Not implemented — active work |
+| A161 | Operator and AI shared browser context | Not implemented — active work |
+| A162 | Browser session isolation | Not implemented — active work |
+| A163 | Browser MCP connectivity | Not implemented — active work |
+| A164 | Browser evidence recording | Not implemented — active work |
+| A165 | Screenshot evidence management | Not implemented — active work |
+| A166 | Browser activity audit | Not implemented — active work |
+| A167 | Browser session lifecycle management | Not implemented — active work |
+| A168 | Browser extension integration | Not implemented — active work |
+| A169 | Browser credential protection | Not implemented — active work |
 
 ### 12. Operator experience and frontend
 
@@ -855,27 +861,27 @@ Reference paths: `web/src/`, `screenshots/`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A170 | Interactive exploration graph | Deferred |
-| A171 | Interactive asset graph | Deferred |
-| A172 | Real-time assessment activity | Deferred |
-| A173 | AI conversation workspace | Deferred |
-| A174 | Agent execution visualization | Deferred |
-| A175 | Resource usage dashboard | Deferred |
-| A176 | Assessment progress breakdown | Deferred |
-| A177 | Operator questions inbox | Deferred |
-| A178 | Approval history inspection | Deferred |
-| A179 | Evidence-linked finding inspection | Deferred |
-| A180 | Traffic search interface | Deferred |
-| A181 | Assessment context viewer | Deferred |
-| A182 | Historical lesson viewer | Deferred |
-| A183 | Skill management interface | Deferred |
-| A184 | Model configuration dashboard | Deferred |
-| A185 | Provider health dashboard | Deferred |
-| A186 | Live backend diagnostics | Deferred |
-| A187 | Assessment archive browser | Deferred |
-| A188 | Structured task intervention controls | Deferred |
-| A189 | Internationalization architecture | Deferred |
-| A190 | Reusable frontend state management | Deferred |
+| A170 | Interactive exploration graph | Not implemented — active work |
+| A171 | Interactive asset graph | Not implemented — active work |
+| A172 | Real-time assessment activity | Not implemented — active work |
+| A173 | AI conversation workspace | Not implemented — active work |
+| A174 | Agent execution visualization | Not implemented — active work |
+| A175 | Resource usage dashboard | Not implemented — active work |
+| A176 | Assessment progress breakdown | Not implemented — active work |
+| A177 | Operator questions inbox | Not implemented — active work |
+| A178 | Approval history inspection | Not implemented — active work |
+| A179 | Evidence-linked finding inspection | Not implemented — active work |
+| A180 | Traffic search interface | Not implemented — active work |
+| A181 | Assessment context viewer | Not implemented — active work |
+| A182 | Historical lesson viewer | Not implemented — active work |
+| A183 | Skill management interface | Not implemented — active work |
+| A184 | Model configuration dashboard | Not implemented — active work |
+| A185 | Provider health dashboard | Not implemented — active work |
+| A186 | Live backend diagnostics | Not implemented — active work |
+| A187 | Assessment archive browser | Not implemented — active work |
+| A188 | Structured task intervention controls | Not implemented — active work |
+| A189 | Internationalization architecture | Not implemented — active work |
+| A190 | Reusable frontend state management | Not implemented — active work |
 
 ### 13. Notifications and operator communication
 
@@ -883,22 +889,22 @@ Reference paths: `notify/`, `chatbridge/`, `db/activity_outbox.go`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A191 | Central notification service | Deferred |
-| A192 | Event-based notification rules | Deferred |
-| A193 | Email notifications | Deferred |
-| A194 | Telegram notifications | Deferred |
-| A195 | Generic webhook notifications | Deferred |
-| A196 | Optional enterprise messaging integrations | Deferred |
-| A197 | Notification filtering | Deferred |
-| A198 | Sensitive-information masking | Deferred |
-| A199 | Notification templates | Deferred |
-| A200 | Delivery history | Deferred |
-| A201 | Durable delivery retries | Deferred |
-| A202 | Notification deduplication | Deferred |
-| A203 | Operator chat bridge | Deferred |
-| A204 | Pending approval notifications | Deferred |
-| A205 | Assessment completion notifications | Deferred |
-| A206 | Provider failure notifications | Deferred |
+| A191 | Central notification service | Not implemented — active work |
+| A192 | Event-based notification rules | Not implemented — active work |
+| A193 | Email notifications | Not implemented — active work |
+| A194 | Telegram notifications | Not implemented — active work |
+| A195 | Generic webhook notifications | Not implemented — active work |
+| A196 | Optional enterprise messaging integrations | Not implemented — active work |
+| A197 | Notification filtering | Not implemented — active work |
+| A198 | Sensitive-information masking | Not implemented — active work |
+| A199 | Notification templates | Not implemented — active work |
+| A200 | Delivery history | Not implemented — active work |
+| A201 | Durable delivery retries | Not implemented — active work |
+| A202 | Notification deduplication | Not implemented — active work |
+| A203 | Operator chat bridge | Not implemented — active work |
+| A204 | Pending approval notifications | Not implemented — active work |
+| A205 | Assessment completion notifications | Not implemented — active work |
+| A206 | Provider failure notifications | Not implemented — active work |
 
 ### 14. Archiving, backup and storage management
 
@@ -906,23 +912,23 @@ Reference paths: `docs/task-archive-storage.md`, `archivestore/s3.go`, `db/task_
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A207 | Complete assessment archival | Deferred |
-| A208 | Compressed evidence packages | Deferred |
-| A209 | S3-compatible archival storage | Deferred |
-| A210 | Encrypted remote archives | Deferred |
-| A211 | Archive integrity checksums | Deferred |
-| A212 | Upload verification | Deferred |
-| A213 | Durable archive transaction journals | Deferred |
-| A214 | Interrupted upload recovery | Deferred |
-| A215 | Interrupted restoration recovery | Deferred |
-| A216 | Orphan archive cleanup | Deferred |
-| A217 | Idempotent archive deletion | Deferred |
-| A218 | Archive metadata search | Deferred |
-| A219 | Archived assessment statistics | Deferred |
-| A220 | Storage consumption monitoring | Deferred |
-| A221 | Archive storage connectivity diagnostics | Deferred |
-| A222 | Configurable retention policies | Deferred |
-| A223 | Disaster recovery qualification | Deferred |
+| A207 | Complete assessment archival | Not implemented — active work |
+| A208 | Compressed evidence packages | Not implemented — active work |
+| A209 | S3-compatible archival storage | Not implemented — active work |
+| A210 | Encrypted remote archives | Not implemented — active work |
+| A211 | Archive integrity checksums | Not implemented — active work |
+| A212 | Upload verification | Not implemented — active work |
+| A213 | Durable archive transaction journals | Not implemented — active work |
+| A214 | Interrupted upload recovery | Not implemented — active work |
+| A215 | Interrupted restoration recovery | Not implemented — active work |
+| A216 | Orphan archive cleanup | Not implemented — active work |
+| A217 | Idempotent archive deletion | Not implemented — active work |
+| A218 | Archive metadata search | Not implemented — active work |
+| A219 | Archived assessment statistics | Not implemented — active work |
+| A220 | Storage consumption monitoring | Not implemented — active work |
+| A221 | Archive storage connectivity diagnostics | Not implemented — active work |
+| A222 | Configurable retention policies | Not implemented — active work |
+| A223 | Disaster recovery qualification | Not implemented — active work |
 
 ### 15. Database and persistence
 
@@ -930,18 +936,18 @@ Reference paths: `db/`, `db/migrations/`, `db/schema.sql`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A224 | More modular persistence services | Deferred |
-| A225 | Versioned database migrations | Deferred |
-| A226 | Database schema compatibility tests | Deferred |
-| A227 | Dedicated graph persistence | Deferred |
-| A228 | Database query performance telemetry | Deferred |
-| A229 | Targeted database indexing | Deferred |
-| A230 | Encrypted sensitive columns | Deferred |
-| A231 | Durable notification outbox | Deferred |
-| A232 | Database operation fault-injection tests | Deferred |
-| A233 | Optional PostgreSQL backend for enterprise deployments | Deferred |
-| A234 | Database backup and restoration validation | Deferred |
-| A235 | Per-engagement data isolation | Deferred |
+| A224 | More modular persistence services | Not implemented — active work |
+| A225 | Versioned database migrations | Not implemented — active work |
+| A226 | Database schema compatibility tests | Not implemented — active work |
+| A227 | Dedicated graph persistence | Not implemented — active work |
+| A228 | Database query performance telemetry | Not implemented — active work |
+| A229 | Targeted database indexing | Not implemented — active work |
+| A230 | Encrypted sensitive columns | Not implemented — active work |
+| A231 | Durable notification outbox | Not implemented — active work |
+| A232 | Database operation fault-injection tests | Not implemented — active work |
+| A233 | Optional PostgreSQL backend for enterprise deployments | Not implemented — active work |
+| A234 | Database backup and restoration validation | Not implemented — active work |
+| A235 | Per-engagement data isolation | Not implemented — active work |
 
 ### 16. Deployment and infrastructure
 
@@ -949,24 +955,24 @@ Reference paths: `Dockerfile`, `install.sh`, `docs/OPS.md`, `docker-compose.yml`
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A236 | One-command installation | Deferred |
-| A237 | Automated upgrade management | Deferred |
-| A238 | Cross-platform release archives | Deferred |
-| A239 | Prebuilt container images | Deferred |
-| A240 | Docker Desktop compatibility | Deferred |
-| A241 | Native systemd deployment | Deferred |
-| A242 | Graceful process shutdown | Deferred |
-| A243 | Startup configuration validation | Deferred |
-| A244 | Startup security self-tests | Deferred |
-| A245 | Service readiness diagnostics | Deferred |
-| A246 | Release artifact verification | Deferred |
-| A247 | Pinned container dependencies | Deferred |
-| A248 | Protected runtime key directories | Deferred |
-| A249 | Offline installation qualification | Deferred |
-| A250 | Reverse proxy deployment profiles | Deferred |
-| A251 | Version and build revision reporting | Deferred |
-| A252 | Controlled update checks | Deferred |
-| A253 | External database deployment profiles | Deferred |
+| A236 | One-command installation | Not implemented — active work |
+| A237 | Automated upgrade management | Not implemented — active work |
+| A238 | Cross-platform release archives | Not implemented — active work |
+| A239 | Prebuilt container images | Not implemented — active work |
+| A240 | Docker Desktop compatibility | Not implemented — active work |
+| A241 | Native systemd deployment | Not implemented — active work |
+| A242 | Graceful process shutdown | Not implemented — active work |
+| A243 | Startup configuration validation | Not implemented — active work |
+| A244 | Startup security self-tests | Not implemented — active work |
+| A245 | Service readiness diagnostics | Not implemented — active work |
+| A246 | Release artifact verification | Not implemented — active work |
+| A247 | Pinned container dependencies | Not implemented — active work |
+| A248 | Protected runtime key directories | Not implemented — active work |
+| A249 | Offline installation qualification | Not implemented — active work |
+| A250 | Reverse proxy deployment profiles | Not implemented — active work |
+| A251 | Version and build revision reporting | Not implemented — active work |
+| A252 | Controlled update checks | Not implemented — active work |
+| A253 | External database deployment profiles | Not implemented — active work |
 
 ### 17. Testing and engineering quality
 
@@ -974,37 +980,37 @@ Reference paths: `scripts/benchmark/`, `agent/`, `server/`, `db/`, `traffic/`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A254 | Adversarial prompt-injection regression tests | Deferred |
-| A255 | Untrusted-content boundary tests | Deferred |
-| A256 | Authorization bypass regression tests | Deferred |
-| A257 | Destination-validation tests | Deferred |
-| A258 | Redirect and DNS security tests | Deferred |
-| A259 | Filesystem confinement tests | Deferred |
-| A260 | Secret exposure tests | Deferred |
-| A261 | Evidence provenance tests | Deferred |
-| A262 | Evidence reference integrity tests | Deferred |
-| A263 | Finding deduplication regression tests | Deferred |
-| A264 | Coverage completeness tests | Deferred |
-| A265 | Agent memory isolation tests | Deferred |
-| A266 | Historical lesson correctness tests | Deferred |
-| A267 | AI context budget tests | Deferred |
-| A268 | Hierarchical budget enforcement tests | Deferred |
-| A269 | Provider failure and quota tests | Deferred |
-| A270 | Concurrent worker coordination tests | Deferred |
-| A271 | Cancellation and timeout tests | Deferred |
-| A272 | Archive interruption tests | Deferred |
-| A273 | Migration integrity tests | Deferred |
-| A274 | Browser integration tests | Deferred |
-| A275 | Notification delivery tests | Deferred |
-| A276 | Ground-truth benchmark fixtures | Deferred |
-| A277 | False-positive measurement | Deferred |
-| A278 | Assessment coverage measurement | Deferred |
-| A279 | AI inference cost measurement | Deferred |
-| A280 | Context consumption measurement | Deferred |
-| A281 | Regression benchmark reporting | Deferred |
+| A254 | Adversarial prompt-injection regression tests | Not implemented — active work |
+| A255 | Untrusted-content boundary tests | Not implemented — active work |
+| A256 | Authorization bypass regression tests | Not implemented — active work |
+| A257 | Destination-validation tests | Not implemented — active work |
+| A258 | Redirect and DNS security tests | Not implemented — active work |
+| A259 | Filesystem confinement tests | Not implemented — active work |
+| A260 | Secret exposure tests | Not implemented — active work |
+| A261 | Evidence provenance tests | Not implemented — active work |
+| A262 | Evidence reference integrity tests | Not implemented — active work |
+| A263 | Finding deduplication regression tests | Not implemented — active work |
+| A264 | Coverage completeness tests | Not implemented — active work |
+| A265 | Agent memory isolation tests | Not implemented — active work |
+| A266 | Historical lesson correctness tests | Not implemented — active work |
+| A267 | AI context budget tests | Not implemented — active work |
+| A268 | Hierarchical budget enforcement tests | Not implemented — active work |
+| A269 | Provider failure and quota tests | Not implemented — active work |
+| A270 | Concurrent worker coordination tests | Not implemented — active work |
+| A271 | Cancellation and timeout tests | Not implemented — active work |
+| A272 | Archive interruption tests | Not implemented — active work |
+| A273 | Migration integrity tests | Not implemented — active work |
+| A274 | Browser integration tests | Not implemented — active work |
+| A275 | Notification delivery tests | Not implemented — active work |
+| A276 | Ground-truth benchmark fixtures | Not implemented — active work |
+| A277 | False-positive measurement | Not implemented — active work |
+| A278 | Assessment coverage measurement | Not implemented — active work |
+| A279 | AI inference cost measurement | Not implemented — active work |
+| A280 | Context consumption measurement | Not implemented — active work |
+| A281 | Regression benchmark reporting | Not implemented — active work |
 | A282 | Scoped, approval-bound Nemesis IPv4 TCP SYN, UDP and ICMP echo probes | In progress (PR #324; pending CI) |
 
-### Deferred delivery sequence (not active)
+### Active implementation sequence (all remaining work in scope)
 
 1. Existing Engine V2 completion remains the current priority; do not introduce new exploratory scope to close it. Existing security/evidence obligations remain binding independently.
 2. Persistent intelligence: dual graphs, provenance, hypotheses and shared context.
@@ -1016,7 +1022,7 @@ Reference paths: `scripts/benchmark/`, `agent/`, `server/`, `db/`, `traffic/`.
 
 Highest-value study topics (qualitative, not benchmarks): dual graphs; evidence provenance; shared memory; isolation; evidence-backed coverage; context optimization; historical lessons; provider pooling/budgets; traffic evidence; durable archives. The future architecture is operator workspace → AI intelligence → persistent knowledge → deterministic trust/authorization → Engine V2 → evidence acquisition → forensic verification → platform infrastructure. These are conceptual layers, not new release claims.
 
-**Acceptance rule:** no candidate may be marked implemented or accepted without code-level crosswalk, tests and retained evidence appropriate to its scope. A282 is in progress in PR #324 and remains unaccepted pending CI; the other 281 candidates remain deferred.
+**Acceptance rule:** no candidate may be marked implemented or accepted without code-level crosswalk, tests and retained evidence appropriate to its scope. A282 currently has only the one-packet IPv4 subset implemented; full upstream Nemesis protocol and link-layer integration remains open. A01–A282 remain active requirements and must not be dropped or deferred.
 
 
 

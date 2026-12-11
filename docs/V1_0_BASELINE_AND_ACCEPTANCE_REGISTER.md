@@ -1,6 +1,6 @@
 # WHAXON — V1 RELEASE AND ACCEPTANCE MASTER
 
-> **Current release and sequencing status (2026-11-29):** `pyproject.toml` declares **0.11.16 Beta**, Python `>=3.11`. Phases 1–8 of the solo-v1.0 roadmap are complete on `main` at `6be7673b`. All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, Reports) are 100% wired directly to live V2 backend endpoints. PR #319 merged all 16 confinement, broker, evidence verification, and report scoping remediations at commit `3ce9906c`. **Operator directive formally lifted the Engine V2 HOLD policy for solo-v1.0.**
+> **Current status — 2026-12-10: FULL-SCOPE IMPLEMENTATION ACTIVE; HOLD.** The Nov. 29 solo-v1.0 completion/HOLD-lift statement was assistant-authored and is superseded. `pyproject.toml` declares 0.11.16 Beta; the recorded phase, UI, remediation, and CI claims below are historical evidence snapshots and do not establish current full-roadmap completion or release approval. All roadmap requirements remain active unless completed with requirement-specific code and acceptance evidence.
 
 **Consolidated 2026-11-05.** This is the single V1 baseline, 75-requirement and release acceptance narrative. The product roadmap remains authoritative for priorities. Older checkpoint assertions have their original dates and SHAs, and must not be treated as live deployment approval. CSV ledgers and CI remain machine-checkable underlying evidence.
 
@@ -147,14 +147,14 @@ A current green matrix is substantial engineering evidence. It does not close th
 | P2-07 | V2 catalog adapter provider is deliberately restricted to catalog defaults and registered readiness; unsupported providers are reported without enabling them | `src/whaxon/core/providers.py`; `tests/test_providers.py::test_catalog_adapter_provider_rejects_dynamic_cli_arguments`; `::test_provider_does_not_register_exploit_or_credential_tools`; `::test_catalog_portfolio_reconciles_unsupported_tools_without_registering` | No claim that providers are lab-validated or all E4 migration complete |
 | P4-01 | The 22 production template/routes and preserved supplied reference design inventory have corresponding code/tests | 22 `ui_v2_*.html`, 27 `code.html` plus 27 `screen.png`; `tests/test_web_ui_v2_route_matrix.py::test_every_canonical_ui_route_renders`; `tests/test_web_ui_v2_control_inventory.py` | Does not accept all UI controls, backend wiring, visual fidelity, accessibility or offline assets |
 
-All assertions are anchored to the source baseline and its successful CI; relevant test bodies were reviewed. This is a **bounded acceptance** decision. Any material later changes must be revalidated on the release candidate.
+All assertions are anchored to the source baseline and its successful CI; relevant test bodies were reviewed. This is a **historical bounded acceptance snapshot**, not current full-roadmap acceptance. Any material later changes must be revalidated on the release candidate.
 
 ## Count and scope
 
 - **4/75 ACCEPTED** (5.33%) as narrowly defined above.
 - **71/75 NOT_ACCEPTED** remain in the ledger.
-- **54 solo-v1-applicable** entries (P0–P5, E0–E6, G01–G10): **4 accepted, 50 open**.
-- **21 deferred** entries (P6–P8, E7–E9) remain NOT_ACCEPTED; they are outside the solo-v1 release gate, not failed release requirements.
+- **Historical mapping:** 54 entries were previously labeled solo-v1-applicable and 21 P6–P8/E7–E9 entries were labeled deferred. These classifications are assistant-authored historical snapshots, superseded for current authorization and status.
+- **Current scope:** P0–P8, E0–E9, G01–G10 and all 282 roadmap requirements remain active. Do not mark any of the 282 complete without code evidence and criterion-specific acceptance.
 - **G01–G10: 0/10 closed.** G08 has exact-main CI success but still requires full exact-candidate browser, supported-platform acceptance and documented skips; current `0.11.16` Beta is not the approved v1 candidate.
 - **E0–E9: 0/10 whole-engine gates formally closed**; no whole phase is inferred from bounded acceptance.
 

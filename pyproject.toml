@@ -15,6 +15,7 @@ dependencies = [
     "platformdirs>=4.0",
     "dnspython>=2.6",
     "defusedxml>=0.7.1",
+    "cryptography>=42.0",
 ]
 keywords = [
     "security", "cybersecurity", "infosec", "pentest", "penetration-testing",
@@ -75,6 +76,8 @@ exclude = ["src/whaxon/data/**"]
 "whaxon-workflow-worker.service" = "whaxon/data/systemd/whaxon-workflow-worker.service"
 "whaxon-provider-egress.service" = "whaxon/data/systemd/whaxon-provider-egress.service"
 "whaxon-provider-egress.conf" = "whaxon/data/sysusers.d/whaxon-provider-egress.conf"
+"whaxon-network-confinement.service" = "whaxon/data/systemd/whaxon-network-confinement.service"
+"whaxon-network-confinement.conf" = "whaxon/data/sysusers.d/whaxon-network-confinement.conf"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -138,6 +141,8 @@ include = [
     "whaxon-workflow-worker.service",
     "whaxon-provider-egress.service",
     "whaxon-provider-egress.conf",
+    "whaxon-network-confinement.service",
+    "whaxon-network-confinement.conf",
 ]
 exclude = [
     "archive",

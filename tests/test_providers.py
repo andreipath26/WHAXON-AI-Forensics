@@ -186,16 +186,16 @@ def test_catalog_adapter_provider_refuses_missing_binary(monkeypatch):
         ))
 
 
-def test_provider_does_not_register_exploit_or_credential_tools(monkeypatch):
+def test_provider_registers_echo_fixture_without_changing_credential_tool_admission(monkeypatch):
     import whaxon.adapters
 
     monkeypatch.setattr(whaxon.adapters, "get_adapter", lambda tool_id: object())
     registry = CapabilityRegistry()
     CatalogAdapterProvider(
-        catalog=_Catalog([_tool("hydra"), _tool("impacket"), _tool("nmap")]),
+        catalog=_Catalog([_tool("hydra"), _tool("impacket"), _tool("echo"), _tool("nmap")]),
         runner=_Runner(), store=_Store(), registry=registry,
     )
-    assert [item.capability_id for item in registry.list()] == ["tool.nmap"]
+    assert [item.capability_id for item in registry.list()] == ["tool.echo", "tool.hydra", "tool.nmap"]
 
 
 def test_core_default_workflow_policy_requires_scope_permission_and_matching_impact():
@@ -639,7 +639,7 @@ def test_provider_inventory_reports_installed_and_missing_without_false_validati
     assert inventory["tool.nmap"]["qualification_status"] == "not_qualified"
     assert inventory["tool.nmap"]["readiness_basis"] == "catalog_contract_and_binary_presence_only"
     assert inventory["tool.nikto"]["executable"] is False
-    assert inventory["tool.nikto"]["reason"] == "binary_not_installed"
+    assert inventory["tool.nikto"]["reason"] == "tool_or_required_data_not_installed"
     assert not any(item["lab_validated"] for item in inventory.values())
     assert registry.list("tool.nmap")[0].readiness == "registered"
 
@@ -725,7 +725,7 @@ def test_provider_inventory_checks_live_binary(monkeypatch):
     item = provider.inventory()[0]
     assert item["installed"] is False
     assert item["executable"] is False
-    assert item["reason"] == "binary_not_installed"
+    assert item["reason"] == "tool_or_required_data_not_installed"
     assert item["smoke_tested"] is False
 
 
@@ -991,6 +991,7 @@ def test_catalog_portfolio_reconciles_unsupported_tools_without_registering(monk
     catalog = _Catalog([
         _tool("nmap"),
         _tool("hydra"),
+        _tool("echo"),
         SimpleNamespace(id="ssh_cmd", available=True, transport="ssh", binary=""),
     ])
     registry = CapabilityRegistry()
@@ -999,11 +1000,13 @@ def test_catalog_portfolio_reconciles_unsupported_tools_without_registering(monk
     )
     rows = {item["capability_id"]: item for item in BoundProviderRouter((bridge,)).inventory()}
     assert rows["tool.nmap"]["registered"] is True
-    assert rows["tool.hydra"]["reason"] == "not_admitted_for_engine_v2"
+    assert rows["tool.echo"]["registered"] is True
+    assert rows["tool.hydra"]["reason"] == "installed_unverified"
     assert rows["tool.ssh_cmd"]["reason"] == "unsupported_transport"
-    assert rows["tool.hydra"]["executable"] is False
+    assert rows["tool.hydra"]["registered"] is True
+    assert rows["tool.hydra"]["executable"] is True
     assert rows["tool.ssh_cmd"]["executable"] is False
-    assert [x.capability_id for x in registry.list()] == ["tool.nmap"]
+    assert [x.capability_id for x in registry.list()] == ["tool.echo", "tool.hydra", "tool.nmap"]
 
 
 def test_router_refuses_changed_catalog_and_unbound_provider_impostor(monkeypatch):
@@ -1372,7 +1375,7 @@ def test_e4_portfolio_audit_reconciles_catalog_and_adapter_only(monkeypatch):
     assert report["adapter_count"] == 3
     assert rows["nmap"]["state"] == "bound"
     assert rows["adapter_without_catalog"]["state"] == "adapter_only"
-    assert rows["hydra"]["state"] == "not_admitted"
+    assert rows["hydra"]["state"] == "bound"
     assert rows["msf_session_operation"]["state"] == "unsupported_transport"
     assert rows["no_adapter"]["state"] == "not_admitted"
     assert not rows["adapter_without_catalog"]["v2_provider_bound"]

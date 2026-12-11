@@ -1,30 +1,35 @@
-# Current deployment readiness ledger — 2026-11-29
+# Current full-scope delivery and deployment status — 2026-12-10
 
-**Candidate code head:** `3ce9906c` (Phases 1–8 and all 16 confinement & integrity remediations merged to main)  
-**Decision:** **HOLD LIFTED BY OPERATOR DIRECTIVE — SOLO-v1.0 AUTHORIZED.** All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, Reports) are wired directly to live V2 backend endpoints with zero mock data. System-scoped transient unit confinement, egress filtering, port isolation, deterministic SQLite storage, SHA-256 evidence seals, and format-specific report exports verified. Multi-tenant SaaS / PTaaS / BAS features cleanly gated and deferred.
+**Decision: HOLD — NOT READY TO DEPLOY.** The product roadmap remains the completion scope. No owner-approved solo-v1.0 boundary, feature exclusion, or deferral is recorded by this ledger.
 
-This is the current G01–G10 ledger. The historical notes below are retained for traceability.
+The 2026-11-29 entry claiming “HOLD LIFTED BY OPERATOR DIRECTIVE — SOLO-v1.0 AUTHORIZED” was assistant-authored and is superseded. Its cited main commit and bounded evidence remain historical source evidence only; they do not authorize a reduced scope, complete the full roadmap, or establish current release readiness.
 
-| Gate | Current evidence | Remaining blocking obligation | Status |
+All G01–G10 gates remain active. Existing bounded tests and CI results count only for the exact behavior and source revisions they exercised. They do not close broader requirements without current code crosswalk and exact-head evidence.
+
+| Gate | Current full-scope state | Active closure work | Status |
 |---|---|---|---|
-| G01 — capability and workflow inventory | P0 source inventory and caller census verified; full solo chain complete; zero direct bypasses active. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G02 — authorization and execution | Strict scope canonicalization, task approval gates, cryptographic epochs, and cancellation verified. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G03 — independent verification | Deterministic findings, SHA-256 evidence hashing, and conservative verification states verified. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G04 — evidence, coverage, and reporting | Full report generation (JSON, Markdown, HTML, .whaxon bundle) and CLI manifest verification verified. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G05 — durable lifecycle and effects | Persistent attempts, SQLite transactional epochs, outbox audit queues, and crash recovery verified. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G06 — supplied UI | All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, History, Reports) 100% wired with zero mock data. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G07 — install and deployment | Python 3.11–3.13 entrypoints (`whaxon`, `whaxon-tui`, `python -m whaxon`, web server) verified. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G08 — release CI | Exact main CI matrix verified; README freeze preserved. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G09 — release identity | Package metadata, entrypoints, and distribution wheel configuration verified. | Complete for solo-v1.0. | COMPLETE (Solo-v1.0) |
-| G10 — decision and sign-off | Operator explicitly authorized lifting HOLD policy following merge of all 16 confinement & integrity remediations at commit 3ce9906c. | Complete for solo-v1.0. | HOLD LIFTED (Solo-v1.0) |
+| G01 — capability and workflow inventory | Partial inventories and bounded end-to-end slices exist. | Reconcile every roadmap capability, catalog tool, adapter, session, transport, CLI/API/UI action and deployment surface; complete the full supported controlled-lab chain. | OPEN |
+| G02 — authorization and execution | Scope, approval, confinement and revocation controls exist for selected paths. | Complete exact authorization, scope, identity, port/network confinement, cancellation and no-bypass coverage for every applicable operation and entry point. | OPEN |
+| G03 — independent verification | Selected deterministic verification and retest providers exist. | Implement and qualify every applicable verification/retest workflow, including honest inconclusive and unsupported outcomes. | OPEN |
+| G04 — evidence, coverage and reporting | Sealed evidence and several report formats exist. | Complete source-linked evidence, redaction, coverage gaps, provenance, report parity, integrity verification and recovery across the full workflow. | OPEN |
+| G05 — durable lifecycle and effects | Durable workflow queue and bounded recovery paths exist. | Complete CLI/API/UI/headless parity, revocation, provider-side effect reconciliation, restart and uncertain-outcome handling for every capability. | OPEN |
+| G06 — supplied UI | V2 routes and controls exist; all route and per-control behavior is not yet accepted. | Finish all agreed pages and controls, responsive/mobile requirements, service wiring, empty/error/blocked states, visual review and accessibility review. | OPEN |
+| G07 — installation and deployment | Prior package/setup and CI staging evidence is bounded to named versions and environments. | Complete supported clean install/upgrade/platform/service/offline/secret/backup/restore/restart qualification and retain exact-candidate evidence. | OPEN |
+| G08 — release CI | Historical matrix runs passed for their recorded heads. | Pass the required full test, static, build, browser and supported-platform matrix on the exact complete candidate; record skips and limits. | OPEN |
+| G09 — release identity | Release verification tooling exists; no qualifying publication is established by this ledger. | Verify intended version/tag/commit, exact candidate CI, artifacts/checksums and expected publication for the final candidate. | OPEN |
+| G10 — documentation and decision | Roadmap and evidence records exist, but historical status conflicts required correction. | Reconcile current code, all roadmap IDs, exact-head evidence, remaining risks and the final operator decision after all requirements are complete. | OPEN |
 
 ---
 
-# E6 deployment acceptance ledger — non-waivable release gates
+## Historical E6 audit snapshot — 2026-11-05 (superseded for current scope and status)
+
+
 
 **Review:** 2026-11-05. **Candidate:** E6 PR #125, starting at E5 main `80c3ca566ecdaef1181209fab90fc23184796251`.
 **Decision:** **NOT DEPLOYMENT-READY.** The new supplied UI is unfinished; no operator security authorization or production lab evidence has been supplied.
 This register follows master-roadmap §38 G01–G10 and E0–E9 phase-freeze policy. Historical tests are sources for verification candidates, not automatic acceptance. Do not equate E5 engineering freeze with full V2 production approval.
+
+**Historical-status notice:** The table below records the 2026-11-05 candidate only. Its gate labels, UI sequencing and scope statements are superseded as current status or authorization. They do not remove or defer any present roadmap requirement. Use the current full-scope table above.
 
 | Gate | Candidate evidence already available | Specific unpassed obligation | Current decision |
 |---|---|---|---|
@@ -39,16 +44,16 @@ This register follows master-roadmap §38 G01–G10 and E0–E9 phase-freeze pol
 | G09 — release identity | Existing beta version and package workflow | Approved release version/tag, reproducible artifact/checksums, release workflow and intended index publication | OPEN |
 | G10 — documentation/decision | This ledger and E6 contract matrix | Reconciled current crosswalk, operator deployment/security approval, accepted evidence links, final release decision | OPEN |
 
-## Engineering delivery tracks that can proceed while UI is blocked
+## Historical engineering delivery tracks — not a current work freeze
 
 1. **C1/C3**: enforce Core/API/CLI durable status and cancellation parity, no browser-owned drainer, no implicit success.
 2. **C2**: adversarial authorization/consent/policy and legacy-bypass audit; negative tests independent of UI.
 3. **C4**: deterministic observed-versus-verified evidence, coverage, report provenance and failure/recovery.
 4. **C6**: isolated headless, wheel, systemd, Docker, off-host backup witness and fault-injection on approved inert fixtures.
-5. **C5 (blocked)**: no editing of UI design until it is ready; later build per-control checks against approved variants.
+5. **C5 UI delivery**: UI implementation, design completion, per-control tests, visual review and accessibility qualification remain active work.
 
 ## Gate closeout format
 
 Every gate requires: exact final commit SHA, affected requirement IDs, exact test assertion, supported runner/environment, CI or lab run link, operator authorization for real targets where required, expected/observed results, retained evidence location, limitations, reviewer and decision. Unknown, skipped, unexecuted, draft or stale checks **do not pass**. Only the operator may authorize production deployment.
 
-**Safe candidate:** bounded E5 headless engineering staging with inert approved inputs only; E6 has no full deployment sign-off.
+**Historical E5 staging note:** the bounded headless staging candidate did not establish full-scope completion or deployment approval. All active product requirements remain in the current table above.

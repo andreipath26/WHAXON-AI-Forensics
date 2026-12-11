@@ -25,12 +25,16 @@ services:
       WHAXON_MSF_TIMEOUT: "30"
       WHAXON_MSF_SSL: "0"
       WHAXON_DATA: /var/lib/whaxon
+      WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key
       WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS: "1"
     volumes:
       - ./artifacts/g01:/artifacts
+      - "${G01_SENSITIVE_KEY_FILE:?set a CI-only sensitive key path}:/run/whaxon-sensitive-vault.key:ro"
     networks:
       whaxon-lab:
         ipv4_address: 172.28.0.11
+      whaxon-rpc:
+        ipv4_address: 172.29.0.11
     depends_on:
       msf-target:
         condition: service_started
@@ -42,7 +46,6 @@ services:
       timeout: 4s
       retries: 20
       start_period: 45s
-    # No ports are published. RPC binds inside this container to loopback.
 
   sqli-fixture:
     image: python:3.12.10-slim-bookworm
@@ -71,3 +74,10 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/16
+  whaxon-rpc:
+    name: whaxon-g01-rpc
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24

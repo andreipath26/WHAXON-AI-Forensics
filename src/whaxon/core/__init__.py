@@ -123,6 +123,7 @@ class Core:
         # fixed-target lab provider have separate approval-bound contracts.
         from .capabilities import CapabilityRegistry
         from .dns_full_v2 import DnsFullPostureProvider
+        from .hashcat_v2 import HashcatCapabilityProvider
         from .headers_v2 import HeadersReconProvider
         from .http_recon_v2 import PassiveHttpsReconProvider
         from .lab_access import MetasploitableLabAccessProvider
@@ -138,6 +139,7 @@ class Core:
         from .robots_recon_v2 import RobotsReconProvider
         from .security_txt_v2 import SecurityTxtReconProvider
         from .session_v2 import (
+            CommandSessionCapabilityProvider,
             MsfSessionCapabilityProvider,
             SmbSessionCapabilityProvider,
         )
@@ -167,6 +169,11 @@ class Core:
         )
         smb_session_provider = SmbSessionCapabilityProvider(
             store=self.store, registry=self.capabilities, scope=self.scope, runner=self.runner,
+        )
+        command_session_provider = CommandSessionCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope,
+            runner=self.runner,
+            suppress_legacy_followup=self.automator.suppress_legacy_followup,
         )
         passive_dns_provider = PassiveDnsReconProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
@@ -206,14 +213,19 @@ class Core:
             scope=self.scope,
             suppress_legacy_followup=self.automator.suppress_legacy_followup,
         )
-        self.providers = BoundProviderRouter((
+        hashcat_provider = HashcatCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope,
+        )
+        self._provider_candidates = (
             catalog_provider,
             nemesis_provider,
+            hashcat_provider,
             SemanticOperationProvider(catalog_provider, self.capabilities),
             verification_provider,
             lab_access_provider,
             msf_session_provider,
             smb_session_provider,
+            command_session_provider,
             passive_dns_provider,
             redirect_observation_provider,
             dns_full_provider,
@@ -225,7 +237,11 @@ class Core:
             robots_recon_provider,
             security_txt_provider,
             tls_certificate_provider,
-        ))
+        )
+        self.providers = BoundProviderRouter(
+            self._provider_candidates,
+            preferred_providers=self.store.get_provider_preferences(),
+        )
 
     def _wire_store(self) -> None:
         """Subscribe the store to every job event so history persists."""
@@ -359,39 +375,92 @@ class Core:
             expires_at=expires_at, policy_version=policy_version,
         )
 
-    def revoke_workflow_approval(self, plan_id: str, approval_id: str, *, actor: str):
+    def revoke_workflow_approval(
+        self, plan_id: str, approval_id: str, *, actor: str, return_details: bool = False,
+    ):
         revoked = self.store.revoke_workflow_approval(
             plan_id, approval_id, actor=actor,
         )
-        if revoked:
-            from .provider_authorization import PROVIDER_BROKER_SOCKET
-            from .provider_egress_broker import ProviderBrokerClient, ProviderEgressBroker
+        if not revoked:
+            result = {
+                "revoked": False,
+                "termination": {"stopped": False, "attempts": [], "reason": "approval was not newly revoked"},
+            }
+            return result if return_details else False
+
+        from .provider_authorization import PROVIDER_BROKER_SOCKET
+        from .provider_egress_broker import ProviderBrokerClient, ProviderEgressBroker
+
+        termination_errors = []
+        try:
             ProviderEgressBroker.terminate_all_connections(plan_id)
             ProviderEgressBroker.terminate_all_connections(approval_id)
-            if Path(PROVIDER_BROKER_SOCKET).exists():
+        except Exception as exc:
+            termination_errors.append(f"provider egress connections: {type(exc).__name__}: {exc}")
+        if Path(PROVIDER_BROKER_SOCKET).exists():
+            try:
+                ProviderBrokerClient(PROVIDER_BROKER_SOCKET).terminate(
+                    plan_id=plan_id, approval_id=approval_id,
+                )
+            except Exception as exc:
+                termination_errors.append(f"provider broker connections: {type(exc).__name__}: {exc}")
+        if hasattr(self, "_provider_egress_broker") and self._provider_egress_broker:
+            try:
+                self._provider_egress_broker.terminate_connections(plan_id)
+                self._provider_egress_broker.terminate_connections(approval_id)
+            except Exception as exc:
+                termination_errors.append(f"in-process provider broker connections: {type(exc).__name__}: {exc}")
+
+        active_ids = self.store.get_active_attempt_ids_for_plan(plan_id)
+        if active_ids:
+            if not hasattr(self, "runner") or not self.runner:
+                process_result = {
+                    "stopped": False, "attempts": [
+                        {"job_id": item, "stopped": False, "error": "runner is unavailable"}
+                        for item in active_ids
+                    ],
+                }
+            else:
                 try:
-                    ProviderBrokerClient(PROVIDER_BROKER_SOCKET).terminate(
-                        plan_id=plan_id, approval_id=approval_id,
-                    )
-                except Exception:
-                    pass
-            if hasattr(self, "_provider_egress_broker") and self._provider_egress_broker:
-                try:
-                    self._provider_egress_broker.terminate_connections(plan_id)
-                    self._provider_egress_broker.terminate_connections(approval_id)
-                except Exception:
-                    pass
-            active_ids = self.store.get_active_attempt_ids_for_plan(plan_id)
-            if hasattr(self, "runner") and self.runner:
-                try:
-                    self.runner.terminate_plan_processes(active_ids)
-                except Exception:
-                    pass
-            if self.store.workflow_execution_stop_reason(plan_id) == "approval_revoked":
-                # Reuse the bounded source-linked cancellation walk so descendants
-                # also receive the durable stop barrier after active consent is pulled.
+                    process_result = self.runner.terminate_plan_processes(active_ids)
+                except Exception as exc:
+                    process_result = {
+                        "stopped": False, "attempts": [
+                            {"job_id": item, "stopped": False,
+                             "error": f"{type(exc).__name__}: {exc}"}
+                            for item in active_ids
+                        ],
+                    }
+        else:
+            process_result = {
+                "stopped": True, "attempts": [], "reason": "no active task attempts at revocation",
+            }
+
+        termination = {
+            **process_result,
+            "required": bool(active_ids),
+            "active_attempt_ids": list(active_ids),
+            "provider_connection_errors": termination_errors,
+        }
+        termination["stopped"] = bool(termination.get("stopped")) and not termination_errors
+
+        if self.store.workflow_execution_stop_reason(plan_id) == "approval_revoked":
+            # The stop barrier is durable already; this propagates it to descendants.
+            try:
                 self.cancel_workflow_plan(plan_id)
-        return revoked
+            except Exception as exc:
+                termination["stopped"] = False
+                errors = termination.get("errors")
+                if not isinstance(errors, list):
+                    errors = []
+                    termination["errors"] = errors
+                errors.append(
+                    f"plan cancellation propagation: {type(exc).__name__}: {exc}"
+                )
+
+        self.store.record_workflow_revocation_termination(plan_id, approval_id, termination)
+        result = {"revoked": True, "termination": termination}
+        return result if return_details else True
 
     def workflow_approvals(self, plan_id: str):
         return self.store.list_workflow_approvals(plan_id)
@@ -1652,9 +1721,112 @@ class Core:
         """Expose catalog/adapter gaps without registering execution routes."""
         return self.providers.portfolio_audit()
 
+    def select_provider(self, capability_id: str, provider_id: str) -> dict:
+        """Persist an explicit provider choice after checking its bound contract."""
+        from .providers import BoundProviderRouter
+
+        if (
+            not isinstance(capability_id, str) or not capability_id.strip()
+            or not isinstance(provider_id, str) or not provider_id.strip()
+        ):
+            raise ValueError("capability_id and provider_id must be non-empty strings")
+        preferences = self.store.get_provider_preferences()
+        preferences[capability_id] = provider_id
+        # Constructing the candidate router enforces identical immutable
+        # execution contracts across providers sharing a capability. A row is
+        # accepted only if this exact provider is currently registered.
+        candidate = BoundProviderRouter(
+            self._provider_candidates, preferred_providers=preferences,
+        )
+        current = next((
+            item for item in self.providers.operation_reconciliation()
+            if item.get("capability_id") == capability_id and item.get("selected")
+        ), None)
+        match = next((
+            item for item in candidate.operation_reconciliation()
+            if item.get("capability_id") == capability_id
+            and item.get("provider_id") == provider_id
+            and item.get("selection_status") == "selected"
+        ), None)
+        if match is None:
+            raise ValueError(
+                "provider is not a registered implementation for this capability"
+            )
+        self.store.set_provider_preference(capability_id, provider_id)
+        self.providers = candidate
+        previous_provider_id = current.get("provider_id") if current else None
+        binding_changed = (
+            previous_provider_id is not None and previous_provider_id != provider_id
+        )
+        return {
+            "capability_id": capability_id,
+            "provider_id": provider_id,
+            "previous_provider_id": previous_provider_id,
+            "selected": True,
+            "selection_explicit": True,
+            "manifest_fingerprint": match.get("manifest_fingerprint"),
+            "plans_pinned_to_previous_provider_invalidated": binding_changed,
+            "reproposal_and_reapproval_required_for_those_plans": binding_changed,
+            "plan_binding_effect": (
+                "plans pinned to the previous provider fail provider-binding validation "
+                "and require a new proposal and approval"
+                if binding_changed else "no previously selected provider binding changed"
+            ),
+        }
+
     def capability_inventory(self):
         """Return truthful live provider readiness without changing manifests."""
         return self.providers.inventory()
+
+    def _authorize_hydra_secondary_targets(self, task) -> bool:
+        """Recheck exact Hydra proxy effects against current scope on every authorization."""
+        if getattr(task, "capability_id", None) != "tool.hydra":
+            return True
+        inputs = getattr(task, "inputs", None)
+        if not isinstance(inputs, dict):
+            return False
+        service = inputs.get("service")
+        raw_targets = inputs.get("secondary_targets", [])
+        if service not in {"http-proxy", "http-proxy-urlenum"}:
+            return raw_targets == []
+        if not isinstance(raw_targets, list) or not raw_targets or len(raw_targets) > 256:
+            return False
+        try:
+            from urllib.parse import urlsplit
+
+            from .providers import _hydra_normalize_target_url
+            checker = getattr(self.scope, "check_for_pinned_execution", None)
+            if not callable(checker):
+                return False
+            for raw_url in raw_targets:
+                normalized = _hydra_normalize_target_url(raw_url)
+                if normalized != raw_url:
+                    return False
+                parsed = urlsplit(normalized)
+                host = (parsed.hostname or "").lower().rstrip(".")
+                if not host or parsed.username is not None or parsed.password is not None:
+                    return False
+                decision = checker(normalized)
+                if getattr(decision, "allowed", False) is not True:
+                    return False
+                try:
+                    import ipaddress
+                    ipaddress.ip_address(host)
+                except ValueError:
+                    # Remote effects must be explicitly named in scope. A wildcard
+                    # rule cannot silently authorize a proxy's secondary target.
+                    matched_rule = str(getattr(decision, "matched_rule", "")).lower().rstrip(".")
+                    if matched_rule != host:
+                        return False
+            if service == "http-proxy":
+                options = inputs.get("module_options")
+                if not isinstance(options, dict) or len(raw_targets) != 1:
+                    return False
+                if _hydra_normalize_target_url(options.get("http_proxy_destination_url")) != raw_targets[0]:
+                    return False
+            return True
+        except Exception:
+            return False
 
     def authorize_workflow_task(self, task) -> bool:
         """Fail-closed policy for scoped capabilities with exact plan approval."""
@@ -1700,30 +1872,44 @@ class Core:
         if impact_rank[task.impact] > impact_rank["moderate"]:
             # Narrowly bound high/critical exceptions:
             # 1) Explicitly enabled repository Metasploitable2 lab exploit.
-            # 2) Bounded fixed-command MSF/SMB session inspection providers
-            #    (provider resolution has already enforced fixed commands,
-            #    input schemas, and manifest pins; plan approval still applies).
+            # 2) Bounded MSF/SMB session operations
+            #    (provider resolution has already enforced operation schemas,
+            #    scope and manifest pins; exact plan approval still applies).
             bounded_session_allowed = (
                 (
-                    manifest.provider_id == "whaxon.session.msf"
-                    and task.capability_id in {
+                    task.capability_id in {
                         "session.msf.sysinfo",
                         "session.msf.getuid",
                         "session.msf.hashdump",
                     }
                 )
                 or (
-                    manifest.provider_id == "whaxon.session.smb"
-                    and task.capability_id in {
+                    task.capability_id in {
                         "session.smb.shares",
                         "session.smb.list",
+                        "session.smb.secretsdump",
                     }
                 )
             )
             nemesis_allowed = (
-                manifest.provider_id == "whaxon.nemesis"
-                and task.capability_id == "network.packet.inject"
+                task.capability_id == "network.packet.inject"
                 and task.impact == "high"
+            )
+            command_session_allowed = (
+                task.capability_id in {
+                    "session.ssh.command", "session.wmi.command",
+                }
+                and task.impact == "critical"
+            )
+            hydra_allowed = (
+                task.capability_id == "tool.hydra"
+                and task.impact == "critical"
+                and task.permissions == ("network.credential_audit",)
+            )
+            hashcat_allowed = (
+                task.capability_id == "tool.hashcat"
+                and task.impact == "critical"
+                and task.permissions == ("local.credential_audit",)
             )
             lab_allowed = (
                 task.capability_id == "lab.initial_access.samba_usermap"
@@ -1731,7 +1917,10 @@ class Core:
                 and os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
                 and task.target == "172.28.0.10"
             )
-            if not (lab_allowed or bounded_session_allowed or nemesis_allowed):
+            if not (
+                lab_allowed or bounded_session_allowed or nemesis_allowed
+                or command_session_allowed or hydra_allowed or hashcat_allowed
+            ):
                 return False
         # Provider scope mode selects the actual network authorization
         # boundary: unpinned providers may connect only to literal IPs while
@@ -1748,20 +1937,27 @@ class Core:
                 # DNS query providers authorize the query name without
                 # connecting to its resolved address. Providers repeat query
                 # name checks inside their bounded child process.
-                return self.scope.check_for_dns_query(task.target).allowed is True
-            if scope_mode == "pinned_network":
+                main_allowed = self.scope.check_for_dns_query(task.target).allowed is True
+            elif scope_mode == "pinned_network":
                 pinned_check = getattr(self.scope, "check_for_pinned_execution", None)
                 if not callable(pinned_check):
                     return False
-                return pinned_check(task.target).allowed is True
-            if scope_mode != "network":
+                main_allowed = pinned_check(task.target).allowed is True
+            elif scope_mode == "network":
+                unpinned_check = getattr(
+                    self.scope, "check_for_unpinned_execution", None,
+                )
+                if not callable(unpinned_check):
+                    return False
+                main_allowed = unpinned_check(task.target).allowed is True
+            else:
                 return False
-            unpinned_check = getattr(
-                self.scope, "check_for_unpinned_execution", None,
-            )
-            if not callable(unpinned_check):
+            if not main_allowed:
                 return False
-            return unpinned_check(task.target).allowed is True
+            # The caller validates task identity against the immutable persisted
+            # plan before this check. Recheck each plan-pinned secondary Hydra
+            # URL against current exact hostname/IP scope before approval/dispatch.
+            return self._authorize_hydra_secondary_targets(task)
         except Exception:
             return False
 

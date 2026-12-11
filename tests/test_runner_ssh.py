@@ -46,6 +46,8 @@ def _runner(catalog, scope=None):
         bus, catalog=catalog,
         scope=scope if scope is not None else _AllowV2Scope(),
     )
+    # These tests cover SSH invocation; pinned systemd DNS/egress is tested separately.
+    r._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     return r, bus
 
 

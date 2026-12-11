@@ -42,15 +42,21 @@ def test_systemd_worker_shares_web_identity_and_persistent_state():
     worker = worker_unit["Service"]
     for key in (
         "User", "Group", "WorkingDirectory", "EnvironmentFile",
-        "ReadWritePaths", "StateDirectory", "StateDirectoryMode",
+        "StateDirectoryMode",
     ):
         assert worker[key] == web[key], key
     assert "WHAXON_DATA=/var/lib/whaxon/data" in worker["Environment"].split()
     assert "WHAXON_DATA=/var/lib/whaxon/data" in web["Environment"].split()
-    assert worker["StateDirectory"] == "whaxon/data"
+    web_paths = set(web["ReadWritePaths"].split())
+    worker_paths = set(worker["ReadWritePaths"].split())
+    assert {"/var/lib/whaxon/data", "/var/lib/whaxon/keys"} <= web_paths
+    assert web_paths <= worker_paths
+    assert "/run/whaxon-core" in worker_paths
+    assert "whaxon/data" in web["StateDirectory"].split()
+    assert {"whaxon/data", "whaxon/keys"} <= set(worker["StateDirectory"].split())
     assert worker["StateDirectoryMode"] == "0700"
-    assert worker_unit["Unit"]["RequiresMountsFor"] == "/var/lib/whaxon/data"
-    assert web_unit["Unit"]["RequiresMountsFor"] == "/var/lib/whaxon/data"
+    assert set(worker_unit["Unit"]["RequiresMountsFor"].split()) == {"/var/lib/whaxon/data", "/var/lib/whaxon/keys"}
+    assert set(web_unit["Unit"]["RequiresMountsFor"].split()) == {"/var/lib/whaxon/data", "/var/lib/whaxon/keys"}
     assert worker["Type"] == "simple"
     assert worker["Restart"] == "on-failure"
     assert worker["NoNewPrivileges"] == "true"
@@ -113,3 +119,27 @@ def test_e5_web_unit_delegates_v2_work_to_supervised_worker():
     worker = _unit("whaxon-workflow-worker.service")["Service"]
     assert "WHAXON_V2_EXTERNAL_WORKER=1" in web["Environment"]
     assert "WHAXON_V2_EXTERNAL_WORKER=1" not in worker["Environment"]
+
+
+def test_core_uid_runtime_directory_is_owned_by_application_services():
+    web = _unit("whaxon.service")["Service"]
+    worker = _unit("whaxon-workflow-worker.service")["Service"]
+    assert "whaxon-core" in web["RuntimeDirectory"].split()
+    assert "whaxon-core" not in worker["RuntimeDirectory"].split()
+    assert "whaxon-scanner" in worker["RuntimeDirectory"].split()
+    for service in (web, worker):
+        assert service["RuntimeDirectoryMode"] == "0750"
+        assert service["RuntimeDirectoryPreserve"] == "restart"
+    assert "/run/whaxon-core" in worker["ReadWritePaths"].split()
+
+    confinement = _unit("whaxon-network-confinement.service")["Service"]
+    assert "whaxon-core" not in confinement.get("ReadWritePaths", "").split()
+
+
+def test_systemd_services_use_the_shared_operator_sensitive_key():
+    for filename in ("whaxon.service", "whaxon-workflow-worker.service"):
+        service = _unit(filename)["Service"]
+        assert (
+            "WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key"
+            in service["Environment"].split()
+        )

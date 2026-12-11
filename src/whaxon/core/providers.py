@@ -8,11 +8,12 @@ import json
 import multiprocessing
 import os
 import re
+import shlex
 import shutil
 import threading
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 from urllib.parse import urlsplit
 
 from .capabilities import (
@@ -100,12 +101,14 @@ _CATALOG_TARGETS = {
     "dnsrecon": ("hostname",),
     "arjun": ("url",),
     "netexec": ("hostname", "ip"),
+    "hydra": ("hostname", "ip"),
+    "echo": ("hostname", "ip", "url"),
 }
 # These catalog tools connect to the assessed target directly. Their
 # supervised runner path pins DNS results and applies scoped egress.
 _PINNED_TARGET_SCANNERS = frozenset({
     "nmap", "nikto", "gobuster", "ffuf", "nuclei", "wpscan", "sqlmap",
-    "commix", "whatweb", "arjun", "netexec",
+    "commix", "whatweb", "arjun", "netexec", "hydra",
 })
 # Stable operation identities (not scanner or executable names). These are
 # conservative aliases for the currently admitted, fixed-argv local adapters.
@@ -210,16 +213,992 @@ def _catalog_version(tool) -> str:
     return f"{_ADAPTER_SERIES}.{digest}"
 
 
+def _hydra_wordlist_info(tool) -> dict[str, Any]:
+    """Return stable evidence for the configured local Hydra wordlist."""
+    import hashlib
+    import os
+    import shlex
+    import stat
+
+    try:
+        tokens = shlex.split((getattr(tool, "args", "") or "").format(target="target"))
+        index = tokens.index("-P")
+        path = tokens[index + 1]
+        descriptor = os.open(
+            path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+        )
+        try:
+            metadata = os.fstat(descriptor)
+            if not stat.S_ISREG(metadata.st_mode):
+                return {}
+            digest = hashlib.sha256()
+            with os.fdopen(descriptor, "rb", closefd=False) as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+        finally:
+            os.close(descriptor)
+        return {
+            "path": path,
+            "sha256": digest.hexdigest(),
+            "size_bytes": metadata.st_size,
+            "mtime_ns": metadata.st_mtime_ns,
+        }
+    except (ValueError, IndexError, OSError, TypeError):
+        return {}
+
+
 def _tool_available(tool) -> bool:
-    """Live binary presence is not equivalent to smoke/lab verification."""
+    """Check live binary and required local data; qualification remains separate."""
     if tool is None or not bool(getattr(tool, "available", False)):
         return False
     binary = getattr(tool, "binary", "")
-    return not binary or shutil.which(binary) is not None
+    return not (binary and shutil.which(binary) is None)
 
+
+_HYDRA_SERVICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+_HYDRA_USERNAME_RE = re.compile(r"^[A-Za-z0-9._@][A-Za-z0-9._@-]{0,127}$")
+_HYDRA_SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_HYDRA_CREDENTIAL_SOURCE_ENV = "WHAXON_HYDRA_CREDENTIAL_SOURCES_JSON"
+_HYDRA_CREDENTIAL_SOURCE_LIMIT = 64 * 1024 * 1024
+_HYDRA_CREDENTIAL_SOURCE_KINDS = frozenset({
+    "username_file", "password_file", "combo_file", "ssh_private_key", "url_file",
+})
+
+
+def _hydra_credential_sources_inventory() -> list[dict[str, Any]]:
+    """List operator-configured source IDs without exposing paths or digests."""
+    raw = os.environ.get(_HYDRA_CREDENTIAL_SOURCE_ENV, "")
+    try:
+        registry = json.loads(raw) if raw else {}
+    except (TypeError, ValueError):
+        return []
+    if (
+        not isinstance(registry, dict)
+        or len(registry) > 1000
+        or any(
+            not isinstance(key, str)
+            or not _HYDRA_SOURCE_ID_RE.fullmatch(key)
+            for key in registry
+        )
+    ):
+        return []
+    rows = []
+    for source_id in sorted(registry):
+        entry = registry[source_id]
+        row = {
+            "source_id": source_id,
+            "kind": entry.get("kind") if isinstance(entry, dict) else None,
+            "available": False,
+        }
+        try:
+            evidence = _hydra_credential_source(source_id)
+            row.update({"kind": evidence["kind"], "available": True,
+                        "size_bytes": evidence["size_bytes"]})
+        except (ValueError, OSError):
+            pass
+        rows.append(row)
+    return rows
+
+def _hydra_credential_source(source_id: str) -> dict[str, Any]:
+    """Resolve an opaque source ID from operator configuration and fingerprint its file.
+
+    Plan inputs never contain credential paths or content digests. The process
+    configuration maps source IDs to protected local files; the immutable plan
+    receives only the server-computed kind, byte size, and SHA-256 fingerprint.
+    """
+    import stat
+
+    if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+        raise ValueError("Hydra credential source ID is invalid")
+    raw_registry = os.environ.get(_HYDRA_CREDENTIAL_SOURCE_ENV, "")
+    if not raw_registry:
+        raise ValueError("Hydra credential source registry is not configured")
+    try:
+        registry = json.loads(raw_registry)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Hydra credential source registry is invalid") from exc
+    if not isinstance(registry, dict) or any(
+        not isinstance(key, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(key)
+        for key in registry
+    ):
+        raise ValueError("Hydra credential source registry is invalid")
+    entry = registry.get(source_id)
+    if not isinstance(entry, dict) or set(entry) != {"kind", "path"}:
+        raise ValueError("Hydra credential source ID is not configured")
+    kind, path = entry.get("kind"), entry.get("path")
+    if not isinstance(kind, str) or kind not in _HYDRA_CREDENTIAL_SOURCE_KINDS:
+        raise ValueError("Hydra credential source type is unsupported")
+    if not isinstance(path, str) or not os.path.isabs(path) or path != os.path.normpath(path):
+        raise ValueError("Hydra credential source configuration is invalid")
+    descriptor = os.open(
+        path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    )
+    try:
+        metadata = os.fstat(descriptor)
+        if (
+            not stat.S_ISREG(metadata.st_mode)
+            or metadata.st_size <= 0
+            or metadata.st_size > _HYDRA_CREDENTIAL_SOURCE_LIMIT
+            or metadata.st_uid not in (os.getuid(), 0)
+            or metadata.st_mode & 0o077
+        ):
+            raise ValueError("Hydra credential source file is unsafe or exceeds 64 MiB")
+        digest = hashlib.sha256()
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+    finally:
+        os.close(descriptor)
+    return {
+        "source_id": source_id,
+        "kind": kind,
+        "sha256": digest.hexdigest(),
+        "size_bytes": metadata.st_size,
+    }
+
+
+def _hydra_source_id(inputs: dict[str, Any], field: str) -> str:
+    value = inputs.get(field)
+    if not isinstance(value, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(value):
+        raise ValueError(f"Hydra credential source ID is invalid: {field}")
+    return value
+
+
+def _hydra_source_specs(inputs: dict[str, Any]) -> tuple[tuple[str, str], ...]:
+    mode = inputs.get("credential_mode", "catalog_wordlist")
+    if mode in {"catalog_wordlist", "generated_mask"}:
+        return ()
+    if mode == "single_user_password_list":
+        return (("password_source_id", _hydra_source_id(inputs, "password_source_id")),)
+    if mode == "user_list_password_list":
+        return (
+            ("username_source_id", _hydra_source_id(inputs, "username_source_id")),
+            ("password_source_id", _hydra_source_id(inputs, "password_source_id")),
+        )
+    if mode == "combo_file":
+        return (("combo_source_id", _hydra_source_id(inputs, "combo_source_id")),)
+    if mode == "ssh_private_key":
+        return (("ssh_key_source_id", _hydra_source_id(inputs, "ssh_key_source_id")),)
+    if mode == "proxy_url_list":
+        return (("url_source_id", _hydra_source_id(inputs, "url_source_id")),)
+    raise ValueError("Hydra credential mode is unsupported")
+
+
+def pin_hydra_credential_sources(capability_id: str, inputs: dict[str, Any]) -> dict[str, Any]:
+    """Return proposal inputs with server-owned credential source evidence pinned."""
+    if capability_id not in {"tool.hydra", "credentials.authentication.audit"}:
+        return inputs
+    pinned = []
+    for field, source_id in _hydra_source_specs(inputs):
+        evidence = _hydra_credential_source(source_id)
+        expected_kind = {"username_source_id": "username_file",
+                         "password_source_id": "password_file",
+                         "combo_source_id": "combo_file",
+                         "ssh_key_source_id": "ssh_private_key",
+                         "url_source_id": "url_file"}[field]
+        if evidence["kind"] != expected_kind:
+            raise ValueError(f"configured Hydra source {field} has the wrong source type")
+        pinned.append(evidence)
+    return {**inputs, "credential_source_fingerprint": pinned}
+
+
+def _validate_hydra_credential_pins(inputs: dict[str, Any]) -> None:
+    specs = _hydra_source_specs(inputs)
+    expected = inputs.get("credential_source_fingerprint")
+    if not specs:
+        if expected not in (None, []):
+            raise ValueError("unexpected Hydra credential source fingerprint")
+        return
+    if not isinstance(expected, list) or len(expected) != len(specs):
+        raise ValueError("Hydra credential sources were not pinned at proposal time")
+    current = []
+    for field, source_id in specs:
+        evidence = _hydra_credential_source(source_id)
+        expected_kind = {"username_source_id": "username_file",
+                         "password_source_id": "password_file",
+                         "combo_source_id": "combo_file",
+                         "ssh_key_source_id": "ssh_private_key",
+                         "url_source_id": "url_file"}[field]
+        if evidence["kind"] != expected_kind:
+            raise ValueError(f"configured Hydra source {field} has the wrong source type")
+        current.append(evidence)
+    if current != expected:
+        raise ValueError("Hydra credential source changed after plan approval")
+
+_HYDRA_MODULES = (
+    "adam6500", "afp", "asterisk", "cisco", "cisco-enable", "cobaltstrike", "cvs", "firebird",
+    "ftp", "ftps", "http-head", "http-get", "http-post", "https-head",
+    "https-get", "https-post", "http-get-form", "http-post-form",
+    "https-get-form", "https-post-form", "http-proxy", "http-proxy-urlenum",
+    "icq", "imap", "imaps", "irc", "ldap2", "ldap2s", "ldap3",
+    "ldap3-crammd5", "ldap3-digestmd5", "ldap3s", "mssql", "mysql",
+    "mysql5", "ncp", "nntp", "oracle", "oracle-listener", "oracle-sid",
+    "pcanywhere", "pcnfs", "pop3", "pop3s", "postgres", "rdp", "radmin2",
+    "redis", "rexec", "rlogin", "rpcap", "rsh", "rtsp", "s7-300", "sapr3",
+    "sip", "smb", "smb2", "smtp", "smtps", "smtp-enum", "snmp", "socks5",
+    "ssh", "sshkey", "svn", "teamspeak", "telnet", "telnet", "vmauthd",
+    "vnc", "xmpp", "mongodb", "memcached",
+)
+_HYDRA_INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "credential_mode": {
+    "type": "string",
+    "enum": ["catalog_wordlist", "single_user_password_list", "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list"],
+    "x-whaxon-mode-fields": {
+        "catalog_wordlist": ["username"],
+        "single_user_password_list": ["username", "password_source_id"],
+        "user_list_password_list": ["username_source_id", "password_source_id"],
+        "combo_file": ["combo_source_id"],
+        "generated_mask": ["username", "mask_min_length", "mask_max_length", "mask_charset"],
+        "ssh_private_key": ["username", "ssh_key_source_id"],
+        "proxy_url_list": ["url_source_id"],
+    },
+},
+        "username": {"type": "string", "pattern": _HYDRA_USERNAME_RE.pattern, "x-whaxon-modes": ["catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"], "x-whaxon-required-when": {"credential_mode": ["catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"]}},
+        "username_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["user_list_password_list"], "x-whaxon-required-when": {"credential_mode": "user_list_password_list"}},
+        "password_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["single_user_password_list", "user_list_password_list"], "x-whaxon-required-when": {"credential_mode": ["single_user_password_list", "user_list_password_list"]}},
+        "combo_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["combo_file"], "x-whaxon-required-when": {"credential_mode": "combo_file"}},
+        "credential_source_fingerprint": {
+            "type": "array", "items": {"type": "object"},
+            "x-whaxon-auto-pin": True,
+        },
+        "service": {"type": "string", "enum": list(dict.fromkeys(_HYDRA_MODULES))},
+        "module_options": {
+    "type": "object",
+    "properties": {
+        "http_proxy_destination_url": {"type": "string", "maxLength": 2048, "x-whaxon-services": ["http-proxy"], "x-whaxon-required-when": {"service": "http-proxy"}},
+        "http_path": {"type": "string", "maxLength": 512, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"], "x-whaxon-required-when": {"service": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]}},
+        "http_form_fields": {"type": "string", "maxLength": 1024, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"], "x-whaxon-required-when": {"service": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]}},
+        "http_failure_marker": {"type": "string", "maxLength": 128, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]},
+        "http_success_marker": {"type": "string", "maxLength": 128, "x-whaxon-services": ["http-get-form", "http-post-form", "https-get-form", "https-post-form"]},
+        "smb_method": {"type": "string", "enum": ["Local", "Domain", "Hash", "Machine", "NTLMV2", "NTLM", "LMV2", "LM"], "x-whaxon-services": ["smb"], "x-whaxon-required-when": {"service": "smb"}},
+        "smb2_workgroup": {"type": "string", "maxLength": 64, "x-whaxon-services": ["smb2"]},
+        "smb2_netbios": {"type": "string", "maxLength": 64, "x-whaxon-services": ["smb2"]},
+        "smb2_nthash": {"type": "boolean", "x-whaxon-services": ["smb2"]},
+        "database": {"type": "string", "maxLength": 64, "x-whaxon-services": ["mysql", "mysql5", "postgres", "mongodb"]},
+        "oracle_sid": {"type": "string", "maxLength": 64, "x-whaxon-services": ["oracle"]},
+        "oracle_listener_mode": {"type": "string", "enum": ["PLAIN", "CLEAR"], "x-whaxon-services": ["oracle-listener"]},
+        "auth_type": {"type": "string", "enum": ["USER", "LOGIN", "PLAIN", "CLEAR", "APOP", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM", "SCRAM-SHA1"], "x-whaxon-services": ["smtp", "smtps", "imap", "imaps", "pop3", "pop3s", "nntp", "xmpp"]},
+        "starttls": {"type": "boolean", "x-whaxon-services": ["smtp", "imap", "pop3"]},
+        "ldap_dn_template": {"type": "string", "maxLength": 512, "x-whaxon-services": ["ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-digestmd5"]},
+        "cisco_initial_enter": {"type": "boolean", "x-whaxon-services": ["cisco"]},
+        "ncp_context": {"type": "string", "maxLength": 128, "x-whaxon-services": ["ncp"]},
+        "rtsp_path": {"type": "string", "maxLength": 256, "x-whaxon-services": ["rtsp"]},
+        "rdp_domain": {"type": "string", "maxLength": 253, "x-whaxon-services": ["rdp"]},
+        "cvs_repository": {"type": "string", "maxLength": 256, "x-whaxon-services": ["cvs"]},
+        "svn_repository": {"type": "string", "maxLength": 256, "x-whaxon-services": ["svn"]},
+        "firebird_database_path": {"type": "string", "maxLength": 256, "x-whaxon-services": ["firebird"]},
+        "smtp_enum_command": {"type": "string", "enum": ["VRFY", "EXPN", "RCPT"], "x-whaxon-services": ["smtp-enum"]},
+        "snmp_version": {"type": "integer", "enum": [1, 2, 3], "x-whaxon-services": ["snmp"]},
+        "snmp_auth": {"type": "string", "enum": ["MD5", "SHA"], "x-whaxon-services": ["snmp"]},
+        "snmp_privacy": {"type": "string", "enum": ["DES", "AES"], "x-whaxon-services": ["snmp"]},
+        "smb_scope": {"type": "string", "enum": ["Local", "Domain"], "x-whaxon-services": ["smb"]},
+        "smb_secret_type": {"type": "string", "enum": ["Plain", "Hash", "Machine"], "x-whaxon-services": ["smb"]},
+        "smb_dialect": {"type": "string", "enum": ["NTLMV2", "NTLM", "LMV2", "LM"], "x-whaxon-services": ["smb"]},
+        "smb_trusted_domain": {"type": "string", "maxLength": 253, "x-whaxon-services": ["smb"]},
+    },
+    "additionalProperties": False,
+},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "max_runtime_s": {"type": "integer", "minimum": 1, "maximum": 300},
+        "max_attempts": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "mask_min_length": {"type": "integer", "minimum": 1, "maximum": 8, "x-whaxon-modes": ["generated_mask"], "x-whaxon-required-when": {"credential_mode": "generated_mask"}},
+        "mask_max_length": {"type": "integer", "minimum": 1, "maximum": 8, "x-whaxon-modes": ["generated_mask"], "x-whaxon-required-when": {"credential_mode": "generated_mask"}},
+        "mask_charset": {"type": "string", "pattern": "^[aA1!]{1,4}$", "x-whaxon-modes": ["generated_mask"], "x-whaxon-required-when": {"credential_mode": "generated_mask"}},
+        "ssh_key_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["ssh_private_key"], "x-whaxon-required-when": {"credential_mode": "ssh_private_key"}},
+        "url_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["proxy_url_list"], "x-whaxon-required-when": {"credential_mode": "proxy_url_list"}},
+        "secondary_targets": {"type": "array", "maxItems": 256, "items": {"type": "string", "maxLength": 2048}, "x-whaxon-services": ["http-proxy", "http-proxy-urlenum"], "x-whaxon-required-when": {"service": ["http-proxy", "http-proxy-urlenum"]}},
+        "attempt_interval_s": {"type": "integer", "minimum": 1, "maximum": 60},
+        "response_timeout_s": {"type": "integer", "minimum": 1, "maximum": 60},
+        "ip_family": {"type": "string", "enum": ["auto", "ipv4", "ipv6"]},
+        "force_tls": {"type": "boolean"},
+        "user_order": {"type": "boolean"},
+        "stop_after_first_success": {"type": "boolean"},
+        "extra_tries": {"type": "string", "enum": ["none", "n", "s", "r", "nsr"]},
+    },
+    "required": ["credential_mode", "service", "port", "max_runtime_s",
+                 "max_attempts", "attempt_interval_s"],
+    "additionalProperties": False,
+}
+
+
+def _hydra_normalize_target_url(value: Any) -> str:
+    if not isinstance(value, str) or not value or value != value.strip() or len(value) > 2048:
+        raise ValueError("Hydra proxy destination URL is invalid")
+    try:
+        parsed = urlsplit(value)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Hydra proxy destination URL is invalid") from exc
+    if (parsed.scheme not in {"http", "https"} or not parsed.netloc or not host
+            or not _valid_host(host) or parsed.username is not None or parsed.password is not None
+            or parsed.fragment or any(ord(char) < 33 or ord(char) == 127 for char in value)):
+        raise ValueError("Hydra proxy destination must be an absolute HTTP(S) URL without credentials or fragment")
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("Hydra proxy destination port is invalid")
+    authority_host = f"[{host.lower()}]" if ":" in host else host.lower()
+    authority_port = port if port is not None else (443 if parsed.scheme == "https" else 80)
+    path = parsed.path or "/"
+    return f"{parsed.scheme.lower()}://{authority_host}:{authority_port}{path}" + (f"?{parsed.query}" if parsed.query else "")
+
+
+def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dict[str, Any]:
+    forms = {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}
+    if service in forms:
+        allowed = {"http_path", "http_form_fields", "http_failure_marker", "http_success_marker"}
+        if not {"http_path", "http_form_fields"} <= set(options):
+            raise ValueError("Hydra HTTP form modules require path and form fields")
+        if ("http_failure_marker" in options) == ("http_success_marker" in options):
+            raise ValueError("provide exactly one Hydra HTTP failure or success marker")
+        path, fields = options["http_path"], options["http_form_fields"]
+        marker = options.get("http_failure_marker", options.get("http_success_marker"))
+        if (not isinstance(path, str) or not path.startswith("/") or ":" in path
+                or any(ord(char) < 33 or ord(char) == 127 for char in path)
+                or not isinstance(fields, str) or ":" in fields
+                or "^USER^" not in fields or "^PASS^" not in fields
+                or any(ord(char) < 32 or ord(char) == 127 for char in fields)
+                or not isinstance(marker, str) or not marker or ":" in marker
+                or any(ord(char) < 32 or ord(char) == 127 for char in marker)):
+            raise ValueError("Hydra HTTP form syntax is invalid or missing placeholders")
+    elif service == "http-proxy":
+        allowed = {"http_proxy_destination_url"}
+        if "http_proxy_destination_url" not in options:
+            raise ValueError("Hydra http-proxy requires an explicit destination URL")
+        _hydra_normalize_target_url(options["http_proxy_destination_url"])
+    elif service == "http-proxy-urlenum":
+        allowed = set()
+    elif service == "smb":
+        allowed = {"smb_method", "smb_scope", "smb_secret_type", "smb_dialect", "smb_trusted_domain"}
+        if not options:
+            raise ValueError("Hydra SMB requires a typed authentication method")
+        if options.get("smb_method") is not None and set(options) != {"smb_method"}:
+            raise ValueError("smb_method cannot be combined with structured SMB method fields")
+        if "smb_method" in options and options["smb_method"] not in {"Local", "Domain", "Hash", "Machine", "NTLMV2", "NTLM", "LMV2", "LM"}:
+            raise ValueError("Hydra SMB authentication method is unsupported")
+        if "smb_trusted_domain" in options and (not isinstance(options["smb_trusted_domain"], str) or not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", options["smb_trusted_domain"])):
+            raise ValueError("Hydra SMB trusted domain is invalid")
+    elif service == "smb2":
+        allowed = {"smb2_workgroup", "smb2_netbios", "smb2_nthash"}
+        for field in ("smb2_workgroup", "smb2_netbios"):
+            value = options.get(field)
+            if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", value)):
+                raise ValueError("Hydra SMB2 identity option is invalid")
+        if "smb2_nthash" in options and type(options["smb2_nthash"]) is not bool:
+            raise ValueError("Hydra SMB2 nthash option must be boolean")
+    else:
+        allowed = set()
+        string_fields = {
+            "database", "oracle_sid", "ldap_dn_template", "ncp_context",
+            "rtsp_path", "rdp_domain", "cvs_repository", "svn_repository",
+            "firebird_database_path",
+        }
+        if service in {"mysql", "mysql5", "postgres", "mongodb"}:
+            allowed.add("database")
+        if service == "oracle":
+            allowed.add("oracle_sid")
+        if service in {"smtp", "smtps", "imap", "imaps", "pop3", "pop3s", "nntp", "xmpp"}:
+            allowed.add("auth_type")
+        if service in {"smtp", "imap", "pop3"}:
+            allowed.add("starttls")
+        if service in {"ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-digestmd5"}:
+            allowed.add("ldap_dn_template")
+        if service == "cisco":
+            allowed.add("cisco_initial_enter")
+        if service == "ncp":
+            allowed.add("ncp_context")
+        if service == "rtsp":
+            allowed.add("rtsp_path")
+        if service == "rdp":
+            allowed.add("rdp_domain")
+        if service == "cvs":
+            allowed.add("cvs_repository")
+        if service == "svn":
+            allowed.add("svn_repository")
+        if service == "firebird":
+            allowed.add("firebird_database_path")
+        if service == "smtp-enum":
+            allowed.add("smtp_enum_command")
+        if service == "oracle-listener":
+            allowed.add("oracle_listener_mode")
+        if service == "snmp":
+            allowed.update({"snmp_version", "snmp_auth", "snmp_privacy"})
+        for field in string_fields & allowed:
+            value = options.get(field)
+            if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._$:/,=+^ -]{1,512}", value)):
+                raise ValueError(f"Hydra {field} contains unsupported characters")
+        if "ldap_dn_template" in options and "^USER^" not in options["ldap_dn_template"]:
+            raise ValueError("Hydra LDAP DN template must contain ^USER^")
+        if "rdp_domain" in options and not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", options["rdp_domain"]):
+            raise ValueError("Hydra RDP domain is invalid")
+        for field in ("starttls", "cisco_initial_enter"):
+            if field in options and type(options[field]) is not bool:
+                raise ValueError(f"Hydra {field} option must be boolean")
+        if "auth_type" in options:
+            choices = {
+                "smtp": {"LOGIN", "PLAIN", "CRAM-MD5", "DIGEST-MD5", "NTLM"},
+                "smtps": {"LOGIN", "PLAIN", "CRAM-MD5", "DIGEST-MD5", "NTLM"},
+                "imap": {"CLEAR", "APOP", "LOGIN", "PLAIN", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM"},
+                "imaps": {"CLEAR", "APOP", "LOGIN", "PLAIN", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM"},
+                "pop3": {"CLEAR", "LOGIN", "PLAIN", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM"},
+                "pop3s": {"CLEAR", "LOGIN", "PLAIN", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM"},
+                "nntp": {"USER", "LOGIN", "PLAIN", "CRAM-MD5", "DIGEST-MD5", "NTLM"},
+                "xmpp": {"LOGIN", "PLAIN", "CRAM-MD5", "DIGEST-MD5", "SCRAM-SHA1"},
+            }.get(service, set())
+            if options["auth_type"] not in choices:
+                raise ValueError("Hydra authentication type is unsupported for the selected service")
+        if "starttls" in options and "auth_type" not in options:
+            raise ValueError("STARTTLS requires a typed authentication type")
+        if "smtp_enum_command" in options and options["smtp_enum_command"] not in {"VRFY", "EXPN", "RCPT"}:
+            raise ValueError("Hydra SMTP enumeration command is unsupported")
+        if "oracle_listener_mode" in options and options["oracle_listener_mode"] not in {"PLAIN", "CLEAR"}:
+            raise ValueError("Hydra Oracle listener mode is unsupported")
+        if "snmp_version" in options and options["snmp_version"] not in {1, 2, 3}:
+            raise ValueError("Hydra SNMP version is unsupported")
+        if "snmp_auth" in options and options["snmp_auth"] not in {"MD5", "SHA"}:
+            raise ValueError("Hydra SNMP auth algorithm is unsupported")
+        if "snmp_privacy" in options and options["snmp_privacy"] not in {"DES", "AES"}:
+            raise ValueError("Hydra SNMP privacy algorithm is unsupported")
+        if service == "snmp" and (("snmp_auth" in options or "snmp_privacy" in options) and options.get("snmp_version", 1) != 3):
+            raise ValueError("SNMP auth/privacy options require SNMPv3")
+    if set(options) - allowed:
+        raise ValueError("Hydra module options do not match selected service")
+    return options
+
+
+
+def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(inputs, dict):
+        raise ValueError("Hydra inputs must be an object")
+    required = set(_HYDRA_INPUT_SCHEMA["required"])
+    if required - set(inputs):
+        raise ValueError("Hydra is missing required plan inputs")
+    allowed = set(_HYDRA_INPUT_SCHEMA["properties"])
+    if set(inputs) - allowed:
+        raise ValueError("unexpected Hydra input")
+    mode = inputs.get("credential_mode", "catalog_wordlist")
+    username = inputs.get("username")
+    service = inputs.get("service")
+    if not isinstance(service, str) or not service:
+        raise ValueError("Hydra service module is invalid")
+    port, runtime = inputs.get("port"), inputs.get("max_runtime_s")
+    attempts, interval = inputs.get("max_attempts", 100), inputs.get("attempt_interval_s")
+    response_timeout = inputs.get("response_timeout_s", 5)
+    ip_family = inputs.get("ip_family", "auto")
+    extra_tries = inputs.get("extra_tries", "none")
+    force_tls = inputs.get("force_tls", False)
+    user_order = inputs.get("user_order", False)
+    stop_after_first_success = inputs.get("stop_after_first_success", True)
+    if any(type(value) is not bool for value in (force_tls, user_order, stop_after_first_success)):
+        raise ValueError("Hydra boolean options must be booleans")
+    if user_order and mode != "user_list_password_list":
+        raise ValueError("Hydra user_order is supported only with a username list")
+    if mode not in {"catalog_wordlist", "single_user_password_list",
+                    "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list"}:
+        raise ValueError("Hydra credential mode is unsupported")
+    mode_fields = {
+        "catalog_wordlist": {"username"},
+        "single_user_password_list": {"username", "password_source_id"},
+        "user_list_password_list": {"username_source_id", "password_source_id"},
+        "combo_file": {"combo_source_id"},
+        "ssh_private_key": {"username", "ssh_key_source_id"},
+        "generated_mask": {"username", "mask_min_length", "mask_max_length", "mask_charset"},
+        "proxy_url_list": {"url_source_id"},
+    }
+    credential_fields = {
+        "username", "username_source_id", "password_source_id", "combo_source_id",
+        "mask_min_length", "mask_max_length", "mask_charset", "ssh_key_source_id", "url_source_id",
+    }
+    if (set(inputs) & credential_fields) - mode_fields[mode]:
+        raise ValueError("Hydra credential inputs do not match credential_mode")
+    if mode in {"catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"}:
+        if not isinstance(username, str) or not _HYDRA_USERNAME_RE.fullmatch(username):
+            raise ValueError("Hydra username is invalid")
+    elif mode == "user_list_password_list":
+        source_id = inputs.get("username_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra username source ID is invalid")
+    elif mode == "combo_file":
+        source_id = inputs.get("combo_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra combo source ID is invalid")
+    elif mode == "proxy_url_list":
+        source_id = inputs.get("url_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra URL source ID is invalid")
+    if mode in {"single_user_password_list", "user_list_password_list"}:
+        source_id = inputs.get("password_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra password source ID is invalid")
+    if mode == "generated_mask":
+        mask_min = inputs.get("mask_min_length")
+        mask_max = inputs.get("mask_max_length")
+        charset = inputs.get("mask_charset")
+        if (type(mask_min) is not int or type(mask_max) is not int
+                or not 1 <= mask_min <= mask_max <= 8
+                or not isinstance(charset, str)
+                or not re.fullmatch(r"[aA1!]{1,4}", charset)
+                or len(set(charset)) != len(charset)):
+            raise ValueError("Hydra generated mask requires bounded lengths and supported charset aliases")
+    if (service == "sshkey") != (mode == "ssh_private_key"):
+        raise ValueError("Hydra sshkey requires the typed ssh_private_key mode")
+    if (service == "http-proxy-urlenum") != (mode == "proxy_url_list"):
+        raise ValueError("Hydra http-proxy-urlenum requires the typed proxy_url_list mode")
+    if mode == "ssh_private_key" and extra_tries != "none":
+        raise ValueError("Hydra SSH key checks do not support password extra-try modes")
+    
+    if service not in _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]:
+        raise ValueError("Hydra service module is unsupported")
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("Hydra requires one authorized TCP port")
+    if type(runtime) is not int or not 1 <= runtime <= 300:
+        raise ValueError("Hydra max_runtime_s must be from 1 to 300")
+    if type(attempts) is not int or not 1 <= attempts <= 10000:
+        raise ValueError("Hydra max_attempts must be from 1 to 10000")
+    if type(interval) is not int or not 1 <= interval <= 60:
+        raise ValueError("Hydra attempt_interval_s must be from 1 to 60")
+    if type(response_timeout) is not int or not 1 <= response_timeout <= 60:
+        raise ValueError("Hydra response_timeout_s must be from 1 to 60")
+    if ip_family not in {"auto", "ipv4", "ipv6"}:
+        raise ValueError("Hydra IP family is unsupported")
+    if extra_tries not in {"none", "n", "s", "r", "nsr"}:
+        raise ValueError("Hydra extra-try mode is unsupported")
+    options = inputs.get("module_options", {})
+    if not isinstance(options, dict):
+        raise ValueError("Hydra module_options must be an object")
+    options = _validate_hydra_module_options(service, options)
+    secondary = inputs.get("secondary_targets", [])
+    if not isinstance(secondary, list) or len(secondary) > 256:
+        raise ValueError("Hydra secondary_targets must be a bounded URL list")
+    normalized_secondary = [_hydra_normalize_target_url(item) for item in secondary]
+    if len(set(normalized_secondary)) != len(normalized_secondary):
+        raise ValueError("Hydra secondary_targets contains duplicates")
+    if service == "http-proxy":
+        expected = [_hydra_normalize_target_url(options["http_proxy_destination_url"])]
+        if normalized_secondary != expected:
+            raise ValueError("Hydra proxy destination must exactly match the plan-bound secondary target")
+    elif service == "http-proxy-urlenum":
+        specs = _hydra_source_specs(inputs)
+        fingerprint = inputs.get("credential_source_fingerprint", [])
+        rows = _hydra_source_text(specs[0][1], fingerprint[0]) if specs and fingerprint else []
+        pinned_urls = [_hydra_normalize_target_url(item) for item in rows]
+        if not pinned_urls or pinned_urls != normalized_secondary:
+            raise ValueError("Hydra URL list must exactly match pinned, plan-bound secondary targets")
+        if len(pinned_urls) > attempts:
+            raise ValueError("Hydra URL enumeration exceeds max_attempts")
+    elif normalized_secondary:
+        raise ValueError("secondary_targets are only valid for typed Hydra proxy services")
+    _validate_hydra_credential_pins(inputs)
+    return {
+        **inputs,
+        "credential_mode": mode, "username": username, "service": service,
+        "port": port, "max_runtime_s": runtime, "max_attempts": attempts,
+        "attempt_interval_s": interval, "response_timeout_s": response_timeout,
+        "ip_family": ip_family, "extra_tries": extra_tries,
+        "force_tls": force_tls, "user_order": user_order,
+        "stop_after_first_success": stop_after_first_success,
+        "module_options": options,
+        "secondary_targets": normalized_secondary,
+    }
+
+
+def _hydra_source_text(source_id: str, expected: dict[str, Any]) -> list[str]:
+    """Read a pinned source once, checking metadata and content on that descriptor."""
+    import stat
+    entry = _hydra_source_registry_entry(source_id)
+    descriptor = os.open(entry["path"], os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
+    try:
+        metadata = os.fstat(descriptor)
+        if (not stat.S_ISREG(metadata.st_mode) or metadata.st_size <= 0
+                or metadata.st_size > _HYDRA_CREDENTIAL_SOURCE_LIMIT
+                or metadata.st_uid not in (os.getuid(), 0)
+                or metadata.st_mode & 0o077):
+            raise ValueError("Hydra credential source is not a private bounded regular file")
+        digest = hashlib.sha256()
+        chunks = []
+        total = 0
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > _HYDRA_CREDENTIAL_SOURCE_LIMIT:
+                    raise ValueError("Hydra credential source exceeds 64 MiB")
+                digest.update(chunk)
+                chunks.append(chunk)
+        actual = {"source_id": source_id, "kind": entry["kind"],
+                  "sha256": digest.hexdigest(), "size_bytes": total}
+        if actual != expected:
+            raise ValueError("Hydra credential source changed after plan approval")
+        raw = b"".join(chunks)
+    finally:
+        os.close(descriptor)
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("Hydra credential source must be UTF-8 text") from exc
+    if "\x00" in text or any(ord(char) < 32 and char not in "\r\n\t" for char in text):
+        raise ValueError("Hydra credential source contains control characters")
+    rows = text.splitlines()
+    if not rows or any(not row for row in rows):
+        raise ValueError("Hydra credential source contains an empty entry")
+    return rows
+
+
+def _hydra_source_registry_entry(source_id: str) -> dict[str, str]:
+    raw_registry = os.environ.get(_HYDRA_CREDENTIAL_SOURCE_ENV, "")
+    try:
+        registry = json.loads(raw_registry)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Hydra credential source registry is invalid") from exc
+    entry = registry.get(source_id) if isinstance(registry, dict) else None
+    if not isinstance(entry, dict) or set(entry) != {"kind", "path"}:
+        raise ValueError("Hydra credential source ID is not configured")
+    return entry
+
+
+def _hydra_write_staged_file(directory: Path, name: str, rows: list[str]) -> Path:
+    if not rows:
+        raise ValueError("Hydra staged credential file is empty")
+    path = directory / name
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o400)
+    try:
+        os.fchmod(descriptor, 0o400)
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n", closefd=False) as stream:
+            for row in rows:
+                stream.write(row)
+                stream.write("\n")
+    finally:
+        os.close(descriptor)
+    return path
+
+
+def _hydra_mask_characters(spec: str) -> str:
+    pools = {
+        "a": "abcdefghijklmnopqrstuvwxyz", "A": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "1": "0123456789", "!": " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+    }
+    if not isinstance(spec, str) or not spec or any(char not in pools for char in spec):
+        raise ValueError("Hydra mask charset must use supported aliases a, A, 1, !")
+    chars = "".join(dict.fromkeys("".join(pools[char] for char in spec)))
+    return chars
+
+
+def _hydra_prepare_credentials(
+    inputs: dict[str, Any], tool, directory: Path
+) -> tuple[str, tuple[str, ...], dict[str, Any] | list[dict[str, Any]]]:
+    """Copy the pinned, bounded credential set into runner-owned private tmpfs."""
+    values = _validate_hydra_inputs(inputs)
+    paths: list[Path] = []
+    evidence: dict[str, Any] | list[dict[str, Any]] = {}
+    mode = values["credential_mode"]
+    extra_count = len(values["extra_tries"]) if values["extra_tries"] != "none" else 0
+    budget = values["max_attempts"]
+    if budget < extra_count + 1:
+        raise ValueError("Hydra max_attempts is below the selected extra-try budget")
+    if mode == "proxy_url_list":
+        specs = _hydra_source_specs(inputs)
+        pinned = values["credential_source_fingerprint"][0]
+        rows = _hydra_source_text(specs[0][1], pinned)
+        urls = [_hydra_normalize_target_url(item) for item in rows]
+        if urls != values["secondary_targets"] or len(urls) > budget:
+            raise ValueError("Hydra proxy URL list changed or exceeds max_attempts")
+        paths.append(_hydra_write_staged_file(directory, "proxy-urls.txt", rows))
+        args = ["-L", str(paths[-1])]
+        evidence = [{key: value for key, value in pinned.items() if key != "source_id"}]
+    elif mode == "catalog_wordlist":
+        info = _hydra_wordlist_info(tool)
+        if not info:
+            raise RuntimeError("Hydra's configured wordlist is missing or unsafe")
+        source = Path(info["path"])
+        import stat
+        descriptor = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
+        try:
+            metadata = os.fstat(descriptor)
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size != info["size_bytes"]:
+                raise ValueError("Hydra catalog wordlist changed after readiness check")
+            digest = hashlib.sha256()
+            total = 0
+            rows = []
+            with os.fdopen(descriptor, "rb", closefd=False) as stream:
+                for line in stream:
+                    total += len(line)
+                    digest.update(line)
+                    if len(rows) < max(1, budget - extra_count):
+                        try:
+                            candidate = line.rstrip(bytes((13, 10))).decode("utf-8")
+                        except UnicodeDecodeError as exc:
+                            raise ValueError("Hydra catalog wordlist must be UTF-8") from exc
+                        if not candidate or any(ord(ch) < 32 or ord(ch) == 127 for ch in candidate):
+                            raise ValueError("Hydra catalog wordlist contains an invalid entry")
+                        rows.append(candidate)
+            if total != info["size_bytes"] or digest.hexdigest() != info["sha256"]:
+                raise ValueError("Hydra catalog wordlist changed during staging")
+        finally:
+            os.close(descriptor)
+        paths.append(_hydra_write_staged_file(directory, "passwords.txt", rows))
+        args = ["-l", values["username"], "-P", str(paths[-1])]
+        evidence = {key: value for key, value in info.items() if key != "path"}
+    elif mode == "generated_mask":
+        import itertools
+        chars = _hydra_mask_characters(values["mask_charset"])
+        candidates = []
+        limit = max(1, budget - extra_count)
+        for length in range(values["mask_min_length"], values["mask_max_length"] + 1):
+            for parts in itertools.product(chars, repeat=length):
+                candidates.append("".join(parts))
+                if len(candidates) >= limit:
+                    break
+            if len(candidates) >= limit:
+                break
+        paths.append(_hydra_write_staged_file(directory, "passwords.txt", candidates))
+        args = ["-l", values["username"], "-P", str(paths[-1])]
+        evidence = {"kind": "generated_mask", "candidate_count": len(candidates)}
+    elif mode == "ssh_private_key":
+        field, source_id = _hydra_source_specs(inputs)[0]
+        pinned = inputs["credential_source_fingerprint"][0]
+        key_rows = _hydra_source_text(source_id, pinned)
+        if pinned["size_bytes"] > 1024 * 1024:
+            raise ValueError("Hydra SSH private key exceeds 1 MiB")
+        key_path = _hydra_write_staged_file(directory, "ssh-key", key_rows)
+        paths.append(key_path)
+        paths.append(_hydra_write_staged_file(directory, "key-list.txt", [str(key_path)]))
+        args = ["-l", values["username"], "-P", str(paths[-1])]
+        evidence = [{key: value for key, value in pinned.items() if key != "source_id"}]
+    elif mode in {"single_user_password_list", "user_list_password_list", "combo_file"}:
+        specs = _hydra_source_specs(inputs)
+        evidence_rows = inputs.get("credential_source_fingerprint", [])
+        source_rows: dict[str, list[str]] = {}
+        source_evidence: list[dict[str, Any]] = []
+        for (field, source_id), pinned in zip(specs, evidence_rows, strict=False):
+            rows = _hydra_source_text(source_id, pinned)
+            source_rows[field] = rows
+            source_evidence.append(
+                {key: value for key, value in pinned.items() if key != "source_id"}
+            )
+        evidence = source_evidence
+        if mode == "single_user_password_list":
+            candidates = source_rows["password_source_id"][:budget - extra_count]
+            paths.append(_hydra_write_staged_file(directory, "passwords.txt", candidates))
+            args = ["-l", values["username"], "-P", str(paths[-1])]
+        elif mode == "user_list_password_list":
+            passwords = source_rows["password_source_id"]
+            if len(passwords) + extra_count > budget:
+                passwords = passwords[:budget - extra_count]
+                user_limit = 1
+            else:
+                user_limit = max(1, budget // (len(passwords) + extra_count))
+            users = source_rows["username_source_id"][:user_limit]
+            if not users:
+                raise ValueError("Hydra username source is empty")
+            for username in users:
+                if not _HYDRA_USERNAME_RE.fullmatch(username):
+                    raise ValueError("Hydra username source contains an invalid entry")
+            if len(users) * (len(passwords) + extra_count) > budget:
+                raise ValueError("Hydra credential set exceeds max_attempts")
+            paths.append(_hydra_write_staged_file(directory, "users.txt", users))
+            paths.append(_hydra_write_staged_file(directory, "passwords.txt", passwords))
+            args = ["-L", str(paths[0]), "-P", str(paths[1])]
+        else:
+            combos = source_rows["combo_source_id"]
+            for combo in combos:
+                if combo.count(":") != 1:
+                    raise ValueError("Hydra combo rows must contain exactly one login/password delimiter")
+                login, password = combo.split(":", 1)
+                if not _HYDRA_USERNAME_RE.fullmatch(login) or not password:
+                    raise ValueError("Hydra combo row contains an invalid credential")
+            combos = combos[:budget // (1 + extra_count)]
+            paths.append(_hydra_write_staged_file(directory, "combos.txt", combos))
+            args = ["-C", str(paths[0])]
+    else:
+        raise ValueError("Hydra credential mode is unsupported")
+    args.extend(["-t", "1", "-W", str(values["attempt_interval_s"]),
+                 "-w", str(values["response_timeout_s"]),
+                 "-c", str(values["attempt_interval_s"])])
+    if values["ip_family"] == "ipv4":
+        args.append("-4")
+    elif values["ip_family"] == "ipv6":
+        args.append("-6")
+    if values["force_tls"] or values["service"].startswith("https-") or values["service"] in {"ftps", "imaps", "ldap2s", "ldap3s", "pop3s", "smtps", "telnets"}:
+        args.append("-S")
+    if values["user_order"]:
+        args.append("-u")
+    if values["stop_after_first_success"]:
+        args.append("-f")
+    if values["extra_tries"] != "none":
+        args.extend(["-e", values["extra_tries"]])
+    options = values["module_options"]
+    module_option = None
+    if values["service"] == "smb":
+        if "smb_method" in options:
+            module_option = options["smb_method"]
+        else:
+            components = []
+            if "smb_scope" in options:
+                components.append(options["smb_scope"].lower())
+            if "smb_secret_type" in options:
+                components.append(options["smb_secret_type"].lower())
+            if "smb_dialect" in options:
+                components.append(options["smb_dialect"].lower())
+            if "smb_trusted_domain" in options:
+                components.append("other_domain:" + options["smb_trusted_domain"])
+            module_option = " ".join(components)
+    elif values["service"] == "oracle-listener" and "oracle_listener_mode" in options:
+        module_option = options["oracle_listener_mode"]
+    elif values["service"] == "rtsp" and "rtsp_path" in options:
+        module_option = options["rtsp_path"]
+    elif values["service"] == "snmp" and options:
+        snmp_parts = [str(options.get("snmp_version", 1))]
+        if options.get("snmp_auth"):
+            snmp_parts.append(options["snmp_auth"])
+        if options.get("snmp_privacy"):
+            snmp_parts.append(options["snmp_privacy"])
+        snmp_parts.append("READ")
+        module_option = ":".join(snmp_parts)
+    if module_option is not None:
+        args.extend(["-m", module_option])
+    args.extend(["-s", str(values["port"]), values["service"]])
+    if values["service"] == "http-proxy":
+        args.append(options["http_proxy_destination_url"])
+    if values["service"] in {"http-get-form", "http-post-form", "https-get-form", "https-post-form"}:
+        marker = "F=" + options["http_failure_marker"] if "http_failure_marker" in options else "S=" + options["http_success_marker"]
+        args.append(options["http_path"] + ":" + options["http_form_fields"] + ":" + marker)
+    elif values["service"] == "smb2":
+        if "smb2_workgroup" in options:
+            args.append("workgroup:{" + options["smb2_workgroup"] + "}")
+        if "smb2_netbios" in options:
+            args.append("netbios:{" + options["smb2_netbios"] + "}")
+        if "smb2_nthash" in options:
+            args.append("nthash:" + ("true" if options["smb2_nthash"] else "false"))
+    else:
+        trailing = (
+            "database", "oracle_sid", "auth_type", "ldap_dn_template",
+            "ncp_context", "rdp_domain", "cvs_repository", "svn_repository",
+            "firebird_database_path", "smtp_enum_command",
+        )
+        for field in trailing:
+            if field in options:
+                value = options[field]
+                if field == "auth_type" and options.get("starttls"):
+                    value = "TLS:" + value
+                args.append(value)
+        if options.get("cisco_initial_enter"):
+            args.append("ENTER")
+    return shlex.join(args), tuple(str(path) for path in paths), evidence
+
+
+
+
+class _HydraCaptureCallback(Protocol):
+    artifact_ref: dict[str, Any] | None
+    context: dict[str, Any] | None
+    proxy_effects: dict[str, Any] | None
+
+    def __call__(self, payload: dict[str, Any]) -> str: ...
+
+
+def _hydra_sensitive_output_handler(store, task, manifest, job_id: str) -> _HydraCaptureCallback:
+    """Encrypt complete raw Hydra output before any JobStore line is published."""
+    typed_capture: _HydraCaptureCallback
+
+    def capture(payload: dict[str, Any]) -> str:
+        import base64
+        import json
+
+        required = {"stdout", "stderr", "exit_code", "cancelled", "output_truncated"}
+        if (not isinstance(payload, dict) or set(payload) != required
+                or not isinstance(payload.get("stdout"), bytes)
+                or not isinstance(payload.get("stderr"), bytes)):
+            raise RuntimeError("Hydra sensitive output callback received an invalid payload")
+        attempt_id = getattr(task, "_attempt_id", None)
+        if not isinstance(attempt_id, str) or not attempt_id:
+            raise RuntimeError("Hydra output encryption requires an active workflow attempt")
+        attempt = store.workflow_attempt_context(attempt_id)
+        if (not isinstance(attempt, dict)
+                or attempt.get("attempt_id") != attempt_id
+                or attempt.get("task_id") != task.id
+                or attempt.get("target") != task.target):
+            raise RuntimeError("Hydra output encryption context does not match the active task")
+        raw = json.dumps({
+            "format": "whaxon.hydra.raw-output.v1",
+            "stdout_base64": base64.b64encode(payload["stdout"]).decode("ascii"),
+            "stderr_base64": base64.b64encode(payload["stderr"]).decode("ascii"),
+            "exit_code": payload.get("exit_code"),
+            "cancelled": bool(payload.get("cancelled")),
+            "output_truncated": bool(payload.get("output_truncated")),
+        }, sort_keys=True, separators=(",", ":")).encode("ascii")
+        from .sensitive_vault import SensitiveEvidenceVault
+
+        vault = SensitiveEvidenceVault(store.path.parent / "sensitive-evidence")
+        artifact = vault.store(
+            raw, job_id=job_id, plan_id=attempt["plan_id"], task_id=attempt["task_id"],
+            attempt_id=attempt["attempt_id"], target=attempt["target"],
+            purpose="hydra-credential-audit", provider_id=manifest.provider_id,
+            provider_version=manifest.provider_version,
+            manifest_fingerprint=manifest.fingerprint,
+        )
+        secondary_urls = list(task.inputs.get("secondary_targets", []))
+        proxy_effects = {
+            "proxy_side_effects": bool(secondary_urls),
+            "secondary_url_count": len(secondary_urls),
+            "secondary_urls_sha256": hashlib.sha256(json.dumps(
+                secondary_urls, ensure_ascii=True, separators=(",", ":")
+            ).encode("ascii")).hexdigest(),
+            "target_receipt_or_response_verified": False,
+            "remote_request_status": "requested_unverified" if secondary_urls else "not_applicable",
+        }
+        context = {
+            "job_id": job_id, "plan_id": attempt["plan_id"],
+            "task_id": attempt["task_id"], "task_key": attempt.get("task_key"),
+            "attempt_id": attempt["attempt_id"], "target": attempt["target"],
+            "capability_id": task.capability_id, "purpose": "hydra-credential-audit",
+            "provider_id": manifest.provider_id,
+            "provider_version": manifest.provider_version,
+            "manifest_fingerprint": manifest.fingerprint,
+        }
+        store.add_evidence(
+            job_id, "sensitive_evidence", artifact["artifact_id"],
+            path=artifact["path"],
+            note=json.dumps({"artifact": artifact, "context": context,
+                             "proxy_effects": proxy_effects},
+                            sort_keys=True, separators=(",", ":")),
+        )
+        typed_capture.artifact_ref = artifact
+        typed_capture.context = context
+        typed_capture.proxy_effects = proxy_effects
+        from ..adapters import get_adapter
+
+        adapter = get_adapter("hydra")
+        lines: list[tuple[str, str]] = []
+        for stream in ("stdout", "stderr"):
+            text = payload[stream].decode("utf-8", errors="replace")
+            lines.extend((stream, line) for line in text.splitlines())
+        findings = adapter.parse(lines, ctx={"target": task.target}) if adapter is not None else []
+        for seq, finding in enumerate(findings):
+            store.append_finding(job_id, finding, seq)
+        capture_status = "truncated" if payload.get("output_truncated") else (
+            "partial" if payload.get("cancelled") or payload.get("exit_code") != 0
+            else "complete"
+        )
+        receipt_status = "unverified" if secondary_urls else "not_applicable"
+        return ("hydra capture_status={} artifact={} ciphertext_sha256={} credential_findings={} "
+                "exit_code={} proxy_side_effects={} secondary_url_count={} secondary_urls_sha256={} "
+                "target_receipt={}").format(
+            capture_status, artifact["artifact_id"], artifact["ciphertext_sha256"],
+            len(findings), payload.get("exit_code"), proxy_effects["proxy_side_effects"],
+            proxy_effects["secondary_url_count"], proxy_effects["secondary_urls_sha256"],
+            receipt_status,
+        )
+    typed_capture = cast(_HydraCaptureCallback, capture)
+    typed_capture.artifact_ref = None
+    typed_capture.context = None
+    typed_capture.proxy_effects = None
+    return typed_capture
 
 class CatalogAdapterProvider:
-    """Resolve approved read-only catalog tools and execute through ToolRunner.
+    """Resolve bound catalog tools and execute through ToolRunner.
 
     ToolRunner remains the sole execution path: scope checks, argv construction,
     process isolation, timeout handling, adapter parsing and evidence events
@@ -247,26 +1226,51 @@ class CatalogAdapterProvider:
             ):
                 continue
             provider_id = f"whaxon.adapter.{tool.id}"
+            fixture = tool.id == "echo"
+            hydra = tool.id == "hydra"
             manifest = CapabilityManifest(
                 capability_id=f"tool.{tool.id}",
                 provider_id=provider_id,
                 provider_version=_catalog_version(tool),
                 transports=("local_process",),
                 target_types=_CATALOG_TARGETS[tool.id],
-                permissions=("network.scan",),
-                side_effects=("network_traffic", "target_service_logs"),
-                impact="moderate",
+                permissions=(
+                    ("local.fixture",) if fixture
+                    else ("network.credential_audit",) if hydra
+                    else ("network.scan",)
+                ),
+                side_effects=(
+                    ("local_process",) if fixture
+                    else (
+                        "network_traffic", "credential_attempts", "account_lockout_risk",
+                        "remote_proxy_requests_unverified",
+                    ) if hydra else ("network_traffic", "target_service_logs")
+                ),
+                impact="low" if fixture else "critical" if hydra else "moderate",
                 scope_mode=(
                     "pinned_network"
                     if tool.id in _PINNED_TARGET_SCANNERS else "network"
                 ),
                 readiness="registered",
                 timeout_s=300.0,
-                input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+                input_schema=(
+                    _HYDRA_INPUT_SCHEMA if hydra
+                    else {"type": "object", "properties": {}, "additionalProperties": False}
+                ),
                 output_schema={"type": "object"},
                 limitations=(
-                    "Catalog defaults only; dynamic command arguments are unsupported.",
-                    "Requires a locally installed binary and explicit scope/approval.",
+                    (
+                        "Direct service checks bind to one approved target and TCP port per task.",
+                        "Credential inputs support catalog wordlists, one-user/password-list, user/password lists, combo files, generated masks, SSH private keys, and plan-pinned proxy URL lists.",
+                        "Typed module options are schema-validated and mapped to argv; unknown or service-incompatible options fail closed.",
+                        "HTTP proxy destinations are separately plan-bound. The local boundary enforces only the proxy server connection; requests issued by the remote proxy cannot be locally confined.",
+                        "Proxy-side target receipt or response is recorded as unverified. Proxy URL enumeration currently supports unauthenticated enumeration; upstream proxy credentials require a transport that does not expose secrets in argv.",
+                        "Complete raw tool output is encrypted before job logging; success and terminal partial output require an audited local decrypt flow.",
+                    ) if hydra else (
+                        "Catalog defaults only; dynamic command arguments are unsupported.",
+                    )
+                ) + (
+                    "Requires a locally installed binary and exact scope/approval.",
                     "Zero exit status is not independent vulnerability verification.",
                 ),
             )
@@ -455,7 +1459,15 @@ class CatalogAdapterProvider:
                     "installed_unverified" if bound and installed
                     else "manifest_binding_mismatch" if not bound
                     else "catalog_changed_requires_reload" if not current_catalog
-                    else "binary_not_installed"
+                    else "tool_or_required_data_not_installed"
+                ),
+                "required_data": (
+                    {key: value for key, value in _hydra_wordlist_info(tool).items()
+                     if key != "path"} if tool is not None and tool.id == "hydra" else {}
+                ),
+                "credential_sources": (
+                    _hydra_credential_sources_inventory()
+                    if tool is not None and tool.id == "hydra" else []
                 ),
                 "authorization_required": True,
                 "smoke_tested": False,
@@ -470,11 +1482,14 @@ class CatalogAdapterProvider:
         """Resolve only the locally bound manifest, never a stored imposter."""
         if not isinstance(task, WorkflowTask):
             raise TypeError("provider task must be a WorkflowTask")
-        if task.inputs:
+        provider_id = f"whaxon.adapter.{task.capability_id.removeprefix('tool.')}"
+        tool_id = self._tool_by_provider.get(provider_id)
+        if tool_id == "hydra":
+            _validate_hydra_inputs(task.inputs)
+        elif task.inputs:
             raise ValueError(
                 "catalog adapter providers accept no dynamic inputs; use the approved catalog defaults"
             )
-        provider_id = f"whaxon.adapter.{task.capability_id.removeprefix('tool.')}"
         expected = self._manifest_by_provider.get(provider_id)
         if expected is None or expected.capability_id != task.capability_id:
             raise CapabilityUnavailable(task.capability_id, ("no bound local adapter",))
@@ -511,6 +1526,10 @@ class CatalogAdapterProvider:
             raise CapabilityUnavailable(task.capability_id, ("unbound provider manifest",))
         if require_installed and not _tool_available(tool):
             raise RuntimeError(f"required tool is not installed: {tool.id}")
+        if require_installed and tool.id == "hydra":
+            hydra_values = _validate_hydra_inputs(task.inputs)
+            if hydra_values["credential_mode"] == "catalog_wordlist" and not _hydra_wordlist_info(tool):
+                raise RuntimeError("Hydra default wordlist is missing or unsafe")
         return resolution
 
     async def dispatch(self, task: WorkflowTask, *, binding_manifest=None) -> dict:
@@ -532,22 +1551,65 @@ class CatalogAdapterProvider:
             job_id, binding_manifest or expected,
         )
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
+        if tool_id == "hydra":
+            timeout_s = min(
+                timeout_s, float(_validate_hydra_inputs(task.inputs)["max_runtime_s"])
+            )
         # Give tools a private empty HOME instead of inheriting user config or
         # credentials from the server account. Keep it alive through process
         # exit and output collection.
         import tempfile
 
+        hydra_values = _validate_hydra_inputs(task.inputs) if tool_id == "hydra" else {}
+        wordlist_before = (
+            _hydra_wordlist_info(self.catalog.get(tool_id))
+            if tool_id == "hydra" and hydra_values["credential_mode"] == "catalog_wordlist" else {}
+        )
+        if tool_id == "hydra" and hydra_values["credential_mode"] == "catalog_wordlist" and not wordlist_before:
+            raise RuntimeError("Hydra default wordlist is missing or unsafe")
+        credential_stage_dir: Path | None = None
+        credential_evidence: dict[str, Any] | list[dict[str, Any]] = {}
+        hydra_output_handler = None
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
-            returned_id = await self.runner.run_tool(
-                tool_id=tool_id,
-                target=task.target,
-                job_id=job_id,
-                timeout_s=timeout_s,
-                env=_provider_process_environment(isolated_home=isolated_home),
-                phase="workflow",
-            )
+            extra_args = ""
+            extra_readonly_paths: tuple[str, ...] = ()
+            if tool_id == "hydra":
+                credential_stage_dir = Path(
+                    self.runner.create_provider_staging_dir(job_id, prefix="hydra")
+                )
+            try:
+                if tool_id == "hydra":
+                    if credential_stage_dir is None:
+                        raise RuntimeError("Hydra staging directory was not created")
+                    extra_args, extra_readonly_paths, credential_evidence = (
+                        _hydra_prepare_credentials(
+                            task.inputs, self.catalog.get(tool_id), credential_stage_dir,
+                        )
+                    )
+                run_kwargs = {
+                    "tool_id": tool_id,
+                    "target": task.target,
+                    "job_id": job_id,
+                    "extra_args": extra_args,
+                    "timeout_s": timeout_s,
+                    "env": _provider_process_environment(isolated_home=isolated_home),
+                    "phase": "workflow",
+                }
+                if tool_id == "hydra":
+                    run_kwargs["task_context"] = task
+                    run_kwargs["extra_readonly_paths"] = extra_readonly_paths
+                    hydra_output_handler = _hydra_sensitive_output_handler(
+                        self.store, task, expected, job_id,
+                    )
+                    run_kwargs["sensitive_output_handler"] = hydra_output_handler
+                returned_id = await self.runner.run_tool(**run_kwargs)
+            finally:
+                if credential_stage_dir is not None:
+                    shutil.rmtree(credential_stage_dir, ignore_errors=True)
         if returned_id != job_id:
             raise RuntimeError("provider runner returned a mismatched execution identity")
+        if tool_id == "hydra" and hydra_values["credential_mode"] == "catalog_wordlist" and _hydra_wordlist_info(self.catalog.get(tool_id)) != wordlist_before:
+            raise RuntimeError("Hydra wordlist changed during the credential audit")
         # EventBus persistence is scheduled onto the bound Core event loop.
         await asyncio.sleep(0)
         job = self.store.get(job_id)
@@ -559,6 +1621,14 @@ class CatalogAdapterProvider:
             or job.get("target") != task.target
         ):
             raise RuntimeError("persisted provider job identity does not match dispatched task")
+        if tool_id == "hydra" and job.get("status") == "failed":
+            artifact_ref = getattr(hydra_output_handler, "artifact_ref", None)
+            partial_context = getattr(hydra_output_handler, "context", None)
+            if isinstance(artifact_ref, dict) and isinstance(partial_context, dict):
+                if not self.store.record_terminal_partial_evidence_seal(
+                    getattr(task, "_attempt_id", ""), job_id, artifact_ref, partial_context,
+                ):
+                    raise RuntimeError("could not seal terminal Hydra output evidence")
         if job.get("error") == "timeout":
             raise TimeoutError(f"{tool_id} exceeded {timeout_s:g}s")
         if job.get("status") != "finished" or job.get("exit_code") != 0:
@@ -582,6 +1652,9 @@ class CatalogAdapterProvider:
             "manifest_fingerprint": expected.fingerprint,
             "registry_digest": resolution.registry_digest,
             "transport": "local_process",
+            **({
+                "credential_source": credential_evidence
+            } if tool_id == "hydra" else {}),
         }
 
 

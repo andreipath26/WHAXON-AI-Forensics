@@ -540,6 +540,25 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     def workflow_v2_providers():
         return jsonify(core.capability_inventory())
 
+    @app.post("/api/v2/providers/select")
+    @limiter.limit("30 per minute")
+    def workflow_v2_provider_select():
+        payload = request.get_json(silent=True)
+        if (
+            not isinstance(payload, dict)
+            or set(payload) != {"capability_id", "provider_id"}
+            or any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in ("capability_id", "provider_id"))
+        ):
+            return jsonify({"error": "capability_id and provider_id are required"}), 400
+        try:
+            selection = core.select_provider(
+                payload["capability_id"], payload["provider_id"],
+            )
+        except (ValueError, KeyError) as exc:
+            return jsonify({"error": str(exc)}), 400
+        return jsonify(selection)
+
     @app.get("/api/v2/providers/portfolio-audit")
     def workflow_v2_portfolio_audit():
         return jsonify(core.capability_portfolio_audit())
@@ -623,9 +642,12 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.post("/api/v2/workflow-proposals")
     @limiter.limit("20 per minute")
     def workflow_v2_workflow_proposal():
-        """Prepare a fixed tool or evidence-bound verification plan for review."""
+        """Prepare a typed provider/evidence plan for review and approval."""
+        from whaxon.core.nemesis_provider import propose_nemesis_workflow_plan
+        from whaxon.core.session_v2 import propose_session_command_workflow_plan
         from whaxon.core.workflow import WorkflowPlan
         from whaxon.core.workflow_proposals import (
+            propose_capability_workflow_plan,
             propose_finding_verification_plan,
             propose_tool_workflow_plan,
         )
@@ -638,6 +660,9 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         if type(save) is not bool:
             return jsonify({"error": "save must be a boolean"}), 400
 
+        proposal_fn = None
+        proposal_args = {}
+        plan_id = ""
         if kind == "tool":
             try:
                 tool_request = WorkflowToolProposalRequest.model_validate(payload)
@@ -655,6 +680,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             if len(tool_request.target) > 2048:
                 return jsonify({"error": "target exceeds allowed limits"}), 400
             plan_id = tool_request.id
+            proposal_fn = propose_tool_workflow_plan
             proposal_args = {
                 "mission_id": tool_request.mission_id,
                 "plan_id": tool_request.id,
@@ -678,6 +704,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             if finding_request.mode not in {"verify", "retest"}:
                 return jsonify({"error": "mode must be verify or retest"}), 400
             plan_id = finding_request.id
+            proposal_fn = propose_finding_verification_plan
             proposal_args = {
                 "mission_id": finding_request.mission_id,
                 "plan_id": finding_request.id,
@@ -685,15 +712,91 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "finding_seq": finding_request.finding_seq,
                 "mode": finding_request.mode,
             }
+        elif kind == "capability":
+            required = ("mission_id", "id", "target", "capability_id")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "capability proposal requires mission_id, id, target and capability_id",
+                }), 400
+            if len(payload["target"]) > 2048:
+                return jsonify({"error": "target exceeds allowed limits"}), 400
+            inputs = payload.get("inputs", {})
+            if not isinstance(inputs, dict):
+                return jsonify({"error": "inputs must be a JSON object"}), 400
+            if set(payload) - {"kind", "save", *required, "inputs"}:
+                return jsonify({"error": "unexpected capability property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_capability_workflow_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "capability_id": payload["capability_id"],
+                "inputs": inputs,
+            }
+        elif kind == "session_command":
+            required = ("mission_id", "id", "target", "transport", "username", "command")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "session_command requires mission_id, id, target, transport, username and command",
+                }), 400
+            if len(payload["target"]) > 2048 or len(payload["command"]) > 8192:
+                return jsonify({"error": "target or command exceeds allowed limits"}), 400
+            port = payload.get("port")
+            if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+                return jsonify({"error": "port must be an integer from 1 to 65535"}), 400
+            rpc_port_min = payload.get("rpc_port_min")
+            rpc_port_max = payload.get("rpc_port_max")
+            if payload.get("transport") == "wmi":
+                if (type(rpc_port_min) is not int or type(rpc_port_max) is not int
+                        or not 1 <= rpc_port_min <= rpc_port_max <= 65535
+                        or rpc_port_max - rpc_port_min + 1 > 16384):
+                    return jsonify({
+                        "error": "WMI requires an explicit RPC port range of at most 16384 ports",
+                    }), 400
+            elif rpc_port_min is not None or rpc_port_max is not None:
+                return jsonify({"error": "RPC port ranges are only valid for WMI"}), 400
+            if set(payload) - {
+                "kind", "save", *required, "port", "rpc_port_min", "rpc_port_max",
+            }:
+                return jsonify({"error": "unexpected session_command property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_session_command_workflow_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "transport": payload["transport"],
+                "username": payload["username"], "command": payload["command"],
+                "port": port, "rpc_port_min": rpc_port_min,
+                "rpc_port_max": rpc_port_max,
+            }
+        elif kind == "nemesis":
+            required = ("mission_id", "id", "target", "protocol")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "nemesis requires mission_id, id, target and protocol",
+                }), 400
+            if len(payload["target"]) > 64:
+                return jsonify({"error": "target exceeds allowed limits"}), 400
+            port = payload.get("destination_port")
+            if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+                return jsonify({"error": "destination_port must be an integer from 1 to 65535"}), 400
+            if set(payload) - {"kind", "save", *required, "destination_port"}:
+                return jsonify({"error": "unexpected nemesis property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_nemesis_workflow_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "protocol": payload["protocol"],
+                "destination_port": port,
+            }
         else:
-            return jsonify({"error": "kind must be tool or verification"}), 400
+            return jsonify({
+                "error": "kind must be tool, verification, capability, session_command or nemesis",
+            }), 400
 
         try:
-            proposal = (
-                propose_tool_workflow_plan(core, **proposal_args)
-                if kind == "tool"
-                else propose_finding_verification_plan(core, **proposal_args)
-            )
+            proposal = proposal_fn(core, **proposal_args)
             created = False
             if save and proposal.get("status") == "proposed":
                 created = core.save_workflow_plan(
@@ -1373,10 +1476,15 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         ):
             return jsonify({"error": "only legacy actor metadata is accepted"}), 400
         try:
-            revoked = core.revoke_workflow_approval(
-                plan_id, approval_id, actor=_request_actor(),
+            result = core.revoke_workflow_approval(
+                plan_id, approval_id, actor=_request_actor(), return_details=True,
             )
-            return jsonify({"plan_id": plan_id, "approval_id": approval_id, "revoked": bool(revoked)})
+            return jsonify({
+                "plan_id": plan_id,
+                "approval_id": approval_id,
+                "revoked": result["revoked"],
+                "termination": result["termination"],
+            })
         except (ValueError, TypeError) as exc:
             return jsonify({"error": str(exc)}), 400
 

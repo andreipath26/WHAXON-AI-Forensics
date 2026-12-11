@@ -7,7 +7,10 @@
       "binary": "nmap",
       "description": "Network mapper",
       "args": "-sT -sV -p 80,443 {target} -Pn",
-      "package": "nmap"
+      "package": "nmap",
+      "v2_capability_ids": [
+        "tool.nmap"
+      ]
     },
     {
       "id": "nikto",
@@ -17,7 +20,10 @@
       "description": "Web server scanner",
       "args": "-h {target} -nointeractive",
       "package": "nikto",
-      "pivot_capable": true
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.nikto"
+      ]
     },
     {
       "id": "gobuster",
@@ -27,7 +33,10 @@
       "description": "Directory/DNS busting",
       "args": "dir -u http://{target} -w /usr/share/wordlists/dirb/common.txt -q --no-error",
       "package": "gobuster",
-      "pivot_capable": true
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.gobuster"
+      ]
     },
     {
       "id": "echo",
@@ -36,7 +45,10 @@
       "binary": "/bin/echo",
       "description": "Test tool",
       "args": "{target}",
-      "package": ""
+      "package": "",
+      "v2_capability_ids": [
+        "tool.echo"
+      ]
     },
     {
       "id": "sqlmap",
@@ -46,7 +58,10 @@
       "description": "SQL injection scanner",
       "args": "-u {target} --batch --level=1 --risk=1",
       "package": "sqlmap",
-      "pivot_capable": true
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.sqlmap"
+      ]
     },
     {
       "id": "whois",
@@ -55,7 +70,10 @@
       "binary": "whois",
       "description": "Domain registration lookup",
       "args": "{target}",
-      "package": "whois"
+      "package": "whois",
+      "v2_capability_ids": [
+        "tool.whois"
+      ]
     },
     {
       "id": "dig",
@@ -64,7 +82,10 @@
       "binary": "dig",
       "description": "DNS lookup",
       "args": "+short ANY -p 53 {target}",
-      "package": "dnsutils"
+      "package": "dnsutils",
+      "v2_capability_ids": [
+        "tool.dig"
+      ]
     },
     {
       "id": "nuclei",
@@ -74,7 +95,10 @@
       "description": "Template-based vulnerability scanner",
       "args": "-u {target} -silent -no-color -disable-update-check",
       "package": "",
-      "pivot_capable": true
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.nuclei"
+      ]
     },
     {
       "id": "commix",
@@ -84,7 +108,10 @@
       "description": "OS command injection detector and exploiter",
       "args": "-u {target} --batch --level=1",
       "package": "",
-      "pivot_capable": true
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.commix"
+      ]
     },
     {
       "id": "ffuf",
@@ -94,7 +121,10 @@
       "description": "Fast web fuzzer",
       "args": "-u {target}/FUZZ -w /usr/share/wordlists/dirb/common.txt -mc 200,204,301,302,307,401,403 -s",
       "package": "ffuf",
-      "pivot_capable": true
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.ffuf"
+      ]
     },
     {
       "id": "wpscan",
@@ -103,7 +133,10 @@
       "binary": "wpscan",
       "description": "WordPress vulnerability scanner",
       "args": "--url {target} --no-banner --no-update",
-      "package": "wpscan"
+      "package": "wpscan",
+      "v2_capability_ids": [
+        "tool.wpscan"
+      ]
     },
     {
       "id": "impacket",
@@ -111,7 +144,10 @@
       "category": "exploit",
       "binary": "impacket-secretsdump",
       "available": true,
-      "package": "pip install impacket"
+      "package": "pip install impacket",
+      "v2_capability_ids": [
+        "tool.impacket"
+      ]
     },
     {
       "id": "theharvester",
@@ -121,7 +157,10 @@
       "description": "OSINT: hostnames and emails from public sources",
       "args": "-d {target} -b duckduckgo -l 500",
       "package": "theharvester",
-      "outfile_flag": "-f"
+      "outfile_flag": "-f",
+      "v2_capability_ids": [
+        "tool.theharvester"
+      ]
     },
     {
       "id": "dnsrecon",
@@ -131,7 +170,10 @@
       "description": "DNS record enumeration",
       "args": "-d {target} -t std",
       "package": "dnsrecon",
-      "outfile_flag": "-j"
+      "outfile_flag": "-j",
+      "v2_capability_ids": [
+        "tool.dnsrecon"
+      ]
     },
     {
       "id": "msf_sysinfo",
@@ -143,7 +185,10 @@
       "binary": "",
       "args": "",
       "package": "",
-      "required_session_type": "meterpreter"
+      "required_session_type": "meterpreter",
+      "v2_capability_ids": [
+        "session.msf.sysinfo"
+      ]
     },
     {
       "id": "msf_getuid",
@@ -154,7 +199,10 @@
       "description": "Show the current user on a Metasploit session",
       "binary": "",
       "args": "",
-      "package": ""
+      "package": "",
+      "v2_capability_ids": [
+        "session.msf.getuid"
+      ]
     },
     {
       "id": "msf_hashdump",
@@ -166,7 +214,10 @@
       "binary": "",
       "args": "",
       "package": "",
-      "required_session_type": "meterpreter"
+      "required_session_type": "meterpreter",
+      "v2_capability_ids": [
+        "session.msf.hashdump"
+      ]
     },
     {
       "id": "ssh_cmd",
@@ -177,7 +228,10 @@
       "description": "Run a command over an SSH connection (session_id: ssh:user@host[:port])",
       "binary": "",
       "args": "",
-      "package": ""
+      "package": "",
+      "v2_capability_ids": [
+        "session.ssh.command"
+      ]
     },
     {
       "id": "smb_shares",
@@ -188,7 +242,10 @@
       "description": "List SMB shares (session_id: smb:user@host[:port])",
       "binary": "",
       "args": "",
-      "package": ""
+      "package": "",
+      "v2_capability_ids": [
+        "session.smb.shares"
+      ]
     },
     {
       "id": "smb_ls",
@@ -199,7 +256,10 @@
       "description": "Select an SMB share and list its root. Share name required via --extra (e.g. --extra whaxon). session_id: smb:user@host[:port]",
       "binary": "",
       "args": "",
-      "package": ""
+      "package": "",
+      "v2_capability_ids": [
+        "session.smb.list"
+      ]
     },
     {
       "id": "netexec",
@@ -208,7 +268,10 @@
       "binary": "netexec",
       "description": "Network protocol swiss-army knife (SMB/LDAP/SSH/WMI/RDP/WinRM/MSSQL)",
       "args": "smb --port 445 {target}",
-      "package": "netexec"
+      "package": "netexec",
+      "v2_capability_ids": [
+        "tool.netexec"
+      ]
     },
     {
       "id": "arjun",
@@ -218,7 +281,10 @@
       "description": "HTTP parameter discovery",
       "args": "-u {target} -oJ /tmp/whaxon-arjun.json -q",
       "package": "arjun",
-      "pivot_capable": true
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.arjun"
+      ]
     },
     {
       "id": "whatweb",
@@ -228,7 +294,10 @@
       "description": "Web technology fingerprinter",
       "args": "--color=never --no-errors {target}",
       "package": "whatweb",
-      "pivot_capable": true
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.whatweb"
+      ]
     },
     {
       "id": "wmi_exec",
@@ -239,7 +308,10 @@
       "description": "Run a command over WMI (session_id: wmi:user@host[:port])",
       "binary": "",
       "args": "",
-      "package": ""
+      "package": "",
+      "v2_capability_ids": [
+        "session.wmi.command"
+      ]
     },
     {
       "id": "hydra",
@@ -249,7 +321,22 @@
       "description": "Credential attack against a web login form",
       "args": "-P /usr/share/wordlists/rockyou.txt {target}",
       "package": "hydra",
-      "pivot_capable": false
+      "pivot_capable": false,
+      "v2_capability_ids": [
+        "tool.hydra"
+      ]
+    },
+    {
+      "id": "hashcat",
+      "name": "Hashcat (offline credential audit)",
+      "category": "credential_audit",
+      "binary": "hashcat",
+      "description": "Audits NTLM hashes extracted from sealed WHAXON evidence. Execute through the typed Engine V2 workflow; raw catalog argv is unavailable.",
+      "args": "",
+      "package": "hashcat",
+      "v2_capability_ids": [
+        "tool.hashcat"
+      ]
     }
   ]
 }

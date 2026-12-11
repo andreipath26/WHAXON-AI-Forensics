@@ -30,6 +30,22 @@ class _PinnedScopeDenied(RuntimeError):
         self.matched_rule = matched_rule
 
 
+
+
+class _SessionProcessResult(str):
+    """String-compatible output carrying the local transport process status."""
+
+    exit_code: int
+    cancelled: bool
+    output_truncated: bool
+
+    def __new__(cls, output: str, exit_code: int, *, cancelled: bool = False, output_truncated: bool = False):
+        value = super().__new__(cls, output)
+        value.exit_code = int(exit_code)
+        value.cancelled = bool(cancelled)
+        value.output_truncated = bool(output_truncated)
+        return value
+
 class _NullVulnDB:
     """A vulndb that has no records. Used when no vulndb is configured,
     so resolve() still annotates every finding with severity_source."""
@@ -47,7 +63,54 @@ class ToolRunner:
         self._vulndb = vulndb  # optional VulnDB, used to resolve severity from CVSS
         self._session_lookup = None
         self._procs: dict[str, asyncio.subprocess.Process] = {}
+        self._proc_loops: dict[str, asyncio.AbstractEventLoop] = {}
         self._lines_by_job: dict[str, list[tuple[str, str]]] = {}
+        self._active_nemesis_jobs: set[str] = set()
+        self._cancelled_jobs: set[str] = set()
+
+    @staticmethod
+    def _scheduler_attempt_ids(task_context: object, error_message: str) -> tuple[str, str, str]:
+        """Return validated, scheduler-owned plan/task/attempt identifiers."""
+        plan_id = getattr(task_context, "_plan_id", None)
+        task_id = getattr(task_context, "id", None)
+        attempt_id = getattr(task_context, "_attempt_id", None)
+        if not isinstance(plan_id, str) or not plan_id:
+            raise RuntimeError(error_message)
+        if not isinstance(task_id, str) or not task_id:
+            raise RuntimeError(error_message)
+        if not isinstance(attempt_id, str) or not attempt_id:
+            raise RuntimeError(error_message)
+        return plan_id, task_id, attempt_id
+
+    def create_provider_staging_dir(self, job_id: str, *, prefix: str = "provider") -> Path:
+        """Create a private per-dispatch directory for generated credential files."""
+        import re
+        import tempfile
+
+        if not isinstance(job_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", job_id):
+            raise ValueError("invalid provider job id")
+        if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", prefix):
+            raise ValueError("invalid provider staging prefix")
+        base = Path(os.environ.get("WHAXON_PROVIDER_STAGING_ROOT", "/dev/shm/whaxon-provider"))
+        if base.is_symlink():
+            raise RuntimeError("provider staging root is a symlink")
+        base.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(base, 0o700)
+        root_stat = base.stat()
+        if not base.is_dir() or root_stat.st_uid != os.getuid() or (root_stat.st_mode & 0o777) != 0o700:
+            raise RuntimeError("provider staging root is not a private service-owned directory")
+        mount_data = Path("/proc/self/mountinfo").read_text(encoding="ascii")
+        mounts = []
+        for line in mount_data.splitlines():
+            fields = line.split()
+            if len(fields) > 9 and fields[4] in (str(base), str(base.parent), "/dev/shm"):
+                sep = fields.index("-")
+                mounts.append(fields[sep + 1])
+        if "tmpfs" not in mounts:
+            raise RuntimeError("provider staging root must reside on tmpfs")
+        path = Path(tempfile.mkdtemp(prefix=f"whaxon-{prefix}-", dir=str(base)))
+        os.chmod(path, 0o700)
+        return path
 
     def _resolve_findings(self, findings):
         """Run each finding through the severity resolver. Returns a list
@@ -280,7 +343,21 @@ class ToolRunner:
                 for label in labels
             )
 
-        if any(_looks_like_target_token(token) for token in extra_tokens):
+        target_scan_tokens = extra_tokens
+        if tool_id == "hydra":
+            # Hydra's required username/port values may resemble hostnames;
+            # they are validated by the V2 provider schema before reaching here.
+            target_scan_tokens = []
+            skip_value = False
+            for token in extra_tokens:
+                if skip_value:
+                    skip_value = False
+                    continue
+                if token in {"-l", "-s", "-t", "-W"}:
+                    skip_value = True
+                    continue
+                target_scan_tokens.append(token)
+        if any(_looks_like_target_token(token) for token in target_scan_tokens):
             raise ValueError(
                 "extra_args cannot include a second target or target network; "
                 "pass the authorized target as the positional target argument"
@@ -291,10 +368,47 @@ class ToolRunner:
         except (KeyError, ValueError) as e:
             raise ValueError(f"bad args template for {tool_id}: {e}") from e
 
+        if tool_id == "hydra":
+            # Never inherit the legacy catalog password file. V2 credential
+            # sources are explicitly staged and bound read-only per task.
+            stripped = []
+            skip = False
+            for token in parts:
+                if skip:
+                    skip = False
+                    continue
+                if token == "-P":
+                    skip = True
+                    continue
+                stripped.append(token)
+            if skip:
+                raise ValueError("Hydra catalog has an incomplete -P option")
+            parts = stripped
+
         flag = getattr(tool, "outfile_flag", "") or ""
         if flag and outfile is not None:
             parts += [flag, str(outfile)]
 
+        if tool_id == "hydra":
+            # Hydra requires options first, followed by exactly one target,
+            # one service, then any service-specific arguments. Its legacy
+            # catalog template places target before these typed V2 inputs.
+            if "-s" not in extra_tokens:
+                raise ValueError("Hydra V2 requires a single explicit port")
+            service_index = extra_tokens.index("-s") + 2
+            if service_index >= len(extra_tokens):
+                raise ValueError("Hydra V2 requires a service module")
+            target_positions = [index for index, token in enumerate(parts) if token == target]
+            if len(target_positions) != 1:
+                raise ValueError("Hydra catalog template must contain exactly one target")
+            fixed_options = parts[:target_positions[0]] + parts[target_positions[0] + 1:]
+            service = extra_tokens[service_index]
+            service_args = extra_tokens[service_index + 1:]
+            argv = [
+                tool.binary, *fixed_options, *extra_tokens[:service_index],
+                target, service, *service_args,
+            ]
+            return argv
         argv = [tool.binary, *parts]
         if extra_tokens:
             argv.extend(extra_tokens)
@@ -312,6 +426,9 @@ class ToolRunner:
         allow_out_of_scope: bool = False,
         phase: str = "",
         lease_token: str | None = None,
+        task_context=None,
+        extra_readonly_paths: Sequence[str] = (),
+        sensitive_output_handler=None,
     ) -> str:
         """High-level: run a catalog tool against a target.
 
@@ -409,22 +526,32 @@ class ToolRunner:
                     "scope override could not be audited; refusing out-of-scope execution"
                 )
 
+        argv = self.build_argv(tool_id, effective_target, extra_args=extra_args, outfile=outfile)
+        if pivot_binding is not None:
+            # Route and session state can change while scope and argv checks
+            # run. Re-read both immediately before process creation; a
+            # changed or closed pivot never inherits the earlier approval.
+            current_route = self._route_resolver(pivot_host)
+            if current_route is None:
+                raise ValueError("pivot route changed before process creation")
+            current_binding, _ = self._authorize_pivot_route(
+                pivot_host, current_route,
+                expected_target_port=expected_target_port,
+            )
+            if current_binding != pivot_binding:
+                raise ValueError("pivot route or session changed before process creation")
+        network_lease = None
         try:
-            argv = self.build_argv(tool_id, effective_target, extra_args=extra_args, outfile=outfile)
-            if pivot_binding is not None:
-                # Route and session state can change while scope and argv checks
-                # run. Re-read both immediately before process creation; a
-                # changed or closed pivot never inherits the earlier approval.
-                current_route = self._route_resolver(pivot_host)
-                if current_route is None:
-                    raise ValueError("pivot route changed before process creation")
-                current_binding, _ = self._authorize_pivot_route(
-                    pivot_host, current_route,
-                    expected_target_port=expected_target_port,
-                )
-                if current_binding != pivot_binding:
-                    raise ValueError("pivot route or session changed before process creation")
             try:
+                if task_context is not None and tool_id != "echo":
+                    from .network_confinement import NetworkConfinementClient
+                    plan_id, task_id, attempt_id = self._scheduler_attempt_ids(
+                        task_context,
+                        "V2 network execution requires scheduler-owned attempt context",
+                    )
+                    network_lease = NetworkConfinementClient().prepare(
+                        plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
+                    )
                 return await self._run_process(
                     tool_id=tool_id,
                     job_id=job_id,
@@ -436,7 +563,11 @@ class ToolRunner:
                     outfile=outfile,
                     phase=phase,
                     lease_token=lease_token,
+                    network_lease=network_lease,
+                    extra_readonly_paths=extra_readonly_paths,
+                    sensitive_output_handler=sensitive_output_handler,
                 )
+
             except _PinnedScopeDenied as exc:
                 from .events import CoverageSkipped
                 jid = job_id or uuid.uuid4().hex[:12]
@@ -450,19 +581,31 @@ class ToolRunner:
                     overridable=False,
                 ) from exc
         finally:
-            if outdir is not None:
-                import shutil
-                shutil.rmtree(outdir, ignore_errors=True)
+            try:
+                if network_lease is not None:
+                    from .network_confinement import NetworkConfinementClient
+                    if not NetworkConfinementClient().release(network_lease.lease_id):
+                        raise RuntimeError("per-task network confinement lease could not be released")
+            finally:
+                if outdir is not None:
+                    import shutil
+                    shutil.rmtree(outdir, ignore_errors=True)
 
     async def run_nemesis(
-        self, *, target: str, protocol: str, destination_port: int | None,
-        job_id: str, timeout_s: float = 20.0, phase: str = "workflow",
-        lease_token: str | None = None,
+        self, *, target: str, job_id: str, packet_spec: dict | None = None,
+        protocol: str | None = None, destination_port: int | None = None,
+        timeout_s: float = 20.0, phase: str = "workflow",
+        lease_token: str | None = None, task_context=None,
     ) -> str:
-        """Run one reviewed TCP SYN, UDP, or ICMP echo packet via Nemesis."""
+        """Run one reviewed, typed Nemesis packet under an IPv4 systemd boundary."""
+        import base64
         import ipaddress
+        import os
+        import tempfile
+        from pathlib import Path
 
-        from ..adapters.nemesis import build_nemesis_argv
+        from ..adapters.nemesis import build_nemesis_argv, normalize_nemesis_packet_spec
+        from .network_confinement import NetworkConfinementClient
 
         if not isinstance(job_id, str) or not job_id:
             raise ValueError("a durable V2 execution identity is required for Nemesis")
@@ -480,14 +623,105 @@ class ToolRunner:
         decision = checker(target)
         if not getattr(decision, "allowed", False):
             raise OutOfScopeError(target, getattr(decision, "reason", "scope denied"))
-        argv = build_nemesis_argv(
-            target=target, protocol=protocol, destination_port=destination_port,
+
+        if packet_spec is None:
+            packet_spec = {"protocol": protocol}
+            if destination_port is not None:
+                packet_spec["destination_port"] = destination_port
+        spec = normalize_nemesis_packet_spec(packet_spec, target)
+        if task_context is None or getattr(task_context, "target", None) != target:
+            raise RuntimeError("Nemesis requires scheduler-owned plan-bound task context")
+        context_inputs = getattr(task_context, "inputs", {})
+        if isinstance(context_inputs, dict) and set(context_inputs) == {"packet_spec"}:
+            context_inputs = context_inputs["packet_spec"]
+        if normalize_nemesis_packet_spec(context_inputs, target) != spec:
+            raise RuntimeError("Nemesis packet spec differs from approved task inputs")
+        plan_id, task_id, attempt_id = self._scheduler_attempt_ids(
+            task_context,
+            "Nemesis requires a scheduler-owned active attempt identity",
         )
-        return await self._run_process(
-            tool_id="nemesis", job_id=job_id, argv=argv, target=target,
-            timeout_s=min(float(timeout_s), 20.0), phase=phase,
-            lease_token=lease_token,
-        )
+        confinement = NetworkConfinementClient()
+        lease = confinement.prepare(plan_id=plan_id, task_id=task_id, attempt_id=attempt_id)
+        task_dir = None
+        try:
+            runtime_dir = os.environ.get(
+                "WHAXON_SCANNER_RUNTIME_DIR",
+                os.environ.get("WHAXON_CORE_RUNTIME_DIR", ""),
+            )
+            runtime_path = Path(runtime_dir)
+            try:
+                st = runtime_path.stat()
+            except OSError as exc:
+                raise RuntimeError("Nemesis requires a protected shared runtime directory") from exc
+            if (not runtime_path.is_dir() or st.st_uid != os.getuid()
+                    or st.st_mode & 0o027):
+                raise RuntimeError("Nemesis runtime directory has unsafe ownership or mode")
+            task_dir = Path(tempfile.mkdtemp(prefix="whaxon-nemesis-", dir=runtime_dir))
+            os.chmod(task_dir, 0o700)
+            paths: dict[str, str] = {}
+            for field, cap in (
+                ("payload_b64", 65415),
+                ("ip_options_b64", 40),
+                ("tcp_options_b64", 40),
+                ("icmp_original_ip_options_b64", 40),
+            ):
+                encoded = spec.get(field)
+                if encoded is None:
+                    continue
+                raw = base64.b64decode(encoded, validate=True)
+                if len(raw) > cap:
+                    raise ValueError(f"{field} exceeds its {cap}-byte limit")
+                file_path = task_dir / field.removesuffix("_b64")
+                fd = os.open(file_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400)
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(raw)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.chmod(file_path, 0o400)
+                paths[field] = str(file_path)
+            self._active_nemesis_jobs.add(job_id)
+            invocation_ids = []
+            single_spec = dict(spec)
+            single_spec["packet_count"] = 1
+            single_argv = build_nemesis_argv(target=target, packet_spec=single_spec)
+            for packet_index in range(spec["packet_count"]):
+                if job_id in self._cancelled_jobs:
+                    raise asyncio.CancelledError
+                if packet_index:
+                    remaining = float(spec["interval_s"])
+                    while remaining > 0:
+                        if job_id in self._cancelled_jobs:
+                            raise asyncio.CancelledError
+                        step = min(0.1, remaining)
+                        await asyncio.sleep(step)
+                        remaining -= step
+                if job_id in self._cancelled_jobs:
+                    raise asyncio.CancelledError
+                if not confinement.consume(lease.lease_id, packet_count=1):
+                    raise RuntimeError("Nemesis approval revoked or packet budget exhausted")
+                invocation_id = (
+                    job_id if spec["packet_count"] == 1
+                    else f"{job_id}-nemesis-{packet_index + 1:05d}"
+                )
+                invocation_ids.append(invocation_id)
+                await self._run_process(
+                    tool_id="nemesis", job_id=invocation_id, argv=single_argv, target=target,
+                    timeout_s=min(float(timeout_s), 20.0), phase=phase,
+                    lease_token=lease_token, nemesis_packet_spec=single_spec,
+                    nemesis_materialized_paths=paths, nemesis_network_lease=lease,
+                    nemesis_task_context=task_context,
+                )
+            return job_id if len(invocation_ids) == 1 else ",".join(invocation_ids)
+        finally:
+            try:
+                confinement.release(lease.lease_id)
+            finally:
+                if task_dir is not None:
+                    import shutil
+                    shutil.rmtree(task_dir, ignore_errors=True)
+                self._cancelled_jobs.discard(job_id)
+                self._active_nemesis_jobs.discard(job_id)
+
 
     def _run_msf_session(
         self, session_id: str, command: str, timeout_s: float,
@@ -522,7 +756,7 @@ class ToolRunner:
 
 
     async def _run_smb_session(self, session_id: str, command: str,
-                              timeout_s: float) -> str:
+                              timeout_s: float) -> _SessionProcessResult:
         """Run a command over SMB via impacket-smbclient.
 
         session_id format: smb:user@host[:port]. Credentials come from
@@ -555,15 +789,15 @@ class ToolRunner:
             or any(ch in str(session_id) for ch in "\r\n\0")
             or any(ch in command for ch in "\r\n\0")
         ):
-            return "[error] invalid SMB session identity or command"
+            return _SessionProcessResult("[error] invalid SMB session identity or command", 2)
         match = self._check_execution_scope(host)
         if match.allowed is not True:
             raise OutOfScopeError(host, match.reason, match.matched_rule)
         password = _os.environ.get("WHAXON_SMB_PASS", "")
         if not password:
-            return "[error] WHAXON_SMB_PASS not set"
+            return _SessionProcessResult("[error] WHAXON_SMB_PASS not set", 2)
         if any(ch in password for ch in "\r\n\0"):
-            return "[error] SMB password must not contain newlines or NUL"
+            return _SessionProcessResult("[error] SMB password must not contain newlines or NUL", 2)
         argv = ["impacket-smbclient"]
         prefix = (domain + "/") if domain else ""
         # Never put the password in argv: ps/procfs can expose it to other
@@ -579,6 +813,7 @@ class ToolRunner:
                 stdin=_asyncio.subprocess.PIPE,
                 stdout=_asyncio.subprocess.PIPE,
                 stderr=_asyncio.subprocess.PIPE,
+                env=self._sanitize_tool_environment(None),
                 start_new_session=(_os.name == "posix"),
             )
             stdout, stderr = await _asyncio.wait_for(
@@ -587,19 +822,198 @@ class ToolRunner:
         except TimeoutError:
             await self._kill_process_tree(proc)
             await proc.wait()
-            return "[error] smb timeout"
+            return _SessionProcessResult("[error] smb timeout", 124)
         except FileNotFoundError:
-            return "[error] impacket-smbclient not found"
+            return _SessionProcessResult("[error] impacket-smbclient not found", 127)
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err and not text:
             text = err
         if not text and proc.returncode:
             text = "[error] smb exit " + str(proc.returncode)
-        return text
+        return _SessionProcessResult(text, int(proc.returncode or 0))
+
+    async def _run_secretsdump_session(
+        self, session_id: str, mode: str, timeout_s: float,
+    ) -> _SessionProcessResult:
+        """Run a fixed secretsdump operation with the password supplied on stdin."""
+        import asyncio as _asyncio
+        import os as _os
+        import re
+
+        if mode not in {"default_remote", "ntds_ntlm"}:
+            return _SessionProcessResult("[error] unsupported secretsdump mode", 2)
+        if not str(session_id).startswith("smb:"):
+            return _SessionProcessResult("[error] secretsdump requires an SMB identity", 2)
+        spec = str(session_id)[len("smb:"):]
+        user_host = spec
+        port = 445
+        if ":" in spec:
+            head, _, tail = spec.rpartition(":")
+            if tail.isdigit():
+                user_host, port = head, int(tail)
+        user = user_host.split("@", 1)[0] if "@" in user_host else ""
+        host = user_host.split("@", 1)[-1]
+        domain = _os.environ.get("WHAXON_SMB_DOMAIN", "")
+        password = _os.environ.get("WHAXON_SMB_PASS", "")
+        if (
+            user_host.count("@") != 1
+            or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", user)
+            or not host
+            or any(ch in host for ch in "/@\r\n\0")
+            or (
+                domain and (
+                    len(domain) > 253
+                    or not all(
+                        re.fullmatch(
+                            r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?",
+                            label,
+                        )
+                        for label in domain.split(".")
+                    )
+                )
+            )
+            or port != 445
+            or any(ch in password for ch in "\r\n\0")
+        ):
+            return _SessionProcessResult("[error] invalid secretsdump identity or credentials", 2)
+        if not password:
+            return _SessionProcessResult("[error] WHAXON_SMB_PASS not set", 2)
+
+        target_for_scope = ("[" + host + "]:" if ":" in host else host + ":") + "445"
+        match = self._check_execution_scope(target_for_scope)
+        if match.allowed is not True:
+            raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
+        domain_prefix = (domain + "/") if domain else ""
+        argv = ["impacket-secretsdump"]
+        if mode == "ntds_ntlm":
+            argv.append("-just-dc-ntlm")
+        argv.extend(["-port", "445", domain_prefix + user + "@" + host])
+        argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="impacket")
+        child_env = self._sanitize_tool_environment(None)
+        proc = None
+        overflow = _asyncio.Event()
+        captured_bytes = 0
+        output_limit = 1_000_000
+
+        async def read_bounded(stream):
+            nonlocal captured_bytes
+            output = bytearray()
+            while True:
+                chunk = await stream.read(65536)
+                if not chunk:
+                    break
+                remaining = max(0, output_limit - captured_bytes)
+                if len(chunk) > remaining:
+                    overflow.set()
+                if remaining:
+                    output.extend(chunk[:remaining])
+                    captured_bytes += min(len(chunk), remaining)
+            return bytes(output)
+
+        async def terminate_on_overflow():
+            await overflow.wait()
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+
+        overflow_task = None
+        stdout_task = None
+        stderr_task = None
+        stdout = b""
+        stderr = b""
+        cancelled = False
+        timed_out = False
+        output_truncated = False
+        generic_error = ""
+        try:
+            proc = await _asyncio.create_subprocess_exec(
+                *argv,
+                stdin=_asyncio.subprocess.PIPE,
+                stdout=_asyncio.subprocess.PIPE,
+                stderr=_asyncio.subprocess.PIPE,
+                env=child_env,
+                start_new_session=(_os.name == "posix"),
+            )
+            stdout_task = _asyncio.create_task(read_bounded(proc.stdout))
+            stderr_task = _asyncio.create_task(read_bounded(proc.stderr))
+            overflow_task = _asyncio.create_task(terminate_on_overflow())
+            stdin = proc.stdin
+            if stdin is None:
+                raise RuntimeError("secretsdump subprocess stdin is unavailable")
+            stdin.write((password + "\n").encode())
+            await stdin.drain()
+            stdin.close()
+            await _asyncio.wait_for(proc.wait(), timeout=timeout_s)
+            stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
+        except TimeoutError:
+            timed_out = True
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            if stdout_task is not None and stderr_task is not None:
+                stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
+        except _asyncio.CancelledError:
+            cancelled = True
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            if stdout_task is not None and stderr_task is not None:
+                stdout, stderr = await _asyncio.gather(stdout_task, stderr_task)
+        except FileNotFoundError:
+            return _SessionProcessResult("[error] impacket-secretsdump not found", 127)
+        except Exception as exc:
+            generic_error = f"[error] secretsdump transport failed ({type(exc).__name__})"
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            if stdout_task is not None and stderr_task is not None:
+                results = await _asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
+                stdout = results[0] if isinstance(results[0], bytes) else b""
+                stderr = results[1] if isinstance(results[1], bytes) else b""
+        finally:
+            if overflow_task is not None:
+                overflow_task.cancel()
+                await _asyncio.gather(overflow_task, return_exceptions=True)
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            readers = [
+                task for task in (stdout_task, stderr_task)
+                if task is not None and not task.done()
+            ]
+            if readers:
+                await _asyncio.gather(*readers, return_exceptions=True)
+
+        output_truncated = overflow.is_set()
+        text = stdout.decode(errors="replace")
+        err = stderr.decode(errors="replace")
+        if err:
+            text = (text + "\n" + err) if text else err
+        if generic_error:
+            text = generic_error + ("\n" + text if text else "")
+        if output_truncated:
+            text = "[error] secretsdump output limit exceeded\n" + text
+        if timed_out:
+            text = "[error] secretsdump timeout\n" + text
+        return_code = (
+            int(proc.returncode)
+            if proc is not None and proc.returncode is not None
+            else 1
+        )
+        if not text and return_code:
+            text = "[error] impacket-secretsdump exited"
+        code = (
+            130 if cancelled else
+            124 if timed_out else
+            125 if output_truncated else
+            1 if generic_error else
+            return_code
+        )
+        return _SessionProcessResult(text, code, cancelled=cancelled, output_truncated=output_truncated)
 
     async def _run_wmi_session(self, session_id: str, command: str,
-                              timeout_s: float) -> str:
+                              timeout_s: float, *, network_lease=None,
+                              job_id: str) -> str:
         """Run a command over WMI via impacket-wmiexec.
 
         session_id format: wmi:user@host[:port]. Credentials come from
@@ -631,46 +1045,74 @@ class ToolRunner:
             or (port is not None and not 1 <= int(port) <= 65535)
             or any(ch in str(session_id) for ch in "\r\n\0")
         ):
-            return "[error] invalid WMI session identity"
-        match = self._check_execution_scope(host)
+            return _SessionProcessResult("[error] invalid WMI session identity", 2)
+        target_port = int(port or 445)
+        target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
+        match = self._check_execution_scope(target_for_scope)
         if match.allowed is not True:
-            raise OutOfScopeError(host, match.reason, match.matched_rule)
+            raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
         password = _os.environ.get("WHAXON_WMI_PASS") or _os.environ.get("WHAXON_SMB_PASS", "")
         if not password:
-            return "[error] WHAXON_WMI_PASS not set (and WHAXON_SMB_PASS empty)"
+            return _SessionProcessResult("[error] WHAXON_WMI_PASS not set (and WHAXON_SMB_PASS empty)", 2)
         if any(ch in password for ch in "\r\n\0"):
-            return "[error] WMI password must not contain newlines or NUL"
+            return _SessionProcessResult("[error] WMI password must not contain newlines or NUL", 2)
         argv = ["impacket-wmiexec"]
         prefix = (domain + "/") if domain else ""
         # Keep credentials out of argv; impacket prompts for a missing password.
         argv.append(prefix + user + "@" + host)
         argv.append(command)
-        if port:
-            argv += ["-port", port]
+        argv += ["-port", str(target_port)]
+        # V2 WMI must run in the scheduler-authorized task slice. The
+        # per-task nft/BPF boundary enforces 445, endpoint mapper 135, and the
+        # exact approved dynamic RPC range from the immutable plan.
+        if network_lease is None:
+            raise RuntimeError("WMI execution requires an active per-task network lease")
+        # Password remains on stdin, never argv or the audit.
+        argv = self._sandbox_tool_argv(
+            argv, target_for_scope, tool_id="wmi_exec",
+            network_lease=network_lease,
+        )
+        child_env = self._sanitize_tool_environment(None)
+        proc = None
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
                 stdin=_asyncio.subprocess.PIPE,
                 stdout=_asyncio.subprocess.PIPE,
                 stderr=_asyncio.subprocess.PIPE,
+                env=child_env,
                 start_new_session=(_os.name == "posix"),
             )
+            # Register the process group so revocation/cancellation can stop
+            # this exact WMI child and its descendants while the lease is live.
+            self._procs[job_id] = proc
+            self._proc_loops[job_id] = _asyncio.get_running_loop()
             stdout, stderr = await _asyncio.wait_for(
                 proc.communicate((password + "\n").encode()), timeout=timeout_s,
             )
+        except _asyncio.CancelledError:
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            raise
         except TimeoutError:
-            await self._kill_process_tree(proc)
-            await proc.wait()
-            return "[error] wmi timeout"
+            if proc is not None and proc.returncode is None:
+                await self._kill_process_tree(proc)
+                await proc.wait()
+            return _SessionProcessResult("[error] wmi timeout", 124)
         except FileNotFoundError:
-            return "[error] impacket-wmiexec not found"
+            return _SessionProcessResult("[error] impacket-wmiexec not found", 127)
+        finally:
+            if self._procs.get(job_id) is proc:
+                self._procs.pop(job_id, None)
+                self._proc_loops.pop(job_id, None)
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err and not text:
             text = err
         if not text and proc.returncode:
             text = "[error] wmi exit " + str(proc.returncode)
-        return text
+        return _SessionProcessResult(text, int(proc.returncode or 0))
 
     async def _run_ssh_session(self, session_id: str, command: str,
                               timeout_s: float) -> str:
@@ -693,18 +1135,27 @@ class ToolRunner:
             if tail.isdigit():
                 user_host, port = head, tail
         host = user_host.split("@", 1)[-1]
-        match = self._check_execution_scope(host)
+        target_port = int(port or 22)
+        target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
+        match = self._check_execution_scope(target_for_scope)
         if match.allowed is not True:
-            raise OutOfScopeError(host, match.reason, match.matched_rule)
-        argv = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "StrictHostKeyChecking=accept-new"]
-        if port:
-            argv += ["-p", port]
-        argv += [user_host, command]
+            raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
+        argv = [
+            "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+            "-o", "StrictHostKeyChecking=accept-new", "-o", "ForwardAgent=no",
+            "-o", "ClearAllForwardings=yes", "-p", str(target_port),
+            user_host, command,
+        ]
+        # SSH session commands use the same pinned systemd egress boundary as
+        # catalog scanners; the per-task unit can reach only this approved host.
+        argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="ssh_cmd")
+        child_env = self._sanitize_tool_environment(None, extra_permitted={"SSH_AUTH_SOCK"})
         try:
             proc = await _asyncio.create_subprocess_exec(
                 *argv,
                 stdout=_asyncio.subprocess.PIPE,
                 stderr=_asyncio.subprocess.PIPE,
+                env=child_env,
                 start_new_session=(os.name == "posix"),
             )
             stdout, stderr = await _asyncio.wait_for(
@@ -712,16 +1163,16 @@ class ToolRunner:
             )
         except TimeoutError:
             await self._kill_process_tree(proc)
-            return "[error] ssh timeout"
+            return _SessionProcessResult("[error] ssh timeout", 124)
         except FileNotFoundError:
-            return "[error] ssh binary not found"
+            return _SessionProcessResult("[error] ssh binary not found", 127)
         text = stdout.decode(errors="replace")
         err = stderr.decode(errors="replace")
         if err and not text:
             text = err
         if not text and proc.returncode:
             text = "[error] ssh exit " + str(proc.returncode)
-        return text
+        return _SessionProcessResult(text, int(proc.returncode or 0))
 
 
     async def run_in_session(
@@ -731,6 +1182,7 @@ class ToolRunner:
         job_id: str | None = None,
         timeout_s: float = 15.0,
         extra_args: str = "",
+        task_context=None,
     ) -> str:
         """Run a session-scoped tool inside a Metasploit session.
 
@@ -759,6 +1211,9 @@ class ToolRunner:
             job_id = uuid.uuid4().hex[:12]
         target_label = f"session:{session_id}"
 
+        execution_code = 0
+        output: str
+        result: str | _SessionProcessResult
         if transport == "msf_session":
             if self._session_lookup is None:
                 raise RuntimeError("Metasploit session dispatch requires persisted session authorization context")
@@ -771,13 +1226,40 @@ class ToolRunner:
                 session_id, command, timeout_s, expected_host=stored_host,
             )
         elif transport == "smb":
-            output = await self._run_smb_session(session_id, command, timeout_s)
-        elif transport == "wmi":
-            output = await self._run_wmi_session(session_id, command, timeout_s)
+            result = await self._run_smb_session(session_id, command, timeout_s)
+            output = str(result)
+            execution_code = int(getattr(result, "exit_code", 0))
+        elif transport in ("wmi", "ssh"):
+            # These process-backed transports return the actual local client
+            # exit status. WMI additionally requires its exact scheduler task
+            # context so the privileged service can derive and install the
+            # plan-bound DCOM RPC port policy before process creation.
+            if transport == "wmi":
+                if task_context is None:
+                    raise RuntimeError("V2 WMI execution requires scheduler-owned task context")
+                plan_id, task_id, attempt_id = self._scheduler_attempt_ids(
+                    task_context,
+                    "V2 WMI execution requires exact plan/attempt identity",
+                )
+                from .network_confinement import NetworkConfinementClient
+                network_client = NetworkConfinementClient()
+                network_lease = network_client.prepare(
+                    plan_id=plan_id, task_id=task_id, attempt_id=attempt_id,
+                )
+                try:
+                    result = await self._run_wmi_session(
+                        session_id, command, timeout_s, network_lease=network_lease,
+                        job_id=job_id,
+                    )
+                finally:
+                    if not network_client.release(network_lease.lease_id):
+                        raise RuntimeError("WMI network confinement lease could not be released")
+            else:
+                result = await self._run_ssh_session(session_id, command, timeout_s)
+            output = str(result)
+            execution_code = int(getattr(result, "exit_code", 0))
         else:
-            output = await self._run_ssh_session(
-                session_id, command, timeout_s,
-            )
+            raise ValueError(f"unsupported session transport: {transport}")
 
         self._bus.publish(JobStarted(
             job_id=job_id, tool_id=tool_id, target=target_label,
@@ -802,9 +1284,15 @@ class ToolRunner:
                 job_id=job_id, stream="stdout", line=line,
             ))
 
-        self._bus.publish(JobFinished(
-            job_id=job_id, exit_code=0, duration_s=0.0,
-        ))
+        if execution_code == 0:
+            self._bus.publish(JobFinished(
+                job_id=job_id, exit_code=0, duration_s=0.0,
+            ))
+        else:
+            self._bus.publish(JobFailed(
+                job_id=job_id,
+                error=f"session client exited with status {execution_code}",
+            ))
 
         try:
             from whaxon.adapters.registry import get_adapter
@@ -816,6 +1304,7 @@ class ToolRunner:
                 "job_id": job_id,
                 "target": target_label,
                 "session_id": str(session_id),
+                "command": command,
             }
             try:
                 findings = adapter.parse(
@@ -831,13 +1320,13 @@ class ToolRunner:
         return job_id
 
     @staticmethod
-    def _sanitize_tool_environment(env: dict[str, str] | None) -> dict[str, str]:
+    def _sanitize_tool_environment(env: dict[str, str] | None, *, extra_permitted: set[str] | frozenset[str] = frozenset()) -> dict[str, str]:
         """Allow basic runtime settings while stripping proxy/token credentials."""
         permitted = {
             "PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR",
             "TEMP", "TMP", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT",
             "TERM", "COLORTERM", "NO_COLOR", "SSL_CERT_FILE", "SSL_CERT_DIR",
-        }
+        } | set(extra_permitted)
         source = os.environ if env is None else env
         clean = {
             key: value for key, value in source.items()
@@ -876,22 +1365,41 @@ class ToolRunner:
                 except FileNotFoundError:
                     pass
 
-    def _sandbox_nemesis_argv(self, argv: Sequence[str], target: str) -> list[str]:
-        """Confine one typed Nemesis packet to one authorized IPv4 target."""
+    def _sandbox_nemesis_argv(
+        self, argv: Sequence[str], target: str, *,
+        packet_spec: dict, materialized_paths: dict[str, str], network_lease,
+    ) -> list[str]:
+        """Confine typed IPv4 packet generation to one approved target."""
         import ipaddress
         import pwd
         import shutil
         import uuid
 
-        from ..adapters.nemesis import validate_nemesis_argv
+        from ..adapters.nemesis import materialize_placeholders, validate_nemesis_argv
 
-        _, destination_port = validate_nemesis_argv(tuple(argv), target)
+        if not network_lease or not getattr(network_lease, "namespace_path", ""):
+            raise RuntimeError("Nemesis requires a provisioned per-task network namespace")
+        validate_nemesis_argv(tuple(argv), target, packet_spec)
+        materialized_argv = materialize_placeholders(list(argv), materialized_paths)
+        validate_nemesis_argv(
+            tuple(materialized_argv), target, packet_spec,
+            materialized_paths=materialized_paths,
+        )
+        if packet_spec["layer"] == "l2":
+            interface_name = getattr(network_lease, "interface_name", "")
+            if not isinstance(interface_name, str) or not interface_name:
+                raise RuntimeError("Nemesis L2 lease has no task-owned interface")
+            try:
+                device_index = materialized_argv.index("-d")
+                materialized_argv[device_index + 1] = interface_name
+            except (ValueError, IndexError) as exc:
+                raise RuntimeError("Nemesis L2 argv has no valid interface selector") from exc
         if self._scope is None or getattr(self._scope, "enabled", False) is not True:
-            raise RuntimeError("Nemesis requires enabled WHAXON scope enforcement")
+            raise RuntimeError("Nemesis requires enabled WHAX scope enforcement")
         resolver = getattr(self._scope, "resolve_for_execution", None)
         if not callable(resolver):
             raise RuntimeError("Nemesis requires pinned target scope resolution")
-        resolution = resolver(target, port=destination_port or 1)
+        resolution = resolver(target, port=packet_spec.get("destination_port") or 1)
         if not getattr(resolution, "allowed", False):
             match = getattr(resolution, "match", None)
             raise RuntimeError(getattr(match, "reason", "") or "Nemesis target denied by pinned scope")
@@ -906,18 +1414,26 @@ class ToolRunner:
         systemd_run = shutil.which("systemd-run")
         if not systemd_run:
             raise RuntimeError("systemd-run is required for Nemesis capability and egress confinement")
+        layer = packet_spec["layer"]
         command = [
             systemd_run, "--system", "--wait", "--collect", "--pipe", "--quiet",
             "--unit=whaxon-nemesis-" + uuid.uuid4().hex + ".service",
-            "--property=IPAddressDeny=any",
-            f"--property=IPAddressAllow={target_ip.compressed}/32",
-            "--property=RestrictAddressFamilies=AF_INET",
+            f"--slice={network_lease.unit_name}",
+            f"--property=NetworkNamespacePath={network_lease.namespace_path}",
+            f"--property=RestrictAddressFamilies={'AF_PACKET' if layer == 'l2' else 'AF_INET'}",
             "--property=CapabilityBoundingSet=CAP_NET_RAW",
             "--property=AmbientCapabilities=CAP_NET_RAW",
             "--property=NoNewPrivileges=yes", "--property=PrivateTmp=yes",
             "--property=ProtectSystem=strict", "--property=ProtectHome=yes",
             "--property=RestrictSUIDSGID=yes",
         ]
+        if layer == "l3":
+            command.extend([
+                "--property=IPAddressDeny=any",
+                f"--property=IPAddressAllow={target_ip.compressed}/32",
+            ])
+        for file_path in materialized_paths.values():
+            command.append(f"--property=BindReadOnlyPaths={file_path}")
         try:
             operator = pwd.getpwuid(os.getuid()).pw_name
             if os.getuid() == 0:
@@ -925,11 +1441,12 @@ class ToolRunner:
         except KeyError as exc:
             raise RuntimeError("Nemesis sandbox requires a dedicated unprivileged account") from exc
         command.append(f"--property=User={operator}")
-        command.extend(["--", *argv])
+        command.extend(["--", *materialized_argv])
         return command
 
     def _sandbox_tool_argv(
         self, argv: Sequence[str], target: str, *, tool_id: str = "",
+        network_lease=None, extra_readonly_paths: Sequence[str] = (),
     ) -> list[str]:
         """Launch a scanner with pinned hosts and a deny-by-default IP allowlist.
 
@@ -983,11 +1500,8 @@ class ToolRunner:
             raise RuntimeError("scope returned no pinned scanner destinations")
 
         systemd_run = shutil.which("systemd-run")
-        lab_mode = os.environ.get("WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS") == "1"
-        if not systemd_run and not lab_mode:
-            raise FileNotFoundError(
-                "systemd-run is required for per-task scanner egress confinement"
-            )
+        if not systemd_run:
+            raise FileNotFoundError("systemd-run is required for per-task scanner egress confinement")
 
         pinned_ips = set()
         for address in addresses:
@@ -1037,19 +1551,10 @@ class ToolRunner:
                 pass
             raise
 
-        if not systemd_run:
-            # G01 controlled-lab containers run on an internal: true Docker
-            # bridge where Docker AppArmor blocks mount --bind; scope, port, and
-            # runtime-dir checks remain enforced above before execution.
-            try:
-                os.unlink(hosts_path)
-            except OSError:
-                pass
-            return list(argv)
-
         command = [
             systemd_run, "--system", "--wait", "--collect", "--pipe",
             "--quiet", "--unit=whaxon-scan-" + uuid.uuid4().hex + ".service",
+            *([f"--slice={network_lease.unit_name}"] if network_lease is not None else []),
             "--property=IPAddressDeny=any",
             "--property=RestrictAddressFamilies=AF_INET AF_INET6",
             "--property=InaccessiblePaths=-/run/whaxon-egress -/run/whaxon-core -/run/whaxon-scanner",
@@ -1069,6 +1574,18 @@ class ToolRunner:
             f"--property=IPAddressAllow={ip.compressed}/{32 if ip.version == 4 else 128}"
             for ip in sorted(pinned_ips, key=lambda item: (item.version, int(item)))
         )
+        allowed_stage_root = Path(os.environ.get("WHAXON_PROVIDER_STAGING_ROOT", "/dev/shm/whaxon-provider")).resolve()
+        for value in extra_readonly_paths:
+            candidate_path = Path(value)
+            if candidate_path.is_symlink() or not candidate_path.is_file():
+                raise RuntimeError("provider readonly input must be a regular non-symlink file")
+            resolved = candidate_path.resolve(strict=True)
+            if resolved.parent.parent != allowed_stage_root or not resolved.parent.name.startswith("whaxon-"):
+                raise RuntimeError("provider readonly input is outside its private staging directory")
+            stat_result = resolved.stat()
+            if stat_result.st_uid != os.getuid() or (stat_result.st_mode & 0o777) != 0o400:
+                raise RuntimeError("provider readonly input must be service-owned mode 0400")
+            command.append(f"--property=BindReadOnlyPaths={resolved}")
         command.extend(["--", *argv])
         return command
 
@@ -1084,6 +1601,13 @@ class ToolRunner:
         outfile: Path | None = None,
         phase: str = "",
         lease_token: str | None = None,
+        nemesis_packet_spec: dict | None = None,
+        nemesis_materialized_paths: dict[str, str] | None = None,
+        nemesis_network_lease=None,
+        nemesis_task_context=None,
+        network_lease=None,
+        extra_readonly_paths: Sequence[str] = (),
+        sensitive_output_handler=None,
     ) -> str:
         if job_id is None:
             job_id = uuid.uuid4().hex[:12]
@@ -1093,9 +1617,18 @@ class ToolRunner:
         sandbox_argv: Sequence[str] = ()
         try:
             if tool_id == "nemesis":
-                argv = self._sandbox_nemesis_argv(argv, target)
+                if nemesis_packet_spec is None or nemesis_materialized_paths is None:
+                    raise RuntimeError("Nemesis requires its approved packet specification and private files")
+                argv = self._sandbox_nemesis_argv(
+                    argv, target, packet_spec=nemesis_packet_spec,
+                    materialized_paths=nemesis_materialized_paths,
+                    network_lease=nemesis_network_lease,
+                )
             else:
-                argv = self._sandbox_tool_argv(argv, target)
+                argv = self._sandbox_tool_argv(
+                    argv, target, tool_id=tool_id, network_lease=network_lease,
+                    extra_readonly_paths=extra_readonly_paths,
+                )
             sandbox_argv = argv
             env = self._sanitize_tool_environment(env)
             proc = await asyncio.create_subprocess_exec(
@@ -1122,6 +1655,7 @@ class ToolRunner:
             raise
 
         self._procs[job_id] = proc
+        self._proc_loops[job_id] = asyncio.get_running_loop()
 
         self._lines_by_job.setdefault(job_id, [])
 
@@ -1129,6 +1663,8 @@ class ToolRunner:
         max_output_bytes = 1_000_000
         max_line_bytes = 16_384
         captured = {"lines": 0, "bytes": 0, "truncated": False}
+        sensitive_raw = {"stdout": bytearray(), "stderr": bytearray()}
+        sensitive_truncated = False
 
         def emit_line(raw: bytes, name: str) -> None:
             if captured["truncated"]:
@@ -1150,10 +1686,16 @@ class ToolRunner:
             if len(raw) > max_line_bytes:
                 raw = raw[:max_line_bytes] + b" ...[line truncated]"
             text = raw.decode(errors="replace").rstrip("\r")
+            if tool_id == "hydra":
+                # Hydra prints recovered passwords on success lines. Redact
+                # before JobOutput or the durable line store sees the output.
+                from ..adapters.hydra import redact_success_line
+                text = redact_success_line(text)
             self._lines_by_job[job_id].append((name, text))
             self._bus.publish(JobOutput(job_id=job_id, stream=name, line=text, lease_token=lease_token))
 
         async def pump(stream: asyncio.StreamReader | None, name: str) -> None:
+            nonlocal sensitive_truncated
             if stream is None:
                 return
             buffer = bytearray()
@@ -1162,6 +1704,14 @@ class ToolRunner:
                 chunk = await stream.read(65536)
                 if not chunk:
                     break
+                if sensitive_output_handler is not None:
+                    used = len(sensitive_raw["stdout"]) + len(sensitive_raw["stderr"])
+                    remaining = max_output_bytes - used
+                    if len(chunk) > remaining:
+                        sensitive_truncated = True
+                    if remaining > 0:
+                        sensitive_raw[name].extend(chunk[:remaining])
+                    continue
                 if discarding_long_line:
                     newline = chunk.find(b"\n")
                     if newline < 0:
@@ -1196,6 +1746,13 @@ class ToolRunner:
             )
         except TimeoutError:
             await self._kill_process_tree(proc)
+            await proc.wait()
+            if sensitive_output_handler is not None:
+                summary = sensitive_output_handler({"stdout": bytes(sensitive_raw["stdout"]), "stderr": bytes(sensitive_raw["stderr"]), "exit_code": 124, "cancelled": False, "output_truncated": sensitive_truncated})
+                if asyncio.iscoroutine(summary): summary = await summary
+                safe_line = str(summary)[:max_line_bytes]
+                self._lines_by_job[job_id] = [("stdout", safe_line)]
+                self._bus.publish(JobOutput(job_id=job_id, stream="stdout", line=safe_line, lease_token=lease_token))
             self._cleanup_sandbox_hosts(sandbox_argv)
             from .events import CoverageSkipped
             self._bus.publish(CoverageSkipped(
@@ -1205,13 +1762,23 @@ class ToolRunner:
             ))
             self._bus.publish(JobFailed(job_id=job_id, error="timeout", lease_token=lease_token))
             self._procs.pop(job_id, None)
+            self._proc_loops.pop(job_id, None)
             self._lines_by_job.pop(job_id, None)
+            if tool_id == "nemesis":
+                raise TimeoutError("Nemesis packet invocation timed out") from None
             return job_id
         except asyncio.CancelledError:
             # Scheduler/worker shutdown must not orphan a scanner process.
             # Killing the process cannot undo requests already sent, so the
             # workflow layer still records the dispatched attempt as uncertain.
             await self._kill_process_tree(proc)
+            await proc.wait()
+            if sensitive_output_handler is not None:
+                summary = sensitive_output_handler({"stdout": bytes(sensitive_raw["stdout"]), "stderr": bytes(sensitive_raw["stderr"]), "exit_code": 130, "cancelled": True, "output_truncated": sensitive_truncated})
+                if asyncio.iscoroutine(summary): summary = await summary
+                safe_line = str(summary)[:max_line_bytes]
+                self._lines_by_job[job_id] = [("stdout", safe_line)]
+                self._bus.publish(JobOutput(job_id=job_id, stream="stdout", line=safe_line, lease_token=lease_token))
             self._cleanup_sandbox_hosts(sandbox_argv)
             from .events import CoverageSkipped
             self._bus.publish(CoverageSkipped(
@@ -1223,6 +1790,7 @@ class ToolRunner:
                 job_id=job_id, error="cancelled", lease_token=lease_token,
             ))
             self._procs.pop(job_id, None)
+            self._proc_loops.pop(job_id, None)
             self._lines_by_job.pop(job_id, None)
             await asyncio.sleep(0)
             raise
@@ -1230,11 +1798,26 @@ class ToolRunner:
             await self._kill_process_tree(proc)
             self._cleanup_sandbox_hosts(sandbox_argv)
             self._procs.pop(job_id, None)
+            self._proc_loops.pop(job_id, None)
             self._lines_by_job.pop(job_id, None)
             raise
 
         self._cleanup_sandbox_hosts(sandbox_argv)
         self._procs.pop(job_id, None)
+        self._proc_loops.pop(job_id, None)
+        if sensitive_output_handler is not None:
+            summary = sensitive_output_handler({
+                "stdout": bytes(sensitive_raw["stdout"]),
+                "stderr": bytes(sensitive_raw["stderr"]),
+                "exit_code": proc.returncode,
+                "cancelled": False,
+                "output_truncated": sensitive_truncated,
+            })
+            if asyncio.iscoroutine(summary):
+                summary = await summary
+            safe_line = str(summary if isinstance(summary, (str, int, float)) else repr(summary))[:max_line_bytes]
+            self._lines_by_job[job_id] = [("stdout", safe_line)]
+            self._bus.publish(JobOutput(job_id=job_id, stream="stdout", line=safe_line, lease_token=lease_token))
         self._bus.publish(JobFinished(
             job_id=job_id,
             exit_code=proc.returncode or 0,
@@ -1251,7 +1834,12 @@ class ToolRunner:
         self._publish_findings(
             tool_id, job_id, self._lines_by_job.pop(job_id, []),
             argv=argv, target=target, outfile=outfile, lease_token=lease_token,
+            nemesis_packet_spec=nemesis_packet_spec,
+            nemesis_network_lease=nemesis_network_lease,
+            exit_code=proc.returncode,
         )
+        if tool_id == "nemesis" and proc.returncode:
+            raise RuntimeError(f"Nemesis generator invocation failed with exit code {proc.returncode}")
         return job_id
 
     def _publish_findings(
@@ -1264,6 +1852,9 @@ class ToolRunner:
         target: str = "",
         outfile: Path | None = None,
         lease_token: str | None = None,
+        nemesis_packet_spec: dict | None = None,
+        nemesis_network_lease=None,
+        exit_code: int | None = None,
     ) -> None:
         findings = []
         # Try adapter first (richer output)
@@ -1277,6 +1868,15 @@ class ToolRunner:
                     "argv": list(argv),
                     "target": target,
                     "outfile": str(outfile) if outfile else "",
+                    "nemesis_packet_spec": nemesis_packet_spec,
+                    "nemesis_invocation_count": 1 if tool_id == "nemesis" else None,
+                    "network_confinement_lease": (
+                        getattr(nemesis_network_lease, "lease_id", None)
+                    ),
+                    "network_policy_digest": (
+                        getattr(nemesis_network_lease, "policy_digest", None)
+                    ),
+                    "exit_code": exit_code,
                 })
         except Exception as e:
             import sys
@@ -1318,37 +1918,94 @@ class ToolRunner:
             pass
 
     async def cancel(self, job_id: str) -> None:
-        proc = self._procs.get(job_id)
-        if proc is not None:
-            # The leader may have exited while a descendant still holds pipes
-            # open. Kill the isolated process group regardless of leader status.
+        if job_id in self._active_nemesis_jobs:
+            self._cancelled_jobs.add(job_id)
+        matching = [
+            (key, proc) for key, proc in list(self._procs.items())
+            if key == job_id or key.startswith(job_id + "-nemesis-")
+        ]
+        for _, proc in matching:
             await self._kill_process_tree(proc)
 
-    def terminate_job_process_tree(self, job_id: str) -> bool:
-        """Stop the tool and any descendants started in its isolated process group with SIGKILL."""
-        proc = self._procs.get(job_id)
-        if proc is None:
-            return False
+    @staticmethod
+    async def _terminate_process_group_and_reap(
+        proc: asyncio.subprocess.Process, *, grace_s: float = 0.5, kill_wait_s: float = 3.0,
+    ) -> None:
+        """TERM, then KILL, then await the isolated process group leader."""
         pid = getattr(proc, "pid", None)
-        if os.name == "posix" and type(pid) is int and pid > 1:
+        if os.name != "posix" or type(pid) is not int or pid <= 1:
+            raise RuntimeError("isolated process-group termination is unavailable on this platform")
+
+        def group_exists() -> bool:
             try:
-                os.killpg(pid, signal.SIGKILL)
-            except (ProcessLookupError, OSError):
-                pass
+                os.killpg(pid, 0)
+                return True
+            except ProcessLookupError:
+                return False
+
+        if group_exists():
+            os.killpg(pid, signal.SIGTERM)
+            deadline = asyncio.get_running_loop().time() + grace_s
+            while group_exists() and asyncio.get_running_loop().time() < deadline:
+                await asyncio.sleep(0.05)
+        if group_exists():
+            os.killpg(pid, signal.SIGKILL)
         if proc.returncode is None:
             try:
                 proc.kill()
-            except (ProcessLookupError, OSError):
+            except ProcessLookupError:
                 pass
-        return True
+        await asyncio.wait_for(proc.wait(), timeout=kill_wait_s)
+        deadline = asyncio.get_running_loop().time() + 1.0
+        while group_exists() and asyncio.get_running_loop().time() < deadline:
+            await asyncio.sleep(0.05)
+        if group_exists():
+            raise RuntimeError(f"process group {pid} still exists after SIGKILL and leader reap")
 
-    def terminate_plan_processes(self, job_ids: Sequence[str]) -> int:
-        """Immediately and forcibly terminate process trees for all matching jobs/attempts."""
-        killed = 0
-        for job_id in job_ids:
-            if self.terminate_job_process_tree(job_id):
-                killed += 1
-        return killed
+    def terminate_job_process_tree(self, job_id: str, *, timeout_s: float = 5.0) -> dict:
+        """Terminate and reap one exact job's process group, reporting any uncertainty."""
+        proc = self._procs.get(job_id)
+        loop = self._proc_loops.get(job_id)
+        if proc is None:
+            return {"job_id": job_id, "stopped": False, "error": "active process handle is unavailable"}
+        if loop is None or loop.is_closed() or not loop.is_running():
+            reason = "process event loop is not running; reaping cannot be confirmed"
+            try:
+                if os.name == "posix" and type(proc.pid) is int and proc.pid > 1:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                elif proc.returncode is None:
+                    proc.kill()
+            except ProcessLookupError:
+                reason = "process group was already absent; reaping cannot be confirmed"
+            except OSError as exc:
+                reason += f"; emergency kill failed: {type(exc).__name__}: {exc}"
+            return {"job_id": job_id, "stopped": False, "pid": proc.pid, "error": reason}
+        try:
+            future = asyncio.run_coroutine_threadsafe(
+                self._terminate_process_group_and_reap(proc), loop,
+            )
+            future.result(timeout=timeout_s)
+            return {"job_id": job_id, "stopped": True, "pid": proc.pid, "reaped": True}
+        except Exception as exc:
+            reason = f"{type(exc).__name__}: {exc}"
+            try:
+                if os.name == "posix" and type(proc.pid) is int and proc.pid > 1:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                elif proc.returncode is None:
+                    proc.kill()
+            except ProcessLookupError:
+                pass
+            except OSError as kill_exc:
+                reason += f"; emergency kill failed: {type(kill_exc).__name__}: {kill_exc}"
+            return {"job_id": job_id, "stopped": False, "pid": proc.pid, "error": reason}
+
+    def terminate_plan_processes(self, job_ids: Sequence[str]) -> dict:
+        """Terminate exact attempt process groups; never imply success on uncertainty."""
+        attempts = [self.terminate_job_process_tree(job_id) for job_id in job_ids]
+        return {
+            "stopped": all(item["stopped"] for item in attempts),
+            "attempts": attempts,
+        }
 
 
 Runner = ToolRunner

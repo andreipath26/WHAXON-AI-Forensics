@@ -148,18 +148,18 @@ async def test_runner_propagates_scope_storage_failure_before_dispatch():
 
 
 @pytest.mark.parametrize(
-    ("method", "args"),
+    ("method", "args", "kwargs"),
     [
-        ("_run_smb_session", ("smb:tester@127.0.0.1", "whoami", 1)),
-        ("_run_wmi_session", ("wmi:tester@127.0.0.1", "whoami", 1)),
-        ("_run_ssh_session", ("ssh:tester@127.0.0.1", "whoami", 1)),
+        ("_run_smb_session", ("smb:tester@127.0.0.1", "whoami", 1), {}),
+        ("_run_wmi_session", ("wmi:tester@127.0.0.1", "whoami", 1), {"job_id": "test"}),
+        ("_run_ssh_session", ("ssh:tester@127.0.0.1", "whoami", 1), {}),
     ],
 )
-async def test_session_execution_helpers_require_v2_authorization(method, args):
+async def test_session_execution_helpers_require_v2_authorization(method, args, kwargs):
     runner = ToolRunner(EventBus(), scope=None)
 
     with pytest.raises(RuntimeError, match="authorization service is unavailable"):
-        await getattr(runner, method)(*args)
+        await getattr(runner, method)(*args, **kwargs)
 
 
 def test_msf_session_identity_requires_v2_authorization_service():

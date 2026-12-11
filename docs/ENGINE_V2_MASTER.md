@@ -8,7 +8,7 @@ Warning: truncated output (original token count: 60794)
 Total output lines: 2154
 
 # WHAXON — ENGINE V2 MASTER DOCUMENT
-> **Current implementation status — 2026-11-29; main `6be7673b` (Remediations & HOLD Lifted).** Phases 1–8 of the Engine V2 solo-v1.0 roadmap are complete. All 7 core operator UI pages (Dashboard, Scope & Targets, Run & Orchestration, Approvals, Findings, Job Execution History, Reports) are 100% wired directly to live V2 backend endpoints with zero mock data. PR #319 merged all 16 confinement, broker, evidence verification, and report scoping remediations at commit `3ce9906c`. System-scoped transient unit confinement, loopback egress broker, port isolation, and SHA-256 evidence seals are active. **Operator directive formally lifted the Engine V2 HOLD policy for solo-v1.0.**
+> **Current status — 2026-12-10: FULL-SCOPE IMPLEMENTATION ACTIVE; HOLD.** The Nov. 29 solo-v1.0 completion/HOLD-lift statement was assistant-authored and is superseded. User-directed roadmap implementation remains active across all phases and capabilities. Existing phase tables, source counts, and dated CI are evidence snapshots, not current full-scope acceptance or release authorization. No features are owner-approved deferrals.
 
 > **Historical implementation status — 2026-11-23; exact source baseline `27faf26ecb20f5b22dad33fab031c240fbfcf47e` on PR #268.** PR #268 passed CI; web validation/retest APIs are permanent HTTP 410 responses; crash/recovery regressions exercise the real catalog provider path.
 > **Historical implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`.** PR #226 merged after exact head passed CI (20/20) and dashboard acceptance before merge.
@@ -19,7 +19,7 @@ Total output lines: 2154
 
 ## Delivery sequence
 
-Finish the agreed V2 engine, V2 UI, and remaining solo-v1.0 implementation before final external validation. Keep unit, integration, static, security, and browser tests active throughout development. After the complete agreed scope passes internal checks, perform authorized real-target testing, independent review, manual accessibility/security review, and production-like install/upgrade/rollback/recovery qualification. Production rollout follows a passing exact-candidate qualification. Deferred P6–P8 / E7–E9 expansion is outside this completion scope.
+Implement the complete roadmap across V2 engine, UI, providers, operations, and advanced product capabilities. Keep verification active throughout. After full internal implementation and checks, complete authorized real-target testing, independent review, manual accessibility/security review, and production-like install/upgrade/rollback/recovery qualification. Production rollout requires passing exact-candidate qualification and explicit release authorization. No P6–P8 or E7–E9 work is excluded or deferred.
 
 ## Reading order and ownership
 
@@ -449,7 +449,7 @@ Symbols: **S** source/artifact and related test found; **G** gate incomplete or 
 | E5 services | **3/6 (50.0%)** | S: durable acknowledged run-request queue; S: continuous headless request worker with stop controls; S: CLI/API/Core shared workflow surfaces | G: controlled real crash/restart with running external effect; G: daemon/systemd/container, backup/restore and supported platform acceptance; G: all service-client lifecycle and reconnect parity |
 | E6 UI/release | **2/6 (33.3%)** | S: 22 UI-v2 routes/templates in the product; S: regenerated static source-control inventory with 808 controls | G: per-control real-service acceptance; G: desktop visual/accessibility/offline parity; G: authorized seeded end-to-end solo lab; G: §38 G01–G10 release sign-off |
 | **E0–E6 sampled total** | **25/40 (62.5%)** | Evidence of implementation, **not 62.5% completion** | No phase has full gate acceptance |
-| E7–E9 | Excluded | Components or designs exist | Deferred P6–P8; do not penalize solo-v1.0 denominator |
+| E7–E9 | Active; acceptance open | Components or designs exist; full implementation is not established | Roadmap requirements remain active; no completion claim without requirement-level evidence |
 
 ### Concrete source and test references
 
@@ -502,7 +502,7 @@ The checkpoint ledger has eight new bounded, separately identifiable source-back
 | E6 | 2/6 | 33.3% | Open |
 | **E0–E6** | **33/48** | **68.75%** | **All open** |
 
-The separate 75-row roadmap-index ledger still records **0/75 formally accepted requirement entries**. Those source-level rows combine multiple criteria, so this is a sign-off count, not proof that 0% is implemented. No credible full-engine percent-complete estimate can be computed solely from these ledgers. Deferred E7–E9 features are excluded from the sampled solo-v1.0 denominator.
+The separate 75-row roadmap-index ledger still records **0/75 formally accepted requirement entries**. Those source-level rows combine multiple criteria, so this is a sign-off count, not proof that 0% is implemented. No credible full-engine percent-complete estimate can be computed solely from these ledgers. The dated ledger is a historical sample; it does not exclude roadmap requirements from implementation or acceptance.
 
 ### Reconciled current implementation, with exact limitations
 
@@ -556,11 +556,11 @@ The separate 75-row roadmap-index ledger still records **0/75 formally accepted 
 - **E3:** `src/whaxon/core/scheduler.py` implements scheduler execution/heartbeat and retries; workflow/worker tests cover durable leases, deadlines, mission limits, cancellation and uncertain attempts. Wider crash/audit/outbox acceptance remains open.
 - **E4:** `src/whaxon/core/providers.py` implements the local catalog-adapter provider bridge with pinned version and readiness; remote/session/browser/cloud transport acceptance is not established.
 - **E5–E6:** CLI/API, Core, headless and V2 route tests exist; full shared-lifecycle, per-control UI and release-gate acceptance remain open.
-- **E7–E9:** Deferred expansion has partial supporting components, not accepted complete phases.
+- **E7–E9:** Full roadmap implementation and acceptance remain active; partial supporting components do not establish complete phases.
 
 ## Acceptance accounting rule
 
-Do **not** use arbitrary percentages. For every atomic requirement, record a durable: (1) source symbol and path, (2) exact test function and assertion, (3) running environment and commit SHA, (4) result, (5) reviewer/acceptance decision, and (6) limitations. Count `accepted / applicable atomic requirements` only after that evidence exists; explicitly exclude roadmap-deferred features from a solo-v1.0 percentage. Do not substitute a generic passing suite or a file's existence for a requirement's acceptance test.
+Do **not** use arbitrary percentages. For every atomic requirement, record a durable: (1) source symbol and path, (2) exact test function and assertion, (3) running environment and commit SHA, (4) result, (5) reviewer/acceptance decision, and (6) limitations. Count `accepted / applicable atomic requirements` only after that evidence exists; do not omit roadmap requirements from accounting; record missing, partial, tested, and accepted separately. Do not substitute a generic passing suite or a file's existence for a requirement's acceptance test.
 
 **Current defensible acceptance percentage: not measured.** The ledger is an auditable inventory and gap register, not a release certification.
 

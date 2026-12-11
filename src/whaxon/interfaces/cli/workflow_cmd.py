@@ -46,6 +46,11 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("capabilities", help="list registered Engine v2 capabilities")
     commands.add_parser("providers", help="inspect live provider readiness")
+    select_provider = commands.add_parser(
+        "select-provider", help="persist the provider selected for one capability",
+    )
+    select_provider.add_argument("--capability-id", required=True)
+    select_provider.add_argument("--provider-id", required=True)
     commands.add_parser("portfolio-audit", help="reconcile catalog and adapters (read-only)")
 
     mission = commands.add_parser("mission", help="manage missions")
@@ -185,16 +190,57 @@ def _parser() -> argparse.ArgumentParser:
     tool_propose.add_argument("--target", required=True, help="exact in-scope target")
     tool_propose.add_argument("--save", action="store_true",
                               help="persist only; approval and execution remain separate")
+    capability_propose = plan_commands.add_parser(
+        "propose-capability",
+        help="prepare any registered typed V2 capability plan from its manifest",
+    )
+    capability_propose.add_argument("--mission-id", required=True)
+    capability_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    capability_propose.add_argument("--capability-id", required=True)
+    capability_propose.add_argument("--target", required=True, help="exact in-scope target")
+    capability_inputs = capability_propose.add_mutually_exclusive_group()
+    capability_inputs.add_argument("--inputs-json", default="{}", help="JSON object validated against the provider manifest")
+    capability_inputs.add_argument("--inputs-file", type=Path, help="UTF-8 JSON object validated against the provider manifest")
+    capability_propose.add_argument("--save", action="store_true",
+                                    help="persist only; approval and execution remain separate")
+
     nemesis_propose = plan_commands.add_parser(
         "propose-nemesis", help="prepare one bounded, approved Nemesis packet probe",
     )
     nemesis_propose.add_argument("--mission-id", required=True)
     nemesis_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
     nemesis_propose.add_argument("--target", required=True, help="in-scope IPv4 literal")
-    nemesis_propose.add_argument("--protocol", required=True, choices=("tcp", "udp", "icmp"))
-    nemesis_propose.add_argument("--port", type=int, help="required for tcp/udp; forbidden for icmp")
+    nemesis_propose.add_argument(
+        "--protocol",
+        choices=("tcp", "udp", "icmp", "dns", "dhcp", "igmp", "ip", "ospf", "rip", "arp", "rarp", "ethernet"),
+        help="legacy shorthand; use --packet-spec-file for protocol-specific fields",
+    )
+    nemesis_propose.add_argument("--port", type=int, help="legacy shorthand destination port")
+    nemesis_propose.add_argument(
+        "--packet-spec-file", type=Path,
+        help="UTF-8 JSON packet specification; max 100 KB, protocol fields validated before planning",
+    )
     nemesis_propose.add_argument("--save", action="store_true",
                                  help="persist only; approval and execution remain separate")
+
+    session_command_propose = plan_commands.add_parser(
+        "propose-session-command",
+        help="prepare a plan-bound SSH or WMI command for review and approval",
+    )
+    session_command_propose.add_argument("--mission-id", required=True)
+    session_command_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    session_command_propose.add_argument("--target", required=True, help="exact in-scope hostname or IP")
+    session_command_propose.add_argument("--transport", required=True, choices=("ssh", "wmi"))
+    session_command_propose.add_argument("--username", required=True)
+    session_command_propose.add_argument("--command", dest="command_text", required=True)
+    session_command_propose.add_argument("--port", type=int,
+                                        help="SSH port or WMI SMB transport port")
+    session_command_propose.add_argument("--rpc-port-min", type=int,
+                                        help="required for WMI: approved DCOM RPC port-range start")
+    session_command_propose.add_argument("--rpc-port-max", type=int,
+                                        help="required for WMI: approved DCOM RPC port-range end")
+    session_command_propose.add_argument("--save", action="store_true",
+                                         help="persist only; approval and execution remain separate")
 
     dns_propose = plan_commands.add_parser(
         "propose-dns-recon", help="prepare a fixed passive-DNS V2 plan for review",
@@ -363,6 +409,12 @@ def _parser() -> argparse.ArgumentParser:
     resolve_attempt.add_argument("--actor", required=True)
     resolve_attempt.add_argument("--evidence-ref", required=True)
     resolve_attempt.add_argument("--note", required=True)
+    recover_result = plan_commands.add_parser(
+        "recover-provider-result",
+        help="recover an exact persisted provider result for an uncertain attempt without replay",
+    )
+    recover_result.add_argument("--id", required=True)
+    recover_result.add_argument("--attempt-id", required=True)
     rate = plan_commands.add_parser("rate-limit", help="set a durable minimum claim interval")
     rate.add_argument("--id", required=True)
     rate.add_argument("--min-spacing-seconds", type=float, required=True)
@@ -426,6 +478,12 @@ def main(args: list[str] | None = None) -> int:
             return 0
         if options.command == "providers":
             print(json.dumps(core.capability_inventory(), indent=2, sort_keys=True))
+            return 0
+        if options.command == "select-provider":
+            selection = core.select_provider(
+                options.capability_id, options.provider_id,
+            )
+            print(json.dumps(selection, indent=2, sort_keys=True))
             return 0
         if options.command == "portfolio-audit":
             print(json.dumps(core.capability_portfolio_audit(), indent=2, sort_keys=True))
@@ -530,11 +588,15 @@ def main(args: list[str] | None = None) -> int:
                 print(json.dumps({"approval_id": options.approval_id, "created": created}))
                 return 0
             if options.approval_command == "revoke":
-                revoked = core.revoke_workflow_approval(
+                result = core.revoke_workflow_approval(
                     options.id, options.approval_id, actor=options.actor,
+                    return_details=True,
                 )
-                print(json.dumps({"approval_id": options.approval_id, "revoked": revoked}))
-                return 0
+                print(json.dumps({
+                    "approval_id": options.approval_id,
+                    **result,
+                }, sort_keys=True))
+                return 0 if result["revoked"] and result["termination"]["stopped"] else 1
             if options.approval_command == "queue":
                 print(json.dumps(
                     core.workflow_approval_queue(limit=options.limit), indent=2, sort_keys=True,
@@ -596,12 +658,68 @@ def main(args: list[str] | None = None) -> int:
             print(json.dumps({**proposal, "created": bool(created)},
                              indent=2, sort_keys=True))
             return 0 if proposal.get("status") == "proposed" else 1
+        if options.command == "plan" and options.plan_command == "propose-capability":
+            from whaxon.core.workflow_proposals import propose_capability_workflow_plan
+
+            try:
+                raw_inputs = (
+                    options.inputs_file.read_text(encoding="utf-8")
+                    if options.inputs_file is not None else options.inputs_json
+                )
+                inputs = json.loads(raw_inputs)
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                print(json.dumps({
+                    "status": "blocked",
+                    "reason": f"invalid provider inputs: {exc}",
+                }, indent=2))
+                return 1
+            proposal = propose_capability_workflow_plan(
+                core, mission_id=options.mission_id, plan_id=options.id,
+                capability_id=options.capability_id, target=options.target,
+                inputs=inputs,
+            )
+            created = False
+            if options.save and proposal.get("status") == "proposed":
+                created = core.save_workflow_plan(
+                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
+                )
+            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
+            return 0 if proposal.get("status") == "proposed" else 1
+
+        if options.command == "plan" and options.plan_command == "propose-session-command":
+            from whaxon.core.session_v2 import propose_session_command_workflow_plan
+            proposal = propose_session_command_workflow_plan(
+                core, mission_id=options.mission_id, plan_id=options.id,
+                target=options.target, transport=options.transport,
+                username=options.username, command=options.command_text,
+                port=options.port, rpc_port_min=options.rpc_port_min,
+                rpc_port_max=options.rpc_port_max,
+            )
+            created = False
+            if options.save and proposal.get("status") == "proposed":
+                created = core.save_workflow_plan(
+                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
+                )
+            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
+            return 0 if proposal.get("status") == "proposed" else 1
         if options.command == "plan" and options.plan_command == "propose-nemesis":
             from whaxon.core.nemesis_provider import propose_nemesis_workflow_plan
+            packet_spec = None
+            if options.packet_spec_file is not None:
+                if options.protocol is not None or options.port is not None:
+                    raise ValueError("--packet-spec-file cannot be combined with --protocol or --port")
+                raw_spec = options.packet_spec_file.read_bytes()
+                if len(raw_spec) > 100_000:
+                    raise ValueError("Nemesis packet spec file exceeds the 100 KB limit")
+                packet_spec = json.loads(raw_spec.decode("utf-8"))
+                if not isinstance(packet_spec, dict):
+                    raise ValueError("Nemesis packet spec file must contain a JSON object")
+            elif options.protocol is None:
+                raise ValueError("specify --packet-spec-file or --protocol")
             proposal = propose_nemesis_workflow_plan(
                 core, mission_id=options.mission_id, plan_id=options.id,
                 target=options.target, protocol=options.protocol,
-                destination_port=options.port,
+                destination_port=options.port, packet_spec=packet_spec,
             )
             created = False
             if options.save and proposal.get("status") == "proposed":
@@ -866,6 +984,12 @@ def main(args: list[str] | None = None) -> int:
             )
             print(json.dumps(result, sort_keys=True))
             return 0
+        if options.command == "plan" and options.plan_command == "recover-provider-result":
+            result = core.recover_workflow_attempt_from_provider_job(
+                options.id, options.attempt_id,
+            )
+            print(json.dumps(result, sort_keys=True))
+            return 0
         if options.command == "plan" and options.plan_command == "rate-limit":
             core.configure_workflow_rate_limit(
                 options.id, min_spacing_s=options.min_spacing_seconds,
@@ -950,7 +1074,7 @@ def main(args: list[str] | None = None) -> int:
                 try:
                     broker_uid = _read_uid(BROKER_UID_FILE)
                     ipc_server = CoreAuthorizationIPCServer(
-                        core, allowed_client_uids={broker_uid},
+                        core, allowed_client_uids={broker_uid, 0},
                     )
                     ipc_thread = threading.Thread(
                         target=ipc_server.serve_forever, daemon=True,

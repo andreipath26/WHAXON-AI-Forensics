@@ -1,7 +1,9 @@
+import base64
 import hashlib
 import hmac
 import json
 import math
+import re
 import sqlite3
 import threading
 import time
@@ -59,6 +61,11 @@ CREATE TABLE IF NOT EXISTS engine_v2_execution_jobs (
     provider_id TEXT,
     provider_version TEXT,
     manifest_fingerprint TEXT
+);
+CREATE TABLE IF NOT EXISTS v2_provider_preferences (
+    capability_id TEXT PRIMARY KEY NOT NULL,
+    provider_id TEXT NOT NULL,
+    updated_at REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS engine_v2_provider_result_seals (
     attempt_id TEXT PRIMARY KEY, job_id TEXT NOT NULL, digest TEXT NOT NULL,
@@ -200,6 +207,14 @@ CREATE TABLE IF NOT EXISTS workflow_evidence_seals (
     version INTEGER NOT NULL DEFAULT 1, sealed_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_workflow_evidence_seals_job ON workflow_evidence_seals(job_id);
+CREATE TABLE IF NOT EXISTS workflow_partial_evidence_seals (
+    attempt_id TEXT PRIMARY KEY, job_id TEXT NOT NULL, artifact_id TEXT NOT NULL,
+    envelope_sha256 TEXT NOT NULL, context_digest TEXT NOT NULL,
+    seal_status TEXT NOT NULL CHECK(seal_status='partial_terminal'),
+    sealed_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_workflow_partial_evidence_job
+    ON workflow_partial_evidence_seals(job_id);
 """
 
 
@@ -338,11 +353,395 @@ def _signature_for(kind: str, data: dict) -> str:
     blob = _json.dumps(data or {}, sort_keys=True, default=str)
     return "data:" + _hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
+
+_SENSITIVE_COLUMNS = {
+    "jobs": ("target", "error"),
+    "lines": ("text",),
+    "findings": ("data_json", "raw_line", "enrichment_json", "verification_reason"),
+    "coverage": ("target", "detail"),
+    "sessions": ("host", "info_json"),
+    "evidence": ("path", "note"),
+    "ai_runs": ("goal", "error", "phase_history", "pending_question", "owner"),
+    "ai_run_steps": ("action_json", "result_json"),
+    "approvals": ("user", "answer", "note"),
+    "missions": ("objective", "metadata_json"),
+    "workflow_plans": ("plan_json",),
+    "workflow_tasks": ("target", "inputs_json", "permissions_json", "result_json", "error"),
+    "workflow_approvals": ("actor", "binding_json"),
+    "workflow_events": ("detail_json",),
+    "workflow_attempt_reconciliations": ("actor", "evidence_ref", "note"),
+    "task_attempts": ("result_json", "error"),
+}
+_SENSITIVE_PRIMARY_KEYS = {
+    "jobs": ("id",), "lines": ("job_id", "seq"), "findings": ("job_id", "seq"),
+    "coverage": ("job_id", "seq"), "sessions": ("id",), "evidence": ("job_id", "seq"),
+    "ai_runs": ("id",), "ai_run_steps": ("run_id", "seq"), "approvals": ("run_id", "seq"),
+    "missions": ("id",), "workflow_plans": ("id",), "workflow_tasks": ("id",),
+    "workflow_approvals": ("approval_id",), "workflow_events": ("id",),
+    "workflow_attempt_reconciliations": ("attempt_id",), "task_attempts": ("id",),
+}
+_ENCRYPTED_COLUMN_PREFIX = "whaxon:encrypted-column:"
+
+
+class _SensitiveRow:
+    def __init__(self, names, values):
+        self._names = tuple(names)
+        self._values = tuple(values)
+        self._by_name = dict(zip(self._names, self._values, strict=True))
+
+    def __getitem__(self, key):
+        return self._values[key] if isinstance(key, int) else self._by_name[key]
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def __len__(self):
+        return len(self._values)
+
+    def keys(self):
+        return self._names
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (KeyError, IndexError, TypeError):
+            return default
+
+
+
+def _sql_split_top_level(source, delimiter=","):
+    """Split a SQL fragment while respecting strings, comments and nested expressions."""
+    parts, start, depth = [], 0, 0
+    quote = None
+    bracket = line_comment = block_comment = False
+    i = 0
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if char == "\n": line_comment = False
+            i += 1; continue
+        if block_comment:
+            if char == "*" and nxt == "/": block_comment = False; i += 2
+            else: i += 1
+            continue
+        if quote:
+            if char == quote:
+                if nxt == quote: i += 2; continue
+                quote = None
+            elif char == "\\" and quote == "'": i += 2; continue
+            i += 1; continue
+        if bracket:
+            if char == "]":
+                if nxt == "]": i += 2; continue
+                bracket = False
+            i += 1; continue
+        if char == "-" and nxt == "-": line_comment = True; i += 2; continue
+        if char == "/" and nxt == "*": block_comment = True; i += 2; continue
+        if char in ("'", '"', chr(96)): quote = char; i += 1; continue
+        if char == "[": bracket = True; i += 1; continue
+        if char == "(": depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0: raise ValueError("Unbalanced SQL parentheses")
+        elif char == delimiter and depth == 0:
+            parts.append(source[start:i].strip()); start = i + 1
+        i += 1
+    if quote or bracket or block_comment or depth:
+        raise ValueError("Unbalanced SQL fragment")
+    parts.append(source[start:].strip())
+    return parts
+
+
+def _sql_count_placeholders(source):
+    """Count anonymous ? binds only; quoted/commented question marks are text."""
+    count = 0
+    quote = None
+    bracket = line_comment = block_comment = False
+    i = 0
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if char == "\n": line_comment = False
+            i += 1; continue
+        if block_comment:
+            if char == "*" and nxt == "/": block_comment = False; i += 2
+            else: i += 1
+            continue
+        if quote:
+            if char == quote:
+                if nxt == quote: i += 2; continue
+                quote = None
+            elif char == "\\" and quote == "'": i += 2; continue
+            i += 1; continue
+        if bracket:
+            if char == "]":
+                if nxt == "]": i += 2; continue
+                bracket = False
+            i += 1; continue
+        if char == "-" and nxt == "-": line_comment = True; i += 2; continue
+        if char == "/" and nxt == "*": block_comment = True; i += 2; continue
+        if char in ("'", '"', chr(96)): quote = char; i += 1; continue
+        if char == "[": bracket = True; i += 1; continue
+        if char == "?":
+            if nxt.isdigit(): raise ValueError("Numbered parameters are unsupported for sensitive writes")
+            count += 1
+        i += 1
+    if quote or bracket or block_comment: raise ValueError("Unbalanced SQL fragment")
+    return count
+
+
+def _sql_matching_paren(source, opening):
+    if opening >= len(source) or source[opening] != "(": raise ValueError("Expected opening parenthesis")
+    depth = 0
+    quote = None
+    bracket = line_comment = block_comment = False
+    i = opening
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if char == "\n": line_comment = False
+            i += 1; continue
+        if block_comment:
+            if char == "*" and nxt == "/": block_comment = False; i += 2
+            else: i += 1
+            continue
+        if quote:
+            if char == quote:
+                if nxt == quote: i += 2; continue
+                quote = None
+            elif char == "\\" and quote == "'": i += 2; continue
+            i += 1; continue
+        if bracket:
+            if char == "]":
+                if nxt == "]": i += 2; continue
+                bracket = False
+            i += 1; continue
+        if char == "-" and nxt == "-": line_comment = True; i += 2; continue
+        if char == "/" and nxt == "*": block_comment = True; i += 2; continue
+        if char in ("'", '"', chr(96)): quote = char; i += 1; continue
+        if char == "[": bracket = True; i += 1; continue
+        if char == "(": depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    raise ValueError("Unbalanced SQL parentheses")
+
+
+def _sql_find_top_level_keyword(source, keyword):
+    depth = 0
+    quote = None
+    bracket = line_comment = block_comment = False
+    upper, target, i = source.upper(), keyword.upper(), 0
+    while i < len(source):
+        char = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if char == "\n": line_comment = False
+            i += 1; continue
+        if block_comment:
+            if char == "*" and nxt == "/": block_comment = False; i += 2
+            else: i += 1
+            continue
+        if quote:
+            if char == quote:
+                if nxt == quote: i += 2; continue
+                quote = None
+            elif char == "\\" and quote == "'": i += 2; continue
+            i += 1; continue
+        if bracket:
+            if char == "]":
+                if nxt == "]": i += 2; continue
+                bracket = False
+            i += 1; continue
+        if char == "-" and nxt == "-": line_comment = True; i += 2; continue
+        if char == "/" and nxt == "*": block_comment = True; i += 2; continue
+        if char in ("'", '"', chr(96)): quote = char; i += 1; continue
+        if char == "[": bracket = True; i += 1; continue
+        if char == "(": depth += 1; i += 1; continue
+        if char == ")":
+            depth -= 1
+            if depth < 0: raise ValueError("Unbalanced SQL parentheses")
+            i += 1; continue
+        if depth == 0 and upper.startswith(target, i):
+            before = source[i - 1] if i else " "
+            after = source[i + len(target)] if i + len(target) < len(source) else " "
+            if not (before.isalnum() or before == "_") and not (after.isalnum() or after == "_"): return i
+        i += 1
+    if quote or bracket or block_comment or depth: raise ValueError("Unbalanced SQL fragment")
+    return None
+
+
+def _sql_parse_sensitive_insert(sql):
+    match = re.match(r"\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO)\s+([A-Za-z_][A-Za-z0-9_]*)", sql, re.I)
+    if not match: return None
+    table, position = match.group(1).lower(), match.end()
+    while position < len(sql) and sql[position].isspace(): position += 1
+    columns = None
+    if position < len(sql) and sql[position] == "(":
+        end = _sql_matching_paren(sql, position)
+        columns = [p.strip().strip('"[]') for p in _sql_split_top_level(sql[position + 1:end])]
+        position = end + 1
+    while position < len(sql) and sql[position].isspace(): position += 1
+    values = re.match(r"VALUES\b", sql[position:], re.I)
+    if not values: return None
+    position += values.end()
+    while position < len(sql) and sql[position].isspace(): position += 1
+    if position >= len(sql) or sql[position] != "(": return None
+    end = _sql_matching_paren(sql, position)
+    if sql[end + 1:].strip() not in ("", ";"): return None
+    return table, columns, _sql_split_top_level(sql[position + 1:end])
+
+
+def _sql_parse_sensitive_update(sql):
+    match = re.match(r"\s*UPDATE(?:\s+OR\s+\w+)?\s+([A-Za-z_][A-Za-z0-9_]*)\s+SET\b", sql, re.I)
+    if not match: return None
+    where_start = _sql_find_top_level_keyword(sql, "WHERE")
+    if where_start is None or where_start < match.end(): return None
+    table = match.group(1).lower()
+    assignments = sql[match.end():where_start].strip()
+    where = sql[where_start + len("WHERE"):].strip()
+    if where.endswith(";"): where = where[:-1].rstrip()
+    if not assignments or not where or _sql_find_top_level_keyword(where, "RETURNING") is not None: return None
+    return table, assignments, where
+
+
+class _SensitiveBatch:
+    def __init__(self, statements):
+        self.statements = statements
+
+
+class _SensitiveCursor(sqlite3.Cursor):
+    @property
+    def rowcount(self):
+        override = getattr(self, "_sensitive_rowcount_override", None)
+        return super().rowcount if override is None else override
+
+    def execute(self, sql, parameters=()):
+        self._sensitive_rowcount_override = None
+        store = self.connection._store
+        sql = store._rewrite_sensitive_scalar_subqueries(sql)
+        store._validate_sensitive_projection_shapes(sql)
+        sql = store._include_identity_columns(sql)
+        self._store_sql = sql
+        self._store_params = parameters
+        deferred_index = store._defer_autoincrement_sensitive_insert(sql, parameters, self.connection)
+        if deferred_index is not None:
+            values = list(parameters)
+            plaintext = values[deferred_index]
+            values[deferred_index] = ""
+            own_tx = not self.connection.in_transaction
+            savepoint = "whaxon_sensitive_insert"
+            if own_tx:
+                super().execute("BEGIN IMMEDIATE")
+            else:
+                super().execute("SAVEPOINT " + savepoint)
+            try:
+                super().execute(sql, tuple(values))
+                event_id = self.lastrowid
+                sealed = store._seal_sensitive_cell("workflow_events", "detail_json", {"id": event_id}, plaintext)
+                super().execute("UPDATE workflow_events SET detail_json=? WHERE id=?", (sealed, event_id))
+                if own_tx:
+                    super().execute("COMMIT")
+                else:
+                    super().execute("RELEASE SAVEPOINT " + savepoint)
+                return self
+            except Exception:
+                if own_tx:
+                    super().execute("ROLLBACK")
+                else:
+                    super().execute("ROLLBACK TO SAVEPOINT " + savepoint)
+                    super().execute("RELEASE SAVEPOINT " + savepoint)
+                raise
+        protected = store._protect_sensitive_write(self.connection, sql, parameters)
+        if not isinstance(protected, _SensitiveBatch):
+            return super().execute(sql, protected)
+        own_transaction = not self.connection.in_transaction
+        savepoint = "whaxon_sensitive_batch"
+        total_rowcount = 0
+        try:
+            if own_transaction:
+                super().execute("BEGIN IMMEDIATE")
+            else:
+                super().execute("SAVEPOINT " + savepoint)
+            for statement, bound in protected.statements:
+                super().execute(statement, bound)
+                if self.rowcount > 0:
+                    total_rowcount += self.rowcount
+            if own_transaction:
+                super().execute("COMMIT")
+            else:
+                super().execute("RELEASE SAVEPOINT " + savepoint)
+            self._sensitive_rowcount_override = total_rowcount
+            return self
+        except Exception:
+            self._sensitive_rowcount_override = None
+            if own_transaction:
+                if self.connection.in_transaction:
+                    super().execute("ROLLBACK")
+            else:
+                super().execute("ROLLBACK TO SAVEPOINT " + savepoint)
+                super().execute("RELEASE SAVEPOINT " + savepoint)
+            raise
+
+    def executemany(self, sql, seq_of_parameters):
+        for parameters in seq_of_parameters:
+            self.execute(sql, parameters)
+        return self
+
+    def _decode(self, row):
+        if row is None:
+            return None
+        names = [item[0] for item in self.description or ()]
+        values = list(row)
+        row_values = dict(zip(names, values, strict=True))
+        visible = [(name, value) for name, value in zip(names, values, strict=True) if not name.startswith("__whaxon_pk_")]
+        output_names = [name for name, _ in visible]
+        output_values = []
+        for name, value in visible:
+            if isinstance(value, str) and value.startswith(_ENCRYPTED_COLUMN_PREFIX):
+                value = self.connection._store._decrypt_sensitive_cell(value, selected_column=name, row_values=row_values, query=getattr(self, "_store_sql", ""))
+            output_values.append(value)
+        return _SensitiveRow(output_names, output_values)
+
+    def fetchone(self):
+        return self._decode(super().fetchone())
+
+    def fetchmany(self, size=None):
+        rows = super().fetchmany() if size is None else super().fetchmany(size)
+        return [self._decode(row) for row in rows]
+
+    def fetchall(self):
+        return [self._decode(row) for row in super().fetchall()]
+
+    def __iter__(self):
+        while True:
+            row = self.fetchone()
+            if row is None:
+                break
+            yield row
+
+
+class _SensitiveConnection(sqlite3.Connection):
+    def cursor(self, factory=None):
+        return super().cursor(factory=factory or _SensitiveCursor)
+
+    def execute(self, sql, parameters=()):
+        return self.cursor().execute(sql, parameters)
+
+    def executemany(self, sql, seq_of_parameters):
+        return self.cursor().executemany(sql, seq_of_parameters)
+
+
 class JobStore:
     def __init__(self, db_path):
         self.path = Path(db_path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
+        self._vault = None
         c = self._conn()
         try:
             c.executescript(SCHEMA)
@@ -440,12 +839,783 @@ class JobStore:
                 "plan_id TEXT PRIMARY KEY, auth_epoch INTEGER NOT NULL DEFAULT 1, "
                 "revocation_in_flight INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL)"
             )
+            sensitive_migrated = self._migrate_sensitive_columns(c)
         finally: c.close()
+        if sensitive_migrated:
+            maintenance = sqlite3.connect(self.path, timeout=10.0, isolation_level=None)
+            try:
+                maintenance.execute("PRAGMA secure_delete=ON")
+                maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                maintenance.execute("VACUUM")
+                maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                maintenance.execute(
+                    "UPDATE sensitive_column_migrations SET vacuumed_at=? "
+                    "WHERE migration_id='a230-field-encryption-v1'",
+                    (time.time(),),
+                )
+                maintenance.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            finally:
+                maintenance.close()
+    def _migrate_sensitive_columns(self, connection):
+        """Encrypt legacy plaintext cells and report whether VACUUM is pending."""
+        from .sensitive_vault import SensitiveVaultError
+
+        raw = sqlite3.Connection.cursor(connection)
+        changed = False
+        migrated_rows = 0
+        encrypted_found = False
+        vacuum_required = False
+        try:
+            raw.execute("BEGIN IMMEDIATE")
+            raw.execute(
+                "CREATE TABLE IF NOT EXISTS sensitive_column_key_state ("
+                "singleton INTEGER PRIMARY KEY CHECK(singleton=1), "
+                "key_id TEXT NOT NULL, envelope_version INTEGER NOT NULL, updated_at REAL NOT NULL)"
+            )
+            raw.execute(
+                "CREATE TABLE IF NOT EXISTS sensitive_column_migrations ("
+                "migration_id TEXT PRIMARY KEY, completed_at REAL NOT NULL, "
+                "key_id TEXT NOT NULL, row_count INTEGER NOT NULL, vacuumed_at REAL)"
+            )
+            try:
+                raw.execute("ALTER TABLE sensitive_column_migrations ADD COLUMN vacuumed_at REAL")
+            except sqlite3.OperationalError:
+                pass
+
+            key_state = raw.execute(
+                "SELECT key_id, envelope_version FROM sensitive_column_key_state WHERE singleton=1"
+            ).fetchone()
+            migration = raw.execute(
+                "SELECT key_id, vacuumed_at FROM sensitive_column_migrations "
+                "WHERE migration_id='a230-field-encryption-v1'"
+            ).fetchone()
+
+            for table, columns in _SENSITIVE_COLUMNS.items():
+                pk = _SENSITIVE_PRIMARY_KEYS[table]
+                present = {row[1] for row in raw.execute(f"PRAGMA table_info({table})").fetchall()}
+                if not set(pk).issubset(present):
+                    continue
+                for column in columns:
+                    if column not in present:
+                        continue
+                    select_cols = ", ".join([*pk, column])
+                    rows = raw.execute(
+                        f"SELECT {select_cols} FROM {table} "
+                        f"WHERE {column} IS NOT NULL AND {column} != ''"
+                    ).fetchall()
+                    for row in rows:
+                        value = row[column]
+                        identity_values = {key: row[key] for key in pk}
+                        identity = self._row_identity(table, identity_values)
+                        if isinstance(value, str) and value.startswith(_ENCRYPTED_COLUMN_PREFIX):
+                            envelope = json.loads(
+                                base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True)
+                            )
+                            context = envelope.get("context", {})
+                            if (
+                                context.get("table") != table
+                                or context.get("column") != column
+                                or context.get("row_id") != identity
+                            ):
+                                raise SensitiveVaultError(
+                                    "Existing encrypted column has invalid row binding"
+                                )
+                            self._sensitive_vault().open_column(
+                                value, table=table, column=column, row_id=identity
+                            )
+                            encrypted_found = True
+                            continue
+                        sealed = self._seal_sensitive_cell(
+                            table, column, identity_values, value
+                        )
+                        where = " AND ".join(f"{key}=?" for key in pk)
+                        raw.execute(
+                            f"UPDATE {table} SET {column}=? WHERE {where}",
+                            (sealed, *(identity_values[key] for key in pk)),
+                        )
+                        changed = True
+                        migrated_rows += 1
+
+            if changed or encrypted_found:
+                vault = self._sensitive_vault()
+                if key_state is not None:
+                    if key_state["key_id"] != vault.key_id:
+                        raise SensitiveVaultError(
+                            "Sensitive database key differs from the configured vault key"
+                        )
+                    if key_state["envelope_version"] != 1:
+                        raise SensitiveVaultError(
+                            "Unsupported sensitive database envelope version"
+                        )
+                else:
+                    raw.execute(
+                        "INSERT INTO sensitive_column_key_state "
+                        "(singleton, key_id, envelope_version, updated_at) VALUES (1, ?, 1, ?)",
+                        (vault.key_id, time.time()),
+                    )
+
+                if migration is not None and migration["key_id"] != vault.key_id:
+                    raise SensitiveVaultError(
+                        "Sensitive database migration key differs from the configured vault key"
+                    )
+                if changed or migration is None:
+                    raw.execute(
+                        "INSERT INTO sensitive_column_migrations "
+                        "(migration_id, completed_at, key_id, row_count, vacuumed_at) "
+                        "VALUES ('a230-field-encryption-v1', ?, ?, ?, NULL) "
+                        "ON CONFLICT(migration_id) DO UPDATE SET "
+                        "completed_at=excluded.completed_at, key_id=excluded.key_id, "
+                        "row_count=excluded.row_count, vacuumed_at=NULL",
+                        (time.time(), vault.key_id, migrated_rows),
+                    )
+                    migration = {"key_id": vault.key_id, "vacuumed_at": None}
+                vacuum_required = migration["vacuumed_at"] is None
+
+            # A prior process can stop after encrypting and deleting the last
+            # affected row but before VACUUM. The durable marker still requires
+            # compaction to remove any old plaintext pages from the live file.
+            if migration is not None and migration["vacuumed_at"] is None:
+                vacuum_required = True
+
+            raw.execute("COMMIT")
+        except Exception:
+            try:
+                raw.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        finally:
+            raw.close()
+        return vacuum_required
+
+    def _sensitive_vault(self):
+        if self._vault is None:
+            from .sensitive_vault import SensitiveEvidenceVault
+            try:
+                self._vault = SensitiveEvidenceVault(self.path.parent / "sensitive-evidence")
+            except Exception as exc:
+                from .sensitive_vault import SensitiveVaultError
+                raise SensitiveVaultError("Sensitive JobStore data is locked: configure WHAXON_SENSITIVE_VAULT_KEY_FILE with the operator-managed key") from exc
+        return self._vault
+
+    @staticmethod
+    def _row_identity(table, values):
+        keys = _SENSITIVE_PRIMARY_KEYS.get(table)
+        if not keys:
+            raise ValueError(f"No primary key configured for sensitive table {table}")
+        identity = {}
+        for key in keys:
+            hidden = f"__whaxon_pk_{table}_{key}"
+            if hidden in values:
+                identity[key] = values[hidden]
+            elif key in values:
+                identity[key] = values[key]
+            else:
+                raise ValueError(f"Cannot bind sensitive {table} value to its row identity")
+        if any(value is None for value in identity.values()):
+            raise ValueError(f"Cannot bind sensitive {table} value to a complete row identity")
+        return json.dumps(identity, sort_keys=True, separators=(",", ":"), default=str)
+
+    def _seal_sensitive_cell(self, table, column, row_values, value):
+        if value is None or value == "":
+            return value
+        if isinstance(value, bytes):
+            value = value.decode("utf-8")
+        if not isinstance(value, str):
+            value = str(value)
+        identity = self._row_identity(table, row_values)
+        return self._sensitive_vault().seal_column(value, table=table, column=column, row_id=identity)
+
+    def _rewrite_sensitive_scalar_subqueries(self, sql):
+        # Rewrite direct sensitive projections at every SELECT scope, including
+        # scalar subqueries, CTE bodies, and derived-table projections. The
+        # source PK is passed to the registered SQL function, so row binding
+        # remains exact even when the outer query has no row identity.
+        aggregate_pattern = re.compile(
+            r"(?P<head>\bSELECT\s+)(?P<aggregate>MIN|MAX|SUM|AVG)"
+            r"\s*\(\s*(?P<qual>[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+            r"(?P<column>[A-Za-z_][A-Za-z0-9_]*)\s*\)"
+            r"(?:\s+(?:AS\s+)?(?P<out>[A-Za-z_][A-Za-z0-9_]*))?"
+            r"(?P<gap>\s+FROM\s+)"
+            r"(?P<table>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+(?:AS\s+)?(?P<alias>[A-Za-z_][A-Za-z0-9_]*))?",
+            re.IGNORECASE,
+        )
+        count_distinct_pattern = re.compile(
+            r"(?P<head>\bSELECT\s+)COUNT\s*\(\s*DISTINCT\s+"
+            r"(?P<qual>[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+            r"(?P<column>[A-Za-z_][A-Za-z0-9_]*)\s*\)"
+            r"(?:\s+(?:AS\s+)?(?P<out>[A-Za-z_][A-Za-z0-9_]*))?"
+            r"(?P<gap>\s+FROM\s+)"
+            r"(?P<table>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+(?:AS\s+)?(?P<alias>[A-Za-z_][A-Za-z0-9_]*))?",
+            re.IGNORECASE,
+        )
+        select_pattern = re.compile(
+            r"(?P<head>\bSELECT\s+(?:DISTINCT\s+)?)"
+            r"(?P<qual>[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+            r"(?P<column>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+(?:AS\s+)?(?P<out>[A-Za-z_][A-Za-z0-9_]*))?"
+            r"(?P<gap>\s+FROM\s+)"
+            r"(?P<table>[A-Za-z_][A-Za-z0-9_]*)"
+            r"(?:\s+(?:AS\s+)?(?P<alias>[A-Za-z_][A-Za-z0-9_]*))?",
+            re.IGNORECASE,
+        )
+        reserved = {
+            "where", "join", "left", "right", "inner", "outer", "cross",
+            "full", "order", "group", "limit", "offset", "on", "union",
+            "intersect", "except", "having", "window", "returning",
+        }
+
+        def replace_aggregate(match):
+            column = match.group("column").lower()
+            table = match.group("table").lower()
+            raw_alias = (match.group("alias") or "").lower()
+            has_alias = bool(raw_alias and raw_alias not in reserved)
+            alias = raw_alias if has_alias else table
+            if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+                return match.group(0)
+            qualifier = match.group("qual")
+            source = qualifier.rstrip().rstrip(".").strip() if qualifier else alias
+            tail = sql[match.end():]
+            next_select = re.search(r"\bSELECT\b", tail, re.IGNORECASE)
+            scope_tail = tail[:next_select.start()] if next_select else tail
+            if not qualifier and re.search(r"\bJOIN\b", scope_tail, re.IGNORECASE):
+                return match.group(0)
+            args = [repr(table), repr(column), source + "." + column]
+            args.extend(source + "." + key for key in _SENSITIVE_PRIMARY_KEYS[table])
+            expression = match.group("aggregate") + "(whaxon_decrypt(" + ", ".join(args) + "))"
+            output_name = match.group("out")
+            if output_name:
+                expression += " AS " + output_name
+            else:
+                expression += " AS \"" + match.group("aggregate") + "(" + column + ")\""
+            return match.group("head") + expression + match.group("gap") + match.group("table") + ((" " + match.group("alias")) if match.group("alias") else "")
+
+        sql = aggregate_pattern.sub(replace_aggregate, sql)
+
+        def replace_count_distinct(match):
+            column = match.group("column").lower()
+            table = match.group("table").lower()
+            raw_alias = (match.group("alias") or "").lower()
+            has_alias = bool(raw_alias and raw_alias not in reserved)
+            alias = raw_alias if has_alias else table
+            if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+                return match.group(0)
+            qualifier = match.group("qual")
+            source = qualifier.rstrip().rstrip(".").strip() if qualifier else alias
+            tail = sql[match.end():]
+            next_select = re.search(r"\bSELECT\b", tail, re.IGNORECASE)
+            scope_tail = tail[:next_select.start()] if next_select else tail
+            if not qualifier and re.search(r"\bJOIN\b", scope_tail, re.IGNORECASE):
+                return match.group(0)
+            args = [repr(table), repr(column), source + "." + column]
+            args.extend(source + "." + key for key in _SENSITIVE_PRIMARY_KEYS[table])
+            expression = "COUNT(DISTINCT whaxon_decrypt(" + ", ".join(args) + "))"
+            output_name = match.group("out")
+            expression += (" AS " + output_name) if output_name else " AS \"COUNT(DISTINCT " + column + ")\""
+            return match.group("head") + expression + match.group("gap") + match.group("table") + ((" " + match.group("alias")) if match.group("alias") else "")
+
+        sql = count_distinct_pattern.sub(replace_count_distinct, sql)
+
+        def replace(match):
+            column = match.group("column").lower()
+            table = match.group("table").lower()
+            raw_alias = (match.group("alias") or "").lower()
+            has_alias = bool(raw_alias and raw_alias not in reserved)
+            alias = raw_alias if has_alias else table
+            if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+                return match.group(0)
+            qualifier = match.group("qual")
+            source = qualifier.rstrip().rstrip(".").strip() if qualifier else alias
+            # An unqualified field in a joined query has ambiguous provenance.
+            # Do not guess its source table.
+            tail = sql[match.end():]
+            next_select = re.search(r"\bSELECT\b", tail, re.IGNORECASE)
+            scope_tail = tail[:next_select.start()] if next_select else tail
+            if not qualifier and re.search(r"\bJOIN\b", scope_tail, re.IGNORECASE):
+                return match.group(0)
+            keys = _SENSITIVE_PRIMARY_KEYS[table]
+            args = [repr(table), repr(column), source + "." + column]
+            args.extend(source + "." + key for key in keys)
+            output_name = match.group("out") or column
+            # Retain the selected column name for outer CTE/derived references.
+            return (
+                match.group("head")
+                + "whaxon_decrypt(" + ", ".join(args) + ") AS " + output_name
+                + match.group("gap") + match.group("table")
+                + ((" " + match.group("alias")) if match.group("alias") else "")
+            )
+
+        return select_pattern.sub(replace, sql)
+
+    def _sql_decrypt(self, table, column, value, *primary_key_values):
+        from .sensitive_vault import SensitiveVaultError
+        table = str(table).lower()
+        column = str(column).lower()
+        if table not in _SENSITIVE_COLUMNS or column not in _SENSITIVE_COLUMNS[table]:
+            raise SensitiveVaultError("SQL decrypt requested for an unclassified column")
+        if not isinstance(value, str) or not value.startswith(_ENCRYPTED_COLUMN_PREFIX):
+            return value
+        keys = _SENSITIVE_PRIMARY_KEYS[table]
+        if len(primary_key_values) != len(keys):
+            raise SensitiveVaultError("SQL decrypt requires the complete source primary key")
+        identity = self._row_identity(table, dict(zip(keys, primary_key_values, strict=True)))
+        envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
+        context = envelope.get("context", {})
+        if context.get("table") != table or context.get("column") != column or context.get("row_id") != identity:
+            raise SensitiveVaultError("SQL decrypt source row does not match encrypted context")
+        return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
+
+    def _include_identity_columns(self, sql):
+        start = re.match(r"\s*SELECT\s+(DISTINCT\s+)?", sql, re.IGNORECASE)
+        if not start:
+            return sql
+        distinct = start.group(1)
+        projection_start = start.end()
+        quote = None
+        depth = 0
+        from_start = None
+        i = projection_start
+        while i < len(sql):
+            char = sql[i]
+            if quote:
+                if char == quote:
+                    if i + 1 < len(sql) and sql[i + 1] == quote:
+                        i += 2
+                        continue
+                    quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth = max(0, depth - 1)
+            elif depth == 0 and sql[i:i + 4].upper() == "FROM":
+                before_ok = i == 0 or not (sql[i - 1].isalnum() or sql[i - 1] == "_")
+                after_ok = i + 4 == len(sql) or not (sql[i + 4].isalnum() or sql[i + 4] == "_")
+                if before_ok and after_ok:
+                    from_start = i
+                    break
+            i += 1
+        if from_start is None:
+            return sql
+        projection = sql[projection_start:from_start].strip()
+        remainder = sql[from_start + 4:].lstrip()
+        # Only direct sources in this SELECT may supply hidden primary keys.
+        # Nested subqueries can reference the same sensitive table under a
+        # different alias; counting them here would suppress valid identity
+        # projection for the outer source.
+        top_level_remainder = []
+        depth = 0
+        quote = None
+        index = 0
+        while index < len(remainder):
+            char = remainder[index]
+            if quote:
+                top_level_remainder.append(" ")
+                if char == quote:
+                    if index + 1 < len(remainder) and remainder[index + 1] == quote:
+                        top_level_remainder.append(" ")
+                        index += 2
+                        continue
+                    quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+                top_level_remainder.append(" ")
+            elif char == "(":
+                depth += 1
+                top_level_remainder.append(" ")
+            elif char == ")":
+                depth = max(0, depth - 1)
+                top_level_remainder.append(" ")
+            else:
+                top_level_remainder.append(char if depth == 0 else " ")
+            index += 1
+        table_matches = []
+        refs = re.finditer(
+            r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_]*))?",
+            "FROM " + "".join(top_level_remainder), re.IGNORECASE,
+        )
+        reserved = {"where", "join", "left", "right", "inner", "outer", "cross", "full", "on", "order", "group", "limit", "offset", "union", "having"}
+        for found in refs:
+            table = found.group(1).lower()
+            alias = (found.group(2) or table).lower()
+            if alias in reserved:
+                alias = table
+            if table in _SENSITIVE_COLUMNS and (table, alias) not in table_matches:
+                table_matches.append((table, alias))
+        if not table_matches:
+            return sql
+        projection_lower = projection.lower()
+        wildcard = projection == "*" or any(
+            re.search(r"\b" + re.escape(alias) + r"\s*\.\s*\*", projection_lower)
+            for _, alias in table_matches
+        )
+        sensitive_projected = []
+        for table, alias in table_matches:
+            if wildcard:
+                sensitive_projected.append((table, alias))
+                continue
+            for column in _SENSITIVE_COLUMNS[table]:
+                if re.search(r"(?:\b" + re.escape(alias) + r"\s*\.\s*|\b)" + re.escape(column) + r"\b", projection_lower):
+                    sensitive_projected.append((table, alias))
+                    break
+        if not sensitive_projected:
+            return sql
+        # The current hidden-key labels are table-scoped. If a sensitive table
+        # appears through multiple aliases, injecting one of those aliases'
+        # keys could bind ciphertext from the other alias to the wrong row.
+        # Leave the query shape untouched; strict decoding will fail closed.
+        sensitive_tables = {table for table, _ in sensitive_projected}
+        for table in sensitive_tables:
+            aliases = {alias for candidate, alias in table_matches if candidate == table}
+            if len(aliases) > 1:
+                return sql
+        top_level_projection = []
+        projection_depth = 0
+        projection_quote = None
+        for char in projection:
+            if projection_quote:
+                top_level_projection.append(" ")
+                if char == projection_quote:
+                    projection_quote = None
+            elif char in ("'", '"', "`"):
+                projection_quote = char
+                top_level_projection.append(" ")
+            elif char == "(":
+                projection_depth += 1
+                top_level_projection.append(" ")
+            elif char == ")":
+                projection_depth = max(0, projection_depth - 1)
+                top_level_projection.append(" ")
+            else:
+                top_level_projection.append(char if projection_depth == 0 else " ")
+        if distinct or re.search(
+            r"\b(GROUP\s+BY|UNION|INTERSECT|EXCEPT|HAVING)\b",
+            "".join(top_level_remainder), re.IGNORECASE,
+        ):
+            return sql
+        if re.search(
+            r"\b(COUNT|SUM|AVG|MIN|MAX)\s*\(",
+            "".join(top_level_projection), re.IGNORECASE,
+        ):
+            return sql
+        selected = projection
+        for table, alias in sensitive_projected:
+            for key in _SENSITIVE_PRIMARY_KEYS[table]:
+                hidden = "__whaxon_pk_" + table + "_" + key
+                if hidden not in projection:
+                    selected += ", " + alias + "." + key + " AS " + hidden
+        return sql[:projection_start] + selected + " " + sql[from_start:]
+
+    def _validate_sensitive_projection_shapes(self, sql):
+        start = re.match(r"\s*SELECT\s+(?:DISTINCT\s+)?", sql, re.IGNORECASE)
+        if not start:
+            return
+        projection_start = start.end()
+        quote = None
+        depth = 0
+        from_start = None
+        i = projection_start
+        while i < len(sql):
+            char = sql[i]
+            if quote:
+                if char == quote:
+                    if i + 1 < len(sql) and sql[i + 1] == quote:
+                        i += 2
+                        continue
+                    quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth = max(0, depth - 1)
+            elif depth == 0 and sql[i:i + 4].upper() == "FROM":
+                before_ok = i == 0 or not (sql[i - 1].isalnum() or sql[i - 1] == "_")
+                after_ok = i + 4 == len(sql) or not (sql[i + 4].isalnum() or sql[i + 4] == "_")
+                if before_ok and after_ok:
+                    from_start = i
+                    break
+            i += 1
+        if from_start is None:
+            return
+        projection = sql[projection_start:from_start]
+        parts = []
+        quote = None
+        depth = 0
+        part_start = 0
+        i = 0
+        while i < len(projection):
+            char = projection[i]
+            if quote:
+                if char == quote:
+                    if i + 1 < len(projection) and projection[i + 1] == quote:
+                        i += 2
+                        continue
+                    quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth = max(0, depth - 1)
+            elif char == "," and depth == 0:
+                parts.append(projection[part_start:i].strip())
+                part_start = i + 1
+            i += 1
+        parts.append(projection[part_start:].strip())
+
+        from .sensitive_vault import SensitiveVaultError
+        for expression in parts:
+            # Generated decrypt calls carry the exact source PK and authenticate
+            # the field before any surrounding SQL operation sees plaintext.
+            if re.search(r"\bwhaxon_decrypt\s*\(", expression, re.IGNORECASE):
+                continue
+            searchable = re.sub(r"'(?:''|[^'])*'", "", expression)
+            for table, columns in _SENSITIVE_COLUMNS.items():
+                for column in columns:
+                    if not re.search(r"(?<![A-Za-z0-9_])" + re.escape(column) + r"(?![A-Za-z0-9_])", searchable, re.IGNORECASE):
+                        continue
+                    direct = re.fullmatch(
+                        r"\s*(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+                        + re.escape(column)
+                        + r"(?:\s+(?:AS\s+)?[A-Za-z_][A-Za-z0-9_]*)?\s*",
+                        searchable,
+                        re.IGNORECASE,
+                    )
+                    counted = re.fullmatch(
+                        r"\s*COUNT\s*\(\s*(?:[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?"
+                        + re.escape(column) + r"\s*\)(?:\s+AS\s+[A-Za-z_][A-Za-z0-9_]*)?\s*",
+                        searchable,
+                        re.IGNORECASE,
+                    )
+                    if direct or counted:
+                        continue
+                    raise SensitiveVaultError(
+                        f"Sensitive SQL projection for {table}.{column} requires exact-source decryption"
+                    )
+
+    def _decrypt_sensitive_cell(self, value, *, selected_column, row_values, query=""):
+        from .sensitive_vault import SensitiveVaultError
+        try:
+            envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
+            context = envelope["context"]
+            table, column, identity = context["table"], context["column"], context["row_id"]
+        except Exception as exc:
+            raise SensitiveVaultError("Corrupt encrypted database column envelope") from exc
+        if column != selected_column:
+            alias_pattern = r"(?i)(?:\b[A-Za-z_][A-Za-z0-9_]*\s*\.\s*)?\b" + re.escape(column) + r"\b\s+(?:AS\s+)?" + re.escape(selected_column) + r"\b"
+            if not re.search(alias_pattern, query):
+                raise SensitiveVaultError("Encrypted database column was moved across columns")
+        # Decryption must use a primary key projected specifically from the
+        # source table by _include_identity_columns. A visible column named
+        # "id" from an outer row or joined table is not proof of provenance.
+        # This also makes derived-table/CTE/aggregate shapes fail closed unless
+        # they were rewritten to whaxon_decrypt with the source key.
+        bound_values = {}
+        for key in _SENSITIVE_PRIMARY_KEYS.get(table, ()):
+            hidden = f"__whaxon_pk_{table}_{key}"
+            if hidden not in row_values or row_values[hidden] is None:
+                raise SensitiveVaultError("Encrypted database column source identity is unavailable")
+            bound_values[hidden] = row_values[hidden]
+        actual = self._row_identity(table, bound_values)
+        if actual != identity:
+            raise SensitiveVaultError("Encrypted database column row binding mismatch")
+        return self._sensitive_vault().open_column(value, table=table, column=column, row_id=identity)
+    def _defer_autoincrement_sensitive_insert(self, sql, parameters, connection):
+        parsed = _sql_parse_sensitive_insert(sql)
+        if not parsed or not isinstance(parameters, (tuple, list)):
+            return None
+        table, declared_columns, expressions = parsed
+        if table != "workflow_events":
+            return None
+        columns = declared_columns or [
+            row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+        ]
+        if "id" in columns or "detail_json" not in columns or len(columns) != len(expressions):
+            return None
+        detail_index = columns.index("detail_json")
+        expression = expressions[detail_index].strip()
+        if expression.upper() == "NULL":
+            return None
+        if expression != "?":
+            raise ValueError("Sensitive workflow event detail must use a bound value")
+        parameter_index = sum(_sql_count_placeholders(item) for item in expressions[:detail_index])
+        if parameter_index >= len(parameters):
+            raise ValueError("Sensitive workflow event bind count mismatch")
+        return None if parameters[parameter_index] is None else parameter_index
+
+    def _protect_sensitive_write(self, connection, sql, parameters):
+        # Only canonical, unqualified INSERT/UPDATE forms are transformed. Any
+        # ambiguous sensitive write is rejected rather than persisted in plaintext.
+        scrubbed = re.sub(r"/\*.*?\*/|--[^\n]*", " ", sql, flags=re.DOTALL)
+        scrubbed = re.sub(r"'(?:''|[^'])*'", " ", scrubbed)
+        names = "|".join(re.escape(name) for name in sorted(_SENSITIVE_COLUMNS, key=len, reverse=True))
+        target = re.search(
+            r"\b(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?)"
+            r"\s+(?:(?:\"[^\"]+\"|\x60[^\x60]+\x60|\[[^\]]+\]|[A-Za-z_][A-Za-z0-9_]*)\s*\.\s*)?"
+            r"(?P<table>\"(?:" + names + r")\"|\x60(?:" + names + r")\x60|\[(?:" + names + r")\]|(?:" + names + r"))"
+            r"(?=\s|\(|$)",
+            scrubbed,
+            re.IGNORECASE,
+        )
+        write = re.match(r"\s*(INSERT|REPLACE|UPDATE)\s+(?:OR\s+\w+\s+)?(?:INTO\s+)?([A-Za-z_][A-Za-z0-9_]*)", sql, re.I)
+        if target:
+            target_table = re.sub(r'["\x60\[\]]', "", target.group("table")).lower()
+            if not write or write.group(2).lower() != target_table:
+                raise ValueError(f"Unsupported sensitive write syntax for {target_table}; refusing plaintext write")
+        if not write or write.group(2).lower() not in _SENSITIVE_COLUMNS:
+            return parameters
+        table = write.group(2).lower()
+        if not isinstance(parameters, (tuple, list)):
+            raise ValueError(f"Sensitive SQL writes to {table} require positional parameters")
+        params = list(parameters)
+
+        insert = _sql_parse_sensitive_insert(sql)
+        if insert:
+            actual_table, declared_columns, expressions = insert
+            if actual_table != table:
+                raise ValueError("Sensitive INSERT table parsing mismatch")
+            columns = declared_columns or [
+                row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+            ]
+            if len(columns) != len(expressions):
+                raise ValueError(f"Unsupported sensitive INSERT shape for {table}")
+            if not any(column in _SENSITIVE_COLUMNS[table] for column in columns):
+                return parameters
+            row = {}
+            offsets = []
+            parameter_index = 0
+            sensitive_nonnull = False
+            for column, expression in zip(columns, expressions, strict=True):
+                expression = expression.strip()
+                count = _sql_count_placeholders(expression)
+                offsets.append(parameter_index if expression == "?" else None)
+                if expression == "?":
+                    value = params[parameter_index]
+                    if column in _SENSITIVE_COLUMNS[table]:
+                        sensitive_nonnull = sensitive_nonnull or value is not None
+                        row[column] = value
+                    elif column in _SENSITIVE_PRIMARY_KEYS.get(table, ()):
+                        row[column] = value
+                    parameter_index += count
+                elif expression.upper() == "NULL":
+                    if column in _SENSITIVE_COLUMNS[table]:
+                        row[column] = None
+                else:
+                    if column in _SENSITIVE_COLUMNS[table]:
+                        raise ValueError(f"Sensitive INSERT expression for {table}.{column} must be bound or NULL")
+                    if column in _SENSITIVE_PRIMARY_KEYS.get(table, ()):
+                        raise ValueError(f"Sensitive INSERT identity expression for {table}.{column} is unsupported")
+                    parameter_index += count
+            if parameter_index != len(params):
+                raise ValueError(f"Sensitive INSERT bind count mismatch for {table}")
+            if not sensitive_nonnull:
+                return tuple(params)
+            self._row_identity(table, row)
+            for index, column in enumerate(columns):
+                bind_index = offsets[index]
+                if column in _SENSITIVE_COLUMNS[table] and bind_index is not None:
+                    value = params[bind_index]
+                    if value is not None:
+                        params[bind_index] = self._seal_sensitive_cell(table, column, row, value)
+            return tuple(params)
+
+        update = _sql_parse_sensitive_update(sql)
+        if update:
+            actual_table, set_clause, where = update
+            if actual_table != table:
+                raise ValueError("Sensitive UPDATE table parsing mismatch")
+            assignments = _sql_split_top_level(set_clause)
+            sensitive = []
+            offset = 0
+            any_nonnull_sensitive = False
+            for assignment in assignments:
+                parsed_assignment = re.fullmatch(
+                    r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*",
+                    assignment,
+                    re.DOTALL,
+                )
+                if not parsed_assignment:
+                    raise ValueError(f"Unsupported sensitive UPDATE assignment for {table}")
+                column, expression = parsed_assignment.groups()
+                expression = expression.strip()
+                count = _sql_count_placeholders(expression)
+                if column in _SENSITIVE_COLUMNS[table]:
+                    if expression == "?":
+                        if offset >= len(params):
+                            raise ValueError(f"Sensitive UPDATE bind count mismatch for {table}.{column}")
+                        sensitive.append((offset, column))
+                        any_nonnull_sensitive = any_nonnull_sensitive or params[offset] is not None
+                    elif expression.upper() == "NULL":
+                        sensitive.append((None, column))
+                    else:
+                        raise ValueError(f"Unsupported sensitive UPDATE expression for {table}.{column}")
+                offset += count
+            where_count = _sql_count_placeholders(where)
+            if offset + where_count != len(params):
+                raise ValueError(f"Sensitive UPDATE bind count mismatch for {table}")
+            if not sensitive:
+                return parameters
+            if not any_nonnull_sensitive:
+                return tuple(params)
+            keys = _SENSITIVE_PRIMARY_KEYS[table]
+            rows = connection.execute(
+                f"SELECT {', '.join(keys)} FROM {table} WHERE {where}",
+                tuple(params[offset:]),
+            ).fetchall()
+            if not rows:
+                return tuple(params)
+            key_clause = " AND ".join(f"{key}=?" for key in keys)
+            statement = f"UPDATE {table} SET {set_clause} WHERE ({where}) AND {key_clause}"
+            statements = []
+            for row in rows:
+                identity = dict(zip(keys, row, strict=True))
+                row_params = list(params)
+                for bind_index, column in sensitive:
+                    if bind_index is None:
+                        continue
+                    value = row_params[bind_index]
+                    if value is not None:
+                        row_params[bind_index] = self._seal_sensitive_cell(table, column, identity, value)
+                statements.append((statement, tuple(row_params + [identity[key] for key in keys])))
+            return _SensitiveBatch(statements)
+
+        # Updates that do not touch protected columns need no row binding.
+        # This also permits safe maintenance updates that intentionally affect
+        # multiple rows and therefore have no WHERE clause.
+        update_head = re.match(
+            r"\s*UPDATE(?:\s+OR\s+\w+)?\s+" + re.escape(table) + r"\s+SET\b",
+            sql, re.IGNORECASE,
+        )
+        if update_head:
+            set_end = _sql_find_top_level_keyword(sql, "WHERE")
+            set_clause = sql[update_head.end():set_end] if set_end is not None else sql[update_head.end():]
+            assignment_columns = []
+            for assignment in _sql_split_top_level(set_clause):
+                parsed_assignment = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", assignment)
+                if not parsed_assignment:
+                    break
+                assignment_columns.append(parsed_assignment.group(1).lower())
+            if assignment_columns and not any(
+                column in _SENSITIVE_COLUMNS[table] for column in assignment_columns
+            ):
+                return parameters
+
+        raise ValueError(f"Unsupported write shape for sensitive table {table}; refusing plaintext write")
+
     def _conn(self):
-        c = sqlite3.connect(self.path, timeout=10.0, isolation_level=None)
+        c = sqlite3.connect(
+            self.path, timeout=10.0, isolation_level=None, factory=_SensitiveConnection
+        )
+        c._store = self
         c.execute("PRAGMA journal_mode=WAL")
         c.execute("PRAGMA synchronous=NORMAL")
+        c.execute("PRAGMA secure_delete=ON")
         c.row_factory = sqlite3.Row
+        c.create_function("whaxon_decrypt", -1, self._sql_decrypt)
         return c
     def mark_engine_v2_execution_job(self, job_id: str, manifest=None) -> None:
         """Persist V2 ownership and the resolved manifest before provider effects."""
@@ -600,14 +1770,36 @@ class JobStore:
                     placeholders = ",".join("?" for _ in excluded)
                     where += f" AND id NOT IN ({placeholders})"
                     params.extend(excluded)
-                row = c.execute(
-                    "UPDATE jobs SET status='running', started_at=?, lease_owner=?, "
-                    "lease_token=?, heartbeat_at=? WHERE id=(SELECT id FROM jobs WHERE "
-                    + where + " ORDER BY started_at, id LIMIT 1) "
-                    "RETURNING id, tool, target, lease_owner, lease_token, heartbeat_at",
-                    (now, owner, token, now, *params),
-                ).fetchone()
-                return dict(row) if row else None
+                c.execute("BEGIN IMMEDIATE")
+                try:
+                    candidate = c.execute(
+                        "SELECT id FROM jobs WHERE " + where
+                        + " ORDER BY started_at, id LIMIT 1",
+                        tuple(params),
+                    ).fetchone()
+                    if candidate is None:
+                        c.execute("COMMIT")
+                        return None
+                    job_id = candidate["id"]
+                    updated = c.execute(
+                        "UPDATE jobs SET status='running', started_at=?, lease_owner=?, "
+                        "lease_token=?, heartbeat_at=? WHERE id=? AND status='pending'",
+                        (now, owner, token, now, job_id),
+                    )
+                    if updated.rowcount != 1:
+                        c.execute("ROLLBACK")
+                        return None
+                    row = c.execute(
+                        "SELECT id, tool, target, lease_owner, lease_token, heartbeat_at "
+                        "FROM jobs WHERE id=?",
+                        (job_id,),
+                    ).fetchone()
+                    c.execute("COMMIT")
+                    return dict(row) if row else None
+                except Exception:
+                    if c.in_transaction:
+                        c.execute("ROLLBACK")
+                    raise
             finally:
                 c.close()
 
@@ -661,10 +1853,10 @@ class JobStore:
             try:
                 cur = c.execute(
                     "UPDATE jobs SET status='failed', "
-                    "error='worker lease expired; execution outcome requires reconciliation', "
+                    "error=?, "
                     "finished_at=?, lease_owner=NULL, lease_token=NULL, heartbeat_at=NULL "
                     "WHERE status='running' AND COALESCE(heartbeat_at, started_at) < ?",
-                    (now, cutoff),
+                    ("worker lease expired; execution outcome requires reconciliation", now, cutoff),
                 )
                 return cur.rowcount
             finally:
@@ -1832,10 +3024,9 @@ class JobStore:
                         ).fetchall()
                         c.execute(
                             "UPDATE workflow_tasks SET status='cancelled', "
-                            "error='approval revoked while workflow was executing', "
-                            "updated_at=? WHERE plan_id=? "
+                            "error=?, updated_at=? WHERE plan_id=? "
                             "AND status IN ('pending','failed')",
-                            (now, plan_id),
+                            ("approval revoked while workflow was executing", now, plan_id),
                         )
                         for task in pending:
                             c.execute(
@@ -2037,7 +3228,7 @@ class JobStore:
         own_conn = _connection is None
         try:
             if own_conn:
-                c.execute("BEGIN")
+                c.execute("BEGIN IMMEDIATE")
             epoch_row = c.execute(
                 "SELECT revocation_in_flight FROM workflow_auth_epochs WHERE plan_id=?",
                 (plan_id,),
@@ -2065,7 +3256,8 @@ class JobStore:
                     c.execute("COMMIT")
                 return False
             approvals = c.execute(
-                "SELECT binding_json FROM workflow_approvals "
+                "SELECT approval_id, plan_id, task_key, actor, policy_version, "
+                "binding_json, created_at, revoked_at FROM workflow_approvals "
                 "WHERE plan_id=? AND task_key=? AND policy_version=? AND revoked_at IS NULL",
                 (plan_id, task_key, policy_version),
             ).fetchall()
@@ -2425,6 +3617,174 @@ class JobStore:
             if owns_connection:
                 c.close()
 
+    def workflow_attempt_context(self, attempt_id):
+        """Return the exact active attempt's immutable plan/task binding."""
+        if not isinstance(attempt_id, str) or not attempt_id:
+            return None
+        c = self._conn()
+        try:
+            row = c.execute(
+                "SELECT a.id AS attempt_id, p.id AS plan_id, t.id AS task_id, "
+                "t.task_key, t.capability_id, t.target "
+                "FROM task_attempts a "
+                "JOIN workflow_tasks t ON t.id=a.task_id "
+                "JOIN workflow_plans p ON p.id=t.plan_id "
+                "WHERE a.id=? AND a.status='running' "
+                "AND t.status='running' AND t.active_attempt_id=a.id",
+                (attempt_id,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+        finally:
+            c.close()
+
+    def workflow_attempt_evidence_context(self, attempt_id):
+        """Return only a success-sealed result or separately sealed terminal partial evidence."""
+        if not isinstance(attempt_id, str) or not attempt_id:
+            return None
+        c = self._conn()
+        try:
+            success = c.execute(
+                "SELECT a.id AS attempt_id, t.id AS task_id, t.task_key, p.id AS plan_id, "
+                "t.capability_id, t.target, e.job_id, e.provider_id, e.provider_version, "
+                "e.manifest_fingerprint, a.status AS outcome_status "
+                "FROM task_attempts a JOIN workflow_tasks t ON t.id=a.task_id "
+                "JOIN workflow_plans p ON p.id=t.plan_id "
+                "JOIN engine_v2_provider_result_seals s ON s.attempt_id=a.id "
+                "JOIN engine_v2_execution_jobs e ON e.job_id=s.job_id "
+                "AND e.capability_id=t.capability_id "
+                "WHERE a.id=? AND a.status='succeeded' AND t.status='succeeded'",
+                (attempt_id,),
+            ).fetchone()
+            if success is not None:
+                result = dict(success)
+                result.update({"seal_status": "success", "partial_artifact_id": None, "partial_envelope_sha256": None})
+                return result
+            partial = c.execute(
+                "SELECT a.id AS attempt_id, t.id AS task_id, t.task_key, p.id AS plan_id, "
+                "t.capability_id, t.target, e.job_id, e.provider_id, e.provider_version, "
+                "e.manifest_fingerprint, a.status AS outcome_status, "
+                "ps.artifact_id AS partial_artifact_id, ps.envelope_sha256 AS partial_envelope_sha256, "
+                "ps.context_digest AS partial_context_digest, ps.seal_status, ev.path AS partial_artifact_path "
+                "FROM task_attempts a JOIN workflow_tasks t ON t.id=a.task_id "
+                "JOIN workflow_plans p ON p.id=t.plan_id "
+                "JOIN workflow_partial_evidence_seals ps ON ps.attempt_id=a.id "
+                "JOIN engine_v2_execution_jobs e ON e.job_id=ps.job_id "
+                "AND e.capability_id=t.capability_id "
+                "JOIN jobs j ON j.id=ps.job_id AND j.status='failed' "
+                "JOIN evidence ev ON ev.job_id=ps.job_id AND ev.kind='sensitive_evidence' "
+                "AND ev.name=ps.artifact_id AND ev.path IS NOT NULL "
+                "WHERE a.id=? AND a.status IN ('failed','cancelled','uncertain','timed_out','overflowed') "
+                "AND t.status IN ('failed','cancelled','uncertain','blocked')",
+                (attempt_id,),
+            ).fetchone()
+            if partial is None:
+                return None
+            result = dict(partial)
+            if result.get("seal_status") != "partial_terminal":
+                return None
+            required = ("attempt_id", "job_id", "plan_id", "task_id", "task_key", "target",
+                        "capability_id", "provider_id", "provider_version", "manifest_fingerprint")
+            context = {key: result.get(key) for key in required}
+            digest = hashlib.sha256(
+                json.dumps(context, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+            ).hexdigest()
+            if digest != result.get("partial_context_digest"):
+                return None
+            return result
+        finally:
+            c.close()
+
+    def record_terminal_partial_evidence_seal(self, attempt_id, job_id, artifact_ref, context):
+        """Bind encrypted partial evidence to a failed provider job and active exact attempt."""
+        from .sensitive_vault import SensitiveVaultError
+        if not isinstance(artifact_ref, dict) or not isinstance(context, dict):
+            raise TypeError("artifact_ref and context must be mappings")
+        required = ("attempt_id", "job_id", "plan_id", "task_id", "task_key", "target",
+                    "capability_id", "provider_id", "provider_version", "manifest_fingerprint")
+        if any(not isinstance(context.get(key), str) or not context[key] for key in required):
+            raise ValueError("partial evidence context is incomplete")
+        if context["attempt_id"] != attempt_id or context["job_id"] != job_id:
+            raise SensitiveVaultError("partial evidence context does not match attempt/job")
+        artifact_id = artifact_ref.get("artifact_id")
+        envelope_sha256 = artifact_ref.get("envelope_sha256")
+        artifact_path = artifact_ref.get("path")
+        if not all(isinstance(value, str) and value for value in (artifact_id, envelope_sha256, artifact_path)):
+            raise ValueError("partial evidence artifact reference is incomplete")
+        canonical_context = {key: context[key] for key in required}
+        context_blob = json.dumps(canonical_context, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        context_digest = hashlib.sha256(context_blob.encode("utf-8")).hexdigest()
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                active = self.workflow_attempt_context(attempt_id)
+                if not active or any(active.get(key) != context.get(key) for key in (
+                    "attempt_id", "plan_id", "task_id", "task_key", "target", "capability_id"
+                )):
+                    raise SensitiveVaultError("attempt/task plan binding changed before partial seal")
+                binding = c.execute(
+                    "SELECT e.provider_id, e.provider_version, e.manifest_fingerprint, j.status "
+                    "FROM engine_v2_execution_jobs e JOIN jobs j ON j.id=e.job_id "
+                    "WHERE e.job_id=? AND e.capability_id=?",
+                    (job_id, context["capability_id"]),
+                ).fetchone()
+                if binding is None or binding["status"] != "failed":
+                    raise SensitiveVaultError("partial evidence requires a failed provider evidence job")
+                for key in ("provider_id", "provider_version", "manifest_fingerprint"):
+                    if binding[key] != context[key]:
+                        raise SensitiveVaultError("partial evidence provider binding changed")
+                evidence = c.execute(
+                    "SELECT path FROM evidence WHERE job_id=? AND kind='sensitive_evidence' AND name=?",
+                    (job_id, artifact_id),
+                ).fetchone()
+                if evidence is None or evidence["path"] != artifact_path:
+                    raise SensitiveVaultError("partial artifact reference is not persisted as job evidence")
+                c.execute(
+                    "INSERT OR REPLACE INTO workflow_partial_evidence_seals "
+                    "(attempt_id,job_id,artifact_id,envelope_sha256,context_digest,seal_status,sealed_at) "
+                    "VALUES(?,?,?,?,?,'partial_terminal',?)",
+                    (attempt_id, job_id, artifact_id, envelope_sha256, context_digest, time.time()),
+                )
+                c.execute("COMMIT")
+                return True
+            except Exception:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                raise
+            finally:
+                c.close()
+    def record_workflow_event(self, plan_id, event_type, detail):
+        """Append one plan-scoped event after validating its canonical payload."""
+        if not isinstance(plan_id, str) or not plan_id:
+            raise ValueError("valid workflow plan identity required")
+        if not isinstance(event_type, str) or not event_type.strip() or len(event_type) > 160:
+            raise ValueError("valid workflow event type required")
+        if not isinstance(detail, dict):
+            raise TypeError("workflow event detail must be a mapping")
+        detail_json = json.dumps(detail, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        if len(detail_json.encode("utf-8")) > 65536:
+            raise ValueError("workflow event detail exceeds 64 KiB")
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                if c.execute("SELECT 1 FROM workflow_plans WHERE id=?", (plan_id,)).fetchone() is None:
+                    raise ValueError("workflow plan does not exist")
+                c.execute(
+                    "INSERT INTO workflow_events (plan_id, event_type, detail_json, at) "
+                    "VALUES (?, ?, ?, ?)",
+                    (plan_id, event_type.strip(), detail_json, time.time()),
+                )
+                event_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+                c.execute("COMMIT")
+                return int(event_id)
+            except Exception:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                raise
+            finally:
+                c.close()
+
     def workflow_attempt_owned(self, attempt_id):
         """Read ownership fencing state before invoking any provider."""
         c = self._conn()
@@ -2619,6 +3979,37 @@ class JobStore:
             return [{**dict(row), "detail": json.loads(row["detail_json"])} for row in rows]
         finally:
             c.close()
+
+    def record_workflow_revocation_termination(self, plan_id, approval_id, report):
+        """Persist the observed process-stop result after durable approval revocation."""
+        if not isinstance(approval_id, str) or not approval_id.strip():
+            raise ValueError("approval_id is required")
+        if not isinstance(report, dict):
+            raise TypeError("termination report must be an object")
+        detail = json.dumps({
+            "approval_id": approval_id,
+            "termination": report,
+        }, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        with self._lock:
+            conn = self._conn()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                if conn.execute(
+                    "SELECT 1 FROM workflow_plans WHERE id=?", (plan_id,),
+                ).fetchone() is None:
+                    raise ValueError(f"unknown workflow plan: {plan_id}")
+                conn.execute(
+                    "INSERT INTO workflow_events (plan_id, event_type, detail_json, at) "
+                    "VALUES (?, 'approval_revocation_termination', ?, ?)",
+                    (plan_id, detail, time.time()),
+                )
+                conn.execute("COMMIT")
+            except Exception:
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
+                raise
+            finally:
+                conn.close()
 
     def count_workflow_task_attempts(self, plan_id):
         """Unpaginated database aggregation for scheduler correctness."""
@@ -3176,12 +4567,14 @@ class JobStore:
                 "EXISTS(SELECT 1 FROM workflow_events e "
                 "WHERE e.plan_id=t.plan_id AND e.attempt_id=a.id "
                 "AND e.event_type='dispatch_started') AS dispatch_recorded, "
-                "(SELECT e.detail_json FROM workflow_events e "
-                "WHERE e.plan_id=t.plan_id AND e.attempt_id=a.id "
-                "AND e.event_type='dispatch_started' LIMIT 1) AS dispatch_detail, "
+                "dispatch.detail_json AS dispatch_detail, "
                 "r.disposition, r.actor, r.evidence_ref, r.note, r.recorded_at "
                 "FROM task_attempts a JOIN workflow_tasks t ON t.id=a.task_id "
                 "LEFT JOIN workflow_attempt_reconciliations r ON r.attempt_id=a.id "
+                "LEFT JOIN workflow_events dispatch ON dispatch.id=("
+                "SELECT e.id FROM workflow_events e "
+                "WHERE e.plan_id=t.plan_id AND e.attempt_id=a.id "
+                "AND e.event_type='dispatch_started' LIMIT 1) "
                 "WHERE t.plan_id=? AND a.status IN ('running', 'uncertain') "
                 "ORDER BY a.started_at, a.id", (plan_id,),
             ).fetchall()
@@ -4858,9 +6251,8 @@ class JobStore:
                 ).fetchall()
                 cur = c.execute(
                     "UPDATE workflow_tasks SET status='cancelled', "
-                    "error='workflow cancellation requested before dispatch', updated_at=? "
-                    "WHERE plan_id=? AND status IN ('pending', 'failed')",
-                    (now, plan_id),
+                    "error=?, updated_at=? WHERE plan_id=? AND status IN ('pending', 'failed')",
+                    ("workflow cancellation requested before dispatch", now, plan_id),
                 )
                 for task in cancelled:
                     c.execute(
@@ -4986,8 +6378,8 @@ class JobStore:
                             now = time.time()
                             c.execute(
                                 "UPDATE workflow_tasks SET status='blocked', "
-                                "error='dependency did not complete successfully', updated_at=? WHERE id=?",
-                                (now, row["id"]),
+                                "error=?, updated_at=? WHERE id=?",
+                                ("dependency did not complete successfully", now, row["id"]),
                             )
                             c.execute(
                                 "INSERT INTO workflow_events "
@@ -5513,7 +6905,7 @@ class JobStore:
             c = self._conn()
             try:
                 c.execute("INSERT OR REPLACE INTO approvals (run_id, seq, user, answer, note, at) VALUES (?, ?, ?, ?, ?, ?)", (run_id, int(seq), user, answer, note, time.time()))
-                c.execute("UPDATE ai_runs SET status='running', pending_question='' WHERE id=? AND status='waiting'", (run_id,))
+                c.execute("UPDATE ai_runs SET status=?, pending_question=? WHERE id=? AND status=?", ("running", "", run_id, "waiting"))
             finally: c.close()
 
     def list_approvals(self, run_id):
@@ -5540,10 +6932,9 @@ class JobStore:
         c = self._conn()
         try:
             base = "SELECT id, goal, owner, phase, pending_question, started_at FROM ai_runs WHERE status='waiting'"
+            rows = c.execute(base + " ORDER BY started_at DESC").fetchall()
             if owner:
-                rows = c.execute(base + " AND owner=? ORDER BY started_at DESC", (owner,)).fetchall()
-            else:
-                rows = c.execute(base + " ORDER BY started_at DESC").fetchall()
+                rows = [row for row in rows if row["owner"] == owner]
             out = []
             for r in rows:
                 d = dict(r)
@@ -5607,3 +6998,39 @@ class JobStore:
             rows = c.execute("SELECT seq, stream, text FROM lines WHERE job_id=? AND seq>=? ORDER BY seq", (job_id, since_seq)).fetchall()
             return [{"seq": r["seq"], "stream": r["stream"], "text": r["text"]} for r in rows]
         finally: c.close()
+
+    def get_provider_preferences(self):
+        c = self._conn()
+        try:
+            rows = c.execute(
+                "SELECT capability_id, provider_id FROM v2_provider_preferences ORDER BY capability_id"
+            ).fetchall()
+            return {row["capability_id"]: row["provider_id"] for row in rows}
+        finally:
+            c.close()
+
+    def set_provider_preference(self, capability_id, provider_id):
+        if not isinstance(capability_id, str) or not capability_id or len(capability_id) > 256:
+            raise ValueError("capability_id must be a non-empty string of at most 256 characters")
+        if not isinstance(provider_id, str) or not provider_id or len(provider_id) > 256:
+            raise ValueError("provider_id must be a non-empty string of at most 256 characters")
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute(
+                    "INSERT INTO v2_provider_preferences (capability_id, provider_id, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(capability_id) DO UPDATE SET provider_id=excluded.provider_id, updated_at=excluded.updated_at",
+                    (capability_id, provider_id, time.time()),
+                )
+            finally:
+                c.close()
+
+    def delete_provider_preference(self, capability_id):
+        if not isinstance(capability_id, str) or not capability_id or len(capability_id) > 256:
+            raise ValueError("capability_id must be a non-empty string of at most 256 characters")
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("DELETE FROM v2_provider_preferences WHERE capability_id=?", (capability_id,))
+            finally:
+                c.close()
