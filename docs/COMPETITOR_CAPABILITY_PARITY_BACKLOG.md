@@ -15,7 +15,7 @@ For each item, record one of: **implemented and accepted**, **implemented but un
 
 **Compared with:** A Security, XBOW, Horizon3.ai, Pentera, Fleuret, Escape, Terra, MindFort, RunSybil, Ethiack, Hadrian, Bishop Fox, NetSPI/Synack, Detectify, NCC Group, Tenable, Rapid7, Darktrace.
 
-- [ ] Maintain organization, engagement, project, application, API, domain, host, cloud account, and asset records with stable IDs, tags, ownership, business criticality, environment, and change history.
+- [ ] Maintain organization, subsidiary/group-company, partner/fleet, engagement, project, application, API, domain, host, cloud account, and asset records with stable IDs, tags, ownership, business criticality, environment, and change history.
 - [ ] Build asset-to-finding-to-evidence-to-remediation relationships. Support parent/child hierarchy, source history, duplicate linking, repeated-finding history, and cross-assessment aggregation without erasing the original source records.
 - [ ] Support scoped web and API assessments, external attack-surface/exposure observations, infrastructure and cloud assessment inputs, and identity-related exposure context. State precisely which are native execution, imported evidence, or integration-fed.
 - [ ] Add scheduled and on-demand assessment plans with scope, cadence, exclusions, approved windows, operator identity, run history, and visible coverage.
@@ -32,7 +32,7 @@ For each item, record one of: **implemented and accepted**, **implemented but un
 
 **Compared with:** Aikido, Snyk, Semgrep, StackHawk, Invicti, Detectify, A Security, Escape.
 
-- [ ] Add native or integrated static source analysis for supported languages, with rule provenance, confidence, code locations, suppressions, and remediation references.
+- [ ] Add native or integrated static source analysis for supported languages, including taint/dataflow analysis, custom rule authoring, maintained rule packs, rule provenance, confidence, code locations, suppressions, and remediation references.
 - [ ] Add open-source dependency inventory and vulnerability intelligence, including direct/transitive dependency paths, reachability context where available, licenses, and component lifecycle.
 - [ ] Generate and validate SBOMs in CycloneDX and SPDX formats; retain source revision, dependency resolver, timestamp, and integrity digest.
 - [ ] Add repository secret detection, validation state, safe redaction, and incident/remediation workflow. Never include secret values in reports or logs.
@@ -57,8 +57,10 @@ For each item, record one of: **implemented and accepted**, **implemented but un
 - [ ] Add dynamic API assessment against approved environments, including auth and role-aware coverage and business-logic test cases where supported.
 - [ ] Add runtime API visibility/protection by integrating with supported gateways or API-security vendors. Make inline blocking a separate, explicitly enabled deployment capability.
 - [ ] Record runtime incidents, evidence, exports, filters, and remediation context; support JSON/OpenAPI/CSV exports and stable endpoint identities.
+- [ ] For SOC integrations, preserve threat-intelligence references, detection-rule/correlation context, retention and search metadata, and controlled multi-tenant case sharing.
 - [ ] Map code-to-runtime ownership and route findings to service owners and engineering systems.
 - [ ] Provide local audit and contract-conformance options for customers who cannot send specifications or traffic metadata to a hosted service.
+- [ ] Inventory MCP servers, discovered tools, exposed resources, connected agents, and observed activity when customer-authorized telemetry is available.
 - [ ] Add policy management across multiple API contracts and environments with reviewable versions and audit history.
 
 **Acceptance:** Use a versioned OpenAPI contract plus traffic/assessment fixtures to prove endpoint inventory, contract drift, sensitive-parameter redaction, finding provenance, and accurate coverage. Runtime protection must be tested separately from offline contract analysis.
@@ -122,9 +124,9 @@ For each item, record one of: **implemented and accepted**, **implemented but un
 
 These vendors include entire SOC, EDR, MDR, incident-response, and consulting businesses. The parity path is tested integrations and partner-delivered services unless WHAXON explicitly funds and staffs a separate product line.
 
-- [ ] Integrate with SIEM/event platforms for normalized event ingestion, detection/alert references, and evidence handoff.
+- [ ] Integrate with SIEM/event platforms for normalized event ingestion, CTI, detection-rule and alert-correlation references, retention/search metadata, case timelines, and evidence handoff.
 - [ ] Add supported alert/case imports with timelines, assignments, comments, notebook notes, edit attribution, and investigation exports.
-- [ ] Integrate with EDR/XDR for endpoint inventory, telemetry references, and response-action audit; do not claim WHAXON is an endpoint sensor.
+- [ ] Integrate with EDR/XDR for endpoint inventory, fleet administration, supported OS coverage, telemetry references, prevention/containment actions and their audit; do not claim WHAXON is an endpoint sensor.
 - [ ] Provide connector health, ingestion lag, source coverage, deduplication, retention, and replay visibility.
 - [ ] Support approved SOAR playbook triggers only through explicit, scoped approvals and recorded effects; recovery must handle uncertain external outcomes.
 - [ ] Add incident-response and forensic case templates, chain-of-custody records, evidence acquisition metadata, and controlled handoff to qualified responders.
@@ -153,7 +155,7 @@ These vendors include entire SOC, EDR, MDR, incident-response, and consulting bu
 
 ## 9. Deployment, integrations, and product operations
 
-- [ ] Document and qualify local, customer-cloud/BYOC, hosted, on-premises, and disconnected deployment modes; identify which modes are actually supported.
+- [ ] Document and qualify local, customer-cloud/BYOC, hosted, on-premises, and disconnected deployment modes; document EU-region/residency options, identify which modes are actually supported, and state their data-flow boundaries.
 - [ ] Add clean install, upgrade, rollback, restore, multi-worker, proxy, DNS, storage-failure, and offline qualification.
 - [ ] Publish supported platforms, resource limits, external tool prerequisites, data flows, network destinations, and version compatibility.
 - [ ] Provide API versioning, SDK/examples, webhook retry contracts, integration health, and deprecation policy.
@@ -191,7 +193,9 @@ The supplied matrix compares WHAXON's deployed operator-side bounty workflow wit
 4. **Enterprise operations:** identity/tenancy, SIEM/EDR/XDR connectors, remediation projects, partner workflows, deployment options, and compliance deliverables.
 5. **AI security and advanced differentiation:** agent inventory/telemetry, prompt/tool policies, risk context, local/offline assurance, and independent benchmarks.
 
-Do not mark a workstream complete from a design, adapter name, roadmap checkbox, or single green test. Each item needs a source mapping, implementation owner, tests for the real workflow, retained evidence, limitations, and exact-candidate CI/qualification.
+Before scheduling implementation, map every checklist item to an existing A001–A282/roadmap requirement or propose a deduplicated new requirement; record source paths, owner, dependencies, tests, acceptance evidence, and exact-candidate qualification. Re-audit the current main source because the supplied matrix baseline predates PR #330 and #331. Do not mark a workstream complete from a design, adapter name, roadmap checkbox, or single green test.
+
+For assurance and consulting competitors, establish qualified partner/service coverage for formal assessment, control mapping, certification scope, reverse engineering, training, crisis response, and independent review. Describe qualifications, scope, and deliverables accurately; do not present software output as a staffed service.
 
 ## Comparator coverage index
 
