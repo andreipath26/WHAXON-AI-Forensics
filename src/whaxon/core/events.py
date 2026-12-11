@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import asyncio
-from contextvars import ContextVar, Token
-from contextlib import contextmanager
 from collections.abc import Callable
+from contextlib import contextmanager
+from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, TypeVar

@@ -1,6 +1,7 @@
 """Assessment execution job binding gates the first JobStarted event."""
 from __future__ import annotations
 
+import asyncio
 import json
 import sqlite3
 
