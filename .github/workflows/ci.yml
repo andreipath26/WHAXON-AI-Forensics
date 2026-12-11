@@ -53,6 +53,12 @@ jobs:
         timeout-minutes: 12
         run: |
           set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y bpftool clang nftables iproute2
+          sudo install -d -m 0755 /sys/fs/bpf
+          if ! mountpoint -q /sys/fs/bpf; then
+            sudo mount -t bpf bpf /sys/fs/bpf
+          fi
           python -m pip install build
           python -m build --wheel
           sudo useradd --system --user-group --home /opt/whaxon --shell /usr/sbin/nologin whaxon
