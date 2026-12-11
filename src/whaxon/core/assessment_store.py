@@ -1918,6 +1918,78 @@ class AssessmentStore:
         finally:
             connection.close()
 
+    def planning_lessons_for_mission(
+        self, mission_id: str, principal_id: str, target: str,
+        capability_ids: tuple[str, ...] | list[str], *, limit: int = 6,
+    ) -> list[dict]:
+        """Build bounded, read-only lesson context for one authorized mission target."""
+        for value, label in ((mission_id, "mission_id"), (principal_id, "principal_id"),
+                             (target, "target")):
+            if not isinstance(value, str) or not value.strip() or value != value.strip():
+                raise ValueError(f"{label} must be normalized non-empty text")
+        if (
+            not isinstance(capability_ids, (tuple, list))
+            or len(capability_ids) > 32
+            or any(not isinstance(value, str) or not value.strip() for value in capability_ids)
+        ):
+            raise ValueError("capability_ids must contain at most 32 non-empty strings")
+        if type(limit) is not int or not 1 <= limit <= 12:
+            raise ValueError("lesson context limit must be from 1 through 12")
+        canonical_target, _ = normalize_target(target)
+        connection = self._conn()
+        try:
+            assessments = connection.execute(
+                "SELECT a.id FROM assessments a "
+                "JOIN organization_memberships m ON m.organization_id=a.organization_id "
+                "WHERE a.mission_id=? AND m.principal_id=? ORDER BY a.id LIMIT 2",
+                (mission_id, principal_id),
+            ).fetchall()
+            if not assessments:
+                return []
+            if len(assessments) != 1:
+                raise ValueError("mission has multiple authorized assessments; lesson context is ambiguous")
+            assessment_id = assessments[0]["id"]
+            asset = connection.execute(
+                "SELECT a.id,a.asset_type FROM assessment_assets aa "
+                "JOIN assets a ON a.id=aa.asset_id "
+                "WHERE aa.assessment_id=? AND aa.removed_at IS NULL AND aa.role='in_scope' "
+                "AND a.lifecycle_status='active' AND a.canonical_target=? "
+                "ORDER BY a.id LIMIT 1",
+                (assessment_id, canonical_target),
+            ).fetchone()
+            if asset is None:
+                return []
+
+            selected: dict[str, dict] = {}
+            for capability_id in sorted(set(capability_ids)):
+                lessons = self.retrieve_lessons(
+                    assessment_id, principal_id, target_id=asset["id"],
+                    asset_kind=asset["asset_type"], capability_id=capability_id,
+                )
+                for lesson in lessons:
+                    item = selected.get(lesson.revision_id)
+                    if item is None:
+                        refs = [reference.to_dict() for reference in lesson.source_refs[:4]]
+                        selected[lesson.revision_id] = {
+                            "lesson_id": lesson.lesson_id,
+                            "revision_id": lesson.revision_id,
+                            "outcome": lesson.outcome,
+                            "statement": lesson.statement[:1000],
+                            "statement_truncated": len(lesson.statement) > 1000,
+                            "confidence_score": lesson.confidence_inputs.score,
+                            "matched_capability_ids": [capability_id],
+                            "source_refs": refs,
+                            "source_refs_truncated": len(lesson.source_refs) > len(refs),
+                        }
+                    elif capability_id not in item["matched_capability_ids"]:
+                        item["matched_capability_ids"].append(capability_id)
+            return sorted(
+                selected.values(),
+                key=lambda item: (-item["confidence_score"], item["lesson_id"], item["revision_id"]),
+            )[:limit]
+        finally:
+            connection.close()
+
     def retrieve_lessons(
         self, assessment_id: str, principal_id: str, *,
         target_id: str, asset_kind: str, capability_id: str,

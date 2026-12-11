@@ -621,6 +621,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 target=ai_request.target,
                 history=ai_request.history,
                 step=ai_request.step,
+                principal_id=_request_actor(),
             )
             created = False
             if ai_request.save and proposal.get("status") == "proposed":
@@ -981,6 +982,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 target=start_request.target,
                 max_steps=start_request.max_steps,
                 plan_id=start_request.plan_id,
+                principal_id=_request_actor(),
             )
             return jsonify({
                 **result,
@@ -1023,6 +1025,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 mission_id=mission_id,
                 plan_id=advance_request.plan_id,
                 approve_phase=advance_request.approve_phase,
+                principal_id=_request_actor(),
             )
             return jsonify({
                 **result,
