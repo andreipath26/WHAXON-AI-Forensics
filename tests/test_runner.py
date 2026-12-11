@@ -52,7 +52,7 @@ def _runner(tools=None, scope=None):
     )
     # These tests exercise subprocess/event behavior, not systemd egress
     # isolation. Dedicated scanner-sandbox tests cover that boundary.
-    runner._sandbox_tool_argv = lambda argv, _target: list(argv)
+    runner._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     return runner, bus, cat
 
 
@@ -518,7 +518,7 @@ async def test_wmi_password_is_not_passed_in_process_arguments(monkeypatch):
         return FakeProcess()
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_spawn)
-    result = await runner._run_wmi_session("wmi:tester@127.0.0.1", "whoami", 5)
+    result = await runner._run_wmi_session("wmi:tester@127.0.0.1", "whoami", 5, network_lease=object(), job_id="wmi-test")
 
     assert result == "ok"
     assert "secret-wmi-password" not in " ".join(captured["argv"])
