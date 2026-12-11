@@ -50,6 +50,63 @@ def _ensure_failure_artifact(artifact: Path, failure: Exception) -> None:
     )
 
 
+def _authorization_diagnostics(core: Core, plan_id: str, task: WorkflowTask) -> dict:
+    """Expose fail-closed authorization inputs in the controlled-lab CI report."""
+    report = {}
+    manifest = None
+    try:
+        manifest = core.providers.manifest_for(task.capability_id)
+        core.providers.resolve_task(task, require_installed=True)
+        report["provider_resolution"] = "ready"
+    except Exception as exc:
+        report["provider_resolution"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    if manifest is not None:
+        bindings = {}
+        row = core.store.get_workflow_plan(plan_id)
+        if isinstance(row, dict):
+            bindings = row.get("plan", {}).get("metadata", {}).get("provider_bindings", {})
+        report["provider_binding_valid"] = core.providers.plan_binding_valid(
+            task, {"provider_bindings": bindings},
+        )
+        report["manifest_contract"] = {
+            "provider_id": manifest.provider_id,
+            "provider_version": manifest.provider_version,
+            "permissions": list(manifest.permissions),
+            "impact": manifest.impact,
+            "scope_mode": manifest.scope_mode,
+        }
+        try:
+            check = (
+                core.scope.check_for_pinned_execution(task.target)
+                if manifest.scope_mode == "pinned_network"
+                else core.scope.check_for_unpinned_execution(task.target)
+            )
+            report["scope"] = {
+                "allowed": check.allowed,
+                "reason": check.reason,
+                "matched_rule": check.matched_rule,
+            }
+        except Exception as exc:
+            report["scope"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    try:
+        report["plan_integrity_valid"] = core.store.verify_workflow_plan_integrity(plan_id)
+    except Exception as exc:
+        report["plan_integrity_valid"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    try:
+        report["task_policy_authorized"] = core.authorize_workflow_task(task)
+    except Exception as exc:
+        report["task_policy_authorized"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    try:
+        report["approval_valid"] = core.store.has_valid_workflow_approval(plan_id, task.id)
+    except Exception as exc:
+        report["approval_valid"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    try:
+        report["plan_policy_authorized"] = core.authorize_workflow_task_for_plan(plan_id, task)
+    except Exception as exc:
+        report["plan_policy_authorized"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    return report
+
+
 async def _run_stage(core: Core, stage: str, tasks: tuple[WorkflowTask, ...]):
     plan_id = f"g01-{stage}"
     bindings = {}
@@ -77,8 +134,13 @@ async def _run_stage(core: Core, stage: str, tasks: tuple[WorkflowTask, ...]):
     )
     report = core.workflow_report(plan_id)
     if result.get("complete") is not True or report.get("status") != "complete":
+        diagnostics = {
+            task.id: _authorization_diagnostics(core, plan_id, task)
+            for task in tasks
+        }
         raise RuntimeError(json.dumps({
             "stage": stage, "result": result, "report": report,
+            "authorization_diagnostics": diagnostics,
         }, sort_keys=True))
     return {"plan_id": plan_id, "result": result, "report": report}
 
