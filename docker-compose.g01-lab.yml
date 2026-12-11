@@ -44,7 +44,9 @@ services:
       timeout: 4s
       retries: 20
       start_period: 45s
-    # No ports are published. RPC binds inside this container to loopback.
+    ports:
+      - "127.0.0.1:55553:55553"
+    # RPC is reachable only from the host loopback for the host systemd runner.
 
   sqli-fixture:
     image: python:3.12.10-slim-bookworm
