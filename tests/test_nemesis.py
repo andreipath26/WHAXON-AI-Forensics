@@ -105,16 +105,11 @@ def test_adapter_labels_output_as_generator_activity_only():
     assert finding.data["target_receipt_verified"] is False
 
 
-def test_systemd_sandbox_bounds_nemesis_to_target_and_raw_socket(monkeypatch):
-    import shutil
-    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/systemd-run" if name == "systemd-run" else None)
+def test_nemesis_sandbox_requires_attempt_network_namespace():
     runner = ToolRunner(EventBus(), catalog=None, scope=_Scope())
     argv = build_nemesis_argv(target="192.0.2.10", protocol="tcp", destination_port=443)
-    sandboxed = runner._sandbox_nemesis_argv(argv, "192.0.2.10")
-    assert "--property=IPAddressDeny=any" in sandboxed
-    assert "--property=IPAddressAllow=192.0.2.10/32" in sandboxed
-    assert "--property=CapabilityBoundingSet=CAP_NET_RAW" in sandboxed
-    assert "--property=AmbientCapabilities=CAP_NET_RAW" in sandboxed
-    assert "--property=RestrictAddressFamilies=AF_INET" in sandboxed
-    assert all("AF_PACKET" not in item for item in sandboxed)
-    assert sandboxed[-len(argv):] == argv
+    with pytest.raises(RuntimeError, match="provisioned per-task network namespace"):
+        runner._sandbox_nemesis_argv(
+            argv, "192.0.2.10", packet_spec={}, materialized_paths={},
+            network_lease=None,
+        )
