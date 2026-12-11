@@ -387,7 +387,7 @@ class _SensitiveRow:
     def __init__(self, names, values):
         self._names = tuple(names)
         self._values = tuple(values)
-        self._by_name = dict(zip(self._names, self._values))
+        self._by_name = dict(zip(self._names, self._values, strict=True))
 
     def __getitem__(self, key):
         return self._values[key] if isinstance(key, int) else self._by_name[key]
@@ -462,8 +462,8 @@ class _SensitiveCursor(sqlite3.Cursor):
             return None
         names = [item[0] for item in self.description or ()]
         values = list(row)
-        row_values = dict(zip(names, values))
-        visible = [(name, value) for name, value in zip(names, values) if not name.startswith("__whaxon_pk_")]
+        row_values = dict(zip(names, values, strict=True))
+        visible = [(name, value) for name, value in zip(names, values, strict=True) if not name.startswith("__whaxon_pk_")]
         output_names = [name for name, _ in visible]
         output_values = []
         for name, value in visible:
@@ -925,7 +925,7 @@ class JobStore:
         keys = _SENSITIVE_PRIMARY_KEYS[table]
         if len(primary_key_values) != len(keys):
             raise SensitiveVaultError("SQL decrypt requires the complete source primary key")
-        identity = self._row_identity(table, dict(zip(keys, primary_key_values)))
+        identity = self._row_identity(table, dict(zip(keys, primary_key_values, strict=True)))
         envelope = json.loads(base64.b64decode(value[len(_ENCRYPTED_COLUMN_PREFIX):], validate=True))
         context = envelope.get("context", {})
         if context.get("table") != table or context.get("column") != column or context.get("row_id") != identity:
@@ -1188,7 +1188,7 @@ class JobStore:
             row = {}
             offsets = []
             param_index = 0
-            for column, expression in zip(columns, expressions):
+            for column, expression in zip(columns, expressions, strict=True):
                 offsets.append(param_index if expression == "?" else None)
                 if expression == "?":
                     row[column] = params[param_index]
@@ -1234,7 +1234,7 @@ class JobStore:
                 return tuple(params)
             statements = []
             for row in rows:
-                row_values = dict(zip(keys, row))
+                row_values = dict(zip(keys, row, strict=True))
                 row_params = list(params)
                 for index, column in sensitive:
                     row_params[index] = self._seal_sensitive_cell(table, column, row_values, row_params[index])
