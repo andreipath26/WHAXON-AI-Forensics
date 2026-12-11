@@ -152,7 +152,7 @@ def _verify_applied(
         raise MigrationDriftError(
             "database contains migration versions absent from the supplied history"
         )
-    for expected, row in zip(migrations, rows, strict=True):
+    for expected, row in zip(migrations, rows, strict=False):
         version, name, checksum = row
         if version != expected.version:
             raise MigrationDriftError(
