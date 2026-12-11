@@ -71,6 +71,7 @@ jobs:
           sudo mkdir -p /opt/whaxon /var/lib/whaxon/data
           sudo chown -R whaxon:whaxon /opt/whaxon /var/lib/whaxon
           sudo install -d -o whaxon -g whaxon-egress -m 0700 /var/lib/whaxon/keys
+          sudo install -d -m 0755 /etc/netns /run/netns
           sudo sh -c 'umask 077; openssl rand 32 > /var/lib/whaxon/keys/sensitive-vault.key'
           sudo chown whaxon:whaxon-egress /var/lib/whaxon/keys/sensitive-vault.key
           sudo chmod 0400 /var/lib/whaxon/keys/sensitive-vault.key
@@ -1040,6 +1041,9 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/gobuster.tar.gz" https://github.com/OJ/gobuster/releases/download/v3.8.2/gobuster_Linux_x86_64.tar.gz
           echo 'c8a8c6a966eeb011d682a0ef2305a3e3a86b8b3fabe744350c00a766cc0f8021  '"$RUNNER_TEMP"'/gobuster.tar.gz' | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/gobuster.tar.gz" -C /usr/local/bin gobuster
+          sudo install -d -m 0755 /usr/share/wordlists
+          printf '%s\n' admin robots.txt search | sudo tee /usr/share/wordlists/whaxon-g01.txt >/dev/null
+          sudo chmod 0644 /usr/share/wordlists/whaxon-g01.txt
           python -m venv "$RUNNER_TEMP/whaxon-g01-venv"
           "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install --upgrade pip
           "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install '.[metasploit]'
@@ -1086,6 +1090,7 @@ jobs:
         if: always()
         run: |
           mkdir -p artifacts/g01
+          sudo chown -R "$(id -u):$(id -g)" artifacts/g01 2>/dev/null || true
           docker compose -f docker-compose.g01-lab.yml ps -a > artifacts/g01/compose-ps.txt 2>&1 || true
           docker compose -f docker-compose.g01-lab.yml logs --no-color > artifacts/g01/compose.log 2>&1 || true
           fixture_id="$(docker compose -f docker-compose.g01-lab.yml ps -q sqli-fixture 2>/dev/null || true)"
