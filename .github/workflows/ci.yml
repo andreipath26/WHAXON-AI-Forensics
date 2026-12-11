@@ -160,8 +160,9 @@ jobs:
       - name: Stop services and remove CI secrets
         if: always()
         run: |
-          sudo systemctl stop whaxon.service whaxon-workflow-worker.service || true
-          sudo rm -f /etc/whaxon.env
+          sudo systemctl stop whaxon.service whaxon-workflow-worker.service \
+            whaxon-provider-egress.service whaxon-network-confinement.service || true
+          sudo rm -f /etc/whaxon.env /etc/whaxon/provider-egress.key
 
   engine-v2-e5-docker-deployment:
     needs: plan
