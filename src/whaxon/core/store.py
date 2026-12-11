@@ -3154,7 +3154,8 @@ class JobStore:
                     c.execute("COMMIT")
                 return False
             approvals = c.execute(
-                "SELECT binding_json FROM workflow_approvals "
+                "SELECT approval_id, plan_id, task_key, actor, policy_version, "
+                "binding_json, created_at, revoked_at FROM workflow_approvals "
                 "WHERE plan_id=? AND task_key=? AND policy_version=? AND revoked_at IS NULL",
                 (plan_id, task_key, policy_version),
             ).fetchall()
