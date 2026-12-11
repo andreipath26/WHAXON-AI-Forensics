@@ -42,11 +42,16 @@ def test_systemd_worker_shares_web_identity_and_persistent_state():
     worker = worker_unit["Service"]
     for key in (
         "User", "Group", "WorkingDirectory", "EnvironmentFile",
-        "ReadWritePaths", "StateDirectory", "StateDirectoryMode",
+        "StateDirectory", "StateDirectoryMode",
     ):
         assert worker[key] == web[key], key
     assert "WHAXON_DATA=/var/lib/whaxon/data" in worker["Environment"].split()
     assert "WHAXON_DATA=/var/lib/whaxon/data" in web["Environment"].split()
+    web_paths = set(web["ReadWritePaths"].split())
+    worker_paths = set(worker["ReadWritePaths"].split())
+    assert {"/var/lib/whaxon/data", "/var/lib/whaxon/keys"} <= web_paths
+    assert web_paths <= worker_paths
+    assert "/run/whaxon-core" in worker_paths
     assert worker["StateDirectory"] == "whaxon/data"
     assert worker["StateDirectoryMode"] == "0700"
     assert worker_unit["Unit"]["RequiresMountsFor"] == "/var/lib/whaxon/data"
