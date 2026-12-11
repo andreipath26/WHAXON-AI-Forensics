@@ -196,8 +196,8 @@ def test_recovery_refuses_provider_evidence_added_after_job_completion(tmp_path)
     try:
         conn.execute(
             "INSERT INTO findings (job_id, seq, kind, severity, source, data_json, "
-            "raw_line, enrichment_json) VALUES (?, 0, 'open_port', 'info', 'nmap', ?, ?, ?)",
-            (attempt_id, '{"port":80,"protocol":"tcp"}', "80/tcp open http", "{}"),
+            "raw_line, enrichment_json) VALUES (?, ?, 'open_port', 'info', 'nmap', ?, ?, ?)",
+            (attempt_id, 0, '{"port":80,"protocol":"tcp"}', "80/tcp open http", "{}"),
         )
     finally:
         conn.close()
@@ -227,9 +227,10 @@ def test_recovery_fails_closed_on_provider_identity_or_evidence_mismatch(tmp_pat
             else:
                 conn.execute(
                     "INSERT INTO findings (job_id, seq, kind, severity, source, data_json, "
-                    "raw_line, enrichment_json) VALUES (?, 0, 'open_port', 'info', 'nmap', ?, ?, ?)",
+                    "raw_line, enrichment_json) VALUES (?, ?, 'open_port', 'info', 'nmap', ?, ?, ?)",
                     (
                         attempt_id,
+                        0,
                         "[]" if tamper == "finding_data" else '{"port":80}',
                         "80/tcp open http",
                         "[]" if tamper == "finding_enrichment" else "{}",
