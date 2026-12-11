@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from .sensitive_vault import SensitiveEvidenceVault, SensitiveVaultError
-from .store import JobStore, _SENSITIVE_COLUMNS, _SENSITIVE_PRIMARY_KEYS, _ENCRYPTED_COLUMN_PREFIX
+from .store import _ENCRYPTED_COLUMN_PREFIX, _SENSITIVE_COLUMNS, _SENSITIVE_PRIMARY_KEYS, JobStore
 
 
 def rotate_sensitive_database_key(
