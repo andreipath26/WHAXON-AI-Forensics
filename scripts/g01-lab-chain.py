@@ -119,10 +119,33 @@ def _authorization_diagnostics(core: Core, plan_id: str, task: WorkflowTask) -> 
             for row in rows
         ]
         stored_plan_row = core.store.get_workflow_plan(plan_id)
+        report["stored_plan_status"] = stored_plan_row.get("status")
         stored_plan = WorkflowPlan.from_dict(stored_plan_row["plan"])
         stored_task = next(item for item in stored_plan.tasks if item.id == task.id)
         epoch = core.store.get_workflow_auth_epoch(plan_id)
         report["authorization_epoch"] = epoch
+        probe_conn = core.store._conn()
+        try:
+            filtered = probe_conn.execute(
+                "SELECT COUNT(*) FROM workflow_approvals "
+                "WHERE plan_id=? AND task_key=? AND policy_version=? AND revoked_at IS NULL",
+                (plan_id, task.id, "policy.v1"),
+            ).fetchone()
+            report["approval_query_match_count"] = filtered[0] if filtered else 0
+            report["approval_validator_shared_connection"] = (
+                core.store.has_valid_workflow_approval(
+                    plan_id, task.id, _connection=probe_conn,
+                ) is True
+            )
+            probe_conn.execute("BEGIN")
+            report["approval_validator_shared_transaction"] = (
+                core.store.has_valid_workflow_approval(
+                    plan_id, task.id, _connection=probe_conn,
+                ) is True
+            )
+            probe_conn.execute("ROLLBACK")
+        finally:
+            probe_conn.close()
         if rows:
             value = json.loads(rows[0]["binding_json"])
             value["permissions"] = tuple(value.get("permissions", ()))
