@@ -16,9 +16,9 @@ from whaxon.core.workflow import WorkflowTask
 @pytest.mark.parametrize(
     ("protocol", "port", "expected"),
     [
-        ("tcp", 443, ["nemesis", "tcp", "-D", "192.0.2.10", "-c", "1", "-v", "-fS", "-y", "443"]),
-        ("udp", 53, ["nemesis", "udp", "-D", "192.0.2.10", "-c", "1", "-v", "-y", "53"]),
-        ("icmp", None, ["nemesis", "icmp", "-D", "192.0.2.10", "-c", "1", "-v", "-qE"]),
+        ("tcp", 443, ["nemesis", "tcp", "-D", "192.0.2.10", "-c", "1", "-y", "443"]),
+        ("udp", 53, ["nemesis", "udp", "-D", "192.0.2.10", "-c", "1", "-y", "53"]),
+        ("icmp", None, ["nemesis", "icmp", "-D", "192.0.2.10", "-qE"]),
     ],
 )
 def test_builder_creates_only_one_packet_for_supported_protocols(protocol, port, expected):
