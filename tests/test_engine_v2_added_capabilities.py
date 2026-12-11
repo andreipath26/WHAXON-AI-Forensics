@@ -490,7 +490,7 @@ def test_v2_smb_session_capabilities_validate_inputs_and_seal(tmp_path, monkeypa
 
         seen: list[tuple[str, str]] = []
 
-        async def _fake_smb(session_id: str, command: str, timeout_s: float) -> str:
+        async def _fake_smb(session_id: str, command: str, timeout_s: float, *, network_lease=None, job_id="") -> str:
             seen.append((session_id, command))
             if command == "shares":
                 return "Sharename       Type      Comment\nADMIN$          Disk      Remote Admin\npublic          Disk      Public\n"
