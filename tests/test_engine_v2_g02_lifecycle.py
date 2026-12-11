@@ -166,7 +166,7 @@ def test_approval_revocation_kills_provider_process_group(tmp_path):
         catalog = ToolCatalog(EventBus(), tmp_path / "catalog.json")
         catalog._tools = {"slow": tool}
         runner = ToolRunner(EventBus(), catalog=catalog, scope=_AllowScope())
-        runner._sandbox_tool_argv = lambda argv, _target: list(argv)
+        runner._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
         store = _store_with_plan(tmp_path, (
             WorkflowTask(
                 "scan", "fixture.network_scan", "192.0.2.10",
