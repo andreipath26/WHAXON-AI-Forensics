@@ -1072,6 +1072,34 @@ class AssessmentStore:
                 self._membership(
                     connection, context["organization_id"], context["principal_id"], write=True,
                 )
+                request = connection.execute(
+                    "SELECT plan_id,plan_digest,status,execution_context_json "
+                    "FROM workflow_run_requests WHERE id=?",
+                    (context["run_request_id"],),
+                ).fetchone()
+                expected_context = {
+                    key: context[key] for key in (
+                        "assessment_id", "organization_id", "mission_id", "principal_id",
+                    )
+                }
+                try:
+                    persisted_context = (
+                        json.loads(request["execution_context_json"])
+                        if request is not None and request["execution_context_json"] else None
+                    )
+                except (TypeError, ValueError):
+                    persisted_context = None
+                plan = None if request is None else connection.execute(
+                    "SELECT mission_id,digest FROM workflow_plans WHERE id=?",
+                    (request["plan_id"],),
+                ).fetchone()
+                if (
+                    request is None or request["status"] != "running"
+                    or persisted_context != expected_context
+                    or plan is None or plan["digest"] != request["plan_digest"]
+                    or plan["mission_id"] != context["mission_id"]
+                ):
+                    raise PermissionError("assessment execution context is not bound to a running durable request")
                 marker = connection.execute(
                     "SELECT 1 FROM engine_v2_execution_jobs WHERE job_id=?",
                     (job_id,),

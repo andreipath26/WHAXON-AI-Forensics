@@ -26,6 +26,9 @@ class PlainJobStore:
             "note TEXT, added_at REAL, PRIMARY KEY(job_id,seq));"
             "CREATE TABLE missions (id TEXT PRIMARY KEY);"
             "CREATE TABLE engine_v2_execution_jobs (job_id TEXT PRIMARY KEY, marked_at REAL);"
+            "CREATE TABLE workflow_plans (id TEXT PRIMARY KEY, mission_id TEXT, digest TEXT);"
+            "CREATE TABLE workflow_run_requests (id TEXT PRIMARY KEY, plan_id TEXT, "
+            "plan_digest TEXT, status TEXT, execution_context_json TEXT);"
         )
         connection.commit()
         connection.close()
@@ -63,6 +66,25 @@ class AssessmentSourceBindingTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def _seed_execution_request(self, context):
+        context_json = json.dumps({
+            key: context[key] for key in (
+                "assessment_id", "organization_id", "mission_id", "principal_id",
+            )
+        }, sort_keys=True, separators=(",", ":"))
+        plan_id = "plan-" + context["run_request_id"]
+        conn = self.jobs._conn()
+        conn.execute(
+            "INSERT INTO workflow_plans(id,mission_id,digest) VALUES (?,?,?)",
+            (plan_id, context["mission_id"], "digest"),
+        )
+        conn.execute(
+            "INSERT INTO workflow_run_requests "
+            "(id,plan_id,plan_digest,status,execution_context_json) VALUES (?,?,?,?,?)",
+            (context["run_request_id"], plan_id, "digest", "running", context_json),
+        )
+        conn.close()
+
     def test_owner_binding_is_audited_and_required_before_link(self):
         self.store.add_member("org", "member", "member", actor_id="owner")
         with self.assertRaises(PermissionError):
@@ -98,6 +120,7 @@ class AssessmentSourceBindingTests(unittest.TestCase):
             "principal_id": "member",
             "run_request_id": "run-1",
         }
+        self._seed_execution_request(context)
         first = self.store.bind_execution_job(
             context, "job", tool_id="fixture", lease_token="lease",
         )
@@ -107,6 +130,8 @@ class AssessmentSourceBindingTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(first["binding_kind"], "assessment_execution")
         self.store.link_finding("assessment", "job", 1, "member")
+        evidence_ref = self.store.link_evidence("assessment", "job", 2, "member")
+        self.assertTrue(evidence_ref)
         with self.assertRaises(PermissionError):
             self.store.bind_job_source("assessment", "job", "owner")
         conn = self.jobs._conn()
@@ -123,6 +148,23 @@ class AssessmentSourceBindingTests(unittest.TestCase):
         ).fetchone()[0], 1)
         conn.close()
 
+    def test_explicit_imported_job_cannot_be_reclassified_as_execution(self):
+        context = {
+            "assessment_id": "assessment", "organization_id": "org",
+            "mission_id": "mission", "principal_id": "owner",
+            "run_request_id": "run-import-conflict",
+        }
+        self._seed_execution_request(context)
+        conn = self.jobs._conn()
+        conn.execute(
+            "INSERT INTO engine_v2_execution_jobs(job_id,marked_at) VALUES (?,?)",
+            ("job", 1.0),
+        )
+        conn.close()
+        self.store.bind_job_source("assessment", "job", "owner")
+        with self.assertRaises(PermissionError):
+            self.store.bind_execution_job(context, "job", tool_id="fixture")
+
     def test_execution_binding_audit_failure_rolls_back_job_and_binding(self):
         conn = self.jobs._conn()
         conn.execute(
@@ -135,12 +177,16 @@ class AssessmentSourceBindingTests(unittest.TestCase):
             "BEGIN SELECT RAISE(ABORT,'rejected'); END"
         )
         conn.close()
+        context = {
+            "assessment_id": "assessment", "organization_id": "org",
+            "mission_id": "mission", "principal_id": "owner",
+            "run_request_id": "run-rollback",
+        }
+        self._seed_execution_request(context)
         with self.assertRaises(sqlite3.IntegrityError):
-            self.store.bind_execution_job({
-                "assessment_id": "assessment", "organization_id": "org",
-                "mission_id": "mission", "principal_id": "owner",
-                "run_request_id": "run-rollback",
-            }, "new-job", tool_id="fixture")
+            self.store.bind_execution_job(
+                context, "new-job", tool_id="fixture",
+            )
         conn = self.jobs._conn()
         self.assertIsNone(conn.execute(
             "SELECT 1 FROM jobs WHERE id='new-job'"

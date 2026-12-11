@@ -1021,7 +1021,7 @@ def main(args: list[str] | None = None) -> int:
                 options.id, max_tasks=options.max_tasks,
                 max_attempts=options.max_attempts,
                 max_concurrency=options.max_concurrency,
-                principal_id="local",
+                principal_id=getpass.getuser(),
             )
             print(json.dumps({
                 "plan_id": queued["plan_id"],
@@ -1136,6 +1136,7 @@ def main(args: list[str] | None = None) -> int:
                 options.id, max_tasks=options.max_tasks,
                 max_attempts=options.max_attempts,
                 max_concurrency=options.max_concurrency,
+                principal_id=getpass.getuser(),
             )
             command_prefix = (
                 f"whaxon workflow --data-dir {options.data_dir} plan"

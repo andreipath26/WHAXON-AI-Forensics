@@ -1211,12 +1211,6 @@ class ToolRunner:
             job_id = uuid.uuid4().hex[:12]
         target_label = f"session:{session_id}"
 
-        # Publish before touching the remote session/process so assessment
-        # binding and authorization failures stop the external effect.
-        self._bus.publish(JobStarted(
-            job_id=job_id, tool_id=tool_id, target=target_label,
-        ))
-
         execution_code = 0
         output: str
         result: str | _SessionProcessResult
@@ -1267,6 +1261,9 @@ class ToolRunner:
         else:
             raise ValueError(f"unsupported session transport: {transport}")
 
+        self._bus.publish(JobStarted(
+            job_id=job_id, tool_id=tool_id, target=target_label,
+        ))
         # Cap session output to avoid multi-megabyte findings.
         _MAX_LINES = 5000
         _MAX_BYTES = 1_000_000

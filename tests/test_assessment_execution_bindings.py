@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 
 import pytest
 
 from whaxon.core import Core
 from whaxon.core.assessment_records import Assessment, Organization
 from whaxon.core.events import JobStarted, assessment_execution_context
+from whaxon.core.workflow import WorkflowPlan, WorkflowTask
 
 
 def _assessment_core(tmp_path):
@@ -18,20 +20,23 @@ def _assessment_core(tmp_path):
         Assessment("assessment", "org", "Assessment"), "owner",
         mission_id="mission",
     )
+    core.save_workflow_plan("plan", WorkflowPlan(
+        "mission", (WorkflowTask("task", "fixture", "192.0.2.10"),),
+    ))
     return core
+
+
+def _claim_context(core, principal_id="owner"):
+    core.enqueue_workflow_run("plan", principal_id=principal_id)
+    request = core.workflow_requests.claim("assessment-worker")
+    return request["assessment_execution_context"]
 
 
 def test_job_started_binds_atomically_before_regular_event_handlers(tmp_path):
     core = _assessment_core(tmp_path)
     job_id = "v2-assessment-job"
     core.store.mark_engine_v2_execution_job(job_id)
-    context = {
-        "assessment_id": "assessment",
-        "organization_id": "org",
-        "mission_id": "mission",
-        "principal_id": "owner",
-        "run_request_id": "run-1",
-    }
+    context = _claim_context(core)
 
     with assessment_execution_context(context):
         core.bus.publish(JobStarted(
@@ -55,22 +60,69 @@ def test_job_started_binds_atomically_before_regular_event_handlers(tmp_path):
     assert binding["assessment_id"] == "assessment"
     assert binding["binding_kind"] == "assessment_execution"
     assert event["actor_id"] == "owner"
-    assert json.loads(event["payload_json"])["run_request_id"] == "run-1"
+    assert json.loads(event["payload_json"])["run_request_id"] == context["run_request_id"]
+    raw = sqlite3.connect(core.store.path)
+    stored_binding = raw.execute(
+        "SELECT assessment_id,organization_id,mission_id,run_request_id,bound_by "
+        "FROM assessment_execution_bindings"
+    ).fetchone()
+    stored_context = raw.execute(
+        "SELECT execution_context_json FROM workflow_run_requests WHERE id=?",
+        (context["run_request_id"],),
+    ).fetchone()[0]
+    raw.close()
+    assert "owner" not in repr(stored_binding)
+    assert "assessment" not in repr(stored_binding)
+    assert "owner" not in repr(stored_context)
+    assert "assessment" not in repr(stored_context)
 
 
 def test_invalid_assessment_context_blocks_job_started_persistence(tmp_path):
     core = _assessment_core(tmp_path)
     job_id = "v2-denied-job"
     core.store.mark_engine_v2_execution_job(job_id)
-    context = {
-        "assessment_id": "assessment",
-        "organization_id": "org",
-        "mission_id": "mission",
-        "principal_id": "not-a-member",
-        "run_request_id": "run-denied",
-    }
+    context = _claim_context(core)
+    conn = core.store._conn()
+    conn.execute(
+        "UPDATE organization_memberships SET role='viewer' "
+        "WHERE organization_id='org' AND principal_id='owner'"
+    )
+    conn.close()
     with assessment_execution_context(context), pytest.raises(PermissionError):
         core.bus.publish(JobStarted(
             job_id=job_id, tool_id="fixture", target="192.0.2.10",
         ))
     assert core.store.get(job_id) is None
+
+
+
+def test_changed_mission_mapping_blocks_job_started(tmp_path):
+    core = _assessment_core(tmp_path)
+    context = _claim_context(core)
+    core.store.mark_engine_v2_execution_job("v2-changed-mission")
+    conn = core.store._conn()
+    conn.execute(
+        "UPDATE assessments SET mission_id='different-mission' WHERE id='assessment'"
+    )
+    conn.close()
+    with assessment_execution_context(context), pytest.raises(PermissionError):
+        core.bus.publish(JobStarted(
+            job_id="v2-changed-mission", tool_id="fixture", target="192.0.2.10",
+        ))
+    assert core.store.get("v2-changed-mission") is None
+
+
+def test_ambiguous_mission_mapping_blocks_job_started(tmp_path):
+    core = _assessment_core(tmp_path)
+    context = _claim_context(core)
+    core.assessment_store.create_organization(Organization("org-2", "Org 2"), "owner-2")
+    core.assessment_store.create_assessment(
+        Assessment("assessment-2", "org-2", "Assessment 2"), "owner-2",
+        mission_id="mission",
+    )
+    core.store.mark_engine_v2_execution_job("v2-ambiguous")
+    with assessment_execution_context(context), pytest.raises(PermissionError):
+        core.bus.publish(JobStarted(
+            job_id="v2-ambiguous", tool_id="fixture", target="192.0.2.10",
+        ))
+    assert core.store.get("v2-ambiguous") is None
