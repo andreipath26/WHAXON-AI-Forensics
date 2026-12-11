@@ -1,3 +1,4 @@
+import json
 import threading
 import time
 
@@ -574,3 +575,67 @@ def test_sensitive_sql_batch_null_and_rollback(tmp_path, monkeypatch):
         )] == [None, None]
     finally:
         conn.close()
+
+
+def test_legacy_har_findings_are_redacted_before_read_and_after_migration(tmp_path):
+    db_path = tmp_path / "har-redaction.db"
+    store = JobStore(db_path)
+    store.create("legacy-har")
+    store.set_started("legacy-har", "har", "example.test")
+    store.set_finished("legacy-har", 0, 0.1)
+
+    unsafe = {
+        "url": "https://alice:password@example.test/private?token=old-secret",
+        "host": "example.test",
+        "path": "/private?token=old-secret",
+        "request_headers": {
+            "Authorization": "Bearer old-secret",
+            "Cookie": "session=old-secret",
+        },
+        "response_headers": {"Set-Cookie": "session=old-secret"},
+        "request_body": '{"password":"old-secret"}',
+    }
+    conn = store._conn()
+    try:
+        conn.execute(
+            "INSERT INTO findings (job_id, seq, kind, severity, source, data_json, raw_line, enrichment_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "legacy-har", 0, "http_request", "info", "har",
+                json.dumps(unsafe),
+                "GET https://alice:password@example.test/private?token=old-secret -> 200",
+                "{}",
+            ),
+        )
+        # Simulate a database created before this migration was introduced.
+        conn.execute(
+            "DELETE FROM whaxon_data_migrations WHERE migration_id=?",
+            ("har-sensitive-redaction-v1",),
+        )
+    finally:
+        conn.close()
+
+    reopened = JobStore(db_path)
+    findings = reopened.get_findings("legacy-har")
+    assert len(findings) == 1
+    assert "old-secret" not in json.dumps(findings[0])
+    assert "alice" not in findings[0]["data"]["url"]
+    assert findings[0]["data"]["request_headers"]["Authorization"] == "<redacted>"
+
+    # A direct/legacy writer after the one-time migration is still filtered
+    # at read time, even if it bypasses append_finding.
+    conn = reopened._conn()
+    try:
+        conn.execute(
+            "INSERT INTO findings (job_id, seq, kind, severity, source, data_json, raw_line, enrichment_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "legacy-har", 1, "http_request", "info", "har",
+                json.dumps(unsafe), "GET ?token=late-secret", "{}",
+            ),
+        )
+    finally:
+        conn.close()
+    assert "late-secret" not in json.dumps(reopened.get_findings("legacy-har"))
+    page, _, _, _ = reopened.history_page(include_findings=True)
+    assert "old-secret" not in json.dumps(page)

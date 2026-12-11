@@ -4,6 +4,10 @@
 >
 > **Active implementation gaps (not exclusions or deferrals):** finish Nemesis upstream mode/field parity and qualify end-to-end L2/L3 policy and BPF enforcement on target hosts; verify WMI DCOM/RPC negotiated-port behavior within the plan-bound per-attempt range; complete Hydra module/option and credential-source parity and establish enforceable or conclusively bounded remote HTTP proxy effects; integrate remaining roadmap-advertised Impacket/catalog capabilities; close UI/client lifecycle and control parity; finish sensitive-field rotation and safe query shapes; reconcile every roadmap requirement to implementation, review, regressions, and exact-candidate qualification. Systemd/BPF attachment and provider controls are present on supported paths; target-host qualification remains open.
 >
+## Machine-readable implementation ledger
+
+The current A001–A282 source crosswalk is maintained in [the canonical JSON ledger](docs/roadmap/implementation-ledger.json) with a flattened [CSV export](docs/roadmap/implementation-ledger.csv). The ledger records implementation evidence separately from acceptance; a present or partial status does not mean a roadmap item is accepted. Baseline: main commit `50f096709a396a614d32f5e0459acc9024894bab`, CI run #3770. A108 is now in progress for HAR credential redaction and legacy-record cleanup.
+
 > **Historical snapshot — 2026-11-29; main `6be7673b`, superseded.** The earlier assertion that phases 1–8 were complete, the 7 core UI pages were 100% wired, and the HOLD was lifted described a bounded solo-v1.0 status and was assistant-authored. It is not current scope, acceptance, or release authorization.
 
 > **Historical source reconciliation (2026-11-05; inspected main `9bd4dfe`):** E5 [PR #124](https://github.com/andreipath26/WHAXON/pull/124) **merged November 5** with exact PR-head 12/12 CI. This establishes bounded E5 engineering acceptance, NOT production sign-off. UI PRs #126 (Dashboard) and #127 (Scope & Targets) are merged; their merges do not close D1–D6 or authorize deployment. The final pre-merge #127 head `bf89063` passed focused Scope acceptance and Dashboard visual CI, but its Full CI run [42063514323](https://github.com/andreipath26/WHAXON/actions/runs/42063514323) failed when the Python 3.13 lane's Ubuntu mirror download exceeded the 17-minute pandoc-install timeout; its tests did not run, while Python 3.11/3.12 and the other reported jobs passed. This branch increases the bounded timeout without skipping report/PDF tests. Legacy dispatch migration, E6, independent evidence anchoring, real authorized targets and V1 G01–G10 release gates remain OPEN. Engine V2 UI implementation continues; external E6 qualification is active implementation work until the full agreed UI and engine scope is internally complete. Older assertions that E5 or #127 merge is pending are superseded.
@@ -615,18 +619,18 @@ Reference paths: `db/exploration.go`, `db/exploration_sources.go`, `db/assets.go
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A01 | Asset graph | Not implemented — active work |
-| A02 | Exploration graph | Not implemented — active work |
-| A03 | Shared worker memory | Not implemented — active work |
-| A04 | Hypothesis ledger | Not implemented — active work |
-| A05 | Goal ledger | Not implemented — active work |
-| A06 | Fact provenance | Not implemented — active work |
-| A07 | Confidence model | Not implemented — active work |
-| A08 | Historical knowledge | Not implemented — active work |
-| A09 | Asset context retrieval | Not implemented — active work |
-| A10 | Knowledge lifecycle | Not implemented — active work |
-| A11 | Graph visualization | Not implemented — active work |
-| A12 | Assessment context snapshots | Not implemented — active work |
+| A01 | Asset graph | Partial — work remains |
+| A02 | Exploration graph | Partial — work remains |
+| A03 | Shared worker memory | Partial — work remains |
+| A04 | Hypothesis ledger | Not located — work remains |
+| A05 | Goal ledger | Partial — work remains |
+| A06 | Fact provenance | Partial — work remains |
+| A07 | Confidence model | Partial — work remains |
+| A08 | Historical knowledge | Partial — work remains |
+| A09 | Asset context retrieval | Partial — work remains |
+| A10 | Knowledge lifecycle | Partial — work remains |
+| A11 | Graph visualization | Partial — work remains |
+| A12 | Assessment context snapshots | Partial — work remains |
 
 ### 2. AI intelligence and orchestration
 
@@ -634,22 +638,22 @@ Reference paths: `agent/assembly.go`, `agent/goals.go`, `agent/planner.go`, `age
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A13 | Specialized AI roles | Not implemented — active work |
-| A14 | Dedicated objective reasoning | Not implemented — active work |
-| A15 | Persistent planner context | Not implemented — active work |
-| A16 | Shared worker context | Not implemented — active work |
-| A17 | Finding review and triage assistance | Not implemented — active work |
-| A18 | Evidence-based retest assistance | Not implemented — active work |
-| A19 | Operator questions during workflows | Not implemented — active work |
-| A20 | Suspended task and answer resumption | Not implemented — active work |
-| A21 | Stagnation detection | Not implemented — active work |
-| A22 | Explicit termination reasons | Not implemented — active work |
-| A23 | Controlled cancellation | Not implemented — active work |
-| A24 | Final assessment synthesis | Not implemented — active work |
-| A25 | Context-aware task briefing | Not implemented — active work |
-| A26 | Persistent conversation context | Not implemented — active work |
-| A27 | Context digest generation | Not implemented — active work |
-| A28 | Read-only operator intervention | Not implemented — active work |
+| A13 | Specialized AI roles | Partial — work remains |
+| A14 | Dedicated objective reasoning | Partial — work remains |
+| A15 | Persistent planner context | Partial — work remains |
+| A16 | Shared worker context | Partial — work remains |
+| A17 | Finding review and triage assistance | Partial — work remains |
+| A18 | Evidence-based retest assistance | Partial — work remains |
+| A19 | Operator questions during workflows | Partial — work remains |
+| A20 | Suspended task and answer resumption | Partial — work remains |
+| A21 | Stagnation detection | Present, bounded — qualification open |
+| A22 | Explicit termination reasons | Present, bounded — qualification open |
+| A23 | Controlled cancellation | Present, bounded — qualification open |
+| A24 | Final assessment synthesis | Partial — work remains |
+| A25 | Context-aware task briefing | Partial — work remains |
+| A26 | Persistent conversation context | Partial — work remains |
+| A27 | Context digest generation | Partial — work remains |
+| A28 | Read-only operator intervention | Partial — work remains |
 
 ### 3. Learning from previous assessments
 
@@ -657,17 +661,17 @@ Reference paths: `docs/rsi-lessons.md`, `db/lessons.go`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A29 | Positive lessons from verified findings | Not implemented — active work |
-| A30 | Negative lessons from false positives | Not implemented — active work |
-| A31 | Cautionary lessons from inconclusive retests | Not implemented — active work |
-| A32 | Evidence-linked lesson extraction | Not implemented — active work |
-| A33 | Lesson confidence and relevance scoring | Not implemented — active work |
-| A34 | Historical lesson retrieval | Not implemented — active work |
-| A35 | Lesson withdrawal and correction | Not implemented — active work |
-| A36 | Lesson evidence history | Not implemented — active work |
-| A37 | Engagement-specific memory isolation | Not implemented — active work |
-| A38 | Shadow-mode evaluation before AI integration | Not implemented — active work |
-| A39 | Measurement of memory usefulness | Not implemented — active work |
+| A29 | Positive lessons from verified findings | Not located — work remains |
+| A30 | Negative lessons from false positives | Not located — work remains |
+| A31 | Cautionary lessons from inconclusive retests | Not located — work remains |
+| A32 | Evidence-linked lesson extraction | Partial — work remains |
+| A33 | Lesson confidence and relevance scoring | Not located — work remains |
+| A34 | Historical lesson retrieval | Partial — work remains |
+| A35 | Lesson withdrawal and correction | Not located — work remains |
+| A36 | Lesson evidence history | Not located — work remains |
+| A37 | Engagement-specific memory isolation | Partial — work remains |
+| A38 | Shadow-mode evaluation before AI integration | Not located — work remains |
+| A39 | Measurement of memory usefulness | Not located — work remains |
 
 ### 4. AI efficiency and context optimization
 
@@ -675,21 +679,21 @@ Reference paths: `llmrec/context_telemetry.go`, `docs/context-telemetry.md`, `ag
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A40 | Context size telemetry | Not implemented — active work |
-| A41 | Token attribution by context category | Not implemented — active work |
-| A42 | Bounded context windows | Not implemented — active work |
-| A43 | Evidence-preserving context compaction | Not implemented — active work |
-| A44 | Prompt cache prefix stabilization | Not implemented — active work |
-| A45 | Retrieval of relevant historical context | Not implemented — active work |
-| A46 | Large-output external storage | Not implemented — active work |
-| A47 | Structured tool-result envelopes | Not implemented — active work |
-| A48 | Context-aware tool selection | Not implemented — active work |
-| A49 | Dynamic tool catalog retrieval | Not implemented — active work |
-| A50 | Hierarchical token budgets | Not implemented — active work |
-| A51 | Hierarchical inference-turn budgets | Not implemented — active work |
-| A52 | Reserved final-response budget | Not implemented — active work |
-| A53 | Per-agent inference usage accounting | Not implemented — active work |
-| A54 | Tool usage analytics | Not implemented — active work |
+| A40 | Context size telemetry | Partial — work remains |
+| A41 | Token attribution by context category | Not located — work remains |
+| A42 | Bounded context windows | Partial — work remains |
+| A43 | Evidence-preserving context compaction | Not located — work remains |
+| A44 | Prompt cache prefix stabilization | Not located — work remains |
+| A45 | Retrieval of relevant historical context | Partial — work remains |
+| A46 | Large-output external storage | Partial — work remains |
+| A47 | Structured tool-result envelopes | Partial — work remains |
+| A48 | Context-aware tool selection | Partial — work remains |
+| A49 | Dynamic tool catalog retrieval | Partial — work remains |
+| A50 | Hierarchical token budgets | Partial — work remains |
+| A51 | Hierarchical inference-turn budgets | Partial — work remains |
+| A52 | Reserved final-response budget | Not located — work remains |
+| A53 | Per-agent inference usage accounting | Not located — work remains |
+| A54 | Tool usage analytics | Partial — work remains |
 
 ### 5. Multi-provider AI infrastructure
 
@@ -697,19 +701,19 @@ Reference paths: `llmpool/`, `agent/providerstop.go`, `db/llmretry.go`, `agent/p
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A55 | Provider pooling | Not implemented — active work |
-| A56 | Provider health monitoring | Not implemented — active work |
-| A57 | Provider failure classification | Not implemented — active work |
-| A58 | Controlled inference retry | Not implemented — active work |
-| A59 | Provider quota monitoring | Not implemented — active work |
-| A60 | Role-specific model selection | Not implemented — active work |
-| A61 | Provider compatibility testing | Not implemented — active work |
-| A62 | Inference request telemetry | Not implemented — active work |
-| A63 | Configurable diagnostic retention | Not implemented — active work |
-| A64 | AWS Bedrock integration | Not implemented — active work |
-| A65 | MCP server discovery | Not implemented — active work |
-| A66 | MCP HTTP/SSE connectivity | Not implemented — active work |
-| A67 | Provider configuration management | Not implemented — active work |
+| A55 | Provider pooling | Partial — work remains |
+| A56 | Provider health monitoring | Partial — work remains |
+| A57 | Provider failure classification | Partial — work remains |
+| A58 | Controlled inference retry | Present, bounded — qualification open |
+| A59 | Provider quota monitoring | Partial — work remains |
+| A60 | Role-specific model selection | Not located — work remains |
+| A61 | Provider compatibility testing | Partial — work remains |
+| A62 | Inference request telemetry | Partial — work remains |
+| A63 | Configurable diagnostic retention | Not located — work remains |
+| A64 | AWS Bedrock integration | Not located — work remains |
+| A65 | MCP server discovery | Not located — work remains |
+| A66 | MCP HTTP/SSE connectivity | Not located — work remains |
+| A67 | Provider configuration management | Partial — work remains |
 
 ### 6. Security and execution isolation
 
@@ -717,31 +721,31 @@ Reference paths: `agent/untrusted_prompt.go`, `agent/untrusted_boundary.go`, `in
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A68 | Untrusted AI input isolation | Not implemented — active work |
-| A69 | Untrusted tool-output boundaries | Not implemented — active work |
-| A70 | Structured command-policy validation | Not implemented — active work |
-| A71 | Compound-command policy enforcement | Not implemented — active work |
-| A72 | Fail-closed approval decisions | Not implemented — active work |
-| A73 | Stateful security guards | Not implemented — active work |
-| A74 | Destination authorization rechecks | Not implemented — active work |
-| A75 | DNS rebinding protection | Not implemented — active work |
-| A76 | Redirect authorization | Not implemented — active work |
-| A77 | Network egress enforcement | Not implemented — active work |
-| A78 | Filesystem confinement | Not implemented — active work |
-| A79 | Agent process isolation | Not implemented — active work |
-| A80 | Execution privilege separation | Not implemented — active work |
-| A81 | Environment-variable sanitization | Not implemented — active work |
-| A82 | Protected credential handling | Not implemented — active work |
-| A83 | Encryption of secrets at rest | Not implemented — active work |
-| A84 | Startup isolation self-tests | Not implemented — active work |
-| A85 | Login rate limiting | Not implemented — active work |
-| A86 | HTTP security headers | Not implemented — active work |
-| A87 | MCP endpoint security | Not implemented — active work |
-| A88 | Approval decision provenance | Not implemented — active work |
-| A89 | Approval execution traceability | Not implemented — active work |
-| A90 | Request rate and concurrency controls | Not implemented — active work |
-| A91 | Adaptive backoff on server overload | Not implemented — active work |
-| A92 | Secure file upload validation | Not implemented — active work |
+| A68 | Untrusted AI input isolation | Partial — work remains |
+| A69 | Untrusted tool-output boundaries | Partial — work remains |
+| A70 | Structured command-policy validation | Partial — work remains |
+| A71 | Compound-command policy enforcement | Partial — work remains |
+| A72 | Fail-closed approval decisions | Present, bounded — qualification open |
+| A73 | Stateful security guards | Present, bounded — qualification open |
+| A74 | Destination authorization rechecks | Present, bounded — qualification open |
+| A75 | DNS rebinding protection | Present, bounded — qualification open |
+| A76 | Redirect authorization | Present, bounded — qualification open |
+| A77 | Network egress enforcement | Present, bounded — qualification open |
+| A78 | Filesystem confinement | Partial — work remains |
+| A79 | Agent process isolation | Partial — work remains |
+| A80 | Execution privilege separation | Partial — work remains |
+| A81 | Environment-variable sanitization | Present, bounded — qualification open |
+| A82 | Protected credential handling | Present, bounded — qualification open |
+| A83 | Encryption of secrets at rest | Present, bounded — qualification open |
+| A84 | Startup isolation self-tests | Partial — work remains |
+| A85 | Login rate limiting | Present, bounded — qualification open |
+| A86 | HTTP security headers | Not located — work remains |
+| A87 | MCP endpoint security | Not located — work remains |
+| A88 | Approval decision provenance | Present, bounded — qualification open |
+| A89 | Approval execution traceability | Present, bounded — qualification open |
+| A90 | Request rate and concurrency controls | Present, bounded — qualification open |
+| A91 | Adaptive backoff on server overload | Not located — work remains |
+| A92 | Secure file upload validation | Partial — work remains |
 
 ### 7. Network traffic and forensic evidence
 
@@ -749,24 +753,24 @@ Reference paths: `traffic/`, `db/finding_traffic.go`, `server/finding_traffic_ex
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A93 | Integrated HTTP traffic capture | Not implemented — active work |
-| A94 | Request and response inspection | Not implemented — active work |
-| A95 | Traffic evidence binding | Not implemented — active work |
-| A96 | HAR import and export | Not implemented — active work |
-| A97 | External traffic ingestion | Not implemented — active work |
-| A98 | Traffic streaming | Not implemented — active work |
-| A99 | Searchable traffic index | Not implemented — active work |
-| A100 | Traffic body compression | Not implemented — active work |
-| A101 | Traffic archival | Not implemented — active work |
-| A102 | Persistent finding-to-traffic relationships | Not implemented — active work |
-| A103 | Evidence export | Not implemented — active work |
-| A104 | Evidence retention during archival | Not implemented — active work |
-| A105 | Host-controlled atomic evidence recording | Not implemented — active work |
-| A106 | Evidence reference existence checks | Not implemented — active work |
-| A107 | Evidence integrity validation | Not implemented — active work |
-| A108 | Credential and sensitive-data redaction | Not implemented — active work |
-| A109 | Traffic evidence inspection interface | Not implemented — active work |
-| A110 | Browser-generated assessment evidence | Not implemented — active work |
+| A93 | Integrated HTTP traffic capture | Not located — work remains |
+| A94 | Request and response inspection | Partial — work remains |
+| A95 | Traffic evidence binding | Partial — work remains |
+| A96 | HAR import and export | Partial — work remains |
+| A97 | External traffic ingestion | Partial — work remains |
+| A98 | Traffic streaming | Not located — work remains |
+| A99 | Searchable traffic index | Not located — work remains |
+| A100 | Traffic body compression | Not located — work remains |
+| A101 | Traffic archival | Not located — work remains |
+| A102 | Persistent finding-to-traffic relationships | Partial — work remains |
+| A103 | Evidence export | Partial — work remains |
+| A104 | Evidence retention during archival | Not located — work remains |
+| A105 | Host-controlled atomic evidence recording | Partial — work remains |
+| A106 | Evidence reference existence checks | Partial — work remains |
+| A107 | Evidence integrity validation | Present, bounded — qualification open |
+| A108 | Credential and sensitive-data redaction | Partial — work remains |
+| A109 | Traffic evidence inspection interface | Partial — work remains |
+| A110 | Browser-generated assessment evidence | Not located — work remains |
 
 ### 8. Asset and assessment management
 
@@ -774,22 +778,22 @@ Reference paths: `db/assets.go`, `db/companies.go`, `db/company_scope.go`, `db/t
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A111 | Structured asset inventory | Not implemented — active work |
-| A112 | Organization-level asset ownership | Not implemented — active work |
-| A113 | Organization-level scope management | Not implemented — active work |
-| A114 | Assessment-specific asset inventories | Not implemented — active work |
-| A115 | Asset context summaries | Not implemented — active work |
-| A116 | Advanced asset filtering | Not implemented — active work |
-| A117 | Finding-to-asset relationships | Not implemented — active work |
-| A118 | Asset change history | Not implemented — active work |
-| A119 | Target identity fingerprinting | Not implemented — active work |
-| A120 | External asset inventory synchronization | Not implemented — active work |
-| A121 | Structured scanner-result ingestion | Not implemented — active work |
-| A122 | BBOT data ingestion | Not implemented — active work |
-| A123 | Reusable assessment templates | Not implemented — active work |
-| A124 | Assessment categorization | Not implemented — active work |
-| A125 | Assessment metadata management | Not implemented — active work |
-| A126 | Assessment outcome tracking | Not implemented — active work |
+| A111 | Structured asset inventory | Partial — work remains |
+| A112 | Organization-level asset ownership | Not located — work remains |
+| A113 | Organization-level scope management | Partial — work remains |
+| A114 | Assessment-specific asset inventories | Partial — work remains |
+| A115 | Asset context summaries | Partial — work remains |
+| A116 | Advanced asset filtering | Partial — work remains |
+| A117 | Finding-to-asset relationships | Partial — work remains |
+| A118 | Asset change history | Not located — work remains |
+| A119 | Target identity fingerprinting | Partial — work remains |
+| A120 | External asset inventory synchronization | Not located — work remains |
+| A121 | Structured scanner-result ingestion | Present, bounded — qualification open |
+| A122 | BBOT data ingestion | Not located — work remains |
+| A123 | Reusable assessment templates | Partial — work remains |
+| A124 | Assessment categorization | Partial — work remains |
+| A125 | Assessment metadata management | Present, bounded — qualification open |
+| A126 | Assessment outcome tracking | Partial — work remains |
 
 ### 9. Coverage, findings and verification
 
@@ -797,23 +801,23 @@ Reference paths: `db/coverage_ledger.go`, `agent/coverage_ledger.go`, `agent/cov
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A127 | Structured coverage ledger | Not implemented — active work |
-| A128 | Evidence-backed negative results | Not implemented — active work |
-| A129 | Coverage gap identification | Not implemented — active work |
-| A130 | Assessment completeness tracking | Not implemented — active work |
-| A131 | Asset coverage visualization | Not implemented — active work |
-| A132 | Stable finding fingerprints | Not implemented — active work |
-| A133 | Finding deduplication pools | Not implemented — active work |
-| A134 | Structured finding reasoning | Not implemented — active work |
-| A135 | Finding review workflows | Not implemented — active work |
-| A136 | Finding grouping | Not implemented — active work |
-| A137 | Evidence quality checks | Not implemented — active work |
-| A138 | Structured retest histories | Not implemented — active work |
-| A139 | Finding verification state | Not implemented — active work |
-| A140 | Finding lifecycle history | Not implemented — active work |
-| A141 | Report readiness state | Not implemented — active work |
-| A142 | Goal-to-evidence relationships | Not implemented — active work |
-| A143 | Unresolved assessment outcome tracking | Not implemented — active work |
+| A127 | Structured coverage ledger | Partial — work remains |
+| A128 | Evidence-backed negative results | Partial — work remains |
+| A129 | Coverage gap identification | Present, bounded — qualification open |
+| A130 | Assessment completeness tracking | Partial — work remains |
+| A131 | Asset coverage visualization | Partial — work remains |
+| A132 | Stable finding fingerprints | Partial — work remains |
+| A133 | Finding deduplication pools | Partial — work remains |
+| A134 | Structured finding reasoning | Partial — work remains |
+| A135 | Finding review workflows | Partial — work remains |
+| A136 | Finding grouping | Partial — work remains |
+| A137 | Evidence quality checks | Partial — work remains |
+| A138 | Structured retest histories | Partial — work remains |
+| A139 | Finding verification state | Present, bounded — qualification open |
+| A140 | Finding lifecycle history | Partial — work remains |
+| A141 | Report readiness state | Partial — work remains |
+| A142 | Goal-to-evidence relationships | Partial — work remains |
+| A143 | Unresolved assessment outcome tracking | Partial — work remains |
 
 ### 10. Knowledge and skills infrastructure
 
@@ -821,22 +825,22 @@ Reference paths: `knowledge/`, `skills/`, `db/skill_gaps.go`, `db/skill_usage.go
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A144 | MITRE ATT&CK knowledge integration | Not implemented — active work |
-| A145 | CWE weakness classification | Not implemented — active work |
-| A146 | OWASP WSTG reference integration | Not implemented — active work |
-| A147 | Structured security knowledge retrieval | Not implemented — active work |
-| A148 | Source and version tracking | Not implemented — active work |
-| A149 | Modular skill definitions | Not implemented — active work |
-| A150 | Skill registry | Not implemented — active work |
-| A151 | Skill usage analytics | Not implemented — active work |
-| A152 | Skill-gap identification | Not implemented — active work |
-| A153 | Skill version management | Not implemented — active work |
-| A154 | Third-party skill review and approval | Not implemented — active work |
-| A155 | Evidence interpretation skills | Not implemented — active work |
-| A156 | Source-code review assistance | Not implemented — active work |
-| A157 | Patch comparison assistance | Not implemented — active work |
-| A158 | Remediation validation guidance | Not implemented — active work |
-| A159 | Secure knowledge package import | Not implemented — active work |
+| A144 | MITRE ATT&CK knowledge integration | Not located — work remains |
+| A145 | CWE weakness classification | Not located — work remains |
+| A146 | OWASP WSTG reference integration | Not located — work remains |
+| A147 | Structured security knowledge retrieval | Partial — work remains |
+| A148 | Source and version tracking | Present, bounded — qualification open |
+| A149 | Modular skill definitions | Not located — work remains |
+| A150 | Skill registry | Not located — work remains |
+| A151 | Skill usage analytics | Not located — work remains |
+| A152 | Skill-gap identification | Not located — work remains |
+| A153 | Skill version management | Not located — work remains |
+| A154 | Third-party skill review and approval | Not located — work remains |
+| A155 | Evidence interpretation skills | Partial — work remains |
+| A156 | Source-code review assistance | Not located — work remains |
+| A157 | Patch comparison assistance | Not located — work remains |
+| A158 | Remediation validation guidance | Partial — work remains |
+| A159 | Secure knowledge package import | Not located — work remains |
 
 ### 11. Browser workspace
 
@@ -844,16 +848,16 @@ Reference paths: `server/sharedbrowser.go`, `server/sharedbrowser_cdp.go`, `serv
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A160 | Integrated browser workspace | Not implemented — active work |
-| A161 | Operator and AI shared browser context | Not implemented — active work |
-| A162 | Browser session isolation | Not implemented — active work |
-| A163 | Browser MCP connectivity | Not implemented — active work |
-| A164 | Browser evidence recording | Not implemented — active work |
-| A165 | Screenshot evidence management | Not implemented — active work |
-| A166 | Browser activity audit | Not implemented — active work |
-| A167 | Browser session lifecycle management | Not implemented — active work |
-| A168 | Browser extension integration | Not implemented — active work |
-| A169 | Browser credential protection | Not implemented — active work |
+| A160 | Integrated browser workspace | Not located — work remains |
+| A161 | Operator and AI shared browser context | Not located — work remains |
+| A162 | Browser session isolation | Not located — work remains |
+| A163 | Browser MCP connectivity | Not located — work remains |
+| A164 | Browser evidence recording | Partial — work remains |
+| A165 | Screenshot evidence management | Partial — work remains |
+| A166 | Browser activity audit | Not located — work remains |
+| A167 | Browser session lifecycle management | Not located — work remains |
+| A168 | Browser extension integration | Not located — work remains |
+| A169 | Browser credential protection | Partial — work remains |
 
 ### 12. Operator experience and frontend
 
@@ -861,27 +865,27 @@ Reference paths: `web/src/`, `screenshots/`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A170 | Interactive exploration graph | Not implemented — active work |
-| A171 | Interactive asset graph | Not implemented — active work |
-| A172 | Real-time assessment activity | Not implemented — active work |
-| A173 | AI conversation workspace | Not implemented — active work |
-| A174 | Agent execution visualization | Not implemented — active work |
-| A175 | Resource usage dashboard | Not implemented — active work |
-| A176 | Assessment progress breakdown | Not implemented — active work |
-| A177 | Operator questions inbox | Not implemented — active work |
-| A178 | Approval history inspection | Not implemented — active work |
-| A179 | Evidence-linked finding inspection | Not implemented — active work |
-| A180 | Traffic search interface | Not implemented — active work |
-| A181 | Assessment context viewer | Not implemented — active work |
-| A182 | Historical lesson viewer | Not implemented — active work |
-| A183 | Skill management interface | Not implemented — active work |
-| A184 | Model configuration dashboard | Not implemented — active work |
-| A185 | Provider health dashboard | Not implemented — active work |
-| A186 | Live backend diagnostics | Not implemented — active work |
-| A187 | Assessment archive browser | Not implemented — active work |
-| A188 | Structured task intervention controls | Not implemented — active work |
-| A189 | Internationalization architecture | Not implemented — active work |
-| A190 | Reusable frontend state management | Not implemented — active work |
+| A170 | Interactive exploration graph | Partial — work remains |
+| A171 | Interactive asset graph | Partial — work remains |
+| A172 | Real-time assessment activity | Present, bounded — qualification open |
+| A173 | AI conversation workspace | Partial — work remains |
+| A174 | Agent execution visualization | Partial — work remains |
+| A175 | Resource usage dashboard | Partial — work remains |
+| A176 | Assessment progress breakdown | Present, bounded — qualification open |
+| A177 | Operator questions inbox | Present, bounded — qualification open |
+| A178 | Approval history inspection | Present, bounded — qualification open |
+| A179 | Evidence-linked finding inspection | Partial — work remains |
+| A180 | Traffic search interface | Not located — work remains |
+| A181 | Assessment context viewer | Partial — work remains |
+| A182 | Historical lesson viewer | Not located — work remains |
+| A183 | Skill management interface | Not located — work remains |
+| A184 | Model configuration dashboard | Partial — work remains |
+| A185 | Provider health dashboard | Partial — work remains |
+| A186 | Live backend diagnostics | Present, bounded — qualification open |
+| A187 | Assessment archive browser | Not located — work remains |
+| A188 | Structured task intervention controls | Present, bounded — qualification open |
+| A189 | Internationalization architecture | Not located — work remains |
+| A190 | Reusable frontend state management | Partial — work remains |
 
 ### 13. Notifications and operator communication
 
@@ -889,22 +893,22 @@ Reference paths: `notify/`, `chatbridge/`, `db/activity_outbox.go`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A191 | Central notification service | Not implemented — active work |
-| A192 | Event-based notification rules | Not implemented — active work |
-| A193 | Email notifications | Not implemented — active work |
-| A194 | Telegram notifications | Not implemented — active work |
-| A195 | Generic webhook notifications | Not implemented — active work |
-| A196 | Optional enterprise messaging integrations | Not implemented — active work |
-| A197 | Notification filtering | Not implemented — active work |
-| A198 | Sensitive-information masking | Not implemented — active work |
-| A199 | Notification templates | Not implemented — active work |
-| A200 | Delivery history | Not implemented — active work |
-| A201 | Durable delivery retries | Not implemented — active work |
-| A202 | Notification deduplication | Not implemented — active work |
-| A203 | Operator chat bridge | Not implemented — active work |
-| A204 | Pending approval notifications | Not implemented — active work |
-| A205 | Assessment completion notifications | Not implemented — active work |
-| A206 | Provider failure notifications | Not implemented — active work |
+| A191 | Central notification service | Not located — work remains |
+| A192 | Event-based notification rules | Not located — work remains |
+| A193 | Email notifications | Not located — work remains |
+| A194 | Telegram notifications | Not located — work remains |
+| A195 | Generic webhook notifications | Partial — work remains |
+| A196 | Optional enterprise messaging integrations | Not located — work remains |
+| A197 | Notification filtering | Not located — work remains |
+| A198 | Sensitive-information masking | Partial — work remains |
+| A199 | Notification templates | Not located — work remains |
+| A200 | Delivery history | Partial — work remains |
+| A201 | Durable delivery retries | Partial — work remains |
+| A202 | Notification deduplication | Not located — work remains |
+| A203 | Operator chat bridge | Not located — work remains |
+| A204 | Pending approval notifications | Partial — work remains |
+| A205 | Assessment completion notifications | Partial — work remains |
+| A206 | Provider failure notifications | Partial — work remains |
 
 ### 14. Archiving, backup and storage management
 
@@ -912,23 +916,23 @@ Reference paths: `docs/task-archive-storage.md`, `archivestore/s3.go`, `db/task_
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A207 | Complete assessment archival | Not implemented — active work |
-| A208 | Compressed evidence packages | Not implemented — active work |
-| A209 | S3-compatible archival storage | Not implemented — active work |
-| A210 | Encrypted remote archives | Not implemented — active work |
-| A211 | Archive integrity checksums | Not implemented — active work |
-| A212 | Upload verification | Not implemented — active work |
-| A213 | Durable archive transaction journals | Not implemented — active work |
-| A214 | Interrupted upload recovery | Not implemented — active work |
-| A215 | Interrupted restoration recovery | Not implemented — active work |
-| A216 | Orphan archive cleanup | Not implemented — active work |
-| A217 | Idempotent archive deletion | Not implemented — active work |
-| A218 | Archive metadata search | Not implemented — active work |
-| A219 | Archived assessment statistics | Not implemented — active work |
-| A220 | Storage consumption monitoring | Not implemented — active work |
-| A221 | Archive storage connectivity diagnostics | Not implemented — active work |
-| A222 | Configurable retention policies | Not implemented — active work |
-| A223 | Disaster recovery qualification | Not implemented — active work |
+| A207 | Complete assessment archival | Not located — work remains |
+| A208 | Compressed evidence packages | Not located — work remains |
+| A209 | S3-compatible archival storage | Not located — work remains |
+| A210 | Encrypted remote archives | Not located — work remains |
+| A211 | Archive integrity checksums | Partial — work remains |
+| A212 | Upload verification | Not located — work remains |
+| A213 | Durable archive transaction journals | Not located — work remains |
+| A214 | Interrupted upload recovery | Not located — work remains |
+| A215 | Interrupted restoration recovery | Partial — work remains |
+| A216 | Orphan archive cleanup | Not located — work remains |
+| A217 | Idempotent archive deletion | Not located — work remains |
+| A218 | Archive metadata search | Not located — work remains |
+| A219 | Archived assessment statistics | Not located — work remains |
+| A220 | Storage consumption monitoring | Not located — work remains |
+| A221 | Archive storage connectivity diagnostics | Not located — work remains |
+| A222 | Configurable retention policies | Not located — work remains |
+| A223 | Disaster recovery qualification | Partial — work remains |
 
 ### 15. Database and persistence
 
@@ -936,18 +940,18 @@ Reference paths: `db/`, `db/migrations/`, `db/schema.sql`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A224 | More modular persistence services | Not implemented — active work |
-| A225 | Versioned database migrations | Not implemented — active work |
-| A226 | Database schema compatibility tests | Not implemented — active work |
-| A227 | Dedicated graph persistence | Not implemented — active work |
-| A228 | Database query performance telemetry | Not implemented — active work |
-| A229 | Targeted database indexing | Not implemented — active work |
-| A230 | Encrypted sensitive columns | Not implemented — active work |
-| A231 | Durable notification outbox | Not implemented — active work |
-| A232 | Database operation fault-injection tests | Not implemented — active work |
-| A233 | Optional PostgreSQL backend for enterprise deployments | Not implemented — active work |
-| A234 | Database backup and restoration validation | Not implemented — active work |
-| A235 | Per-engagement data isolation | Not implemented — active work |
+| A224 | More modular persistence services | Partial — work remains |
+| A225 | Versioned database migrations | Partial — work remains |
+| A226 | Database schema compatibility tests | Partial — work remains |
+| A227 | Dedicated graph persistence | Not located — work remains |
+| A228 | Database query performance telemetry | Not located — work remains |
+| A229 | Targeted database indexing | Present, bounded — qualification open |
+| A230 | Encrypted sensitive columns | Present, bounded — qualification open |
+| A231 | Durable notification outbox | Partial — work remains |
+| A232 | Database operation fault-injection tests | Partial — work remains |
+| A233 | Optional PostgreSQL backend for enterprise deployments | Not located — work remains |
+| A234 | Database backup and restoration validation | Present, bounded — qualification open |
+| A235 | Per-engagement data isolation | Partial — work remains |
 
 ### 16. Deployment and infrastructure
 
@@ -955,24 +959,24 @@ Reference paths: `Dockerfile`, `install.sh`, `docs/OPS.md`, `docker-compose.yml`
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A236 | One-command installation | Not implemented — active work |
-| A237 | Automated upgrade management | Not implemented — active work |
-| A238 | Cross-platform release archives | Not implemented — active work |
-| A239 | Prebuilt container images | Not implemented — active work |
-| A240 | Docker Desktop compatibility | Not implemented — active work |
-| A241 | Native systemd deployment | Not implemented — active work |
-| A242 | Graceful process shutdown | Not implemented — active work |
-| A243 | Startup configuration validation | Not implemented — active work |
-| A244 | Startup security self-tests | Not implemented — active work |
-| A245 | Service readiness diagnostics | Not implemented — active work |
-| A246 | Release artifact verification | Not implemented — active work |
-| A247 | Pinned container dependencies | Not implemented — active work |
-| A248 | Protected runtime key directories | Not implemented — active work |
-| A249 | Offline installation qualification | Not implemented — active work |
-| A250 | Reverse proxy deployment profiles | Not implemented — active work |
-| A251 | Version and build revision reporting | Not implemented — active work |
-| A252 | Controlled update checks | Not implemented — active work |
-| A253 | External database deployment profiles | Not implemented — active work |
+| A236 | One-command installation | Partial — work remains |
+| A237 | Automated upgrade management | Not located — work remains |
+| A238 | Cross-platform release archives | Partial — work remains |
+| A239 | Prebuilt container images | Partial — work remains |
+| A240 | Docker Desktop compatibility | Needs proof — source review required |
+| A241 | Native systemd deployment | Present, bounded — qualification open |
+| A242 | Graceful process shutdown | Present, bounded — qualification open |
+| A243 | Startup configuration validation | Present, bounded — qualification open |
+| A244 | Startup security self-tests | Partial — work remains |
+| A245 | Service readiness diagnostics | Present, bounded — qualification open |
+| A246 | Release artifact verification | Present, bounded — qualification open |
+| A247 | Pinned container dependencies | Not located — work remains |
+| A248 | Protected runtime key directories | Present, bounded — qualification open |
+| A249 | Offline installation qualification | Not located — work remains |
+| A250 | Reverse proxy deployment profiles | Not located — work remains |
+| A251 | Version and build revision reporting | Partial — work remains |
+| A252 | Controlled update checks | Not located — work remains |
+| A253 | External database deployment profiles | Not located — work remains |
 
 ### 17. Testing and engineering quality
 
@@ -980,35 +984,35 @@ Reference paths: `scripts/benchmark/`, `agent/`, `server/`, `db/`, `traffic/`.
 
 | ID | Candidate requirement | Status |
 |---|---|---|
-| A254 | Adversarial prompt-injection regression tests | Not implemented — active work |
-| A255 | Untrusted-content boundary tests | Not implemented — active work |
-| A256 | Authorization bypass regression tests | Not implemented — active work |
-| A257 | Destination-validation tests | Not implemented — active work |
-| A258 | Redirect and DNS security tests | Not implemented — active work |
-| A259 | Filesystem confinement tests | Not implemented — active work |
-| A260 | Secret exposure tests | Not implemented — active work |
-| A261 | Evidence provenance tests | Not implemented — active work |
-| A262 | Evidence reference integrity tests | Not implemented — active work |
-| A263 | Finding deduplication regression tests | Not implemented — active work |
-| A264 | Coverage completeness tests | Not implemented — active work |
-| A265 | Agent memory isolation tests | Not implemented — active work |
-| A266 | Historical lesson correctness tests | Not implemented — active work |
-| A267 | AI context budget tests | Not implemented — active work |
-| A268 | Hierarchical budget enforcement tests | Not implemented — active work |
-| A269 | Provider failure and quota tests | Not implemented — active work |
-| A270 | Concurrent worker coordination tests | Not implemented — active work |
-| A271 | Cancellation and timeout tests | Not implemented — active work |
-| A272 | Archive interruption tests | Not implemented — active work |
-| A273 | Migration integrity tests | Not implemented — active work |
-| A274 | Browser integration tests | Not implemented — active work |
-| A275 | Notification delivery tests | Not implemented — active work |
-| A276 | Ground-truth benchmark fixtures | Not implemented — active work |
-| A277 | False-positive measurement | Not implemented — active work |
-| A278 | Assessment coverage measurement | Not implemented — active work |
-| A279 | AI inference cost measurement | Not implemented — active work |
-| A280 | Context consumption measurement | Not implemented — active work |
-| A281 | Regression benchmark reporting | Not implemented — active work |
-| A282 | Scoped, approval-bound Nemesis IPv4 TCP SYN, UDP and ICMP echo probes | In progress (PR #324; pending CI) |
+| A254 | Adversarial prompt-injection regression tests | Partial — work remains |
+| A255 | Untrusted-content boundary tests | Present, bounded — qualification open |
+| A256 | Authorization bypass regression tests | Present, bounded — qualification open |
+| A257 | Destination-validation tests | Present, bounded — qualification open |
+| A258 | Redirect and DNS security tests | Present, bounded — qualification open |
+| A259 | Filesystem confinement tests | Present, bounded — qualification open |
+| A260 | Secret exposure tests | Present, bounded — qualification open |
+| A261 | Evidence provenance tests | Present, bounded — qualification open |
+| A262 | Evidence reference integrity tests | Present, bounded — qualification open |
+| A263 | Finding deduplication regression tests | Not located — work remains |
+| A264 | Coverage completeness tests | Partial — work remains |
+| A265 | Agent memory isolation tests | Not located — work remains |
+| A266 | Historical lesson correctness tests | Not located — work remains |
+| A267 | AI context budget tests | Partial — work remains |
+| A268 | Hierarchical budget enforcement tests | Partial — work remains |
+| A269 | Provider failure and quota tests | Partial — work remains |
+| A270 | Concurrent worker coordination tests | Present, bounded — qualification open |
+| A271 | Cancellation and timeout tests | Present, bounded — qualification open |
+| A272 | Archive interruption tests | Partial — work remains |
+| A273 | Migration integrity tests | Partial — work remains |
+| A274 | Browser integration tests | Not located — work remains |
+| A275 | Notification delivery tests | Not located — work remains |
+| A276 | Ground-truth benchmark fixtures | Partial — work remains |
+| A277 | False-positive measurement | Partial — work remains |
+| A278 | Assessment coverage measurement | Partial — work remains |
+| A279 | AI inference cost measurement | Partial — work remains |
+| A280 | Context consumption measurement | Partial — work remains |
+| A281 | Regression benchmark reporting | Not located — work remains |
+| A282 | Scoped, approval-bound Nemesis IPv4 TCP SYN, UDP and ICMP echo probes | Present, bounded — qualification open |
 
 ### Active implementation sequence (all remaining work in scope)
 

@@ -21,6 +21,7 @@ import json
 from pathlib import Path
 
 from ..core.findings import Finding
+from ..core.sensitive_redaction import redact_headers, redact_text, redact_url
 from .base import Adapter
 from .registry import register
 
@@ -77,7 +78,8 @@ class HarAdapter(Adapter):
         if not isinstance(request, dict) or not isinstance(response, dict):
             return None
 
-        url = (request.get("url") or "").strip()
+        raw_url = (request.get("url") or "").strip()
+        url = redact_url(raw_url)
         method = (request.get("method") or "").strip().upper()
         if not url or not method:
             return None
@@ -85,8 +87,8 @@ class HarAdapter(Adapter):
         host, path_only = _split_url(url)
         status = response.get("status")
 
-        req_headers = _collect_headers(request.get("headers") or [])
-        resp_headers = _collect_headers(response.get("headers") or [])
+        req_headers = redact_headers(_collect_headers(request.get("headers") or []))
+        resp_headers = redact_headers(_collect_headers(response.get("headers") or []))
 
         req_body = _extract_body(request.get("postData"))
         resp_content = response.get("content") or {}
@@ -171,7 +173,7 @@ def _extract_body(post_data) -> str:
         return ""
     text = post_data.get("text")
     if isinstance(text, str) and text:
-        return _truncate(text)
+        return _truncate(redact_text(text))
     params = post_data.get("params")
     if isinstance(params, list) and params:
         parts = []
@@ -182,7 +184,7 @@ def _extract_body(post_data) -> str:
             v = p.get("value", "")
             if n:
                 parts.append(f"{n}={v}")
-        return _truncate("&".join(parts))
+        return _truncate(redact_text("&".join(parts)))
     return ""
 
 
@@ -197,7 +199,7 @@ def _extract_response_body(content) -> tuple[str, str]:
     is_binary = any(mime.startswith(prefix) for prefix in _BINARY_CONTENT_TYPES)
     if content.get("encoding") == "base64" or is_binary:
         return "", body_hash
-    return _truncate(text), body_hash
+    return _truncate(redact_text(text)), body_hash
 
 
 def _truncate(text: str) -> str:
