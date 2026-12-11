@@ -163,7 +163,6 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
         protocol = value.get("protocol")
         kind = value.get("l2_packet_kind")
         ip_packet_protocols = {"tcp", "udp", "dns", "dhcp", "rip", "icmp", "igmp", "ospf", "ip"}
-        expected_protocols = {"arp": 1, "rarp": 2, "ethernet": 3}
         if kind == 4:
             if protocol not in ip_packet_protocols:
                 raise NetworkPolicyError("L2 IPv4 packet protocol is invalid")
