@@ -1,5 +1,5 @@
 # WHAXON — ENGINE V2 MASTER DOCUMENT
-> **Current status — 2026-12-11: FULL-SCOPE IMPLEMENTATION ACTIVE; HOLD.** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after its exact head passed CI #3768. Main CI #3769 found two regressions: the supervised-AI page reported success before its state refresh completed, and the 0.3-second synchronous-provider timeout test could expire before dispatch began under load. The current follow-up fixes both; consult exact-head CI for its verification result. No roadmap capability is an owner-approved exclusion or deferral. Dated phase tables and source counts remain evidence snapshots, not release acceptance.
+> **Current status — 2026-12-11: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** **Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. No capability is an owner-approved exclusion or deferral.
 
 > **Historical implementation status — 2026-11-23; exact source baseline `27faf26ecb20f5b22dad33fab031c240fbfcf47e` on PR #268.** PR #268 passed CI; web validation/retest APIs are permanent HTTP 410 responses; crash/recovery regressions exercise the real catalog provider path.
 > **Historical implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`.** PR #226 merged after exact head passed CI (20/20) and dashboard acceptance before merge.
@@ -1062,7 +1062,7 @@ a plan, enqueue work, dispatch tools or change findings' verification state.
   and test prompt injection, replay, expiry, denial and revoked credentials.
 - B5 (deployment): supervised service credentials/config, cross-client
   reconnect, bounded queues, exact-head CI, authorization-controlled lab and
-  independent operator evidence. G10 remains HOLD until *all* required V2
+  independent operator evidence. G10 qualification remains incomplete until *all* required V2
   gates are satisfied.
 
 **Do not conflate** a transport task receipt with a model-generated answer,
