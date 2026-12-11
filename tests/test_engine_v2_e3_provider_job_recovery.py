@@ -218,7 +218,7 @@ def test_recovery_fails_closed_on_provider_identity_or_evidence_mismatch(tmp_pat
         if tamper == "tool":
             conn.execute("UPDATE jobs SET tool='nikto' WHERE id=?", (attempt_id,))
         elif tamper == "target":
-            conn.execute("UPDATE jobs SET target='198.51.100.8' WHERE id=?", (attempt_id,))
+            conn.execute("UPDATE jobs SET target=? WHERE id=?", ("198.51.100.8", attempt_id))
         else:
             if tamper == "ownership":
                 conn.execute(
@@ -263,7 +263,7 @@ def test_recovery_rejects_changed_provider_output_after_recovery(tmp_path):
         conn = core.store._conn()
         try:
             conn.execute(
-                "UPDATE jobs SET target='198.51.100.8' WHERE id=?", (attempt_id,),
+                "UPDATE jobs SET target=? WHERE id=?", ("198.51.100.8", attempt_id),
             )
         finally:
             conn.close()
