@@ -38,7 +38,7 @@ services:
       - e5-state:/data
       - "${WHAXON_E5_TLS_DIR:?Provide E5 TLS directory}/cert.pem:/run/e5-cert.pem:ro"
       - "${WHAXON_E5_TLS_DIR:?Provide E5 TLS directory}/key.pem:/run/e5-key.pem:ro"
-      - "${WHAXON_E5_SENSITIVE_KEY_FILE:?Set operator-managed 32-byte key path}:/run/whaxon-sensitive-vault.key:ro
+      - "${WHAXON_E5_SENSITIVE_KEY_FILE:?Set operator-managed 32-byte key path}:/run/whaxon-sensitive-vault.key:ro"
     ports:
       - "127.0.0.1:5001:5001"
 
