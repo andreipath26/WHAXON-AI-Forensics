@@ -174,7 +174,7 @@ def test_sensitive_key_rotation_preserves_hmac_lookup_query_shape(tmp_path, monk
     new_key.chmod(0o600)
     monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(old_key))
 
-    core = _assessment_core(tmp_path)
+    core = _assessment_core(tmp_path / "rotation-workspace")
     job_id = "rotation-bound-job"
     core.store.mark_engine_v2_execution_job(job_id)
     context = _claim_context(core)
@@ -201,6 +201,9 @@ def test_sensitive_key_rotation_preserves_hmac_lookup_query_shape(tmp_path, monk
     finally:
         raw.close()
 
+    # Reassert the old key for the rotation call. The test exercises key
+    # selection from the same operator-managed path used to initialize JobStore.
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(old_key))
     rotated = rotate_sensitive_database_key(db_path, old_key, new_key)
     assert rotated["cells_reencrypted"] > 0
     monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(new_key))
