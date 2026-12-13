@@ -172,3 +172,48 @@ def test_proxy_urlenum_uses_only_pinned_urls_and_continues_the_list(tmp_path, mo
     ]
     with pytest.raises(ValueError, match="exceeds max_attempts"):
         _validate_hydra_inputs({**inputs, "max_attempts": 1})
+
+
+@pytest.mark.parametrize(
+    ("service", "auth_type", "starttls", "expected"),
+    [
+        ("smtp", None, True, "TLS"),
+        ("imap", None, True, "TLS"),
+        ("pop3", None, True, "TLS"),
+        ("smtp", "PLAIN", True, "TLS:PLAIN"),
+        ("imap", "PLAIN", True, "TLS:PLAIN"),
+        ("pop3", "PLAIN", True, "TLS:PLAIN"),
+    ],
+)
+def test_starttls_is_passed_without_forcing_an_authentication_mechanism(
+    tmp_path, monkeypatch, service, auth_type, starttls, expected,
+):
+    source = tmp_path / "passwords.txt"
+    source.write_text("one-password\n", encoding="utf-8")
+    source.chmod(0o600)
+    monkeypatch.setenv(
+        _HYDRA_CREDENTIAL_SOURCE_ENV,
+        json.dumps({
+            "passwords": {"kind": "password_file", "path": str(source)},
+        }),
+    )
+    module_options = {"starttls": starttls}
+    if auth_type is not None:
+        module_options["auth_type"] = auth_type
+    inputs = pin_hydra_credential_sources("tool.hydra", {
+        "credential_mode": "single_user_password_list",
+        "username": "operator",
+        "password_source_id": "passwords",
+        "service": service,
+        "port": {"smtp": 25, "imap": 143, "pop3": 110}[service],
+        "max_runtime_s": 30,
+        "max_attempts": 1,
+        "attempt_interval_s": 1,
+        "module_options": module_options,
+    })
+    staging = tmp_path / "staging"
+    staging.mkdir(mode=0o700)
+
+    command, _paths, _evidence = _hydra_prepare_credentials(inputs, object(), staging)
+
+    assert shlex.split(command)[-1] == expected
