@@ -431,7 +431,7 @@ _HYDRA_MODULES = (
     "https-get", "https-post", "http-get-form", "http-post-form",
     "https-get-form", "https-post-form", "http-proxy", "http-proxy-urlenum",
     "icq", "imap", "imaps", "irc", "ldap2", "ldap2s", "ldap3",
-    "ldap3-crammd5", "ldap3-crammd5s", "ldap3-digestmd5", "ldap3-digestmd5s", "ldap3s", "mssql", "mysql"
+    "ldap3-crammd5", "ldap3-crammd5s", "ldap3-digestmd5", "ldap3-digestmd5s", "ldap3s", "mssql", "mysql",
     "mysql5", "ncp", "nntp", "oracle", "oracle-listener", "oracle-sid",
     "pcanywhere", "pcnfs", "pop3", "pop3s", "postgres", "rdp", "radmin2",
     "redis", "rexec", "rlogin", "rpcap", "rsh", "rtsp", "s7-300", "sapr3",
