@@ -796,13 +796,19 @@
       const label = document.createElement("label");
       label.className = "font-label-sm text-label-sm text-on-surface-variant";
       let control;
-      const sourceKind = selected.manifest.capability_id === "tool.hydra"
+      const capabilityId = selected.manifest.capability_id;
+      const msfSessionInput = name === "session_id" && capabilityId.startsWith("session.msf.");
+      const sourceKind = capabilityId === "tool.hydra"
         ? hydraSourceKinds[name] : null;
       const credentialSources = selected.provider.credential_sources;
       const wordlistIds = selected.manifest.capability_id === "tool.hashcat" &&
         name === "wordlist_id" && Array.isArray(selected.provider.registered_wordlist_ids)
         ? selected.provider.registered_wordlist_ids : null;
-      if (sourceKind && Array.isArray(credentialSources)) {
+      if (msfSessionInput) {
+        control = document.createElement("select");
+        control.add(new Option("Loading live Metasploit sessions…", ""));
+        control.disabled = true;
+      } else if (sourceKind && Array.isArray(credentialSources)) {
         const choices = credentialSources.filter(source =>
           source && source.kind === sourceKind && source.available === true &&
           typeof source.source_id === "string" && source.source_id
@@ -866,6 +872,55 @@
       control.className = "w-full bg-surface-container font-code-sm text-code-sm text-on-surface px-space-sm py-1 rounded border border-outline-variant/40";
       if (type === "boolean") control.className = "accent-primary h-4 w-4";
       wrapper.append(label, control);
+      if (msfSessionInput) {
+        const hint = document.createElement("span");
+        hint.className = "text-outline text-xs";
+        hint.setAttribute("role", "status");
+        hint.textContent = "Choose a live session. Its host will prefill the plan target; the proposal remains unapproved and does not execute.";
+        wrapper.append(hint);
+        control.addEventListener("change", () => {
+          const sessionTarget = control.selectedOptions[0]?.dataset.target;
+          const targetInput = document.getElementById("run-target-input");
+          if (sessionTarget && targetInput) {
+            targetInput.value = sessionTarget;
+            targetInput.dispatchEvent(new Event("input", {bubbles: true}));
+            targetInput.dispatchEvent(new Event("change", {bubbles: true}));
+          }
+        });
+        (async () => {
+          try {
+            const sessionData = await api("/api/msf/sessions");
+            if (!sessionData || !sessionData.live ||
+                typeof sessionData.live !== "object" || Array.isArray(sessionData.live)) {
+              throw new Error("unexpected session response");
+            }
+            const meterpreterOnly = ["session.msf.sysinfo", "session.msf.hashdump"].includes(capabilityId);
+            const liveSessions = Object.entries(sessionData.live).filter(([, info]) =>
+              info && typeof info.target_host === "string" && info.target_host.trim() &&
+              (!meterpreterOnly || String(info.type || "").toLowerCase() === "meterpreter")
+            );
+            control.replaceChildren(new Option(
+              liveSessions.length ? "Choose a live session…" : "No compatible live sessions",
+              "",
+            ));
+            for (const [sessionId, info] of liveSessions) {
+              const option = new Option(
+                sessionId + " · " + info.target_host + " · " + String(info.type || "unknown"),
+                String(sessionId),
+              );
+              option.dataset.target = info.target_host.trim();
+              control.add(option);
+            }
+            control.disabled = liveSessions.length === 0;
+            if (!liveSessions.length) hint.textContent =
+              "No live session with a known target is available for this fixed operation.";
+          } catch (_error) {
+            control.replaceChildren(new Option("Live sessions unavailable", ""));
+            control.disabled = true;
+            hint.textContent = "Live Metasploit sessions could not be loaded. Session-based plan creation is unavailable.";
+          }
+        })();
+      }
       if (selected.manifest.capability_id === "session.wmi.command" &&
           (name === "rpc_port_min" || name === "rpc_port_max")) {
         const hint = document.createElement("span");
