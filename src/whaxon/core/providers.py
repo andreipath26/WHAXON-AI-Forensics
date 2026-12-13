@@ -436,7 +436,7 @@ _HYDRA_MODULES = (
     "pcanywhere", "pcnfs", "pop3", "pop3s", "postgres", "rdp", "radmin2",
     "redis", "rexec", "rlogin", "rpcap", "rsh", "rtsp", "s7-300", "sapr3",
     "sip", "smb", "smb2", "smtp", "smtps", "smtp-enum", "snmp", "socks5",
-    "ssh", "sshkey", "svn", "teamspeak", "telnet", "telnet", "vmauthd",
+    "ssh", "sshkey", "svn", "teamspeak", "telnet", "telnets", "vmauthd",
     "vnc", "xmpp", "mongodb", "memcached",
 )
 _HYDRA_INPUT_SCHEMA: dict[str, Any] = {
