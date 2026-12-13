@@ -1,8 +1,8 @@
 """Hydra service declarations stay aligned with the upstream service catalog."""
 import hashlib
 import json
-import shlex
 from pathlib import Path
+import shlex
 
 import pytest
 
