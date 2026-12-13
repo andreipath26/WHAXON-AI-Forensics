@@ -6,26 +6,29 @@ from pathlib import Path
 
 from whaxon.core.providers import (
     _HYDRA_CREDENTIAL_SOURCE_ENV,
-    _hydra_prepare_credentials,
-    pin_hydra_credential_sources,
     _HYDRA_INPUT_SCHEMA,
     _HYDRA_MODULES,
+    _hydra_prepare_credentials,
     _hydra_service_uses_tls,
     _validate_hydra_inputs,
+    pin_hydra_credential_sources,
 )
 
 
-_UPSTREAM_DOCUMENTED_SERVICES = frozenset("""
-adam6500 asterisk afp cisco cisco-enable cobaltstrike cvs firebird
-ftp ftps http-head http-get http-post https-head https-get https-post
-http-get-form http-post-form https-get-form https-post-form http-proxy
-http-proxy-urlenum icq imap imaps irc ldap2 ldap2s ldap3 ldap3-crammd5
-ldap3-digestmd5 ldap3s ldap3-crammd5s ldap3-digestmd5s memcached mongodb
-mssql mysql ncp nntp oracle oracle-listener oracle-sid pcanywhere pcnfs
-pop3 pop3s postgres radmin2 rdp redis rexec rlogin rpcap rsh rtsp
-s7-300 sapr3 sip smb smb2 smtp smtps smtp-enum snmp socks5 ssh sshkey
-svn teamspeak telnet telnets vmauthd vnc xmpp
-""".split())
+_UPSTREAM_DOCUMENTED_SERVICES = frozenset({
+    "adam6500", "asterisk", "afp", "cisco", "cisco-enable", "cobaltstrike",
+    "cvs", "firebird", "ftp", "ftps", "http-head", "http-get", "http-post",
+    "https-head", "https-get", "https-post", "http-get-form", "http-post-form",
+    "https-get-form", "https-post-form", "http-proxy", "http-proxy-urlenum",
+    "icq", "imap", "imaps", "irc", "ldap2", "ldap2s", "ldap3",
+    "ldap3-crammd5", "ldap3-digestmd5", "ldap3s", "ldap3-crammd5s",
+    "ldap3-digestmd5s", "memcached", "mongodb", "mssql", "mysql", "ncp",
+    "nntp", "oracle", "oracle-listener", "oracle-sid", "pcanywhere", "pcnfs",
+    "pop3", "pop3s", "postgres", "radmin2", "rdp", "redis", "rexec", "rlogin",
+    "rpcap", "rsh", "rtsp", "s7-300", "sapr3", "sip", "smb", "smb2", "smtp",
+    "smtps", "smtp-enum", "snmp", "socks5", "ssh", "sshkey", "svn", "teamspeak",
+    "telnet", "telnets", "vmauthd", "vnc", "xmpp",
+})
 
 
 def test_hydra_catalog_covers_upstream_documented_services_once():
