@@ -1092,6 +1092,8 @@ class JobStore:
 
     def _ensure_sensitive_key_state(self, connection):
         """Bind first-use encrypted writes to a durable, rotation-ready key state."""
+        from .sensitive_vault import SensitiveVaultError
+
         vault = self._sensitive_vault()
         state = connection.execute(
             "SELECT key_id, envelope_version FROM sensitive_column_key_state WHERE singleton=1"
