@@ -40,4 +40,11 @@ def test_every_canonical_ui_route_renders(page, live_server):
         assert response.status == 200, f"{route} returned HTTP {response.status}"
         assert page.locator("body").is_visible()
         assert page.locator("main").count() == 1, f"{route} must render one main workspace"
+        if route == "/ui-v2/ai":
+            # The AI page deliberately keeps its workspace hidden until the
+            # asynchronous readiness/state load resolves.
+            page.wait_for_function(
+                "document.documentElement.dataset.aiGateReady === 'true'",
+                timeout=5000,
+            )
         assert page.locator("main").inner_text().strip(), f"{route} rendered an empty workspace"
