@@ -1,5 +1,12 @@
 """Hydra service declarations stay aligned with the upstream service catalog."""
+import hashlib
+import json
+import shlex
+
 from whaxon.core.providers import (
+    _HYDRA_CREDENTIAL_SOURCE_ENV,
+    _hydra_prepare_credentials,
+    pin_hydra_credential_sources,
     _HYDRA_INPUT_SCHEMA,
     _HYDRA_MODULES,
     _hydra_service_uses_tls,
@@ -76,3 +83,39 @@ def test_hydra_secure_service_aliases_enable_tls():
 
     assert not _hydra_service_uses_tls("telnet")
     assert _hydra_service_uses_tls("telnet", force_tls=True)
+
+def test_oracle_sid_list_uses_pinned_sid_candidates_without_password_retries(tmp_path, monkeypatch):
+    source = tmp_path / "sid-candidates.txt"
+    source.write_text("ORCL\\nXE\\nPROD\\n", encoding="utf-8")
+    source.chmod(0o600)
+    monkeypatch.setenv(
+        _HYDRA_CREDENTIAL_SOURCE_ENV,
+        json.dumps({
+            "oracle_sid_names": {
+                "kind": "username_file",
+                "path": str(source),
+            },
+        }),
+    )
+    inputs = pin_hydra_credential_sources("tool.hydra", {
+        "credential_mode": "oracle_sid_list",
+        "sid_source_id": "oracle_sid_names",
+        "service": "oracle-sid",
+        "port": 1521,
+        "max_runtime_s": 30,
+        "max_attempts": 2,
+        "attempt_interval_s": 1,
+    })
+    staging = tmp_path / "staging"
+    staging.mkdir(mode=0o700)
+
+    command, paths, evidence = _hydra_prepare_credentials(inputs, object(), staging)
+    argv = shlex.split(command)
+
+    assert argv[:2] == ["-L", paths[0]]
+    assert argv[-2:] == ["-s", "1521"] or argv[-1] == "oracle-sid"
+    assert argv[-1] == "oracle-sid"
+    assert "-P" not in argv
+    assert "-f" not in argv
+    assert open(paths[0], encoding="utf-8").read().splitlines() == ["ORCL", "XE"]
+    assert evidence[0]["sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
