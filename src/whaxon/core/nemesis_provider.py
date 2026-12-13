@@ -14,6 +14,7 @@ from .workflow import WorkflowPlan, WorkflowTask
 CAPABILITY_ID = "network.packet.inject"
 PROVIDER_ID = "whaxon.nemesis"
 _PROVIDER_VERSION = "1.0.0"
+_IMPLEMENTED_L3_PROTOCOLS = ("dns", "dhcp", "icmp", "igmp", "ip", "ospf", "rip", "tcp", "udp")
 _PROTOCOLS = ("tcp", "udp", "icmp", "dns", "dhcp", "igmp", "ip", "ospf", "rip", "arp", "rarp", "ethernet")
 _UPSTREAM_PROTOCOLS = (
     "arp", "rarp", "dns", "dhcp", "ethernet", "icmp", "igmp", "ip", "ospf", "rip",
@@ -70,7 +71,7 @@ class NemesisProvider:
             capability_id=CAPABILITY_ID, provider_id=PROVIDER_ID,
             provider_version=_PROVIDER_VERSION, transports=("local_process",),
             target_types=("ip",),
-            protocols=("ipv4/tcp", "ipv4/udp", "ipv4/icmp-echo"),
+            protocols=tuple(f"ipv4/{protocol}" for protocol in _IMPLEMENTED_L3_PROTOCOLS),
             permissions=("network.packet_inject",),
             side_effects=("network_traffic", "target_service_logs"),
             impact="high", readiness="registered", timeout_s=20.0,
@@ -170,9 +171,7 @@ class NemesisProvider:
             "transport": "local_process", "target_types": ["ip"],
             "protocols": list(self.manifest.protocols),
             "upstream_protocols": list(_UPSTREAM_PROTOCOLS),
-            "implemented_l3_modes": [
-                "dns", "dhcp", "icmp", "igmp", "ip", "ospf", "rip", "tcp", "udp",
-            ],
+            "implemented_l3_modes": list(_IMPLEMENTED_L3_PROTOCOLS),
             "active_protocol_gaps": [
                 "arp_l2_egress_confinement", "rarp_l2_egress_confinement",
                 "ethernet_l2_egress_confinement",

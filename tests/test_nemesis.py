@@ -113,3 +113,21 @@ def test_nemesis_sandbox_requires_attempt_network_namespace():
             argv, "192.0.2.10", packet_spec={}, materialized_paths={},
             network_lease=None,
         )
+
+
+
+def test_manifest_and_inventory_match_implemented_nemesis_l3_modes():
+    provider = _provider()
+    implemented = ("dns", "dhcp", "icmp", "igmp", "ip", "ospf", "rip", "tcp", "udp")
+    expected = tuple(f"ipv4/{protocol}" for protocol in implemented)
+
+    assert provider.manifest.protocols == expected
+    inventory, = provider.inventory()
+    assert inventory["protocols"] == list(expected)
+    assert inventory["implemented_l3_modes"] == list(implemented)
+    assert not ({"arp", "rarp", "ethernet"} & set(inventory["implemented_l3_modes"]))
+    assert {
+        "arp_l2_egress_confinement",
+        "rarp_l2_egress_confinement",
+        "ethernet_l2_egress_confinement",
+    } <= set(inventory["active_protocol_gaps"])
