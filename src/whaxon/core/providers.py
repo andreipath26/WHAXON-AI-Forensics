@@ -654,8 +654,6 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
             }.get(service, set())
             if options["auth_type"] not in choices:
                 raise ValueError("Hydra authentication type is unsupported for the selected service")
-        if "starttls" in options and "auth_type" not in options:
-            raise ValueError("STARTTLS requires a typed authentication type")
         if "smtp_enum_command" in options and options["smtp_enum_command"] not in {"VRFY", "EXPN", "RCPT"}:
             raise ValueError("Hydra SMTP enumeration command is unsupported")
         if "oracle_listener_mode" in options and options["oracle_listener_mode"] not in {"PLAIN", "CLEAR"}:
@@ -1121,6 +1119,8 @@ def _hydra_prepare_credentials(
                 if field == "auth_type" and options.get("starttls"):
                     value = "TLS:" + value
                 args.append(value)
+        if options.get("starttls") and "auth_type" not in options:
+            args.append("TLS")
         if options.get("cisco_initial_enter"):
             args.append("ENTER")
     return shlex.join(args), tuple(str(path) for path in paths), evidence
