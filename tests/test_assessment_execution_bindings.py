@@ -11,6 +11,7 @@ from whaxon.core import Core
 from whaxon.core.assessment_records import Assessment, Organization
 from whaxon.core.events import JobStarted, assessment_execution_context
 from whaxon.core.workflow import WorkflowPlan, WorkflowTask
+from whaxon.core.sensitive_rekey import rotate_sensitive_database_key
 
 
 def _assessment_core(tmp_path):
@@ -161,3 +162,80 @@ def test_ambiguous_mission_mapping_blocks_job_started(tmp_path):
             job_id="v2-ambiguous", tool_id="fixture", target="192.0.2.10",
         ))
     assert core.store.get("v2-ambiguous") is None
+
+
+def test_sensitive_key_rotation_preserves_hmac_lookup_query_shape(tmp_path, monkeypatch):
+    old_key = tmp_path / "old-vault.key"
+    new_key = tmp_path / "new-vault.key"
+    old_key.write_bytes(b"o" * 32)
+    new_key.write_bytes(b"n" * 32)
+    old_key.chmod(0o600)
+    new_key.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(old_key))
+
+    core = _assessment_core(tmp_path)
+    job_id = "rotation-bound-job"
+    core.store.mark_engine_v2_execution_job(job_id)
+    context = _claim_context(core)
+    with assessment_execution_context(context):
+        core.bus.publish(JobStarted(
+            job_id=job_id, tool_id="fixture", target="192.0.2.10",
+        ))
+
+    db_path = core.store.path
+    old_lookup = core.store.sensitive_lookup_token(
+        "assessment_execution_bindings:job_id", job_id,
+    )
+    raw = sqlite3.connect(db_path)
+    try:
+        protected = raw.execute(
+            "SELECT job_id,assessment_id,organization_id,mission_id,run_request_id,bound_by "
+            "FROM assessment_execution_bindings"
+        ).fetchone()
+        assert protected is not None
+        assert all(value.startswith("whaxon:encrypted-column:") for value in protected)
+        assert old_lookup == raw.execute(
+            "SELECT job_lookup_key FROM assessment_execution_bindings"
+        ).fetchone()[0]
+    finally:
+        raw.close()
+
+    rotated = rotate_sensitive_database_key(db_path, old_key, new_key)
+    assert rotated["cells_reencrypted"] > 0
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(new_key))
+    reopened = JobStore(db_path)
+    new_lookup = reopened.sensitive_lookup_token(
+        "assessment_execution_bindings:job_id", job_id,
+    )
+    assert new_lookup != old_lookup
+
+    connection = reopened._conn()
+    try:
+        found = connection.execute(
+            "SELECT binding_id,job_id,assessment_id FROM assessment_execution_bindings "
+            "WHERE job_lookup_key=?",
+            (new_lookup,),
+        ).fetchone()
+        assert found is not None
+        assert found["job_id"] == job_id
+        assert found["assessment_id"] == "assessment"
+        assert connection.execute(
+            "SELECT binding_id FROM assessment_execution_bindings WHERE job_lookup_key=?",
+            (old_lookup,),
+        ).fetchone() is None
+    finally:
+        connection.close()
+
+    raw = sqlite3.connect(db_path)
+    try:
+        stored = raw.execute(
+            "SELECT job_id,assessment_id,organization_id,mission_id,run_request_id,bound_by,"
+            "job_lookup_key FROM assessment_execution_bindings"
+        ).fetchone()
+        assert all(value.startswith("whaxon:encrypted-column:") for value in stored[:6])
+        assert all(secret not in repr(stored[:6]) for secret in (
+            job_id, "assessment", "org", "mission",
+        ))
+        assert stored[6] == new_lookup
+    finally:
+        raw.close()
