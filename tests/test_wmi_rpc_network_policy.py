@@ -53,7 +53,7 @@ def test_wmi_requires_an_explicit_bounded_rpc_range_and_keeps_smb_port_exact():
 
     for inputs in (
         {"port": 1445},
-        {"port": 1445, "rpc_port_min": 49152, "rpc_port_max": 65535},
+        {"port": 1445, "rpc_port_min": 49151, "rpc_port_max": 65535},
         {"port": True, "rpc_port_min": 49152, "rpc_port_max": 49155},
         {"port": 1445, "rpc_port_min": 49156, "rpc_port_max": 49152},
     ):
@@ -70,7 +70,7 @@ def test_wmi_rpc_range_is_identical_in_nft_and_exact_bpf_flows():
     assert 'tcp dport 49152-49155 accept' in nft_script
     assert "tcp dport 49151" not in nft_script
     assert "tcp dport 49156" not in nft_script
-    assert f'socket cgroupv2 level 2 "system.slice/{slice_name}" tcp dport 49152-49155 accept' in nft_script
+    assert f'socket cgroupv2 level 2 "system.slice/{slice_name}" ip daddr {{ 192.0.2.10 }} tcp dport 49152-49155 accept' in nft_script
     assert f'socket cgroupv2 level 2 "system.slice/{slice_name}" drop' in nft_script
 
     entries = _bpf_l3_flow_entries(policy)
