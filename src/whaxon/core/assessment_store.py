@@ -1807,6 +1807,116 @@ class AssessmentStore:
         finally:
             connection.close()
 
+
+    def assessment_graph(
+        self, assessment_id: str, principal_id: str, *, limit: int = 1000,
+    ) -> dict:
+        """Return a bounded, read-only projection of an assessment's stored graph.
+
+        The projection contains active asset nodes, graph-record nodes and their
+        recorded relations. It does not infer missing edges or perform discovery.
+        """
+        if type(limit) is not int or not 1 <= limit <= 5000:
+            raise ValueError("graph limit must be from 1 through 5000")
+        connection = self._conn()
+        started = time.perf_counter()
+        try:
+            connection.execute("BEGIN")
+            assessment = connection.execute(
+                "SELECT organization_id FROM assessments WHERE id=?", (assessment_id,),
+            ).fetchone()
+            if assessment is None:
+                raise KeyError(assessment_id)
+            self._membership(connection, assessment["organization_id"], principal_id)
+
+            assets = connection.execute(
+                "SELECT a.id,a.canonical_target,a.target_kind,a.asset_type,a.display_name,"
+                "a.lifecycle_status,a.ownership_json,a.context_json,a.fingerprint_json,"
+                "a.revision,a.updated_at "
+                "FROM assessment_assets aa JOIN assets a ON a.id=aa.asset_id "
+                "WHERE aa.assessment_id=? AND aa.removed_at IS NULL "
+                "ORDER BY a.updated_at,a.id LIMIT ?",
+                (assessment_id, limit + 1),
+            ).fetchall()
+            records = connection.execute(
+                "SELECT id,record_type,schema_version,label,status,data_json,provenance_json,"
+                "confidence,relevance,revision,supersedes_id,created_at,updated_at "
+                "FROM assessment_records WHERE assessment_id=? "
+                "ORDER BY updated_at,id LIMIT ?",
+                (assessment_id, limit + 1),
+            ).fetchall()
+
+            truncated = len(assets) > limit or len(records) > limit
+            asset_rows = assets[:limit]
+            record_rows = records[:limit]
+            nodes = [{
+                "id": self._asset_node_id(assessment_id, row["id"]),
+                "node_type": "asset",
+                "asset": {
+                    "id": row["id"], "canonical_target": row["canonical_target"],
+                    "target_kind": row["target_kind"], "asset_type": row["asset_type"],
+                    "display_name": row["display_name"],
+                    "lifecycle_status": row["lifecycle_status"],
+                    "ownership": json.loads(row["ownership_json"]),
+                    "context": json.loads(row["context_json"]),
+                    "fingerprint": json.loads(row["fingerprint_json"]),
+                    "revision": row["revision"], "updated_at": row["updated_at"],
+                },
+            } for row in asset_rows]
+            nodes.extend({
+                "id": row["id"],
+                "node_type": row["record_type"],
+                "record": {
+                    "schema_version": row["schema_version"],
+                    "label": row["label"], "status": row["status"],
+                    "data": json.loads(row["data_json"]),
+                    "provenance": json.loads(row["provenance_json"]),
+                    "confidence": row["confidence"], "relevance": row["relevance"],
+                    "revision": row["revision"], "supersedes_id": row["supersedes_id"],
+                    "created_at": row["created_at"], "updated_at": row["updated_at"],
+                },
+            } for row in record_rows)
+            node_ids = {node["id"] for node in nodes}
+
+            edge_limit = min(limit * 4, 20000)
+            relations = connection.execute(
+                "SELECT id,source_id,relation_type,target_id,provenance_json,created_at "
+                "FROM assessment_relations WHERE assessment_id=? "
+                "ORDER BY created_at,id LIMIT ?",
+                (assessment_id, edge_limit + 1),
+            ).fetchall()
+            if len(relations) > edge_limit:
+                truncated = True
+            edges = [{
+                "id": row["id"], "source": row["source_id"],
+                "relation_type": row["relation_type"], "target": row["target_id"],
+                "provenance": json.loads(row["provenance_json"]),
+                "created_at": row["created_at"],
+                "source_in_projection": row["source_id"] in node_ids,
+                "target_in_projection": row["target_id"] in node_ids,
+            } for row in relations[:edge_limit]]
+
+            self._metric(
+                connection, "assessment_graph", started,
+                len(nodes) + len(edges), assessment["organization_id"],
+            )
+            result = {
+                "schema_version": "whaxon.assessment-graph.v1",
+                "assessment_id": assessment_id,
+                "nodes": nodes,
+                "edges": edges,
+                "truncated": truncated,
+                "limits": {"nodes_per_kind": limit, "edges": edge_limit},
+            }
+            connection.commit()
+            return result
+        except Exception:
+            if connection.in_transaction:
+                connection.rollback()
+            raise
+        finally:
+            connection.close()
+
     def create_template(
         self, organization_id: str, principal_id: str, *, name: str,
         category: str, version: int, description: str, template: dict,
