@@ -1,8 +1,8 @@
 """Hydra service declarations stay aligned with the upstream service catalog."""
 import hashlib
 import json
-from pathlib import Path
 import shlex
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +15,6 @@ from whaxon.core.providers import (
     _validate_hydra_inputs,
     pin_hydra_credential_sources,
 )
-
 
 _UPSTREAM_DOCUMENTED_SERVICES = frozenset({
     "adam6500", "asterisk", "afp", "cisco", "cisco-enable", "cobaltstrike",
