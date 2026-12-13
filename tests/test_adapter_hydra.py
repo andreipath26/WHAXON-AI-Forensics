@@ -45,3 +45,30 @@ def test_parses_real_output_with_misc_segment():
     assert out[0].data["username"] == "admin"
     assert out[0].data["secret_value"] == "redacted"
     assert "password: admin" not in out[0].raw_line
+
+
+def test_parses_oracle_sid_success_line():
+    line = ("stdout", "[1521][oracle-sid] host: 10.1.1.7   login: ORCL")
+    findings = HydraAdapter().parse([line], ctx={})
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.kind == "oracle_sid_valid"
+    assert finding.data["sid"] == "ORCL"
+    assert finding.data["validated"] is True
+
+
+def test_parses_proxy_url_enumeration_as_unverified_candidate():
+    line = (
+        "stdout",
+        "[3128][http-proxy-urlenum] host: proxy.example   "
+        "url: https://target.example/admin",
+    )
+    findings = HydraAdapter().parse([line], ctx={})
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.kind == "proxy_url_enum_candidate"
+    assert finding.data["requested_url"] == "https://target.example/admin"
+    assert finding.data["result"] == "reported_by_hydra"
+    assert finding.data["http_status"] is None
