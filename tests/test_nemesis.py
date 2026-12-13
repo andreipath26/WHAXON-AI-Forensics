@@ -116,18 +116,52 @@ def test_nemesis_sandbox_requires_attempt_network_namespace():
 
 
 
-def test_manifest_and_inventory_match_implemented_nemesis_l3_modes():
+def test_manifest_and_inventory_match_implemented_nemesis_modes():
     provider = _provider()
-    implemented = ("dns", "dhcp", "icmp", "igmp", "ip", "ospf", "rip", "tcp", "udp")
-    expected = tuple(f"ipv4/{protocol}" for protocol in implemented)
+    l3_modes = ("dns", "dhcp", "icmp", "igmp", "ip", "ospf", "rip", "tcp", "udp")
+    l2_modes = ("arp", "rarp", "ethernet", *l3_modes)
+    expected_protocols = tuple(
+        [f"ipv4/{protocol}" for protocol in l3_modes]
+        + [
+            "ethernet/frame" if protocol == "ethernet" else f"ethernet/{protocol}"
+            for protocol in l2_modes
+        ]
+    )
 
-    assert provider.manifest.protocols == expected
+    assert provider.manifest.protocols == expected_protocols
     inventory, = provider.inventory()
-    assert inventory["protocols"] == list(expected)
-    assert inventory["implemented_l3_modes"] == list(implemented)
-    assert not ({"arp", "rarp", "ethernet"} & set(inventory["implemented_l3_modes"]))
-    assert {
-        "arp_l2_egress_confinement",
-        "rarp_l2_egress_confinement",
-        "ethernet_l2_egress_confinement",
-    } <= set(inventory["active_protocol_gaps"])
+    assert inventory["protocols"] == list(expected_protocols)
+    assert inventory["implemented_l3_modes"] == list(l3_modes)
+    assert inventory["implemented_l2_modes"] == list(l2_modes)
+    assert inventory["active_protocol_gaps"] == [
+        "upstream_mode_and_field_parity",
+        "target_host_l2_l3_bpf_qualification",
+    ]
+    assert inventory["qualification_status"] == "not_qualified"
+
+
+def test_provider_resolves_typed_l2_packet_modes():
+    provider = _provider()
+    common = {
+        "layer": "l2",
+        "interface": "eth0",
+        "source_mac": "02:00:00:00:00:01",
+        "destination_mac": "02:00:00:00:00:02",
+    }
+    packet_specs = (
+        {"protocol": "arp", **common},
+        {"protocol": "rarp", **common},
+        {"protocol": "ethernet", "ethernet_type": 0x0800, **common},
+        {"protocol": "tcp", "destination_port": 443, **common},
+    )
+    for index, packet_spec in enumerate(packet_specs):
+        task = WorkflowTask(
+            id=f"l2-task-{index}",
+            capability_id=provider.manifest.capability_id,
+            target="192.0.2.10",
+            inputs={"packet_spec": packet_spec},
+            permissions=provider.manifest.permissions,
+            impact=provider.manifest.impact,
+            timeout_s=provider.manifest.timeout_s,
+        )
+        assert provider.resolve_task(task, require_installed=False).manifest == provider.manifest

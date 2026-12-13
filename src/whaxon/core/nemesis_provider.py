@@ -15,6 +15,7 @@ CAPABILITY_ID = "network.packet.inject"
 PROVIDER_ID = "whaxon.nemesis"
 _PROVIDER_VERSION = "1.0.0"
 _IMPLEMENTED_L3_PROTOCOLS = ("dns", "dhcp", "icmp", "igmp", "ip", "ospf", "rip", "tcp", "udp")
+_IMPLEMENTED_L2_MODES = ("arp", "rarp", "ethernet", *_IMPLEMENTED_L3_PROTOCOLS)
 _PROTOCOLS = ("tcp", "udp", "icmp", "dns", "dhcp", "igmp", "ip", "ospf", "rip", "arp", "rarp", "ethernet")
 _UPSTREAM_PROTOCOLS = (
     "arp", "rarp", "dns", "dhcp", "ethernet", "icmp", "igmp", "ip", "ospf", "rip",
@@ -71,15 +72,21 @@ class NemesisProvider:
             capability_id=CAPABILITY_ID, provider_id=PROVIDER_ID,
             provider_version=_PROVIDER_VERSION, transports=("local_process",),
             target_types=("ip",),
-            protocols=tuple(f"ipv4/{protocol}" for protocol in _IMPLEMENTED_L3_PROTOCOLS),
+            protocols=(
+                tuple(f"ipv4/{protocol}" for protocol in _IMPLEMENTED_L3_PROTOCOLS)
+                + tuple(
+                    "ethernet/frame" if protocol == "ethernet" else f"ethernet/{protocol}"
+                    for protocol in _IMPLEMENTED_L2_MODES
+                )
+            ),
             permissions=("network.packet_inject",),
             side_effects=("network_traffic", "target_service_logs"),
             impact="high", readiness="registered", timeout_s=20.0,
             input_schema=_MANIFEST_INPUT, output_schema={"type": "object"},
             limitations=(
                 "Typed IPv4 L3 packet fields are accepted for DNS, DHCP, ICMP, IGMP, IP, OSPF, RIP, TCP, and UDP under exact task scope and systemd IPv4 egress confinement.",
-                "ARP/RARP/Ethernet L2 modes remain active implementation gaps because a kernel-level per-task link-layer egress boundary is not yet available; these modes fail closed.",
-                "Repeated sends are unavailable for DNS, ICMP, RIP, and OSPF because Nemesis reuses count/interval option letters for protocol fields.",
+                "Typed L2 modes derive exact MAC, EtherType, ARP, and IPv4 tuple policy and use a per-task namespace, BPF egress boundary, and root-owned interface allowlist; target-host execution remains unqualified.",
+                "Packet counts above one use bounded, supervised single-packet invocations against one shared per-attempt kernel budget; no target receipt or response is verified.",
                 "Requires systemd-run with a destination-IP egress boundary and CAP_NET_RAW.",
                 "Does not capture packets or verify target receipt/response.",
             ),
@@ -172,10 +179,10 @@ class NemesisProvider:
             "protocols": list(self.manifest.protocols),
             "upstream_protocols": list(_UPSTREAM_PROTOCOLS),
             "implemented_l3_modes": list(_IMPLEMENTED_L3_PROTOCOLS),
+            "implemented_l2_modes": list(_IMPLEMENTED_L2_MODES),
             "active_protocol_gaps": [
-                "arp_l2_egress_confinement", "rarp_l2_egress_confinement",
-                "ethernet_l2_egress_confinement",
-                "repeated_sends_for_dns_icmp_rip_ospf",
+                "upstream_mode_and_field_parity",
+                "target_host_l2_l3_bpf_qualification",
             ],
             "registry_digest": self.registry.digest,
             "registered": True, "installed": installed, "executable": installed,
