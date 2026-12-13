@@ -35,7 +35,7 @@ _UPSTREAM_DOCUMENTED_SERVICES = frozenset({
 
 def test_hydra_catalog_covers_upstream_documented_services_once():
     services = _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]
-    assert _UPSTREAM_DOCUMENTED_SERVICES <= set(_HYDRA_MODULES)
+    assert set(_HYDRA_MODULES) >= _UPSTREAM_DOCUMENTED_SERVICES
     assert set(_HYDRA_MODULES) == _UPSTREAM_DOCUMENTED_SERVICES | {"mysql5"}
     assert len(_HYDRA_MODULES) == len(set(_HYDRA_MODULES))
     assert len(services) == len(set(services))
@@ -92,7 +92,7 @@ def test_hydra_secure_service_aliases_enable_tls():
 
 def test_oracle_sid_list_uses_pinned_sid_candidates_without_password_retries(tmp_path, monkeypatch):
     source = tmp_path / "sid-candidates.txt"
-    source.write_text("ORCL\\nXE\\nPROD\\n", encoding="utf-8")
+    source.write_text(chr(10).join(("ORCL", "XE", "PROD")) + chr(10), encoding="utf-8")
     source.chmod(0o600)
     monkeypatch.setenv(
         _HYDRA_CREDENTIAL_SOURCE_ENV,
@@ -128,7 +128,10 @@ def test_oracle_sid_list_uses_pinned_sid_candidates_without_password_retries(tmp
 def test_proxy_urlenum_uses_only_pinned_urls_and_continues_the_list(tmp_path, monkeypatch):
     source = tmp_path / "proxy-urls.txt"
     source.write_text(
-        "http://192.0.2.10:80/health\\nhttp://192.0.2.11:80/status\\n",
+        chr(10).join((
+            "http://192.0.2.10:80/health",
+            "http://192.0.2.11:80/status",
+        )) + chr(10),
         encoding="utf-8",
     )
     source.chmod(0o600)
