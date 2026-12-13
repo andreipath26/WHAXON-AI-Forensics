@@ -11,6 +11,7 @@ from whaxon.core import Core
 from whaxon.core.assessment_records import Assessment, Organization
 from whaxon.core.events import JobStarted, assessment_execution_context
 from whaxon.core.sensitive_rekey import rotate_sensitive_database_key
+from whaxon.core.sensitive_vault import SensitiveEvidenceVault
 from whaxon.core.store import JobStore
 from whaxon.core.workflow import WorkflowPlan, WorkflowTask
 
@@ -201,9 +202,19 @@ def test_sensitive_key_rotation_preserves_hmac_lookup_query_shape(tmp_path, monk
     finally:
         raw.close()
 
-    # Reassert the old key for the rotation call. The test exercises key
-    # selection from the same operator-managed path used to initialize JobStore.
+    # Verify the key selected by JobStore and the file passed to rotation refer
+    # to the same database key state before exercising the key transition.
     monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(old_key))
+    assert core.store._sensitive_vault().key_id == SensitiveEvidenceVault(
+        db_path.parent / "sensitive-evidence", old_key,
+    ).key_id
+    connection = sqlite3.connect(db_path)
+    try:
+        assert connection.execute(
+            "SELECT key_id FROM sensitive_column_key_state WHERE singleton=1"
+        ).fetchone()[0] == core.store._sensitive_vault().key_id
+    finally:
+        connection.close()
     rotated = rotate_sensitive_database_key(db_path, old_key, new_key)
     assert rotated["cells_reencrypted"] > 0
     monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(new_key))
