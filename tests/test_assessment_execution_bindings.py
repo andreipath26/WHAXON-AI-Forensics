@@ -11,6 +11,7 @@ from whaxon.core import Core
 from whaxon.core.assessment_records import Assessment, Organization
 from whaxon.core.events import JobStarted, assessment_execution_context
 from whaxon.core.sensitive_rekey import rotate_sensitive_database_key
+from whaxon.core.store import JobStore
 from whaxon.core.workflow import WorkflowPlan, WorkflowTask
 
 
