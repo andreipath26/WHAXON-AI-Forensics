@@ -696,7 +696,8 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     force_tls = inputs.get("force_tls", False)
     user_order = inputs.get("user_order", False)
     stop_after_first_success = inputs.get(
-        "stop_after_first_success", service != "oracle-sid",
+        "stop_after_first_success",
+        service not in {"oracle-sid", "http-proxy-urlenum"},
     )
     if any(type(value) is not bool for value in (force_tls, user_order, stop_after_first_success)):
         raise ValueError("Hydra boolean options must be booleans")
