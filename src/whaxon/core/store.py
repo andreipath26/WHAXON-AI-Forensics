@@ -691,6 +691,7 @@ class _SensitiveCursor(sqlite3.Cursor):
             try:
                 super().execute(sql, tuple(values))
                 event_id = self.lastrowid
+                store._ensure_sensitive_key_state(self.connection)
                 sealed = store._seal_sensitive_cell("workflow_events", "detail_json", {"id": event_id}, plaintext)
                 super().execute("UPDATE workflow_events SET detail_json=? WHERE id=?", (sealed, event_id))
                 if own_tx:
@@ -1088,6 +1089,54 @@ class JobStore:
         finally:
             raw.close()
         return vacuum_required
+
+    def _ensure_sensitive_key_state(self, connection):
+        """Bind first-use encrypted writes to a durable, rotation-ready key state."""
+        vault = self._sensitive_vault()
+        state = connection.execute(
+            "SELECT key_id, envelope_version FROM sensitive_column_key_state WHERE singleton=1"
+        ).fetchone()
+        migration = connection.execute(
+            "SELECT key_id FROM sensitive_column_migrations "
+            "WHERE migration_id='a230-field-encryption-v1'"
+        ).fetchone()
+        if state is not None and (
+            state["key_id"] != vault.key_id or state["envelope_version"] != 1
+        ):
+            raise SensitiveVaultError(
+                "Sensitive database key differs from the configured vault key"
+            )
+        if migration is not None and migration["key_id"] != vault.key_id:
+            raise SensitiveVaultError(
+                "Sensitive database migration key differs from the configured vault key"
+            )
+        now = time.time()
+        connection.execute(
+            "INSERT OR IGNORE INTO sensitive_column_key_state "
+            "(singleton, key_id, envelope_version, updated_at) VALUES (1, ?, 1, ?)",
+            (vault.key_id, now),
+        )
+        connection.execute(
+            "INSERT OR IGNORE INTO sensitive_column_migrations "
+            "(migration_id, completed_at, key_id, row_count, vacuumed_at) "
+            "VALUES ('a230-field-encryption-v1', ?, ?, 0, ?)",
+            (now, vault.key_id, now),
+        )
+        state = connection.execute(
+            "SELECT key_id, envelope_version FROM sensitive_column_key_state WHERE singleton=1"
+        ).fetchone()
+        migration = connection.execute(
+            "SELECT key_id FROM sensitive_column_migrations "
+            "WHERE migration_id='a230-field-encryption-v1'"
+        ).fetchone()
+        if (
+            state is None or state["key_id"] != vault.key_id
+            or state["envelope_version"] != 1
+            or migration is None or migration["key_id"] != vault.key_id
+        ):
+            raise SensitiveVaultError(
+                "Sensitive database key state could not be initialized safely"
+            )
 
     def _sensitive_vault(self):
         if self._vault is None:
@@ -1635,6 +1684,7 @@ class JobStore:
                 raise ValueError(f"Sensitive INSERT bind count mismatch for {table}")
             if not sensitive_nonnull:
                 return tuple(params)
+            self._ensure_sensitive_key_state(connection)
             self._row_identity(table, row)
             for index, column in enumerate(columns):
                 bind_index = offsets[index]
@@ -1689,6 +1739,7 @@ class JobStore:
             ).fetchall()
             if not rows:
                 return tuple(params)
+            self._ensure_sensitive_key_state(connection)
             key_clause = " AND ".join(f"{key}=?" for key in keys)
             statement = f"UPDATE {table} SET {set_clause} WHERE ({where}) AND {key_clause}"
             statements = []
