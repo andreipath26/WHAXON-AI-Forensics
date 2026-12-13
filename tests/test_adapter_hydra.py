@@ -62,13 +62,14 @@ def test_parses_proxy_url_enumeration_as_unverified_candidate():
     line = (
         "stdout",
         "[3128][http-proxy-urlenum] host: proxy.example   "
-        "url: https://target.example/admin",
+        "url: https://target.example/admin?token=abc&view=full",
     )
     findings = HydraAdapter().parse([line], ctx={})
 
     assert len(findings) == 1
     finding = findings[0]
     assert finding.kind == "proxy_url_enum_candidate"
-    assert finding.data["requested_url"] == "https://target.example/admin"
+    assert finding.data["requested_url"] == "https://target.example/admin?token=%5BREDACTED%5D&view=full"
+    assert "token=abc" not in finding.raw_line
     assert finding.data["result"] == "reported_by_hydra"
     assert finding.data["http_status"] is None
