@@ -2,6 +2,7 @@
 import hashlib
 import json
 import shlex
+from pathlib import Path
 
 from whaxon.core.providers import (
     _HYDRA_CREDENTIAL_SOURCE_ENV,
@@ -113,9 +114,8 @@ def test_oracle_sid_list_uses_pinned_sid_candidates_without_password_retries(tmp
     argv = shlex.split(command)
 
     assert argv[:2] == ["-L", paths[0]]
-    assert argv[-2:] == ["-s", "1521"] or argv[-1] == "oracle-sid"
-    assert argv[-1] == "oracle-sid"
+    assert argv[-3:] == ["-s", "1521", "oracle-sid"]
     assert "-P" not in argv
     assert "-f" not in argv
-    assert open(paths[0], encoding="utf-8").read().splitlines() == ["ORCL", "XE"]
+    assert Path(paths[0]).read_text(encoding="utf-8").splitlines() == ["ORCL", "XE"]
     assert evidence[0]["sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
