@@ -1299,6 +1299,7 @@ class CatalogAdapterProvider:
                     (
                         "Direct service checks bind to one approved target and TCP port per task.",
                         "Credential inputs support catalog wordlists, one-user/password-list, user/password lists, combo files, generated masks, SSH private keys, and plan-pinned proxy URL lists.",
+                        "Oracle SID enumeration uses a pinned SID list and is bounded by the approved attempt count.",
                         "Typed module options are schema-validated and mapped to argv; unknown or service-incompatible options fail closed.",
                         "HTTP proxy destinations are separately plan-bound. The local boundary enforces only the proxy server connection; requests issued by the remote proxy cannot be locally confined.",
                         "Proxy-side target receipt or response is recorded as unverified. Proxy URL enumeration currently supports unauthenticated enumeration; upstream proxy credentials require a transport that does not expose secrets in argv.",
