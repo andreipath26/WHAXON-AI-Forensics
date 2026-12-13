@@ -431,7 +431,7 @@ _HYDRA_MODULES = (
     "https-get", "https-post", "http-get-form", "http-post-form",
     "https-get-form", "https-post-form", "http-proxy", "http-proxy-urlenum",
     "icq", "imap", "imaps", "irc", "ldap2", "ldap2s", "ldap3",
-    "ldap3-crammd5", "ldap3-digestmd5", "ldap3s", "mssql", "mysql",
+    "ldap3-crammd5", "ldap3-crammd5s", "ldap3-digestmd5", "ldap3-digestmd5s", "ldap3s", "mssql", "mysql"
     "mysql5", "ncp", "nntp", "oracle", "oracle-listener", "oracle-sid",
     "pcanywhere", "pcnfs", "pop3", "pop3s", "postgres", "rdp", "radmin2",
     "redis", "rexec", "rlogin", "rpcap", "rsh", "rtsp", "s7-300", "sapr3",
@@ -481,7 +481,7 @@ _HYDRA_INPUT_SCHEMA: dict[str, Any] = {
         "oracle_listener_mode": {"type": "string", "enum": ["PLAIN", "CLEAR"], "x-whaxon-services": ["oracle-listener"]},
         "auth_type": {"type": "string", "enum": ["USER", "LOGIN", "PLAIN", "CLEAR", "APOP", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM", "SCRAM-SHA1"], "x-whaxon-services": ["smtp", "smtps", "imap", "imaps", "pop3", "pop3s", "nntp", "xmpp"]},
         "starttls": {"type": "boolean", "x-whaxon-services": ["smtp", "imap", "pop3"]},
-        "ldap_dn_template": {"type": "string", "maxLength": 512, "x-whaxon-services": ["ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-digestmd5"]},
+        "ldap_dn_template": {"type": "string", "maxLength": 512, "x-whaxon-services": ["ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-crammd5s", "ldap3-digestmd5", "ldap3-digestmd5s"]},
         "cisco_initial_enter": {"type": "boolean", "x-whaxon-services": ["cisco"]},
         "ncp_context": {"type": "string", "maxLength": 128, "x-whaxon-services": ["ncp"]},
         "rtsp_path": {"type": "string", "maxLength": 256, "x-whaxon-services": ["rtsp"]},
@@ -602,7 +602,7 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
             allowed.add("auth_type")
         if service in {"smtp", "imap", "pop3"}:
             allowed.add("starttls")
-        if service in {"ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-digestmd5"}:
+        if service in {"ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-crammd5s", "ldap3-digestmd5", "ldap3-digestmd5s"}:
             allowed.add("ldap_dn_template")
         if service == "cisco":
             allowed.add("cisco_initial_enter")
@@ -1021,7 +1021,7 @@ def _hydra_prepare_credentials(
         args.append("-4")
     elif values["ip_family"] == "ipv6":
         args.append("-6")
-    if values["force_tls"] or values["service"].startswith("https-") or values["service"] in {"ftps", "imaps", "ldap2s", "ldap3s", "pop3s", "smtps", "telnets"}:
+    if values["force_tls"] or values["service"].startswith("https-") or values["service"] in {"ftps", "imaps", "ldap2s", "ldap3s", "ldap3-crammd5s", "ldap3-digestmd5s", "pop3s", "smtps", "telnets"}:
         args.append("-S")
     if values["user_order"]:
         args.append("-u")
