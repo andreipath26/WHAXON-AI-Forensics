@@ -4,6 +4,8 @@ import json
 import shlex
 from pathlib import Path
 
+import pytest
+
 from whaxon.core.providers import (
     _HYDRA_CREDENTIAL_SOURCE_ENV,
     _HYDRA_INPUT_SCHEMA,
@@ -122,3 +124,48 @@ def test_oracle_sid_list_uses_pinned_sid_candidates_without_password_retries(tmp
     assert "-f" not in argv
     assert Path(paths[0]).read_text(encoding="utf-8").splitlines() == ["ORCL", "XE"]
     assert evidence[0]["sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
+
+def test_proxy_urlenum_uses_only_pinned_urls_and_continues_the_list(tmp_path, monkeypatch):
+    source = tmp_path / "proxy-urls.txt"
+    source.write_text(
+        "http://192.0.2.10:80/health\\nhttp://192.0.2.11:80/status\\n",
+        encoding="utf-8",
+    )
+    source.chmod(0o600)
+    monkeypatch.setenv(
+        _HYDRA_CREDENTIAL_SOURCE_ENV,
+        json.dumps({
+            "proxy_urls": {
+                "kind": "url_file",
+                "path": str(source),
+            },
+        }),
+    )
+    inputs = pin_hydra_credential_sources("tool.hydra", {
+        "credential_mode": "proxy_url_list",
+        "url_source_id": "proxy_urls",
+        "service": "http-proxy-urlenum",
+        "port": 3128,
+        "max_runtime_s": 30,
+        "max_attempts": 2,
+        "attempt_interval_s": 1,
+        "secondary_targets": [
+            "http://192.0.2.10:80/health",
+            "http://192.0.2.11:80/status",
+        ],
+    })
+    staging = tmp_path / "staging"
+    staging.mkdir(mode=0o700)
+
+    command, paths, _evidence = _hydra_prepare_credentials(inputs, object(), staging)
+    argv = shlex.split(command)
+
+    assert argv[:2] == ["-L", paths[0]]
+    assert argv[-3:] == ["-s", "3128", "http-proxy-urlenum"]
+    assert "-f" not in argv
+    assert Path(paths[0]).read_text(encoding="utf-8").splitlines() == [
+        "http://192.0.2.10:80/health",
+        "http://192.0.2.11:80/status",
+    ]
+    with pytest.raises(ValueError, match="exceeds max_attempts"):
+        _validate_hydra_inputs({**inputs, "max_attempts": 1})
