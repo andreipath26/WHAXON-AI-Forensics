@@ -2,15 +2,30 @@
 from whaxon.core.providers import (
     _HYDRA_INPUT_SCHEMA,
     _HYDRA_MODULES,
+    _hydra_service_uses_tls,
     _validate_hydra_inputs,
 )
 
 
-def test_hydra_service_catalog_has_unique_documented_tls_telnet_alias():
+_UPSTREAM_DOCUMENTED_SERVICES = frozenset("""
+adam6500 asterisk afp cisco cisco-enable cobaltstrike cvs firebird
+ftp ftps http-head http-get http-post https-head https-get https-post
+http-get-form http-post-form https-get-form https-post-form http-proxy
+http-proxy-urlenum icq imap imaps irc ldap2 ldap2s ldap3 ldap3-crammd5
+ldap3-digestmd5 ldap3s ldap3-crammd5s ldap3-digestmd5s memcached mongodb
+mssql mysql ncp nntp oracle oracle-listener oracle-sid pcanywhere pcnfs
+pop3 pop3s postgres radmin2 rdp redis rexec rlogin rpcap rsh rtsp
+s7-300 sapr3 sip smb smb2 smtp smtps smtp-enum snmp socks5 ssh sshkey
+svn teamspeak telnet telnets vmauthd vnc xmpp
+""".split())
+
+
+def test_hydra_catalog_covers_upstream_documented_services_once():
     services = _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]
-    assert _HYDRA_MODULES.count("telnet") == 1
-    assert _HYDRA_MODULES.count("telnets") == 1
-    assert services.count("telnets") == 1
+    assert _UPSTREAM_DOCUMENTED_SERVICES <= set(_HYDRA_MODULES)
+    assert set(_HYDRA_MODULES) == _UPSTREAM_DOCUMENTED_SERVICES | {"mysql5"}
+    assert len(_HYDRA_MODULES) == len(set(_HYDRA_MODULES))
+    assert len(services) == len(set(services))
 
 
 def test_hydra_accepts_telnets_as_a_typed_service():
@@ -25,3 +40,39 @@ def test_hydra_accepts_telnets_as_a_typed_service():
     })
 
     assert values["service"] == "telnets"
+
+
+def test_hydra_accepts_tls_ldap_variants_with_typed_dn_template():
+    for service in ("ldap3-crammd5s", "ldap3-digestmd5s"):
+        values = _validate_hydra_inputs({
+            "credential_mode": "catalog_wordlist",
+            "username": "operator",
+            "service": service,
+            "port": 636,
+            "max_runtime_s": 30,
+            "max_attempts": 10,
+            "attempt_interval_s": 1,
+            "module_options": {
+                "ldap_dn_template": "uid=^USER^,ou=people,dc=example,dc=com",
+            },
+        })
+        assert values["module_options"]["ldap_dn_template"].startswith("uid=")
+
+
+def test_hydra_secure_service_aliases_enable_tls():
+    for service in (
+        "https-get",
+        "ftps",
+        "imaps",
+        "pop3s",
+        "smtps",
+        "telnets",
+        "ldap2s",
+        "ldap3s",
+        "ldap3-crammd5s",
+        "ldap3-digestmd5s",
+    ):
+        assert _hydra_service_uses_tls(service)
+
+    assert not _hydra_service_uses_tls("telnet")
+    assert _hydra_service_uses_tls("telnet", force_tls=True)
