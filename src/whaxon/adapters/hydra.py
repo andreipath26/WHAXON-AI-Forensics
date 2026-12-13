@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 
 from ..core.findings import Finding
 from .base import Adapter
@@ -10,6 +11,14 @@ from .registry import register
 _SUCCESS_RE = re.compile(
     r"^\[(?P<port>\d+)\]\[(?P<module>[^\]]+)\]\s+host:\s*(?P<host>\S+)"
     r"(?:\s+misc:\s*.*?)?\s+login:\s*(?P<login>\S+)\s+password:\s*(?P<password>.*)$"
+)
+_ORACLE_SID_RE = re.compile(
+    r"^\[(?P<port>\d+)\]\[oracle-sid\]\s+host:\s*(?P<host>\S+)"
+    r"\s+login:\s*(?P<sid>[^\s]+)$"
+)
+_PROXY_URLENUM_RE = re.compile(
+    r"^\[(?P<port>\d+)\]\[http-proxy-urlenum\]\s+host:\s*(?P<host>\S+)"
+    r"\s+url:\s*(?P<url>\S+)$"
 )
 
 
@@ -34,31 +43,98 @@ class HydraAdapter(Adapter):
         for _stream, text in (lines or []):
             safe_line = redact_success_line(str(text or ""))
             match = _SUCCESS_RE.match(safe_line)
+            if match:
+                port = int(match.group("port"))
+                service = match.group("module")
+                host = match.group("host")
+                username = match.group("login")
+                key = (host, port, service, username)
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append(Finding(
+                    kind="credential_check_success",
+                    severity="high",
+                    source="hydra",
+                    data={
+                        "host": host,
+                        "port": port,
+                        "service": service,
+                        "username": username,
+                        "authenticated": True,
+                        "secret_value": "redacted",
+                    },
+                    raw_line=safe_line[:200],
+                    remediation="Rotate the tested account credential and review authentication logs.",
+                    impact="Hydra reported successful authentication; plaintext credential values are redacted.",
+                    references=("https://github.com/vanhauser-thc/thc-hydra",),
+                ))
+                continue
+
+            match = _ORACLE_SID_RE.match(safe_line)
+            if match:
+                port = int(match.group("port"))
+                host = match.group("host")
+                sid = match.group("sid")
+                key = ("oracle-sid", host, port, sid)
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append(Finding(
+                    kind="oracle_sid_valid",
+                    severity="medium",
+                    source="hydra",
+                    data={
+                        "host": host,
+                        "port": port,
+                        "service": "oracle-sid",
+                        "sid": sid,
+                        "validated": True,
+                    },
+                    raw_line=safe_line[:200],
+                    remediation="Review exposed Oracle service names and restrict listener access where appropriate.",
+                    impact="Hydra reported this Oracle SID as accepted by the target listener.",
+                    references=("https://github.com/vanhauser-thc/thc-hydra",),
+                ))
+                continue
+
+            match = _PROXY_URLENUM_RE.match(safe_line)
             if not match:
                 continue
             port = int(match.group("port"))
-            service = match.group("module")
             host = match.group("host")
-            username = match.group("login")
-            key = (host, port, service, username)
+            url = match.group("url")
+            try:
+                parsed_url = urlsplit(url)
+                if (
+                    parsed_url.scheme not in {"http", "https"}
+                    or not parsed_url.hostname
+                    or parsed_url.username is not None
+                    or parsed_url.password is not None
+                    or parsed_url.fragment
+                ):
+                    continue
+                _ = parsed_url.port
+            except ValueError:
+                continue
+            key = ("http-proxy-urlenum", host, port, url)
             if key in seen:
                 continue
             seen.add(key)
             out.append(Finding(
-                kind="credential_check_success",
-                severity="high",
+                kind="proxy_url_enum_candidate",
+                severity="info",
                 source="hydra",
                 data={
-                    "host": host,
-                    "port": port,
-                    "service": service,
-                    "username": username,
-                    "authenticated": True,
-                    "secret_value": "redacted",
+                    "proxy_host": host,
+                    "proxy_port": port,
+                    "requested_url": url,
+                    "result": "reported_by_hydra",
+                    "http_status": None,
                 },
                 raw_line=safe_line[:200],
-                remediation="Rotate the tested account credential and review authentication logs.",
-                impact="Hydra reported successful authentication; plaintext credential values are redacted.",
+                remediation="Review proxy logs and target authorization before treating this URL as reachable.",
+                impact="Hydra reported this URL in proxy enumeration output; the output does not include its HTTP status or independent proxy receipt.",
                 references=("https://github.com/vanhauser-thc/thc-hydra",),
             ))
         return out
