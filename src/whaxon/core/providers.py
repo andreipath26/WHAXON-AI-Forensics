@@ -381,6 +381,8 @@ def _hydra_source_specs(inputs: dict[str, Any]) -> tuple[tuple[str, str], ...]:
         return (("ssh_key_source_id", _hydra_source_id(inputs, "ssh_key_source_id")),)
     if mode == "proxy_url_list":
         return (("url_source_id", _hydra_source_id(inputs, "url_source_id")),)
+    if mode == "oracle_sid_list":
+        return (("sid_source_id", _hydra_source_id(inputs, "sid_source_id")),)
     raise ValueError("Hydra credential mode is unsupported")
 
 
@@ -395,7 +397,8 @@ def pin_hydra_credential_sources(capability_id: str, inputs: dict[str, Any]) -> 
                          "password_source_id": "password_file",
                          "combo_source_id": "combo_file",
                          "ssh_key_source_id": "ssh_private_key",
-                         "url_source_id": "url_file"}[field]
+                         "url_source_id": "url_file",
+                         "sid_source_id": "username_file"}[field]
         if evidence["kind"] != expected_kind:
             raise ValueError(f"configured Hydra source {field} has the wrong source type")
         pinned.append(evidence)
@@ -418,7 +421,8 @@ def _validate_hydra_credential_pins(inputs: dict[str, Any]) -> None:
                          "password_source_id": "password_file",
                          "combo_source_id": "combo_file",
                          "ssh_key_source_id": "ssh_private_key",
-                         "url_source_id": "url_file"}[field]
+                         "url_source_id": "url_file",
+                         "sid_source_id": "username_file"}[field]
         if evidence["kind"] != expected_kind:
             raise ValueError(f"configured Hydra source {field} has the wrong source type")
         current.append(evidence)
@@ -444,7 +448,7 @@ _HYDRA_INPUT_SCHEMA: dict[str, Any] = {
     "properties": {
         "credential_mode": {
     "type": "string",
-    "enum": ["catalog_wordlist", "single_user_password_list", "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list"],
+    "enum": ["catalog_wordlist", "single_user_password_list", "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list", "oracle_sid_list"],
     "x-whaxon-mode-fields": {
         "catalog_wordlist": ["username"],
         "single_user_password_list": ["username", "password_source_id"],
@@ -453,10 +457,12 @@ _HYDRA_INPUT_SCHEMA: dict[str, Any] = {
         "generated_mask": ["username", "mask_min_length", "mask_max_length", "mask_charset"],
         "ssh_private_key": ["username", "ssh_key_source_id"],
         "proxy_url_list": ["url_source_id"],
+        "oracle_sid_list": ["sid_source_id"],
     },
 },
         "username": {"type": "string", "pattern": _HYDRA_USERNAME_RE.pattern, "x-whaxon-modes": ["catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"], "x-whaxon-required-when": {"credential_mode": ["catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"]}},
         "username_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["user_list_password_list"], "x-whaxon-required-when": {"credential_mode": "user_list_password_list"}},
+        "sid_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["oracle_sid_list"], "x-whaxon-required-when": {"credential_mode": "oracle_sid_list"}},
         "password_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["single_user_password_list", "user_list_password_list"], "x-whaxon-required-when": {"credential_mode": ["single_user_password_list", "user_list_password_list"]}},
         "combo_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["combo_file"], "x-whaxon-required-when": {"credential_mode": "combo_file"}},
         "credential_source_fingerprint": {
@@ -689,13 +695,15 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     extra_tries = inputs.get("extra_tries", "none")
     force_tls = inputs.get("force_tls", False)
     user_order = inputs.get("user_order", False)
-    stop_after_first_success = inputs.get("stop_after_first_success", True)
+    stop_after_first_success = inputs.get(
+        "stop_after_first_success", service != "oracle-sid",
+    )
     if any(type(value) is not bool for value in (force_tls, user_order, stop_after_first_success)):
         raise ValueError("Hydra boolean options must be booleans")
     if user_order and mode != "user_list_password_list":
         raise ValueError("Hydra user_order is supported only with a username list")
     if mode not in {"catalog_wordlist", "single_user_password_list",
-                    "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list"}:
+                    "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list", "oracle_sid_list"}:
         raise ValueError("Hydra credential mode is unsupported")
     mode_fields = {
         "catalog_wordlist": {"username"},
@@ -705,10 +713,12 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         "ssh_private_key": {"username", "ssh_key_source_id"},
         "generated_mask": {"username", "mask_min_length", "mask_max_length", "mask_charset"},
         "proxy_url_list": {"url_source_id"},
+        "oracle_sid_list": {"sid_source_id"},
     }
     credential_fields = {
         "username", "username_source_id", "password_source_id", "combo_source_id",
         "mask_min_length", "mask_max_length", "mask_charset", "ssh_key_source_id", "url_source_id",
+        "sid_source_id",
     }
     if (set(inputs) & credential_fields) - mode_fields[mode]:
         raise ValueError("Hydra credential inputs do not match credential_mode")
@@ -727,6 +737,10 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         source_id = inputs.get("url_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
             raise ValueError("Hydra URL source ID is invalid")
+    elif mode == "oracle_sid_list":
+        source_id = inputs.get("sid_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra Oracle SID source ID is invalid")
     if mode in {"single_user_password_list", "user_list_password_list"}:
         source_id = inputs.get("password_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
@@ -745,8 +759,10 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Hydra sshkey requires the typed ssh_private_key mode")
     if (service == "http-proxy-urlenum") != (mode == "proxy_url_list"):
         raise ValueError("Hydra http-proxy-urlenum requires the typed proxy_url_list mode")
-    if mode == "ssh_private_key" and extra_tries != "none":
-        raise ValueError("Hydra SSH key checks do not support password extra-try modes")
+    if (service == "oracle-sid") != (mode == "oracle_sid_list"):
+        raise ValueError("Hydra oracle-sid requires the typed oracle_sid_list mode")
+    if mode in {"ssh_private_key", "oracle_sid_list"} and extra_tries != "none":
+        raise ValueError("Hydra SSH key and Oracle SID checks do not support password extra-try modes")
     
     if service not in _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]:
         raise ValueError("Hydra service module is unsupported")
@@ -908,7 +924,17 @@ def _hydra_prepare_credentials(
     budget = values["max_attempts"]
     if budget < extra_count + 1:
         raise ValueError("Hydra max_attempts is below the selected extra-try budget")
-    if mode == "proxy_url_list":
+    if mode == "oracle_sid_list":
+        specs = _hydra_source_specs(inputs)
+        pinned = values["credential_source_fingerprint"][0]
+        rows = _hydra_source_text(specs[0][1], pinned)
+        candidates = rows[:budget]
+        if not candidates or any(not _HYDRA_USERNAME_RE.fullmatch(item) for item in candidates):
+            raise ValueError("Hydra Oracle SID source contains an invalid entry")
+        paths.append(_hydra_write_staged_file(directory, "oracle-sids.txt", candidates))
+        args = ["-L", str(paths[-1])]
+        evidence = [{key: value for key, value in pinned.items() if key != "source_id"}]
+    elif mode == "proxy_url_list":
         specs = _hydra_source_specs(inputs)
         pinned = values["credential_source_fingerprint"][0]
         rows = _hydra_source_text(specs[0][1], pinned)
