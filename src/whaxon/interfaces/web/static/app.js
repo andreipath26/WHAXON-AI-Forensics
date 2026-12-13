@@ -1352,41 +1352,153 @@ function whaxonRenderMessageRow(container, colspan, message, tone) {
 (function () {
   const tbody = document.getElementById('sessions-tbody');
   if (!tbody) return;
+  const statusEl = document.getElementById('sessions-v2-status');
+  const columns = 6;
+  const operations = [
+    {id: 'session.msf.sysinfo', label: 'system information', button: 'Prepare sysinfo plan', meterpreterOnly: true},
+    {id: 'session.msf.getuid', label: 'current user', button: 'Prepare getuid plan', meterpreterOnly: false},
+    {id: 'session.msf.hashdump', label: 'local hash collection', button: 'Prepare hashdump plan', meterpreterOnly: true},
+  ];
+
+  function setStatus(message, failed = false) {
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.dataset.state = failed ? 'error' : 'info';
+  }
+
+  function messageRow(message, failed = false) {
+    tbody.replaceChildren();
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = columns;
+    cell.className = 'session-load-state';
+    cell.textContent = message;
+    if (failed) cell.dataset.state = 'error';
+    row.appendChild(cell);
+    tbody.appendChild(row);
+  }
+
+  function addAction(cell, text, disabled = true) {
+    const label = document.createElement('span');
+    label.className = 'session-action-note';
+    label.textContent = text;
+    cell.appendChild(label);
+    if (disabled) return null;
+  }
+
+  function newId(prefix) {
+    if (!window.crypto || typeof window.crypto.randomUUID !== 'function') {
+      throw new Error('Secure plan IDs are unavailable in this browser.');
+    }
+    return prefix + window.crypto.randomUUID();
+  }
+
+  async function proposeOperation(button, operation, sessionId, target) {
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = 'Preparing plan…';
+    setStatus('Creating an unapproved Engine V2 plan. No session command is being run.');
+    try {
+      const response = await fetch('/api/v2/workflow-proposals', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          kind: 'capability',
+          mission_id: newId('ui-session-mission-'),
+          id: newId('ui-session-plan-'),
+          target,
+          capability_id: operation.id,
+          inputs: {session_id: String(sessionId)},
+          save: true,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.created !== true) {
+        throw new Error(result.error || result.reason || 'The server did not create the plan.');
+      }
+      const planId = result.plan_id || (result.plan && result.plan.id);
+      if (typeof planId !== 'string' || !planId) {
+        throw new Error('The server response did not include a saved plan ID.');
+      }
+      setStatus('Unapproved plan created. Review its exact target and operation in Engine V2 before approving or submitting.');
+      window.location.assign('/ui-v2/run?plan_id=' + encodeURIComponent(planId));
+    } catch (error) {
+      setStatus('Plan creation failed: ' + String(error && error.message || error), true);
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
+
+  function render(entries) {
+    tbody.replaceChildren();
+    if (!entries.length) {
+      messageRow('No live or stored Metasploit sessions are available.');
+      return;
+    }
+    entries.forEach(({sid, info, status}) => {
+      const row = document.createElement('tr');
+      const target = info && typeof info.target_host === 'string' ? info.target_host.trim() : '';
+      const displayTarget = target || (info && info.tunnel_peer) || '';
+      const type = String((info && info.type) || '?');
+      const cells = Array.from({length: columns}, () => row.insertCell());
+      cells[0].textContent = String(sid);
+      cells[0].className = 'mono';
+      cells[1].textContent = String(displayTarget);
+      cells[2].textContent = type;
+      cells[3].textContent = String((info && info.info) || '');
+      const pill = document.createElement('span');
+      pill.className = 'pill ' + (status === 'live' ? 'pill-success' : 'pill-neutral');
+      pill.textContent = String(status);
+      cells[4].appendChild(pill);
+
+      if (status !== 'live') {
+        addAction(cells[5], 'Reconnect to a live session before proposing an operation.');
+      } else if (!target) {
+        addAction(cells[5], 'Target host is missing; a scoped plan cannot be prepared.');
+      } else {
+        const isMeterpreter = type.toLowerCase() === 'meterpreter';
+        operations.filter(operation => !operation.meterpreterOnly || isMeterpreter)
+          .forEach(operation => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-sm btn-secondary session-v2-action';
+            button.textContent = operation.button;
+            button.setAttribute('aria-label', operation.button + ' for session ' + String(sid));
+            button.addEventListener('click', () => {
+              proposeOperation(button, operation, sid, target);
+            });
+            cells[5].appendChild(button);
+          });
+      }
+      tbody.appendChild(row);
+    });
+  }
 
   async function load() {
+    setStatus('Loading live and stored session state…');
     try {
-      const r = await fetch('/api/msf/sessions');
-      if (!r.ok) {
-        tbody.innerHTML = '<tr><td colspan="5" style="padding:16px; color:var(--text-dim);">Metasploit RPC unreachable.</td></tr>';
+      const response = await fetch('/api/msf/sessions', {credentials: 'same-origin'});
+      if (!response.ok) {
+        messageRow('Metasploit session state is unavailable (' + response.status + ').', true);
+        setStatus('Session state could not be loaded. No session actions are available.', true);
         return;
       }
-      const data = await r.json();
-      const live = Object.entries(data.live || {}).map(([sid, info]) => ({ sid, info, status: 'live' }));
-      const stored = (data.stored || []).map(s => ({ sid: s.id, info: s.info || s, status: s.status || 'stored' }));
-      const entries = live.concat(stored);
-      if (!entries.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="padding:16px; color:var(--text-dim);">No sessions (live or stored).</td></tr>';
-        return;
+      const data = await response.json();
+      if (!data || !Array.isArray(data.stored) || !data.live || typeof data.live !== 'object' || Array.isArray(data.live)) {
+        throw new Error('The session service returned an unexpected response.');
       }
-      tbody.innerHTML = '';
-      entries.forEach(({ sid, info, status }) => {
-        const tr = document.createElement('tr');
-        const pillCls = status === 'live' ? 'pill-success' : 'pill-neutral';
-        tr.innerHTML =
-          '<td><span class="mono"></span></td>' +
-          '<td><span class="target"></span></td>' +
-          '<td><span class="pill pill-accent"><span class="dot"></span><span class="session-type"></span></span></td>' +
-          '<td><span class="mono"></span></td>' +
-          '<td><span class="pill ' + pillCls + ' session-status"></span></td>';
-        tr.querySelector('.mono').textContent = sid;
-        tr.querySelector('.target').textContent = (info && info.target_host) || (info && info.tunnel_peer) || '';
-        tr.querySelector('.session-type').textContent = String((info && info.type) || '?');
-        tr.querySelector('.session-status').textContent = String(status);
-        tr.querySelectorAll('.mono')[1].textContent = (info && info.info) || '';
-        tbody.appendChild(tr);
-      });
-    } catch (e) {
-      whaxonRenderMessageRow(tbody, 5, 'Failed to load sessions: ' + e);
+      const live = Object.entries(data.live).map(([sid, info]) => ({sid, info, status: 'live'}));
+      const stored = data.stored.map(session => ({
+        sid: session && session.id,
+        info: session && (session.info || session),
+        status: session && session.status || 'stored',
+      }));
+      render(live.concat(stored));
+      setStatus('Actions create saved, unapproved Engine V2 plans only. Review, approve and submit from Run & Orchestration.');
+    } catch (error) {
+      messageRow('Failed to load sessions: ' + String(error && error.message || error), true);
+      setStatus('Session state could not be loaded. No session actions are available.', true);
     }
   }
 
