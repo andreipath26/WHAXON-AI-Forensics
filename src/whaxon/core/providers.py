@@ -886,6 +886,16 @@ def _hydra_mask_characters(spec: str) -> str:
     return chars
 
 
+def _hydra_service_uses_tls(service: str, force_tls: bool = False) -> bool:
+    """Match Hydra's secure service aliases to its SSL transport switch."""
+    return (
+        force_tls
+        or service.startswith("https-")
+        or service in {"ftps", "imaps", "pop3s", "smtps", "telnets"}
+        or (service.startswith("ldap") and service.endswith("s"))
+    )
+
+
 def _hydra_prepare_credentials(
     inputs: dict[str, Any], tool, directory: Path
 ) -> tuple[str, tuple[str, ...], dict[str, Any] | list[dict[str, Any]]]:
@@ -1021,7 +1031,7 @@ def _hydra_prepare_credentials(
         args.append("-4")
     elif values["ip_family"] == "ipv6":
         args.append("-6")
-    if values["force_tls"] or values["service"].startswith("https-") or values["service"] in {"ftps", "imaps", "ldap2s", "ldap3s", "ldap3-crammd5s", "ldap3-digestmd5s", "pop3s", "smtps", "telnets"}:
+    if _hydra_service_uses_tls(values["service"], values["force_tls"]):
         args.append("-S")
     if values["user_order"]:
         args.append("-u")
