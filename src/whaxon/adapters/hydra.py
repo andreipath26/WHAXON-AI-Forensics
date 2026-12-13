@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from ..core.findings import Finding
 from .base import Adapter
@@ -20,6 +20,23 @@ _PROXY_URLENUM_RE = re.compile(
     r"^\[(?P<port>\d+)\]\[http-proxy-urlenum\]\s+host:\s*(?P<host>\S+)"
     r"\s+url:\s*(?P<url>\S+)$"
 )
+_SENSITIVE_QUERY_PARTS = {
+    "auth", "authorization", "bearer", "cookie", "credential", "credentials",
+    "jwt", "key", "password", "passwd", "secret", "session", "token",
+}
+
+
+def _redact_sensitive_url(url: str) -> str:
+    """Mask secret-like query values before URL-enumeration findings are stored."""
+    parsed = urlsplit(url)
+    pairs = []
+    for name, value in parse_qsl(parsed.query, keep_blank_values=True):
+        parts = set(re.split(r"[^a-z0-9]+", name.casefold()))
+        if parts & _SENSITIVE_QUERY_PARTS:
+            value = "[REDACTED]"
+        pairs.append((name, value))
+    query = urlencode(pairs, doseq=True)
+    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, query, ""))
 
 
 def redact_success_line(line: str) -> str:
@@ -117,7 +134,9 @@ class HydraAdapter(Adapter):
                 _ = parsed_url.port
             except ValueError:
                 continue
-            key = ("http-proxy-urlenum", host, port, url)
+            safe_url = _redact_sensitive_url(url)
+            safe_line = safe_line.replace(url, safe_url)
+            key = ("http-proxy-urlenum", host, port, safe_url)
             if key in seen:
                 continue
             seen.add(key)
@@ -128,7 +147,7 @@ class HydraAdapter(Adapter):
                 data={
                     "proxy_host": host,
                     "proxy_port": port,
-                    "requested_url": url,
+                    "requested_url": safe_url,
                     "result": "reported_by_hydra",
                     "http_status": None,
                 },
