@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import urlsplit, urlunsplit
 
-
 MODULE_FAMILIES = (
     "auxiliary", "exploit", "post", "payload", "encoder", "nop", "evasion",
 )
