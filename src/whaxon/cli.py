@@ -55,6 +55,9 @@ def main() -> None:
     elif mode == "burp-import":
         from .interfaces.cli.burp_cmd import main as burp_main
         burp_main(args)
+    elif mode == "sarif-import":
+        from .interfaces.cli.sarif_cmd import main as sarif_main
+        raise SystemExit(sarif_main(args))
     elif mode == "evidence":
         from .interfaces.cli.evidence_cmd import main as ev_main
         ev_main(args)
@@ -107,7 +110,7 @@ def main() -> None:
         from .interfaces.tui.app import main as tui_main
         tui_main(args)
     elif mode in ("--help", "-h"):
-        print("Usage: whaxon [setup|doctor|init|up|down|serve|web|tui|gui|msf|scope|install|suggest|burp-import|evidence|sensitive-vault-key|report|run|workflow|findings|lookup|cve|vulndb|validate|retest|coverage|recon|bounty|state|jobs|ai]")
+        print("Usage: whaxon [setup|doctor|init|up|down|serve|web|tui|gui|msf|scope|install|suggest|burp-import|sarif-import|evidence|sensitive-vault-key|report|run|workflow|findings|lookup|cve|vulndb|validate|retest|coverage|recon|bounty|state|jobs|ai]")
     else:
         print(f"Unknown mode: {mode}. Use 'tui', 'gui', 'web', or 'serve'.")
         sys.exit(2)
