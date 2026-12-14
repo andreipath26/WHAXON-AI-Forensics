@@ -4,7 +4,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from whaxon.adapters.nemesis import (\n    _COMMON_FIELDS,\n    _PROTOCOL_FIELDS,\n    _UPSTREAM_PROTOCOLS,\n)
+from whaxon.adapters.nemesis import (
+    _COMMON_FIELDS,
+    _PROTOCOL_FIELDS,
+    _UPSTREAM_PROTOCOLS,
+)
 
 
 _PARITY = Path(__file__).parents[1] / "src" / "whaxon" / "data" / "nemesis_upstream_parity.json"
