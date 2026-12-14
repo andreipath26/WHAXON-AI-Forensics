@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import hashlib
 import re
-from urllib.parse import urlsplit, urlunsplit
 from dataclasses import dataclass
 from typing import Any, Protocol
+from urllib.parse import urlsplit, urlunsplit
 
 
 MODULE_FAMILIES = (
@@ -23,8 +23,7 @@ _MAX_TEXT = 4096
 _INFO_FIELDS = frozenset({
     "name", "fullname", "description", "rank", "authors", "references",
     "platform", "arch", "targets", "default_target", "options", "notes",
-    "disclosure_date", "privileged", "stance", "check", "license",
-    "references", "file",
+    "disclosure_date", "privileged", "stance", "check", "license", "file",
 })
 
 
@@ -123,7 +122,7 @@ class MetasploitReadOnlyInventory:
         methods = ["core.version"]
         for family in MODULE_FAMILIES:
             method = "module." + {
-                "payload": "payloads", "encoder": "encoders", "nop": "nops",
+                "exploit": "exploits", "payload": "payloads", "encoder": "encoders", "nop": "nops",
             }.get(family, family) if family != "evasion" else "module.evasion"
             try:
                 self._call(method)
@@ -184,7 +183,7 @@ class MetasploitReadOnlyInventory:
         metadata["family"] = family
         metadata["fullname"] = f"{family}/{name}"
         metadata["targets"] = _clean(self._optional("module.targets", [family, name]))
-        metadata["compatible_payloads"] = self._clean(
+        metadata["compatible_payloads"] = _clean(
             self._optional("module.compatible_payloads", [family, name])
         )
         metadata["target_compatible_payloads"] = self._clean(
