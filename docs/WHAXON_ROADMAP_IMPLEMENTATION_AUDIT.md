@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-14  
 **Repository:** [andreipath26/WHAXON-AI-Forensics](https://github.com/andreipath26/WHAXON-AI-Forensics)  
-**Status source:** canonical master roadmap status block is dated 2026-12-11. Main advanced on 2026-12-14 to `eab633804d498731714b9f23321637cb1d73072e` when PR #344 (Wapiti adapter) merged. PRs #338–#343 listed below remain drafts at this audit snapshot; their CI is not merge qualification.  
+**Status source:** canonical master roadmap status block is dated 2026-12-11. Main advanced on 2026-12-14 to `71f87b95e6e3330d4c511d8528f7c29405ed5d04` after PR #342 (sensitive key-state/lookup regression) merged; PR #344 (Wapiti adapter) is already in its ancestry. PRs #335, #336, #338–#340, and #343 are open and ready for review; #339 is open and ready for review with host negotiation qualification still open; #341 and #345 remain drafts. Their CI results must be checked at the exact current heads. 
 **Purpose:** explain the product scope, what the codebase currently provides, and the implementation/acceptance gaps by roadmap item.
 
 > **Interpretation rule.** “Implemented” in source is not the same as “complete,” “accepted,” “released,” or “qualified.” The master roadmap’s status rows are preserved as its recorded classifications. For A01–A282, those classifications are candidate inventory assessments, not a fresh 282-item independent code/test audit; the roadmap itself says the candidate inventory needs per-item reconciliation. Where the requirement CSV says `NOT_ACCEPTED`, this report does not upgrade it because related code or tests exist. No open draft PR is counted as merged or release-qualified evidence.
@@ -663,7 +663,7 @@ The active implementation sequence is broad and cannot be honestly marked “don
 
 ## 12. Active implementation drafts touching this roadmap
 
-These drafts are active work and do not alter main until accepted/merged. Draft status is not a gate closure. The Wapiti adapter PR #344 is already merged on current main (commit `eab633804d498731714b9f23321637cb1d73072e`); its adapter has documented safety limitations and should not be counted as full external capability qualification.
+These open candidates do not alter main until merged. Candidate-ready status and CI do not close target-host qualification or roadmap gates. PR #342 merged as `71f87b95e6e3330d4c511d8528f7c29405ed5d04`; PR #344 (Wapiti adapter) is in its ancestry. Wapiti's adapter has documented argv-secret and local-path limitations and should not be counted as full external capability qualification.
 
 | PR | Roadmap area | What it advances | Remaining boundary |
 |---|---|---|---|
