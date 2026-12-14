@@ -134,7 +134,7 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-The repository contains a growing Engine V2 capability registry, 25 cataloged security tools, CLI commands, and multiple operator interfaces. Counts and listed implementations are inventory snapshots, not proof of readiness or roadmap completion. Full-scope implementation and acceptance remain active.
+The repository contains a growing Engine V2 capability registry, 27 cataloged security tools, CLI commands, and multiple operator interfaces. Counts and listed implementations are inventory snapshots, not proof of readiness or roadmap completion. Full-scope implementation and acceptance remain active.
 
 ### 1. Engine V2 durable orchestration and governance
 
@@ -149,7 +149,7 @@ The repository contains a growing Engine V2 capability registry, 25 cataloged se
 
 Every capability is registered in the V2 provider registry (`whaxon workflow capabilities`) with explicit target types, input schemas, impact levels, and scope policies. **WHAXON does not bundle or guarantee every external tool listed in its catalog**—external CLI scanners require separate installation and explicit approval.
 
-#### Admitted CLI providers (16 tools · 32 capability IDs)
+#### Admitted CLI providers (18 tools · 36 capability IDs)
 
 Each admitted CLI scanner is registered under both its `tool.<id>` identifier and its semantic operation ID:
 
@@ -163,6 +163,8 @@ Each admitted CLI scanner is registered under both its `tool.<id>` identifier an
 | `sqlmap` (`tool.sqlmap`) | `web.sql_injection.assess` | `url` | `pinned_network` supported |
 | `commix` (`tool.commix`) | `web.command_injection.assess` | `url` | `pinned_network` supported |
 | `wpscan` (`tool.wpscan`) | `web.wordpress.audit` | `url` | `pinned_network` supported |
+| `wapiti` (`tool.wapiti`) | `web.application.scan` | `url` | `pinned_network` supported |
+| `wapiti-getcookie` (`tool.wapiti_getcookie`) | `web.cookies.capture` | `url` | `pinned_network` supported |
 | `arjun` (`tool.arjun`) | `web.parameters.discover` | `url` | `pinned_network` supported |
 | `whatweb` (`tool.whatweb`) | `web.technologies.fingerprint` | `url` | `pinned_network` supported |
 | `netexec` (`tool.netexec`) | `network.smb.enumerate` | `hostname`, `ip` | `pinned_network` supported |
@@ -220,7 +222,7 @@ All 10 standalone `ReconRunner` checks (`dns`, `dns_full`, `ssl`, `headers`, `te
 
 The packaged `src/whaxon/data/tools.json` contains 25 tool entries. Each registered provider must be separately installed and qualified before it can run; these requirements are not owner-approved exclusions:
 
-- `hydra`: V2 capability `tool.hydra` and semantic operation `credentials.authentication.audit` now include typed service-specific module options, bounded runtime/attempts, secret-source pinning, redaction, and digest evidence. Credential modes include catalog wordlist, single-user/password-list, user/password lists, combo file, generated mask, and SSH private key; Oracle SID enumeration uses its own pinned SID list. Complete upstream module parity and explicit plan-bound HTTP proxy destination scope remain active work.
+- `hydra`: V2 capability `tool.hydra` and semantic operation `credentials.authentication.audit` now include typed service-specific module options, bounded runtime/attempts, secret-source pinning, redaction, and digest evidence. Credential modes include catalog wordlist, single-user/password-list, user/password lists, combo file, generated mask, and SSH private key. Oracle SID enumeration uses its own pinned SID list. Complete upstream module parity and explicit plan-bound HTTP proxy destination scope remain active work.
 - `impacket`: `session.smb.secretsdump` is plan-bound with default remote and NTDS NTLM modes, environment-only credentials, TCP/445 scope, encrypted task-linked output, and partial-output evidence. Named SMB share/list operations are also registered. Complete remaining named Impacket operations, including bounded WMI DCOM/RPC port handling, with typed inputs, authorization, confinement, output handling, and evidence.
 - `ssh_cmd` and `wmi_exec`: route through `session.ssh.command` and `session.wmi.command` with provider inventory and operator lifecycle controls. WMI plans now carry an explicit bounded DCOM/RPC port range enforced by the per-attempt nft/BPF boundary. Verify the negotiated client traffic and range behavior in end-to-end qualification; cross-client parity remains open.
 - `echo`: now admitted as `tool.echo` and `testing.fixture.echo`; its parser records a non-security local fixture result for execution-pipeline qualification.
