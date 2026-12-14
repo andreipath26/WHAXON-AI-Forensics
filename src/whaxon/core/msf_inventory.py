@@ -76,7 +76,9 @@ def _module_names(value: Any) -> list[str]:
     for item in value[:_MAX_RESULTS]:
         name = item.get("fullname") if isinstance(item, dict) else item
         if isinstance(name, str) and _NAME_RE.fullmatch(name):
-            result.append(name)
+            components = name.split("/")
+            if all(component not in {"", ".", ".."} for component in components):
+                result.append(name)
     return sorted(set(result))
 
 
@@ -186,7 +188,7 @@ class MetasploitReadOnlyInventory:
         metadata["compatible_payloads"] = _clean(
             self._optional("module.compatible_payloads", [family, name])
         )
-        metadata["target_compatible_payloads"] = self._clean(
+        metadata["target_compatible_payloads"] = _clean(
             self._optional("module.target_compatible_payloads", [family, name])
         )
         return metadata
