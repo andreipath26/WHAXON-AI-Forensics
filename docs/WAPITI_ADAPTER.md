@@ -27,7 +27,7 @@ The task target is the sole WHAXON-authorized `-u/--url` target. WHAXON owns `-o
 - Target type is URL. The capability is pinned to the approved target's resolved network address and requires explicit workflow scope and approval.
 - The provider is critical impact because Wapiti's active modules send attack payloads and may exercise state-changing application behavior.
 - WHAXON process timeout, plan runtime budgets, cancellation, process-group termination, per-task egress confinement, and durable job identity remain in force.
-- Reports are normalized from JSON, XML, CSV, HTML, Markdown and text where the report structure exposes recognizable records. Wapiti can still write CSV, HTML, Markdown and text exports, but those formats are not yet normalized into WHAXON findings.
+- Reports are normalized from JSON, XML, CSV, HTML, Markdown and text when the exported structure exposes recognizable records. The Markdown and text parsers are deliberately conservative: unrecognized report layouts produce no findings.
 - Report normalization intentionally discards full HTTP requests/responses and curl commands to reduce credential/session leakage. It retains bounded finding metadata and does not treat Wapiti output as independent verification.
 
 ## Deliberate integration gaps

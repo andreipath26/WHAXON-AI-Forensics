@@ -259,13 +259,13 @@ def _markdown_tables(text: str) -> str:
             if cells and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
                 continue
             rows.append(",".join('"' + cell.replace('"', '""') + '"' for cell in cells))
-    return "\\n".join(rows)
+    return "\n".join(rows)
 
 
 def _text_records(text: str) -> list[tuple[str, dict[str, Any]]]:
     records, block = [], {}
     for line in text.splitlines()[:100000]:
-        match = re.match(r"^\\s*([^:]{1,64}):\\s*(.{1,2000})\\s*$", line)
+        match = re.match(r"^\s*([^:]{1,64}):\s*(.{1,2000})\s*$", line)
         if match:
             key = re.sub(r"[^a-z0-9]+", "_", match.group(1).lower()).strip("_")
             if key in {"severity", "level", "method", "path", "url", "info", "vulnerability", "parameter", "module", "referer", "wstg"}:
