@@ -1,6 +1,6 @@
 """Source-backed Nemesis CLI-to-typed-schema parity contract."""
-import json
 from pathlib import Path
+import json
 
 from whaxon.adapters.nemesis import (
     _COMMON_FIELDS,
