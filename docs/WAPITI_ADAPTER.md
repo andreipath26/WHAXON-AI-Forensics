@@ -9,7 +9,7 @@ The typed `tool.wapiti` capability maps the documented scan options through `opt
 | Area | Wapiti flags mapped |
 | --- | --- |
 | Scan definition | `--data`, `--swagger`, `--scope`, `-m/--modules`, `-l/--level`, `--cms` |
-| Proxy and browser | `-p/--proxy`, `--tor`, `--mitm-port`, `--headless`, `--wait` |
+| Proxy and browser | `-p/--proxy`, `--tor`, `--mitm-port`, `--headless`, `--wait`; `--browser-login` is represented but gated until an interactive worker is available |
 | Authentication | `-a/--credentials`, `--auth-user`, `--auth-password`, `--auth-method`, `--form-cred`, `--form-user`, `--form-password`, `--form-url`, `--form-data`, `--form-enctype`, `--form-script` |
 | Cookies and JWT | `-c/--cookie-file`, `-sf/--side-file`, `-C/--cookie-value`, `--jwt`, `--drop-set-cookie` |
 | Session | `--skip-crawl`, `--resume-crawl`, `--flush-attacks`, `--flush-session`, `--store-session`, `--store-config` |
@@ -43,3 +43,10 @@ Install Wapiti separately; WHAXON does not add it as a Python dependency. This a
 ## Qualification
 
 Registration means only that WHAXON can resolve the provider contract. The provider remains `not_qualified` until exact-version execution, controlled-lab egress/cancellation, report parsing, supported-platform installation, and retained evidence have been reviewed.
+
+
+## Current explicit gates
+
+WHAXON currently disables scan inputs that carry secret material or caller-selected local paths. This includes legacy auth credentials, authentication/form passwords, cookie and JWT values, custom headers, request body data, proxy URLs, OpenAPI files, auth scripts, cookie/side files, session/config/log paths, and Wappalyzer data locations. The same credential-bearing options are gated for `wapiti-getcookie`. The upstream `--browser-login [URL]` option is also represented and explicitly gated because it requires interactive browser/session handoff that the current headless runner does not provide. The Wapiti CLI accepts these values directly as argv or filesystem paths and has no documented secret-reference, stdin, or file-descriptor transport. Passing them through the generic runner would expose secrets in process inspection and permit arbitrary worker-local file access.
+
+Safe scan controls, module selection, local informational operations, and target-bound update remain available. No caller-supplied output path is accepted: report output stays WHAXON-owned. Re-enable gated options only when Engine V2 supplies pinned, task-scoped secret references and bounded artifact references with private materialization and cleanup. This gate intentionally does not claim that argv or path exposure has been solved.
