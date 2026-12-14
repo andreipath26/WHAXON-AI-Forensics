@@ -236,7 +236,7 @@ def _rows_to_records(rows: list[list[str]]) -> list[tuple[str, dict[str, Any]]]:
     for cells in rows[1:]:
         if len(cells) != len(headers):
             continue
-        row = _normalize_record(dict(zip(headers, cells)))
+        row = _normalize_record(dict(zip(headers, cells, strict=False)))
         category = str(row.pop("category", "vulnerabilities")).lower()
         if category not in {"vulnerabilities", "anomalies", "additionals", "infos"}:
             category = "vulnerabilities"

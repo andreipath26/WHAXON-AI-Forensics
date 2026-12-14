@@ -1496,8 +1496,10 @@ class CatalogAdapterProvider:
             _validate_hydra_inputs(task.inputs)
         elif tool_id in {"wapiti", "wapiti_getcookie"}:
             from ..adapters.wapiti import (
-                WAPITI_GETCOOKIE_INPUT_SCHEMA, WAPITI_INPUT_SCHEMA,
-                build_wapiti_args, build_wapiti_getcookie_args,
+                WAPITI_GETCOOKIE_INPUT_SCHEMA,
+                WAPITI_INPUT_SCHEMA,
+                build_wapiti_args,
+                build_wapiti_getcookie_args,
             )
             schema = WAPITI_GETCOOKIE_INPUT_SCHEMA if tool_id == "wapiti_getcookie" else WAPITI_INPUT_SCHEMA
             validate_instance(schema, task.inputs)
