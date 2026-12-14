@@ -55,6 +55,14 @@ _BOOL_OPTIONS = {
 }
 _REPEAT_OPTIONS = {"start", "exclude", "remove", "skip", "header"}
 _PATH_OPTIONS = {"form_script", "cookie_file", "side_file", "store_session", "store_config", "log", "wapp_dir", "swagger"}
+# Until Engine V2 has managed secret and artifact handles, these caller-provided
+# values must not enter argv or be interpreted as filesystem paths by Wapiti.
+_GATED_OPTIONS = frozenset({
+    "data", "proxy", "credentials", "auth_user", "auth_password",
+    "form_credentials", "form_user", "form_password", "form_url", "form_data",
+    "form_script", "cookie_file", "side_file", "cookie_value", "jwt", "header",
+    "store_session", "store_config", "log", "wapp_url", "wapp_dir", "swagger",
+})
 _CHOICES = {
     "scope": {"url", "page", "folder", "subdomain", "domain", "punk"},
     "headless": {"no", "hidden", "visible", "both"},
@@ -137,6 +145,12 @@ def build_wapiti_args(inputs: dict[str, Any], *, target: str | None = None, upda
         return shlex.join(["--update", "--wapp-url", target, "--wapp-dir", updater_dir])
     if operation != "scan" and options:
         raise ValueError("Wapiti utility operations do not accept scan options")
+    gated = sorted(set(options) & _GATED_OPTIONS)
+    if gated:
+        raise ValueError(
+            "Wapiti options require WHAXON-managed secret/artifact references; "
+            "currently disabled: " + ", ".join(gated)
+        )
     args: list[str] = []
     if operation == "help":
         args.append("--help")
@@ -298,6 +312,12 @@ def build_wapiti_getcookie_args(inputs: dict[str, Any]) -> str:
              "auth_method": "--auth-method", "credentials": "-a",
              "form_data": "--form-data", "form_enctype": "--form-enctype",
              "proxy": "-p", "headless": "--headless", "user_agent": "-A"}
+    gated = sorted(set(inputs) & {"auth_user", "auth_password", "credentials", "form_data", "proxy", "header"})
+    if gated:
+        raise ValueError(
+            "wapiti-getcookie options require WHAXON-managed secret/artifact references; "
+            "currently disabled: " + ", ".join(gated)
+        )
     if not isinstance(inputs, dict) or set(inputs) - (set(flags) | {"tor", "header"}):
         raise ValueError("unexpected wapiti-getcookie input")
     args = []
