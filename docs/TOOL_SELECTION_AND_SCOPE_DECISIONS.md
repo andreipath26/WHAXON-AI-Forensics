@@ -7,15 +7,13 @@
 
 WHAXON is an authorized security-assessment and evidence platform. It is not a digital-forensics suite, mobile-app laboratory, wireless/SDR/hardware toolkit, malware detonation lab, phishing campaign platform or honeypot management system.
 
-The following roadmap areas are retired from implementation scope:
+The owner explicitly retired these roadmap areas from implementation scope:
 
 - Wireless, SDR and hardware analysis.
 - Digital forensics.
 - Mobile-app testing.
-- Social-engineering campaign delivery.
-- Honeypot deployment and management.
 
-Customer-provided results from these domains can be retained as imported evidence only if a generic evidence-import contract is added; evidence ingestion does not constitute a native scanner or analysis capability.
+This review recommends **no native social-engineering campaign-delivery or honeypot-management integration**. They serve separate campaign and monitoring products, not WHAXON's authorized assessment workflow; keep them unselected until a distinct product need is confirmed. Customer-authorized results from excluded or unselected domains may be retained through a generic evidence-import contract; importing evidence does not create a native scanner or analysis capability.
 
 Reverse engineering and malware analysis are restricted to **offline static capability triage** of an explicitly supplied binary. The purpose is to explain evidence relevant to an assessment, not to reverse engineer arbitrary products or run unknown code. The provider must record the sample hash, file type/architecture, tool and rule versions, scan time, and limitations. It must not execute the sample, detonate it, contact external services, extract credentials, establish C2, unpack for execution, or create a post-exploitation path.
 
