@@ -535,8 +535,11 @@ jobs:
         run: |
           set -eu
           # Bound network waits and retry transient Ubuntu mirror failures.
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends pandoc weasyprint
+          # Both PDF dependencies come from Ubuntu, not the runner's optional vendor feeds.
+          apt_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          apt_network=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+          sudo apt-get "${apt_sources[@]}" "${apt_network[@]}" update
+          sudo apt-get "${apt_sources[@]}" "${apt_network[@]}" install -y --no-install-recommends pandoc weasyprint
 
       - name: Provision ephemeral sensitive vault key for tests
         run: |
