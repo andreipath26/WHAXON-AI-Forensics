@@ -17,7 +17,8 @@ The typed `tool.wapiti` capability maps the documented scan options through `opt
 | Performance and callback endpoints | `-S/--scan-force`, `--tasks`, `--external-endpoint`, `--internal-endpoint`, `--endpoint`, `--dns-endpoint` |
 | HTTP behavior | `-t/--timeout`, repeatable `-H/--header`, `-A/--user-agent`, `--verify-ssl` |
 | Output | `--color`, `-v/--verbose`, `--log`, `-f/--format`, `-dr/--detailed-report`, `--no-bugreport` |
-| Local utility | `--list-modules` and `--version` operations; `--help` output |
+| Local utility | `--list-modules` and `--version` operations; `--help` output; target-bound `--update` |
+| Cookie capture | Separate `wapiti-getcookie` command with HTTP auth, login form data, proxy/Tor, headless mode, headers and user agent; cookie JSON is encrypted as WHAXON sensitive evidence |
 
 The task target is the sole WHAXON-authorized `-u/--url` target. WHAXON owns `-o/--output` and writes it into the runner's private per-job output directory; target and output-path overrides are not user inputs. Module selection (`-m`) passes through to Wapiti, so the operator can select any module supported by the installed Wapiti version. No fixed module allowlist narrows Wapiti's scanner capabilities.
 
@@ -26,12 +27,12 @@ The task target is the sole WHAXON-authorized `-u/--url` target. WHAXON owns `-o
 - Target type is URL. The capability is pinned to the approved target's resolved network address and requires explicit workflow scope and approval.
 - The provider is critical impact because Wapiti's active modules send attack payloads and may exercise state-changing application behavior.
 - WHAXON process timeout, plan runtime budgets, cancellation, process-group termination, per-task egress confinement, and durable job identity remain in force.
-- Reports are normalized from JSON and XML. Wapiti can still write CSV, HTML, Markdown and text exports, but those formats are not yet normalized into WHAXON findings.
+- Reports are normalized from JSON, XML, CSV, HTML, Markdown and text where the report structure exposes recognizable records. Wapiti can still write CSV, HTML, Markdown and text exports, but those formats are not yet normalized into WHAXON findings.
 - Report normalization intentionally discards full HTTP requests/responses and curl commands to reduce credential/session leakage. It retains bounded finding metadata and does not treat Wapiti output as independent verification.
 
 ## Deliberate integration gaps
 
-This adapter does **not** yet cover the standalone `--update` database maintenance operation or the separate `wapiti-getcookie` utility. Those do not fit the target-bound scan lifecycle and need separate maintenance/browser-assisted capabilities. `--help` is available through the installed tool's own local documentation; it is not a network assessment capability.
+`--update` is exposed only as a target-bound operation: its Wappalyzer source URL must be the approved task URL and writes go to the operator-configured private `WHAXON_WAPITI_DATA_DIR`. `wapiti-getcookie` is separately cataloged; its output is encrypted as sensitive evidence rather than exposed in job logs or findings. Browser-visible login requires Wapiti's supported `headless` setting; use the browser-assisted option only on an interactive worker.
 
 The generic runner currently receives Wapiti credential values as process arguments. Avoid passing production secrets until WHAXON has a secret-file/stdin integration for Wapiti; this provider does not claim that argv secrets are protected from same-host process inspection. Form scripts, cookie files, side files, session/config paths, logs, and Wappalyzer paths must be readable/writable by the scanner service account and are not yet materialized from WHAXON-managed artifact references.
 

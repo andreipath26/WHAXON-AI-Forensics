@@ -22,6 +22,7 @@ EXPECTED_CATALOG_TRANSPORTS = {
     "ffuf": "cli",
     "wpscan": "cli",
     "wapiti": "cli",
+    "wapiti_getcookie": "cli",
     "impacket": "cli",
     "theharvester": "cli",
     "dnsrecon": "cli",
@@ -57,6 +58,7 @@ EXPECTED_V2_TARGET_TYPES = {
     "whois": ("hostname", "ip"),
     "wpscan": ("url",),
     "wapiti": ("url",),
+    "wapiti_getcookie": ("url",),
 }
 EXPECTED_V2_SEMANTIC_OPERATIONS = {
     "arjun": "web.parameters.discover",
@@ -77,6 +79,7 @@ EXPECTED_V2_SEMANTIC_OPERATIONS = {
     "whois": "domain.registration.lookup",
     "wpscan": "web.wordpress.audit",
     "wapiti": "web.application.scan",
+    "wapiti_getcookie": "web.cookies.capture",
 }
 
 # (source path, containing function path, method) -> number of syntactic calls.

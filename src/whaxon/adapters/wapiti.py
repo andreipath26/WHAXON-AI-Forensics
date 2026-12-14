@@ -4,9 +4,13 @@ Wapiti remains an external process. This module copies no Wapiti source code.
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
+import re
 import shlex
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -44,12 +48,10 @@ _OPTION_FLAGS = {
     "verbose": "-v", "log": "--log", "format": "-f",
     "detailed_report": "-dr", "no_bugreport": "--no-bugreport",
     "cms": "--cms", "wapp_url": "--wapp-url", "wapp_dir": "--wapp-dir",
-    "list_modules": "--list-modules", "version": "--version",
-    "update": "--update",
 }
 _BOOL_OPTIONS = {
     "tor", "drop_set_cookie", "skip_crawl", "resume_crawl", "flush_attacks",
-    "flush_session", "color", "no_bugreport", "list_modules", "version", "update",
+    "flush_session", "color", "no_bugreport",
 }
 _REPEAT_OPTIONS = {"start", "exclude", "remove", "skip", "header"}
 _PATH_OPTIONS = {"form_script", "cookie_file", "side_file", "store_session", "store_config", "log", "wapp_dir", "swagger"}
@@ -66,7 +68,7 @@ _CHOICES = {
 WAPITI_INPUT_SCHEMA = {
     "type": "object",
     "properties": {
-        "operation": {"type": "string", "enum": ["scan", "help", "list_modules", "version"]},
+        "operation": {"type": "string", "enum": ["scan", "help", "list_modules", "version", "update"]},
         "options": {"type": "object", "additionalProperties": False, "properties": {
             "swagger": {"type": "string"}, "data": {"type": "string"},
             "scope": {"type": "string", "enum": sorted(_CHOICES["scope"])},
@@ -115,16 +117,24 @@ WAPITI_INPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
-def build_wapiti_args(inputs: dict[str, Any]) -> str:
+def build_wapiti_args(inputs: dict[str, Any], *, target: str | None = None, updater_dir: str | None = None) -> str:
     """Convert validated WHAXON inputs to argv without a shell or raw command."""
     if not isinstance(inputs, dict) or set(inputs) - {"operation", "options"}:
         raise ValueError("unexpected Wapiti task inputs")
     operation = inputs.get("operation", "scan")
-    if operation not in {"scan", "help", "list_modules", "version"}:
+    if operation not in {"scan", "help", "list_modules", "version", "update"}:
         raise ValueError("unsupported Wapiti operation")
     options = inputs.get("options", {})
     if not isinstance(options, dict) or set(options) - set(_OPTION_FLAGS):
         raise ValueError("unknown Wapiti option")
+    if operation == "update":
+        if options:
+            raise ValueError("Wapiti update is bound to the approved task URL and configured private data directory")
+        if not isinstance(target, str) or not target.startswith(("http://", "https://")):
+            raise ValueError("Wapiti update requires an approved HTTP(S) task URL")
+        if not isinstance(updater_dir, str) or not updater_dir:
+            raise ValueError("Wapiti update requires WHAXON_WAPITI_DATA_DIR")
+        return shlex.join(["--update", "--wapp-url", target, "--wapp-dir", updater_dir])
     if operation != "scan" and options:
         raise ValueError("Wapiti utility operations do not accept scan options")
     args: list[str] = []
@@ -172,6 +182,167 @@ def _severity(record: dict[str, Any]) -> str:
         return str(value).lower() if str(value).lower() in {"info", "low", "medium", "high", "critical"} else "info"
     return {4: "critical", 3: "high", 2: "medium", 1: "low"}.get(level, "info")
 
+def _normalize_record(row: dict[str, Any]) -> dict[str, Any]:
+    aliases = {"severity": "level", "risk": "level", "url": "path", "uri": "path",
+               "vulnerability": "info", "name": "info", "description": "info",
+               "type": "category", "finding": "info"}
+    out = {}
+    for key, value in row.items():
+        normalized = re.sub(r"[^a-z0-9]+", "_", str(key).strip().lower()).strip("_")
+        out[aliases.get(normalized, normalized)] = value
+    return out
+
+
+def _csv_records(text: str) -> list[tuple[str, dict[str, Any]]]:
+    records = []
+    for row in csv.DictReader(io.StringIO(text)):
+        normalized = _normalize_record(row)
+        category = str(normalized.pop("category", "vulnerabilities")).lower()
+        if category not in {"vulnerabilities", "anomalies", "additionals", "infos"}:
+            category = "vulnerabilities"
+        records.append((category, normalized))
+    return records
+
+
+class _TableRows(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows: list[list[str]] = []
+        self._row: list[str] | None = None
+        self._cell: list[str] | None = None
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "tr":
+            self._row = []
+        elif tag.lower() in {"td", "th"} and self._row is not None:
+            self._cell = []
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell.append(data)
+    def handle_endtag(self, tag):
+        if tag.lower() in {"td", "th"} and self._row is not None and self._cell is not None:
+            self._row.append(" ".join(" ".join(self._cell).split()))
+            self._cell = None
+        elif tag.lower() == "tr" and self._row is not None:
+            if self._row:
+                self.rows.append(self._row)
+            self._row = None
+
+
+def _rows_to_records(rows: list[list[str]]) -> list[tuple[str, dict[str, Any]]]:
+    if len(rows) < 2:
+        return []
+    headers = [re.sub(r"[^a-z0-9]+", "_", h.strip().lower()).strip("_") for h in rows[0]]
+    out = []
+    for cells in rows[1:]:
+        if len(cells) != len(headers):
+            continue
+        row = _normalize_record(dict(zip(headers, cells)))
+        category = str(row.pop("category", "vulnerabilities")).lower()
+        if category not in {"vulnerabilities", "anomalies", "additionals", "infos"}:
+            category = "vulnerabilities"
+        out.append((category, row))
+    return out
+
+
+def _html_records(text: str) -> list[tuple[str, dict[str, Any]]]:
+    parser = _TableRows()
+    parser.feed(text[:16 * 1024 * 1024])
+    return _rows_to_records(parser.rows)
+
+
+def _markdown_tables(text: str) -> str:
+    rows = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("|") and stripped.endswith("|"):
+            cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+            if cells and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+                continue
+            rows.append(",".join('"' + cell.replace('"', '""') + '"' for cell in cells))
+    return "\\n".join(rows)
+
+
+def _text_records(text: str) -> list[tuple[str, dict[str, Any]]]:
+    records, block = [], {}
+    for line in text.splitlines()[:100000]:
+        match = re.match(r"^\\s*([^:]{1,64}):\\s*(.{1,2000})\\s*$", line)
+        if match:
+            key = re.sub(r"[^a-z0-9]+", "_", match.group(1).lower()).strip("_")
+            if key in {"severity", "level", "method", "path", "url", "info", "vulnerability", "parameter", "module", "referer", "wstg"}:
+                block[key] = match.group(2)
+        elif not line.strip() and block:
+            records.append(("vulnerabilities", _normalize_record(block)))
+            block = {}
+    if block:
+        records.append(("vulnerabilities", _normalize_record(block)))
+    return records
+
+
+WAPITI_GETCOOKIE_INPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "auth_user": {"type": "string"}, "auth_password": {"type": "string"},
+        "auth_method": {"type": "string", "enum": ["basic", "digest", "ntlm"]},
+        "credentials": {"type": "string"}, "form_data": {"type": "string"},
+        "form_enctype": {"type": "string"}, "proxy": {"type": "string"},
+        "tor": {"type": "boolean"}, "headless": {"type": "string", "enum": ["no", "hidden", "visible"]},
+        "header": {"type": "array", "items": {"type": "string"}, "maxItems": 128},
+        "user_agent": {"type": "string"},
+    },
+    "additionalProperties": False,
+}
+
+
+def build_wapiti_getcookie_args(inputs: dict[str, Any]) -> str:
+    flags = {"auth_user": "--auth-user", "auth_password": "--auth-password",
+             "auth_method": "--auth-method", "credentials": "-a",
+             "form_data": "--form-data", "form_enctype": "--form-enctype",
+             "proxy": "-p", "headless": "--headless", "user_agent": "-A"}
+    if not isinstance(inputs, dict) or set(inputs) - (set(flags) | {"tor", "header"}):
+        raise ValueError("unexpected wapiti-getcookie input")
+    args = []
+    for key, value in inputs.items():
+        if key == "tor":
+            if value:
+                args.append("--tor")
+        elif key == "header":
+            if not isinstance(value, list):
+                raise ValueError("header must be a list")
+            for item in value:
+                args.extend(("-H", _safe_value(item, key)))
+        elif key in flags:
+            args.extend((flags[key], _safe_value(value, key)))
+    return shlex.join(args)
+
+
+class WapitiGetcookieAdapter(Adapter):
+    tool_id = "wapiti_getcookie"
+    def parse(self, lines, ctx=None):
+        ctx = ctx or {}
+        path, handler = ctx.get("outfile"), ctx.get("outfile_handler")
+        if not isinstance(path, str) or not callable(handler):
+            return []
+        try:
+            raw = Path(path).read_bytes()
+            if not raw or len(raw) > 4 * 1024 * 1024:
+                return []
+            cookies = json.loads(raw.decode("utf-8"))
+            if not isinstance(cookies, (dict, list)):
+                return []
+            artifact = handler(raw)
+            count = len(cookies) if isinstance(cookies, list) else len(cookies.get("cookies", cookies))
+            return [Finding(
+                kind="observation", severity="info", source="wapiti_getcookie",
+                data={"cookie_count": count, "artifact_id": artifact.get("artifact_id"),
+                      "ciphertext_sha256": artifact.get("ciphertext_sha256"), "encrypted": True},
+                raw_line=f"Encrypted Wapiti cookie artifact captured ({count} entries).",
+                remediation="Retrieve this cookie artifact only through the approved WHAXON evidence workflow.",
+                impact="Authentication cookies are encrypted as sensitive evidence and excluded from logs.",
+            )]
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
+            return []
+
+
 class WapitiAdapter(Adapter):
     tool_id = "wapiti"
 
@@ -193,12 +364,7 @@ class WapitiAdapter(Adapter):
                 fmt = str(argv[i + 1]).lower()
         try:
             if fmt == "csv":
-                import csv
-                import io
-                records = []
-                for row in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
-                    category = str(row.get("type") or row.get("category") or "vulnerabilities").lower()
-                    records.append((category, row))
+                records = _csv_records(raw.decode("utf-8-sig"))
             elif fmt == "json":
                 payload = json.loads(raw.decode("utf-8"))
                 records = []
@@ -215,9 +381,13 @@ class WapitiAdapter(Adapter):
                 for node in root.iter():
                     if node.tag.rsplit("}", 1)[-1].lower() in {"vulnerability", "anomaly", "additional", "info"}:
                         records.append((node.tag.rsplit("}", 1)[-1].lower() + "s", dict(node.attrib) | {child.tag.rsplit("}", 1)[-1]: child.text or "" for child in list(node)}))
+            elif fmt == "html":
+                records = _html_records(raw.decode("utf-8", errors="replace"))
+            elif fmt == "md":
+                records = _csv_records(_markdown_tables(raw.decode("utf-8", errors="replace")))
+            elif fmt == "txt":
+                records = _text_records(raw.decode("utf-8", errors="replace"))
             else:
-                # Non-JSON formats remain available as operator exports. Finding
-                # normalization is intentionally JSON/XML only at this stage.
                 return []
         except (UnicodeDecodeError, json.JSONDecodeError, ET.ParseError, TypeError):
             return []
@@ -237,3 +407,4 @@ class WapitiAdapter(Adapter):
         return findings
 
 register(WapitiAdapter())
+register(WapitiGetcookieAdapter())

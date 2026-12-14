@@ -344,6 +344,25 @@ class ToolRunner:
             )
 
         target_scan_tokens = extra_tokens
+        if tool_id in {"wapiti", "wapiti_getcookie"}:
+            # Typed Wapiti URL options remain behind the task's pinned network
+            # namespace. The primary -u target stays fixed in the catalog.
+            url_value_flags = {
+                "--swagger", "-p", "--proxy", "--form-url", "-s", "--start",
+                "-x", "--exclude", "--external-endpoint", "--internal-endpoint",
+                "--endpoint", "--dns-endpoint", "--wapp-url",
+            }
+            filtered = []
+            skip_url_value = False
+            for token in extra_tokens:
+                if skip_url_value:
+                    skip_url_value = False
+                    continue
+                if token in url_value_flags:
+                    skip_url_value = True
+                    continue
+                filtered.append(token)
+            target_scan_tokens = filtered
         if tool_id == "hydra":
             # Hydra's required username/port values may resemble hostnames;
             # they are validated by the V2 provider schema before reaching here.
@@ -429,6 +448,7 @@ class ToolRunner:
         task_context=None,
         extra_readonly_paths: Sequence[str] = (),
         sensitive_output_handler=None,
+        outfile_handler=None,
     ) -> str:
         """High-level: run a catalog tool against a target.
 
@@ -566,6 +586,7 @@ class ToolRunner:
                     network_lease=network_lease,
                     extra_readonly_paths=extra_readonly_paths,
                     sensitive_output_handler=sensitive_output_handler,
+                    outfile_handler=outfile_handler,
                 )
 
             except _PinnedScopeDenied as exc:
@@ -1608,6 +1629,7 @@ class ToolRunner:
         network_lease=None,
         extra_readonly_paths: Sequence[str] = (),
         sensitive_output_handler=None,
+        outfile_handler=None,
     ) -> str:
         if job_id is None:
             job_id = uuid.uuid4().hex[:12]
@@ -1837,6 +1859,7 @@ class ToolRunner:
             nemesis_packet_spec=nemesis_packet_spec,
             nemesis_network_lease=nemesis_network_lease,
             exit_code=proc.returncode,
+            outfile_handler=outfile_handler,
         )
         if tool_id == "nemesis" and proc.returncode:
             raise RuntimeError(f"Nemesis generator invocation failed with exit code {proc.returncode}")
@@ -1855,6 +1878,7 @@ class ToolRunner:
         nemesis_packet_spec: dict | None = None,
         nemesis_network_lease=None,
         exit_code: int | None = None,
+        outfile_handler=None,
     ) -> None:
         findings = []
         # Try adapter first (richer output)
@@ -1877,6 +1901,7 @@ class ToolRunner:
                         getattr(nemesis_network_lease, "policy_digest", None)
                     ),
                     "exit_code": exit_code,
+                    "outfile_handler": outfile_handler if tool_id == "wapiti_getcookie" else None,
                 })
         except Exception as e:
             import sys

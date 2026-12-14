@@ -5,6 +5,7 @@ import uuid
 
 SEMANTIC_OPERATION_TO_TOOL = {
     "web.application.scan": "wapiti",
+    "web.cookies.capture": "wapiti_getcookie",
     "network.services.discover": "nmap",
     "web.server.audit": "nikto",
     "web.directories.enumerate": "gobuster",

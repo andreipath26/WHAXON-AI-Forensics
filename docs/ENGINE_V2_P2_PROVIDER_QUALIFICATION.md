@@ -22,6 +22,7 @@ All rows below are admitted by the fixed catalog adapter bridge. “Admitted” 
 | `whois` | `src/whaxon/adapters/whois.py` | Hostname, IP | `tests/test_adapters_whois_dig_whatweb.py` | Not qualified |
 | `wpscan` | `src/whaxon/adapters/wpscan.py` | URL | `tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py` | Not qualified |
 | `wapiti` | `src/whaxon/adapters/wapiti.py` | URL | typed Wapiti option contract; not yet lab qualified | Not qualified |
+| `wapiti_getcookie` | `src/whaxon/adapters/wapiti.py` | URL | encrypted cookie artifact workflow; not yet lab qualified | Not qualified |
 
 The target declarations come from `src/whaxon/core/providers.py::_CATALOG_TARGETS`. They constrain parsing/dispatch shape only; they do not authorize a target. Each task still requires the shared scope and approval path. Catalog adapter input schemas reject dynamic arguments and dispatch uses the fixed packaged command through `ToolRunner`.
 
