@@ -300,7 +300,7 @@ def test_real_ollama_backend_uses_core_context_and_broker_socket(tmp_path, monke
             goal, history, catalog, scope_summary, step, max_steps,
             workflow_task=task,
         )
-        assert action.kind == "stop"
+        assert action.kind == "stop", action.rationale
         assert action.rationale == "brokered result"
         assert StubHandler.hits == 1
     finally:
