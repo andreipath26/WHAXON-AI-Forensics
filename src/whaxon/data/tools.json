@@ -337,6 +337,34 @@
       "v2_capability_ids": [
         "tool.hashcat"
       ]
+    },
+    {
+      "id": "wapiti",
+      "name": "Wapiti",
+      "category": "web",
+      "binary": "wapiti",
+      "description": "Web application vulnerability scanner (external process; typed full scan options)",
+      "args": "-u {target} -f json",
+      "package": "wapiti3",
+      "outfile_flag": "-o",
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.wapiti"
+      ]
+    },
+    {
+      "id": "wapiti_getcookie",
+      "name": "Wapiti Getcookie",
+      "category": "web",
+      "binary": "wapiti-getcookie",
+      "description": "Fetch target cookies into encrypted WHAXON evidence",
+      "args": "-u {target}",
+      "package": "wapiti3",
+      "outfile_flag": "-c",
+      "pivot_capable": true,
+      "v2_capability_ids": [
+        "tool.wapiti_getcookie"
+      ]
     }
   ]
 }
