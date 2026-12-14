@@ -21,12 +21,14 @@ All rows below are admitted by the fixed catalog adapter bridge. “Admitted” 
 | `theharvester` | `src/whaxon/adapters/theharvester.py` | Hostname | `tests/test_adapters_theharvester_dnsrecon.py` | Not qualified |
 | `whois` | `src/whaxon/adapters/whois.py` | Hostname, IP | `tests/test_adapters_whois_dig_whatweb.py` | Not qualified |
 | `wpscan` | `src/whaxon/adapters/wpscan.py` | URL | `tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py` | Not qualified |
+| `wapiti` | `src/whaxon/adapters/wapiti.py` | URL | typed Wapiti option contract; not yet lab qualified | Not qualified |
+| `wapiti_getcookie` | `src/whaxon/adapters/wapiti.py` | URL | encrypted cookie artifact workflow; not yet lab qualified | Not qualified |
 
 The target declarations come from `src/whaxon/core/providers.py::_CATALOG_TARGETS`. They constrain parsing/dispatch shape only; they do not authorize a target. Each task still requires the shared scope and approval path. Catalog adapter input schemas reject dynamic arguments and dispatch uses the fixed packaged command through `ToolRunner`.
 
 ### Qualification evidence still required
 
-The repository's prior release inventory states that its inspected local environment had no installed V2 provider binaries and none of the admitted set was smoke-, lab-, or end-to-end-verified. Parser fixtures and provider bridge tests are source-level regression evidence, not executable qualification. This PR adds a regression that exercises all 12 inventory entries with a synthetic PATH resolver and proves that even a present binary remains explicitly unqualified. That test intentionally is not counted as a provider smoke test.
+The repository's prior release inventory states that its inspected local environment had no installed V2 provider binaries and none of the admitted set was smoke-, lab-, or end-to-end-verified. Parser fixtures and provider bridge tests are source-level regression evidence, not executable qualification. This PR adds a regression that exercises all 13 inventory entries with a synthetic PATH resolver and proves that even a present binary remains explicitly unqualified. That test intentionally is not counted as a provider smoke test.
 
 To qualify each provider, retain an exact-candidate run record for the supported OS and tool version, including package/source provenance, resolved executable/version, fixed argv and target class, expected and observed outputs, cancellation/timeout behavior, resource usage, network/effect boundaries, durable job/evidence records, reviewer, and retained CI artifact. A real target requires explicit operator authorization and a controlled scope. Do not promote a provider based on tool registration, parser-only tests, fake executables, or a successful process exit alone.
 
@@ -77,7 +79,7 @@ but the workflow does not pin package versions before installation. The
 installed-tool set and these loopback fixtures do not establish coverage of
 all provider inputs, resource use, general subprocess egress, production
 cancellation, real-target output quality, cross-host recovery, or complete
-end-to-end workflows. All 12 admitted providers therefore remain
+end-to-end workflows. All 13 admitted providers therefore remain
 `not_qualified`; the smoke is bounded evidence for the exact installed
 versions and loopback cases only.
 
