@@ -29,6 +29,10 @@ _SENSITIVE_QUERY_PARTS = {
 def _redact_sensitive_url(url: str) -> str:
     """Mask secret-like query values before URL-enumeration findings are stored."""
     parsed = urlsplit(url)
+    netloc = parsed.netloc
+    if "@" in netloc:
+        # Preserve the endpoint while ensuring userinfo never reaches evidence.
+        netloc = "[REDACTED]@" + netloc.rsplit("@", 1)[1]
     pairs = []
     for name, value in parse_qsl(parsed.query, keep_blank_values=True):
         parts = set(re.split(r"[^a-z0-9]+", name.casefold()))
@@ -36,7 +40,7 @@ def _redact_sensitive_url(url: str) -> str:
             value = "[REDACTED]"
         pairs.append((name, value))
     query = urlencode(pairs, doseq=True)
-    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, query, ""))
+    return urlunsplit((parsed.scheme, netloc, parsed.path, query, ""))
 
 
 def redact_success_line(line: str) -> str:
@@ -126,8 +130,6 @@ class HydraAdapter(Adapter):
                 if (
                     parsed_url.scheme not in {"http", "https"}
                     or not parsed_url.hostname
-                    or parsed_url.username is not None
-                    or parsed_url.password is not None
                     or parsed_url.fragment
                 ):
                     continue

@@ -73,3 +73,27 @@ def test_parses_proxy_url_enumeration_as_unverified_candidate():
     assert "token=abc" not in finding.raw_line
     assert finding.data["result"] == "reported_by_hydra"
     assert finding.data["http_status"] is None
+
+
+def test_proxy_urlenum_redacts_url_userinfo_and_encoded_sensitive_query_keys():
+    line = (
+        "stdout",
+        "[3128][http-proxy-urlenum] host: proxy.example   "
+        "url: https://alice:p%40ss@target.example:8443/admin"
+        "?%74oken=secret-token&AUTHORIZATION=Bearer-secret&view=full",
+    )
+    findings = HydraAdapter().parse([line], ctx={})
+
+    assert len(findings) == 1
+    finding = findings[0]
+    expected = (
+        "https://[REDACTED]@target.example:8443/admin"
+        "?token=%5BREDACTED%5D&AUTHORIZATION=%5BREDACTED%5D&view=full"
+    )
+    assert finding.data["requested_url"] == expected
+    assert "alice" not in finding.data["requested_url"]
+    assert "p%40ss" not in finding.data["requested_url"]
+    assert "secret-token" not in finding.data["requested_url"]
+    assert "Bearer-secret" not in finding.data["requested_url"]
+    assert "alice" not in finding.raw_line
+    assert "secret-token" not in finding.raw_line
