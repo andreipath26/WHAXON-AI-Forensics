@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import sys
 import uuid
 from pathlib import Path
 
