@@ -1,6 +1,4 @@
 """Source-backed Nemesis CLI-to-typed-schema parity contract."""
-from __future__ import annotations
-
 import json
 from pathlib import Path
 
