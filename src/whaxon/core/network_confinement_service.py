@@ -233,10 +233,41 @@ def _bpf_policy(policy: dict[str, Any]) -> bytes:
     return struct.pack("<II6s6sHH4sI", 2, policy["packet_budget"], source, target, policy["ether_type"], flags, tpa, operation)
 
 
-def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, *, namespace: str = "", interface: str = "") -> Path:
+def _bpf_l3_flow_entries(policy: dict[str, Any]) -> list[tuple[bytes, bytes]]:
+    """Encode the exact IPv4/IPv6 flows, including bounded TCP ranges, for BPF."""
     import ipaddress
-    import shutil
     import struct
+
+    flows = []
+    for address_text in policy["target_ips"]:
+        address = ipaddress.ip_address(address_text)
+        destination = address.packed + (b"\0" * (16 - len(address.packed)))
+        family = 2 if address.version == 4 else 10
+        for protocol, ports in ((6, policy["tcp_ports"]), (17, policy["udp_ports"])):
+            for port in ports:
+                flows.append((family, protocol, 1, port, destination))
+        for low, high in policy.get("tcp_port_ranges", []):
+            if high - low + 1 > 16384:
+                raise RuntimeError("BPF TCP port range exceeds its approved hard cap")
+            for port in range(low, high + 1):
+                flows.append((family, 6, 1, port, destination))
+        for icmp_type in policy["icmp_types"]:
+            protocol = 1 if address.version == 4 else 58
+            flows.append((family, protocol, 2, icmp_type, destination))
+        for protocol in policy.get("ip_protocols", []):
+            flows.append((family, protocol, 3, protocol, destination))
+    if not flows:
+        raise RuntimeError("BPF policy has no exact flow tuples")
+    if len(flows) > 32768:
+        raise RuntimeError("BPF policy exceeds exact-flow map capacity")
+    return [
+        (struct.pack("<IBBH16s", family, protocol, selector, value, destination), b"\1")
+        for family, protocol, selector, value, destination in flows
+    ]
+
+
+def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, *, namespace: str = "", interface: str = "") -> Path:
+    import shutil
 
     clang = shutil.which("clang")
     bpftool = shutil.which("bpftool")
@@ -265,33 +296,7 @@ def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, 
     _bpftool_map_update(counter_map, b"\0\0\0\0", b"\0" * 8)
     l2_ipv4 = policy["mode"] == "l2" and policy.get("l2_packet_kind") == 4
     if policy["mode"] == "l3" or l2_ipv4:
-        flows = []
-        for address_text in policy["target_ips"]:
-            address = ipaddress.ip_address(address_text)
-            dest = address.packed + (b"\0" * (16 - len(address.packed)))
-            family = 2 if address.version == 4 else 10
-            for protocol, ports in ((6, policy["tcp_ports"]), (17, policy["udp_ports"])):
-                for port in ports:
-                    flows.append((family, protocol, 1, port, dest))
-            for low, high in policy.get("tcp_port_ranges", []):
-                if high - low + 1 > 16384:
-                    raise RuntimeError("BPF TCP port range exceeds its approved hard cap")
-                for port in range(low, high + 1):
-                    flows.append((family, 6, 1, port, dest))
-            for icmp_type in policy["icmp_types"]:
-                proto = 1 if address.version == 4 else 58
-                flows.append((family, proto, 2, icmp_type, dest))
-            for proto in policy.get("ip_protocols", []):
-                flows.append((family, proto, 3, proto, dest))
-        if not flows:
-            raise RuntimeError("BPF policy has no exact flow tuples")
-        if len(flows) > 32768:
-            raise RuntimeError("BPF policy exceeds exact-flow map capacity")
-        updates = []
-        for family, protocol, selector, value, dest in flows:
-            key = struct.pack("<IBBH16s", family, protocol, selector, value, dest)
-            updates.append((key, b"\1"))
-        _bpftool_map_updates(flow_map, updates)
+        _bpftool_map_updates(flow_map, _bpf_l3_flow_entries(policy))
         if policy["mode"] == "l3":
             cgroup = Path("/sys/fs/cgroup") / _cgroup_path(slice_name)
             if not cgroup.is_dir():
