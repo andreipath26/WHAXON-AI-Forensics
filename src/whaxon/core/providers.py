@@ -1246,7 +1246,7 @@ class CatalogAdapterProvider:
                     else (
                         "network_traffic", "credential_attempts", "account_lockout_risk",
                         "remote_proxy_requests_unverified",
-                    ) if hydra else ("network_traffic", "target_service_logs")
+                    ) if hydra else ("network_traffic", "target_service_logs", "application_state_changes") if wapiti else ("network_traffic", "target_service_logs")
                 ),
                 impact="low" if fixture else "critical" if hydra or wapiti else "moderate",
                 scope_mode=(
@@ -1254,7 +1254,7 @@ class CatalogAdapterProvider:
                     if tool.id in _PINNED_TARGET_SCANNERS else "network"
                 ),
                 readiness="registered",
-                timeout_s=300.0,
+                timeout_s=86400.0 if wapiti else 300.0,
                 input_schema=(
                     _HYDRA_INPUT_SCHEMA if hydra
                     else __import__("whaxon.adapters.wapiti", fromlist=["WAPITI_INPUT_SCHEMA"]).WAPITI_INPUT_SCHEMA if wapiti

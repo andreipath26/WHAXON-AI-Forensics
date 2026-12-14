@@ -66,7 +66,7 @@ _CHOICES = {
 WAPITI_INPUT_SCHEMA = {
     "type": "object",
     "properties": {
-        "operation": {"type": "string", "enum": ["scan", "list_modules", "version"]},
+        "operation": {"type": "string", "enum": ["scan", "help", "list_modules", "version"]},
         "options": {"type": "object", "additionalProperties": False, "properties": {
             "swagger": {"type": "string"}, "data": {"type": "string"},
             "scope": {"type": "string", "enum": sorted(_CHOICES["scope"])},
@@ -120,7 +120,7 @@ def build_wapiti_args(inputs: dict[str, Any]) -> str:
     if not isinstance(inputs, dict) or set(inputs) - {"operation", "options"}:
         raise ValueError("unexpected Wapiti task inputs")
     operation = inputs.get("operation", "scan")
-    if operation not in {"scan", "list_modules", "version"}:
+    if operation not in {"scan", "help", "list_modules", "version"}:
         raise ValueError("unsupported Wapiti operation")
     options = inputs.get("options", {})
     if not isinstance(options, dict) or set(options) - set(_OPTION_FLAGS):
@@ -128,7 +128,9 @@ def build_wapiti_args(inputs: dict[str, Any]) -> str:
     if operation != "scan" and options:
         raise ValueError("Wapiti utility operations do not accept scan options")
     args: list[str] = []
-    if operation == "list_modules":
+    if operation == "help":
+        args.append("--help")
+    elif operation == "list_modules":
         args.append("--list-modules")
     elif operation == "version":
         args.append("--version")
@@ -190,7 +192,14 @@ class WapitiAdapter(Adapter):
             if token in {"-f", "--format"} and i + 1 < len(argv):
                 fmt = str(argv[i + 1]).lower()
         try:
-            if fmt == "json":
+            if fmt == "csv":
+                import csv
+                import io
+                records = []
+                for row in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
+                    category = str(row.get("type") or row.get("category") or "vulnerabilities").lower()
+                    records.append((category, row))
+            elif fmt == "json":
                 payload = json.loads(raw.decode("utf-8"))
                 records = []
                 if isinstance(payload, dict):

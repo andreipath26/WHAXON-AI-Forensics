@@ -17,7 +17,7 @@ The typed `tool.wapiti` capability maps the documented scan options through `opt
 | Performance and callback endpoints | `-S/--scan-force`, `--tasks`, `--external-endpoint`, `--internal-endpoint`, `--endpoint`, `--dns-endpoint` |
 | HTTP behavior | `-t/--timeout`, repeatable `-H/--header`, `-A/--user-agent`, `--verify-ssl` |
 | Output | `--color`, `-v/--verbose`, `--log`, `-f/--format`, `-dr/--detailed-report`, `--no-bugreport` |
-| Local utility | `--list-modules` and `--version` operations |
+| Local utility | `--list-modules` and `--version` operations; `--help` output |
 
 The task target is the sole WHAXON-authorized `-u/--url` target. WHAXON owns `-o/--output` and writes it into the runner's private per-job output directory; target and output-path overrides are not user inputs. Module selection (`-m`) passes through to Wapiti, so the operator can select any module supported by the installed Wapiti version. No fixed module allowlist narrows Wapiti's scanner capabilities.
 
