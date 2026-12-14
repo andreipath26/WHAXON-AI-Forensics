@@ -75,6 +75,7 @@ def main(args: list[str] | None = None) -> None:
                 "session.smb.secretsdump": "impacket-secretsdump",
                 "tool.hashcat": "hashcat_recovered_credentials",
                 "tool.hydra": "hydra-credential-audit",
+                "tool.wapiti_getcookie": "wapiti-cookie-jar",
             }
             capability_id = context.get("capability_id")
             if not isinstance(capability_id, str) or not capability_id:
@@ -82,7 +83,7 @@ def main(args: list[str] | None = None) -> None:
             purpose = purpose_by_capability.get(capability_id)
             if not purpose:
                 raise ValueError("artifact is not bound to a supported sensitive-evidence capability")
-            if item.get("kind") == "sensitive_evidence" and capability_id not in {"session.smb.secretsdump", "tool.hydra"}:
+            if item.get("kind") == "sensitive_evidence" and capability_id not in {"session.smb.secretsdump", "tool.hydra", "tool.wapiti_getcookie"}:
                 raise ValueError("sensitive evidence capability mismatch")
             if item.get("kind") == "sensitive_credential_material" and capability_id != "tool.hashcat":
                 raise ValueError("Hashcat artifact capability mismatch")
@@ -97,7 +98,7 @@ def main(args: list[str] | None = None) -> None:
                     context.get("partial_artifact_id") != artifact.get("artifact_id")
                     or context.get("partial_envelope_sha256") != artifact.get("envelope_sha256")
                     or context.get("partial_artifact_path") != artifact.get("path")
-                    or context.get("capability_id") not in {"session.smb.secretsdump", "tool.hydra"}
+                    or context.get("capability_id") not in {"session.smb.secretsdump", "tool.hydra", "tool.wapiti_getcookie"}
                 ):
                     raise ValueError("partial evidence seal does not match the selected artifact")
                 seal_context = {
