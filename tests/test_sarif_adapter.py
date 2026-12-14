@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from whaxon.core.sarif import parse_sarif_document
