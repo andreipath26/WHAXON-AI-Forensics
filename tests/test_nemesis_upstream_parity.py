@@ -1,13 +1,12 @@
 """Source-backed Nemesis CLI-to-typed-schema parity contract."""
-from pathlib import Path
 import json
+from pathlib import Path
 
 from whaxon.adapters.nemesis import (
     _COMMON_FIELDS,
     _PROTOCOL_FIELDS,
     _UPSTREAM_PROTOCOLS,
 )
-
 
 _PARITY = Path(__file__).parents[1] / "src" / "whaxon" / "data" / "nemesis_upstream_parity.json"
 
