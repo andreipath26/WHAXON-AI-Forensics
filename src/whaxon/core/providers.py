@@ -87,6 +87,8 @@ async def _stop_validation_process(process):
 # These are declarations, not authorization or proof of verified execution.
 _CATALOG_TARGETS = {
     "nmap": ("hostname", "ip"),
+    "wapiti": ("url",),
+    "wapiti_getcookie": ("url",),
     "nikto": ("hostname", "ip", "url"),
     "gobuster": ("hostname", "ip"),
     "ffuf": ("url",),
@@ -107,7 +109,7 @@ _CATALOG_TARGETS = {
 # These catalog tools connect to the assessed target directly. Their
 # supervised runner path pins DNS results and applies scoped egress.
 _PINNED_TARGET_SCANNERS = frozenset({
-    "nmap", "nikto", "gobuster", "ffuf", "nuclei", "wpscan", "sqlmap",
+    "nmap", "nikto", "gobuster", "wapiti", "wapiti_getcookie", "ffuf", "nuclei", "wpscan", "sqlmap",
     "commix", "whatweb", "arjun", "netexec", "hydra",
 })
 # Stable operation identities (not scanner or executable names). These are
