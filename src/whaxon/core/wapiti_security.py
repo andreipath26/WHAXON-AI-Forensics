@@ -35,7 +35,9 @@ def cookie_output_handler(store, task, manifest, job_id: str):
         if not isinstance(payload, (dict, list)):
             raise RuntimeError("Wapiti cookie output has an unsupported structure")
         attempt_id = getattr(task, "_attempt_id", None)
-        attempt = store.workflow_attempt_context(attempt_id) if isinstance(attempt_id, str) else None
+        if not isinstance(attempt_id, str):
+            raise RuntimeError("Wapiti cookie output has no matching sealed attempt context")
+        attempt = store.workflow_attempt_context(attempt_id)
         if (not isinstance(attempt, dict) or attempt.get("attempt_id") != attempt_id
                 or attempt.get("task_id") != task.id or attempt.get("target") != task.target):
             raise RuntimeError("Wapiti cookie output has no matching sealed attempt context")
