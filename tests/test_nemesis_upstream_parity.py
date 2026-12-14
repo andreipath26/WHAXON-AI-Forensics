@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-
 from whaxon.adapters.nemesis import _COMMON_FIELDS, _PROTOCOL_FIELDS, _UPSTREAM_PROTOCOLS
 
 
