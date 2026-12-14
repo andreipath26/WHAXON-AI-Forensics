@@ -56,7 +56,7 @@ def _clean(value: Any, *, depth: int = 0) -> Any:
     if isinstance(value, (list, tuple)):
         return [_clean(item, depth=depth + 1) for item in value[:_MAX_FIELDS]]
     if isinstance(value, dict):
-        cleaned = {}
+        cleaned: dict[str, Any] = {}
         for key, item in list(value.items())[:_MAX_FIELDS]:
             if isinstance(key, (str, int)):
                 safe_key = _bounded_text(key, limit=128)
@@ -87,10 +87,10 @@ def _valid_module_name(name: Any) -> bool:
 def _module_names(value: Any) -> list[str]:
     if not isinstance(value, (list, tuple)):
         return []
-    result = []
+    result: list[str] = []
     for item in value[:_MAX_RESULTS]:
         name = item.get("fullname") if isinstance(item, dict) else item
-        if _valid_module_name(name):
+        if isinstance(name, str) and _valid_module_name(name):
             result.append(name)
     return sorted(set(result))
 
