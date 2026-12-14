@@ -5,9 +5,9 @@ modules, opens consoles, or creates jobs, handlers, sessions, or routes.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import re
+from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import urlsplit, urlunsplit
 
