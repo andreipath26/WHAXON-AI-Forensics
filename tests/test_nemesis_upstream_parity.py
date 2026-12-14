@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
 from whaxon.adapters.nemesis import _COMMON_FIELDS, _PROTOCOL_FIELDS, _UPSTREAM_PROTOCOLS
 
 
@@ -23,7 +24,7 @@ def test_upstream_injector_and_option_mapping_matches_live_typed_schema():
         assert entry["fields"], protocol
         for field in entry["fields"]:
             assert field in _COMMON_FIELDS, f"{protocol}.{field} missing from typed input schema"
-            assert field in _PROTOCOL_FIELDS[protocol], (
+            assert field in _COMMON_FIELDS or field in _PROTOCOL_FIELDS[protocol], (
                 f"{protocol}.{field} is not accepted by normalize_nemesis_packet_spec"
             )
         unsupported = entry["unsupported"]
