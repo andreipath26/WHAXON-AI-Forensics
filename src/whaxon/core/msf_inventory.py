@@ -62,11 +62,27 @@ def _clean(value: Any, *, depth: int = 0) -> Any:
             if isinstance(key, (str, int)):
                 safe_key = _bounded_text(key, limit=128)
                 if re.search(r"(?:pass(?:word)?|secret|token|credential|cookie|authorization|api[_-]?key|private[_-]?key)", safe_key, re.I):
-                    cleaned[safe_key] = "[redacted]"
+                    if isinstance(item, dict):
+                        option = _clean(item, depth=depth + 1)
+                        if isinstance(option, dict):
+                            for secret_field in ("default", "value", "current_value"):
+                                if secret_field in option:
+                                    option[secret_field] = "[redacted]"
+                            cleaned[safe_key] = option
+                        else:
+                            cleaned[safe_key] = "[redacted]"
+                    else:
+                        cleaned[safe_key] = "[redacted]"
                 else:
                     cleaned[safe_key] = _clean(item, depth=depth + 1)
         return cleaned
     return _bounded_text(value)
+
+
+def _valid_module_name(name: Any) -> bool:
+    if not isinstance(name, str) or not _NAME_RE.fullmatch(name):
+        return False
+    return all(component not in {"", ".", ".."} for component in name.split("/"))
 
 
 def _module_names(value: Any) -> list[str]:
@@ -75,10 +91,8 @@ def _module_names(value: Any) -> list[str]:
     result = []
     for item in value[:_MAX_RESULTS]:
         name = item.get("fullname") if isinstance(item, dict) else item
-        if isinstance(name, str) and _NAME_RE.fullmatch(name):
-            components = name.split("/")
-            if all(component not in {"", ".", ".."} for component in components):
-                result.append(name)
+        if _valid_module_name(name):
+            result.append(name)
     return sorted(set(result))
 
 
@@ -173,7 +187,7 @@ class MetasploitReadOnlyInventory:
         return results
 
     def module_metadata(self, family: str, name: str) -> dict[str, Any]:
-        if family not in MODULE_FAMILIES or not isinstance(name, str) or not _NAME_RE.fullmatch(name):
+        if family not in MODULE_FAMILIES or not _valid_module_name(name):
             raise ValueError("invalid Metasploit module identity")
         # These RPC calls only inspect metadata; module.use wrappers are avoided.
         info = self._call("module.info", [family, name])
