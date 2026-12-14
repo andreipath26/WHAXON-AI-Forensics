@@ -178,7 +178,7 @@ verification.
 
 | Catalog IDs | V2 status | Transport and reason |
 | --- | --- | --- |
-| `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
+| `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `wapiti`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
 | `echo` | Admitted | `cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding. |
 | `hashcat` | Typed V2 offline credential-audit provider with registered wordlist/rule sources and five attack modes. | `cli`; exact sealed-source NTLM evidence, private tmpfs inputs and encrypted recovery artifacts. |
 | `hydra` | Typed V2 credential-audit provider now bound; full credential-source and workflow parity remain active. | `cli`; exact approved target/service/port/runtime, fixed local wordlist, one worker, redaction, wordlist digest and execution deadline. |
@@ -225,6 +225,7 @@ Exact V2 operation aliases and declared target types:
 | `theharvester` | `tool.theharvester` | `osint.domain.contacts.search` | Hostname |
 | `whatweb` | `tool.whatweb` | `web.technologies.fingerprint` | URL |
 | `whois` | `tool.whois` | `domain.registration.lookup` | Hostname, IP |
+| `wapiti` | `tool.wapiti` | `web.application.scan` | URL |
 | `wpscan` | `tool.wpscan` | `web.wordpress.audit` | URL |
 
 The supplemental direct-effect census contains 69 source locations. Current

@@ -4,6 +4,7 @@ from __future__ import annotations
 import uuid
 
 SEMANTIC_OPERATION_TO_TOOL = {
+    "web.application.scan": "wapiti",
     "network.services.discover": "nmap",
     "web.server.audit": "nikto",
     "web.directories.enumerate": "gobuster",

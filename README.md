@@ -134,7 +134,7 @@ For workflow details, see [QUICKSTART.md](QUICKSTART.md) and the [Engine V2 arch
 
 ## Capabilities
 
-The repository contains a growing Engine V2 capability registry, 25 cataloged security tools, CLI commands, and multiple operator interfaces. Counts and listed implementations are inventory snapshots, not proof of readiness or roadmap completion. Full-scope implementation and acceptance remain active.
+The repository contains a growing Engine V2 capability registry, 26 cataloged security tools, CLI commands, and multiple operator interfaces. Counts and listed implementations are inventory snapshots, not proof of readiness or roadmap completion. Full-scope implementation and acceptance remain active.
 
 ### 1. Engine V2 durable orchestration and governance
 
@@ -149,7 +149,7 @@ The repository contains a growing Engine V2 capability registry, 25 cataloged se
 
 Every capability is registered in the V2 provider registry (`whaxon workflow capabilities`) with explicit target types, input schemas, impact levels, and scope policies. **WHAXON does not bundle or guarantee every external tool listed in its catalog**—external CLI scanners require separate installation and explicit approval.
 
-#### Admitted CLI providers (16 tools · 32 capability IDs)
+#### Admitted CLI providers (17 tools · 34 capability IDs)
 
 Each admitted CLI scanner is registered under both its `tool.<id>` identifier and its semantic operation ID:
 
@@ -163,6 +163,7 @@ Each admitted CLI scanner is registered under both its `tool.<id>` identifier an
 | `sqlmap` (`tool.sqlmap`) | `web.sql_injection.assess` | `url` | `pinned_network` supported |
 | `commix` (`tool.commix`) | `web.command_injection.assess` | `url` | `pinned_network` supported |
 | `wpscan` (`tool.wpscan`) | `web.wordpress.audit` | `url` | `pinned_network` supported |
+| `wapiti` (`tool.wapiti`) | `web.application.scan` | `url` | `pinned_network` supported |
 | `arjun` (`tool.arjun`) | `web.parameters.discover` | `url` | `pinned_network` supported |
 | `whatweb` (`tool.whatweb`) | `web.technologies.fingerprint` | `url` | `pinned_network` supported |
 | `netexec` (`tool.netexec`) | `network.smb.enumerate` | `hostname`, `ip` | `pinned_network` supported |

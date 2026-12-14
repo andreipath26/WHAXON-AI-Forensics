@@ -87,6 +87,7 @@ async def _stop_validation_process(process):
 # These are declarations, not authorization or proof of verified execution.
 _CATALOG_TARGETS = {
     "nmap": ("hostname", "ip"),
+    "wapiti": ("url",),
     "nikto": ("hostname", "ip", "url"),
     "gobuster": ("hostname", "ip"),
     "ffuf": ("url",),
@@ -107,7 +108,7 @@ _CATALOG_TARGETS = {
 # These catalog tools connect to the assessed target directly. Their
 # supervised runner path pins DNS results and applies scoped egress.
 _PINNED_TARGET_SCANNERS = frozenset({
-    "nmap", "nikto", "gobuster", "ffuf", "nuclei", "wpscan", "sqlmap",
+    "nmap", "nikto", "gobuster", "wapiti", "ffuf", "nuclei", "wpscan", "sqlmap",
     "commix", "whatweb", "arjun", "netexec", "hydra",
 })
 # Stable operation identities (not scanner or executable names). These are
@@ -1228,6 +1229,7 @@ class CatalogAdapterProvider:
             provider_id = f"whaxon.adapter.{tool.id}"
             fixture = tool.id == "echo"
             hydra = tool.id == "hydra"
+            wapiti = tool.id == "wapiti"
             manifest = CapabilityManifest(
                 capability_id=f"tool.{tool.id}",
                 provider_id=provider_id,
@@ -1246,7 +1248,7 @@ class CatalogAdapterProvider:
                         "remote_proxy_requests_unverified",
                     ) if hydra else ("network_traffic", "target_service_logs")
                 ),
-                impact="low" if fixture else "critical" if hydra else "moderate",
+                impact="low" if fixture else "critical" if hydra or wapiti else "moderate",
                 scope_mode=(
                     "pinned_network"
                     if tool.id in _PINNED_TARGET_SCANNERS else "network"
@@ -1255,6 +1257,7 @@ class CatalogAdapterProvider:
                 timeout_s=300.0,
                 input_schema=(
                     _HYDRA_INPUT_SCHEMA if hydra
+                    else __import__("whaxon.adapters.wapiti", fromlist=["WAPITI_INPUT_SCHEMA"]).WAPITI_INPUT_SCHEMA if wapiti
                     else {"type": "object", "properties": {}, "additionalProperties": False}
                 ),
                 output_schema={"type": "object"},
@@ -1267,7 +1270,10 @@ class CatalogAdapterProvider:
                         "Proxy-side target receipt or response is recorded as unverified. Proxy URL enumeration currently supports unauthenticated enumeration; upstream proxy credentials require a transport that does not expose secrets in argv.",
                         "Complete raw tool output is encrypted before job logging; success and terminal partial output require an audited local decrypt flow.",
                     ) if hydra else (
-                        "Catalog defaults only; dynamic command arguments are unsupported.",
+                        ("Wapiti options use a strict typed allowlist covering scan scope, modules, authentication, cookies, crawling, rate/concurrency limits, endpoints, TLS, logging, and report formats.",
+                         "Target selection and report output paths are WHAXON-bound. Active Wapiti modules can modify application state; this provider is critical-impact and requires exact scope and approval.",
+                         "Credentials supplied as Wapiti CLI options may be visible to local process inspection; do not use secret values until the isolated secret-input path is qualified.") if wapiti else
+                        ("Catalog defaults only; dynamic command arguments are unsupported.",)
                     )
                 ) + (
                     "Requires a locally installed binary and exact scope/approval.",
@@ -1486,6 +1492,10 @@ class CatalogAdapterProvider:
         tool_id = self._tool_by_provider.get(provider_id)
         if tool_id == "hydra":
             _validate_hydra_inputs(task.inputs)
+        elif tool_id == "wapiti":
+            from ..adapters.wapiti import WAPITI_INPUT_SCHEMA, build_wapiti_args
+            validate_instance(WAPITI_INPUT_SCHEMA, task.inputs)
+            build_wapiti_args(task.inputs)
         elif task.inputs:
             raise ValueError(
                 "catalog adapter providers accept no dynamic inputs; use the approved catalog defaults"
@@ -1572,6 +1582,9 @@ class CatalogAdapterProvider:
         hydra_output_handler = None
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
             extra_args = ""
+            if tool_id == "wapiti":
+                from ..adapters.wapiti import build_wapiti_args
+                extra_args = build_wapiti_args(task.inputs)
             extra_readonly_paths: tuple[str, ...] = ()
             if tool_id == "hydra":
                 credential_stage_dir = Path(
