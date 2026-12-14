@@ -6,6 +6,7 @@ from whaxon.adapters.wapiti import build_wapiti_args, build_wapiti_getcookie_arg
 
 
 @pytest.mark.parametrize("name,value", [
+    ("browser_login", True),
     ("auth_password", "secret"),
     ("credentials", "user%secret"),
     ("form_password", "secret"),

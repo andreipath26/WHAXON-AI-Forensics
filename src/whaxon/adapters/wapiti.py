@@ -24,7 +24,7 @@ from .registry import register
 _OPTION_FLAGS = {
     "swagger": "--swagger", "data": "--data", "scope": "--scope",
     "modules": "-m", "level": "-l", "proxy": "-p", "tor": "--tor",
-    "mitm_port": "--mitm-port", "headless": "--headless", "wait": "--wait",
+    "mitm_port": "--mitm-port", "headless": "--headless", "browser_login": "--browser-login", "wait": "--wait",
     "credentials": "-a", "auth_user": "--auth-user",
     "auth_password": "--auth-password", "auth_method": "--auth-method",
     "form_credentials": "--form-cred", "form_user": "--form-user",
@@ -58,7 +58,7 @@ _PATH_OPTIONS = {"form_script", "cookie_file", "side_file", "store_session", "st
 # Until Engine V2 has managed secret and artifact handles, these caller-provided
 # values must not enter argv or be interpreted as filesystem paths by Wapiti.
 _GATED_OPTIONS = frozenset({
-    "data", "proxy", "credentials", "auth_user", "auth_password",
+    "data", "proxy", "browser_login", "credentials", "auth_user", "auth_password",
     "form_credentials", "form_user", "form_password", "form_url", "form_data",
     "form_script", "cookie_file", "side_file", "cookie_value", "jwt", "header",
     "store_session", "store_config", "log", "wapp_url", "wapp_dir", "swagger",
@@ -84,6 +84,7 @@ WAPITI_INPUT_SCHEMA = {
             "proxy": {"type": "string"}, "tor": {"type": "boolean"},
             "mitm_port": {"type": "integer", "minimum": 1, "maximum": 65535},
             "headless": {"type": "string", "enum": sorted(_CHOICES["headless"])},
+            "browser_login": {"oneOf": [{"type": "boolean"}, {"type": "string", "maxLength": 2048}]},
             "wait": {"type": "integer", "minimum": 0, "maximum": 600},
             "credentials": {"type": "string"}, "auth_user": {"type": "string"},
             "auth_password": {"type": "string"}, "auth_method": {"type": "string", "enum": sorted(_CHOICES["auth_method"])},
