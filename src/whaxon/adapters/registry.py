@@ -31,7 +31,7 @@ def _autoload() -> None:
     """
     import importlib
     for name in ("nmap", "nikto", "wapiti", "wapiti_getcookie", "burp", "sqlmap", "gobuster", "ffuf", "nuclei", "wpscan", "hashcat", "whois", "dig", "whatweb", "theharvester", "dnsrecon", "hydra", "msf", "session", "smb_session", "netexec", "arjun", "wmi_session",
-                  "commix", "nemesis", "echo", "session_command", "bbot"):
+                  "commix", "nemesis", "echo", "session_command", "bbot", "sarif"):
         try:
             importlib.import_module(f".{name}", package="whaxon.adapters")
         except ImportError:

@@ -418,7 +418,7 @@ The provider seam must support at least one independently authored second provid
 | Team/enterprise/PTaaS/MCP/graph/RAG/multi-agent | Tenant/actor/role, immutable audit, services and proposal interfaces; integration never creates policy authority | Defer broad features until approved need and specific acceptance; no cross-project product dependency. |
 | Offline/on-prem/headless/deployment scaling | Local-first optional dependencies, durable service, storage/queue adapters, secrets, health, upgrades/backup | Verify advertised platform/deployment combinations; no unjustified microservice dependency. |
 
-Preserve approved exclusions (§4); the repository name alone does not authorize digital forensics, malware, wireless, social engineering, mobile app testing or unrestricted post-exploitation work.
+Apply the current product boundary recorded in `docs/TOOL_SELECTION_AND_SCOPE_DECISIONS.md`: wireless/SDR/hardware, digital forensics and mobile-app testing are retired; reverse engineering/malware is limited to offline static capability triage. The repository name alone does not authorize activity outside the approved, exact-scope workflow.
 
 ### 14.6 Legacy cutover policy
 

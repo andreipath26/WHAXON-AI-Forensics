@@ -566,9 +566,9 @@ registration alone.
 
 Top-level CLI modes from `src/whaxon/cli.py` are `setup`, `doctor`, `init`,
 `up`, `down`, `serve`, `web`, `tui`, `gui`, `msf`, `bounty`, `scope`,
-`install`, `suggest`, `burp-import`, `evidence`, `sensitive-vault-key`, `report`, `jobs`, `ai`,
+`install`, `suggest`, `burp-import`, `sarif-import`, `evidence`, `sensitive-vault-key`, `report`, `jobs`, `ai`,
 `cve`, `vulndb`, `lookup`, `validate`, `retest`, `coverage`, `recon`,
-`findings`, `run`, `workflow`, and `state`. `workflow` and the default `recon`
+`findings`, `run`, `workflow`, and `state`. `sarif-import` parses bounded offline SARIF 2.1.0 and stores its results as unverified legacy observations with the source artifact digest; it creates no V2 plan or sealed evidence. `workflow` and the default `recon`
 proposal path use Engine V2 capability and plan services. Of the assessment
 commands, `run` and `ai` default to reviewable V2 plans; `recon` defaults to a
 reviewable multi-provider plan containing ready fixed checks. Legacy recon
