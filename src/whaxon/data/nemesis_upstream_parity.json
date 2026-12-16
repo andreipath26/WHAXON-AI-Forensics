@@ -1,0 +1,453 @@
+{
+  "source": {
+    "repository": "https://github.com/libnet/nemesis",
+    "ref": "5aee86839ee74d953fff411c654079f4fdd2950b",
+    "evidence": "Official injector manuals at pinned upstream commit; manual paths are listed per injector.",
+    "retrieved": "2026-12-14",
+    "qualification_note": "Field/option mapping is source-backed but not a claim of runtime or target-host qualification."
+  },
+  "common": {
+    "fields": {
+      "interface": "-d IFNAME",
+      "source_mac": "-H MAC",
+      "destination_mac": "-M MAC",
+      "payload_b64": "-P FILE",
+      "source_ipv4": "-S ADDR",
+      "ip_options_b64": "-O FILE",
+      "ip_id": "-I ID",
+      "ip_tos": "-t TOS",
+      "ip_ttl": "-T TTL",
+      "ip_fragment_flags": "-F OPT",
+      "ip_fragment_offset": "-F offset",
+      "source_port": "-x PORT",
+      "destination_port": "-y PORT",
+      "tcp_options_b64": "-o FILE",
+      "packet_count": "-c COUNT",
+      "interval_s": "-i INTERVAL"
+    },
+    "unsupported": [
+      {
+        "upstream": "-Z interface enumeration",
+        "reason": "Interactive/platform-specific enumeration; WHAXON requires an operator-configured interface allowlist and never accepts arbitrary discovery output as authorization."
+      },
+      {
+        "upstream": "-v verbosity / packet hex dump",
+        "reason": "Diagnostic presentation only; WHAXON normalizes safe findings and does not expose raw packet dumps as execution output."
+      },
+      {
+        "upstream": "-? / help / version",
+        "reason": "Tool administration functions are outside the packet-injection provider contract."
+      },
+      {
+        "upstream": "-P- / -O- / -o- stdin file sentinel",
+        "reason": "WHAXON materializes bounded typed bytes into private task files; raw stdin/file-path selection is not exposed."
+      }
+    ]
+  },
+  "injectors": {
+    "arp": {
+      "manual": "man/nemesis-arp.1",
+      "fields": {
+        "arp_reply": "-r",
+        "arp_solaris_target_mac": "-s",
+        "arp_sender_mac": "-h MAC",
+        "arp_target_mac": "-m MAC",
+        "source_ipv4": "-S ADDR",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE"
+      },
+      "unsupported": [
+        {
+          "upstream": "-R RARP mode switch",
+          "reason": "Separate typed `rarp` injector; no free-form mode switch."
+        },
+        {
+          "upstream": "ARP/RARP arbitrary malformed header/data beyond typed ARP fields",
+          "reason": "No untyped raw field injection; payload bytes remain bounded and scope-controlled."
+        }
+      ]
+    },
+    "rarp": {
+      "manual": "man/nemesis-arp.1",
+      "fields": {
+        "arp_sender_mac": "-h MAC",
+        "arp_target_mac": "-m MAC",
+        "source_ipv4": "-S ADDR",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE"
+      },
+      "unsupported": [
+        {
+          "upstream": "-R RARP mode switch",
+          "reason": "Already selected by the typed `rarp` injector."
+        },
+        {
+          "upstream": "-r ARP reply toggle",
+          "reason": "The typed RARP injector does not expose ARP reply semantics."
+        }
+      ]
+    },
+    "dhcp": {
+      "manual": "man/nemesis-dhcp.1",
+      "fields": {
+        "dhcp_opcode": "-o CODE",
+        "dhcp_flags": "-f FLAGS",
+        "dhcp_gateway": "-g ADDR",
+        "dhcp_server": "-s ADDR",
+        "dhcp_client": "-C ADDR",
+        "dhcp_your_ip": "-Y ADDR",
+        "dhcp_client_mac": "-h MAC",
+        "source_ipv4": "-S ADDR",
+        "source_port": "-x PORT",
+        "destination_port": "-y PORT",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE",
+        "ip_options_b64": "-O FILE",
+        "ip_id": "-I ID",
+        "ip_tos": "-t TOS",
+        "ip_ttl": "-T TTL",
+        "ip_fragment_flags": "-F OPT",
+        "ip_fragment_offset": "-F offset",
+        "packet_count": "-c COUNT",
+        "interval_s": "-i INTERVAL"
+      },
+      "unsupported": [
+        {
+          "upstream": "-D destination IP",
+          "reason": "Task target is pinned and supplied by WHAXON, never overridden by packet inputs."
+        },
+        {
+          "upstream": "-F free-form fragmentation expression",
+          "reason": "Only typed DF/MF/reserved bits and bounded offset are accepted."
+        }
+      ]
+    },
+    "dns": {
+      "manual": "man/nemesis-dns.1",
+      "fields": {
+        "dns_id": "-i ID",
+        "dns_flags": "-g FLAGS",
+        "dns_questions": "-q NUM",
+        "dns_answers": "-b NUM",
+        "dns_authorities": "-A NUM",
+        "dns_additional": "-r NUM",
+        "dns_tcp": "-k",
+        "source_ipv4": "-S ADDR",
+        "source_port": "-x PORT",
+        "destination_port": "-y PORT",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE",
+        "ip_options_b64": "-O FILE",
+        "tcp_options_b64": "-o FILE",
+        "ip_id": "-I ID",
+        "ip_tos": "-t TOS",
+        "ip_ttl": "-T TTL",
+        "ip_fragment_flags": "-F OPT",
+        "ip_fragment_offset": "-F offset",
+        "tcp_flags": "-f FLAGS",
+        "tcp_sequence": "-s NUM",
+        "tcp_ack": "-a NUM",
+        "tcp_window": "-w SIZE",
+        "tcp_urgent": "-u OFFSET"
+      },
+      "unsupported": [
+        {
+          "upstream": "DNS payload construction from arbitrary record syntax",
+          "reason": "Upstream itself uses raw payload files for actual DNS records; WHAXON allows only bounded typed/base64 payload, not a DNS zone/query builder."
+        },
+        {
+          "upstream": "repeated-send `-c/-i` combination",
+          "reason": "Option letters collide with protocol-level fields in the documented DNS injector; marked unsupported pending a collision-free upstream invocation."
+        },
+        {
+          "upstream": "-D destination IP",
+          "reason": "Pinned task target cannot be overridden."
+        }
+      ]
+    },
+    "ethernet": {
+      "manual": "man/nemesis-ethernet.1",
+      "fields": {
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE",
+        "ethernet_type": "-T TYPE"
+      },
+      "unsupported": [
+        {
+          "upstream": "arbitrary Ethernet frame injection without typed EtherType/payload boundary",
+          "reason": "WHAXON requires explicit EtherType, bounded payload, MAC policy, allowlisted interface, and L2 confinement."
+        },
+        {
+          "upstream": "-Z interface enumeration",
+          "reason": "Operator allowlist replaces runtime interface discovery."
+        }
+      ]
+    },
+    "icmp": {
+      "manual": "man/nemesis-icmp.1",
+      "fields": {
+        "icmp_mode": "-q MODE",
+        "icmp_type": "-i TYPE",
+        "icmp_code": "-c CODE",
+        "icmp_id": "-e ID",
+        "icmp_sequence": "-s NUM",
+        "icmp_gateway": "-G ADDR",
+        "icmp_mask": "-m MASK",
+        "icmp_timestamp_transmit": "-o TIME",
+        "icmp_timestamp_reply_transmit": "-a TIME",
+        "icmp_timestamp_reply_received": "-r TIME",
+        "icmp_original_destination_ipv4": "-b ADDR",
+        "icmp_original_source_ipv4": "-B ADDR",
+        "icmp_original_fragment_flags": "-f OPT",
+        "icmp_original_fragment_offset": "-f OPT",
+        "icmp_original_tos": "-j TOS",
+        "icmp_original_ttl": "-J TTL",
+        "icmp_original_protocol_number": "-p PROTO",
+        "icmp_original_ip_options_b64": "-l FILE",
+        "source_ipv4": "-S ADDR",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE",
+        "ip_options_b64": "-O FILE",
+        "ip_id": "-I ID",
+        "ip_tos": "-t TOS",
+        "ip_ttl": "-T TTL",
+        "ip_fragment_flags": "-F OPT",
+        "ip_fragment_offset": "-F offset"
+      },
+      "unsupported": [
+        {
+          "upstream": "repeated-send `-c/-i`",
+          "reason": "`-c` is ICMP code in this injector; WHAXON does not remap ambiguous flags."
+        },
+        {
+          "upstream": "ICMP quote/raw arbitrary original packet field combinations",
+          "reason": "Only the explicitly modeled original IPv4 fields are exposed; unmodeled combinations remain unsupported."
+        },
+        {
+          "upstream": "-D destination IP",
+          "reason": "Pinned task target cannot be overridden."
+        }
+      ]
+    },
+    "igmp": {
+      "manual": "man/nemesis-igmp.1",
+      "fields": {
+        "igmp_type": "-p TYPE",
+        "igmp_response_code": "-r CODE",
+        "igmp_group": "-g GROUP",
+        "source_ipv4": "-S ADDR",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE",
+        "ip_options_b64": "-O FILE",
+        "ip_id": "-I ID",
+        "ip_tos": "-t TOS",
+        "ip_ttl": "-T TTL",
+        "ip_fragment_flags": "-F OPT",
+        "ip_fragment_offset": "-F offset"
+      },
+      "unsupported": [
+        {
+          "upstream": "repeated-send `-c/-i`",
+          "reason": "`-c` is also the IGMP response code; this collision is explicitly unresolved."
+        },
+        {
+          "upstream": "-D destination IP",
+          "reason": "Pinned task target cannot be overridden."
+        }
+      ]
+    },
+    "ip": {
+      "manual": "man/nemesis-ip.1",
+      "fields": {
+        "ip_protocol_number": "-p PROTO",
+        "source_ipv4": "-S ADDR",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE",
+        "ip_options_b64": "-O FILE",
+        "ip_id": "-I ID",
+        "ip_tos": "-t TOS",
+        "ip_ttl": "-T TTL",
+        "ip_fragment_flags": "-F OPT",
+        "ip_fragment_offset": "-F offset",
+        "packet_count": "-c COUNT",
+        "interval_s": "-i INTERVAL"
+      },
+      "unsupported": [
+        {
+          "upstream": "arbitrary IPv4 header field injection not represented by typed fields",
+          "reason": "No raw header override; malformed values are rejected by typed validation."
+        },
+        {
+          "upstream": "-D destination IP",
+          "reason": "Pinned task target cannot be overridden."
+        }
+      ]
+    },
+    "ospf": {
+      "manual": "man/nemesis-ospf.1",
+      "fields": {
+        "ospf_type": "-p TYPE",
+        "ospf_area_id": "-A ADDR",
+        "ospf_neighbor": "-N ADDR",
+        "ospf_dead_interval": "-i SEC",
+        "ospf_interval": "-l SEC",
+        "ospf_max_datagram_length": "-z LEN",
+        "ospf_exchange_type": "-x TYPE",
+        "ospf_lsa_count": "-B NUM",
+        "ospf_link_state_id": "-L ADDR",
+        "ospf_link_count": "-u NUM",
+        "ospf_link_id": "-j ADDR",
+        "ospf_link_data": "-k DATA",
+        "ospf_link_type": "-y TYPE",
+        "ospf_link_tos": "-w TOS",
+        "ospf_metric": "-m METRIC",
+        "ospf_forward_address": "-f ADDR",
+        "ospf_external_tag": "-g TAG",
+        "ospf_netmask": "-n MASK",
+        "ospf_attached_router": "-h ADDR",
+        "ospf_lsa_age": "-G LSA_Age",
+        "ospf_authorization_type": "-a NUM",
+        "ospf_options": "-o OPT",
+        "ospf_sequence": "-s NUM",
+        "ospf_advertising_router": "-r ADDR",
+        "ospf_source_router_id": "-R ADDR",
+        "ospf_summary_cost": "-c NUM",
+        "source_ipv4": "-S ADDR",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE",
+        "ip_options_b64": "-O FILE",
+        "ip_id": "-I ID",
+        "ip_tos": "-t TOS",
+        "ip_ttl": "-T TTL",
+        "ip_fragment_flags": "-F OPT",
+        "ip_fragment_offset": "-F offset"
+      },
+      "unsupported": [
+        {
+          "upstream": "repeated-send `-c/-i`",
+          "reason": "The injector reuses count/interval option letters for OSPF fields; no collision-free mapping is established."
+        },
+        {
+          "upstream": "unmodeled OSPF packet bodies and authentication data",
+          "reason": "No typed representation; raw payload is bounded but not treated as semantic OSPF parity."
+        }
+      ]
+    },
+    "rip": {
+      "manual": "man/nemesis-rip.1",
+      "fields": {
+        "rip_address_family": "-a",
+        "rip_command": "-c",
+        "rip_version": "-V",
+        "rip_route": "-i",
+        "rip_mask": "-k",
+        "rip_metric": "-m",
+        "rip_next_hop": "-h",
+        "rip_domain": "-r",
+        "rip_route_tag": "-R",
+        "source_ipv4": "-S",
+        "source_port": "-x",
+        "destination_port": "-y",
+        "interface": "-d",
+        "source_mac": "-H",
+        "destination_mac": "-M",
+        "payload_b64": "-P",
+        "ip_options_b64": "-O",
+        "ip_id": "-I",
+        "ip_tos": "-t",
+        "ip_ttl": "-T",
+        "ip_fragment_flags": "-F",
+        "ip_fragment_offset": "-F"
+      },
+      "unsupported": [
+        {
+          "upstream": "repeated-send `-c/-i`",
+          "reason": "`-c` is RIP command; no collision-free count mapping is established."
+        },
+        {
+          "upstream": "-D destination IP",
+          "reason": "Pinned task target cannot be overridden."
+        }
+      ]
+    },
+    "tcp": {
+      "manual": "man/nemesis-tcp.1",
+      "fields": {
+        "tcp_ack": "-a NUM",
+        "tcp_flags": "-F FLAG",
+        "tcp_options_b64": "-o FILE",
+        "payload_b64": "-P FILE",
+        "tcp_sequence": "-s NUM",
+        "tcp_urgent": "-u OFFSET",
+        "tcp_window": "-w SIZE",
+        "source_port": "-x PORT",
+        "destination_port": "-y PORT",
+        "source_ipv4": "-S ADDR",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "ip_options_b64": "-O FILE",
+        "ip_id": "-I ID",
+        "ip_tos": "-t TOS",
+        "ip_ttl": "-T TTL",
+        "ip_fragment_flags": "-F OPT",
+        "ip_fragment_offset": "-F offset",
+        "packet_count": "-c COUNT",
+        "interval_s": "-i INTERVAL"
+      },
+      "unsupported": [
+        {
+          "upstream": "-D destination IP",
+          "reason": "Pinned task target cannot be overridden."
+        }
+      ]
+    },
+    "udp": {
+      "manual": "man/nemesis-udp.1",
+      "fields": {
+        "ipv6": "-6",
+        "ipv6_hop_limit": "-H LIMIT",
+        "source_ip": "-S ADDR (IPv6)",
+        "source_ipv4": "-S ADDR",
+        "source_port": "-x PORT",
+        "destination_port": "-y PORT",
+        "interface": "-d IFNAME",
+        "source_mac": "-H MAC",
+        "destination_mac": "-M MAC",
+        "payload_b64": "-P FILE",
+        "ip_options_b64": "-O FILE",
+        "ip_id": "-I ID",
+        "ip_tos": "-t TOS",
+        "ip_ttl": "-T TTL",
+        "ip_fragment_flags": "-F OPT",
+        "ip_fragment_offset": "-F offset",
+        "packet_count": "-c COUNT",
+        "interval_s": "-i INTERVAL"
+      },
+      "unsupported": [
+        {
+          "upstream": "-D destination IP",
+          "reason": "Pinned task target cannot be overridden."
+        }
+      ]
+    }
+  }
+}
