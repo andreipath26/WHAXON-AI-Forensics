@@ -356,7 +356,7 @@ The former F.05 “Sort headers” and F.06 “Density toggle” rows described 
 
 ## Sessions page
 | X.01 | Sessions list | Fetch /api/msf/sessions | Live list | GET /api/msf/sessions | WIRED |
-| X.02 | Interact button | Open session | No handler | none | MOCKUP |
+| X.02 | Fixed MSF session task input | Select a compatible live session in UI-03 Run & Orchestration; prefill its host and create a saved, unapproved fixed-operation plan | GET /api/msf/sessions → POST /api/v2/workflow-proposals | IMPLEMENTED; BROWSER TEST ADDED |
 
 ## Attack Surface page
 | A.01 | Graph render | Fetch /api/pivot/graph | Hardcoded SVG | GET /api/pivot/graph | MOCKUP |
