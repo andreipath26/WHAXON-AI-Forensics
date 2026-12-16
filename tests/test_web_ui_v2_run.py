@@ -473,6 +473,9 @@ def test_replacing_reviewed_plan_invalidates_dispatch_until_new_plan_is_loaded(p
     def approvals(route):
         route.fulfill(status=200, content_type="application/json", body="[]")
 
+    def attempts(route):
+        route.fulfill(status=200, content_type="application/json", body="[]")
+
     def missing_plan(route):
         route.fulfill(status=404, content_type="application/json", body=json.dumps({
             "error": "Workflow plan not found",
@@ -481,7 +484,8 @@ def test_replacing_reviewed_plan_invalidates_dispatch_until_new_plan_is_loaded(p
     page.on("request", record_request)
     # Match the plan endpoint even if the browser app adds a query string, while
     # keeping the more specific approval endpoint ahead of the plan route.
-    page.route(re.compile(r".*/api/v2/workflows/valid-plan(?:\?.*)?$"), valid_plan)
+    page.route(re.compile(r".*/api/v2/workflows/valid-plan(?:\?.*)?$"), v    page.route(re.compile(r".*/api/v2/workflows/valid-plan/attempts(?:\?.*)?$"), attempts)
+alid_plan)
     page.route(re.compile(r".*/api/v2/workflows/valid-plan/approvals(?:\?.*)?$"), approvals)
     page.route(re.compile(r".*/api/v2/workflows/missing-plan(?:\?.*)?$"), missing_plan)
     page.goto(f"{live_server}/ui-v2/run")
