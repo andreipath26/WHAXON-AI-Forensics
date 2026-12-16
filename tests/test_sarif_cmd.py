@@ -57,6 +57,7 @@ def _sarif() -> bytes:
 
 
 def test_import_persists_unverified_result_and_artifact_digest(tmp_path, monkeypatch, capsys):
+    FakeCore.instance = None
     source = tmp_path / "input.sarif"
     source.write_bytes(_sarif())
     monkeypatch.setattr(sarif_cmd, "Core", FakeCore)
@@ -74,6 +75,7 @@ def test_import_persists_unverified_result_and_artifact_digest(tmp_path, monkeyp
 
 
 def test_import_accepts_explicit_asset_label_but_records_no_authorization(tmp_path, monkeypatch):
+    FakeCore.instance = None
     source = tmp_path / "input.sarif"
     source.write_bytes(_sarif())
     monkeypatch.setattr(sarif_cmd, "Core", FakeCore)
@@ -85,6 +87,7 @@ def test_import_accepts_explicit_asset_label_but_records_no_authorization(tmp_pa
 
 
 def test_import_rejects_bad_target_label_before_core_initialization(tmp_path, monkeypatch):
+    FakeCore.instance = None
     source = tmp_path / "input.sarif"
     source.write_bytes(_sarif())
     monkeypatch.setattr(sarif_cmd, "Core", FakeCore)
@@ -94,6 +97,7 @@ def test_import_rejects_bad_target_label_before_core_initialization(tmp_path, mo
 
 
 def test_import_rejects_oversized_input(tmp_path, monkeypatch):
+    FakeCore.instance = None
     source = tmp_path / "oversized.sarif"
     source.write_bytes(b" " * (sarif_cmd.MAX_SARIF_BYTES + 1))
     monkeypatch.setattr(sarif_cmd, "Core", FakeCore)
