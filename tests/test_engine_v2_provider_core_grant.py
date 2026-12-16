@@ -290,10 +290,15 @@ def test_real_ollama_backend_uses_core_context_and_broker_socket(tmp_path, monke
     )
     try:
         import time as _time
-        for _ in range(100):
-            if (tmp_path / "ollama-broker.sock").exists():
+        core_socket = tmp_path / "core-auth.sock"
+        broker_socket = tmp_path / "ollama-broker.sock"
+        deadline = _time.monotonic() + 10.0
+        while _time.monotonic() < deadline:
+            if core_socket.exists() and broker_socket.exists():
                 break
             _time.sleep(0.01)
+        assert core_socket.exists(), "core authorization IPC server did not become ready"
+        assert broker_socket.exists(), "provider egress broker did not become ready"
         backend.host = origin
         object.__setattr__(task, "_provider_authorization_context", context)
         action = llm.plan_step(
