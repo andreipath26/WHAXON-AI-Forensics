@@ -479,9 +479,11 @@ def test_replacing_reviewed_plan_invalidates_dispatch_until_new_plan_is_loaded(p
         }))
 
     page.on("request", record_request)
-    page.route("**/api/v2/workflows/valid-plan/approvals", approvals)
-    page.route("**/api/v2/workflows/valid-plan", valid_plan)
-    page.route("**/api/v2/workflows/missing-plan", missing_plan)
+    # Match the plan endpoint even if the browser app adds a query string, while
+    # keeping the more specific approval endpoint ahead of the plan route.
+    page.route(re.compile(r".*/api/v2/workflows/valid-plan(?:\?.*)?$"), valid_plan)
+    page.route(re.compile(r".*/api/v2/workflows/valid-plan/approvals(?:\?.*)?$"), approvals)
+    page.route(re.compile(r".*/api/v2/workflows/missing-plan(?:\?.*)?$"), missing_plan)
     page.goto(f"{live_server}/ui-v2/run")
 
     plan_id = page.locator("#v2-plan-id")
