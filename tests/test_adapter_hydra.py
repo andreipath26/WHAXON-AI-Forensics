@@ -45,3 +45,55 @@ def test_parses_real_output_with_misc_segment():
     assert out[0].data["username"] == "admin"
     assert out[0].data["secret_value"] == "redacted"
     assert "password: admin" not in out[0].raw_line
+
+
+def test_parses_oracle_sid_success_line():
+    line = ("stdout", "[1521][oracle-sid] host: 10.1.1.7   login: ORCL")
+    findings = HydraAdapter().parse([line], ctx={})
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.kind == "oracle_sid_valid"
+    assert finding.data["sid"] == "ORCL"
+    assert finding.data["validated"] is True
+
+
+def test_parses_proxy_url_enumeration_as_unverified_candidate():
+    line = (
+        "stdout",
+        "[3128][http-proxy-urlenum] host: proxy.example   "
+        "url: https://target.example/admin?token=abc&view=full",
+    )
+    findings = HydraAdapter().parse([line], ctx={})
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.kind == "proxy_url_enum_candidate"
+    assert finding.data["requested_url"] == "https://target.example/admin?token=%5BREDACTED%5D&view=full"
+    assert "token=abc" not in finding.raw_line
+    assert finding.data["result"] == "reported_by_hydra"
+    assert finding.data["http_status"] is None
+
+
+def test_proxy_urlenum_redacts_url_userinfo_and_encoded_sensitive_query_keys():
+    line = (
+        "stdout",
+        "[3128][http-proxy-urlenum] host: proxy.example   "
+        "url: https://alice:p%40ss@target.example:8443/admin"
+        "?%74oken=secret-token&AUTHORIZATION=Bearer-secret&view=full",
+    )
+    findings = HydraAdapter().parse([line], ctx={})
+
+    assert len(findings) == 1
+    finding = findings[0]
+    expected = (
+        "https://[REDACTED]@target.example:8443/admin"
+        "?token=%5BREDACTED%5D&AUTHORIZATION=%5BREDACTED%5D&view=full"
+    )
+    assert finding.data["requested_url"] == expected
+    assert "alice" not in finding.data["requested_url"]
+    assert "p%40ss" not in finding.data["requested_url"]
+    assert "secret-token" not in finding.data["requested_url"]
+    assert "Bearer-secret" not in finding.data["requested_url"]
+    assert "alice" not in finding.raw_line
+    assert "secret-token" not in finding.raw_line

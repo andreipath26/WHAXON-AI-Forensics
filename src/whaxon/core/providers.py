@@ -383,6 +383,8 @@ def _hydra_source_specs(inputs: dict[str, Any]) -> tuple[tuple[str, str], ...]:
         return (("ssh_key_source_id", _hydra_source_id(inputs, "ssh_key_source_id")),)
     if mode == "proxy_url_list":
         return (("url_source_id", _hydra_source_id(inputs, "url_source_id")),)
+    if mode == "oracle_sid_list":
+        return (("sid_source_id", _hydra_source_id(inputs, "sid_source_id")),)
     raise ValueError("Hydra credential mode is unsupported")
 
 
@@ -397,7 +399,8 @@ def pin_hydra_credential_sources(capability_id: str, inputs: dict[str, Any]) -> 
                          "password_source_id": "password_file",
                          "combo_source_id": "combo_file",
                          "ssh_key_source_id": "ssh_private_key",
-                         "url_source_id": "url_file"}[field]
+                         "url_source_id": "url_file",
+                         "sid_source_id": "username_file"}[field]
         if evidence["kind"] != expected_kind:
             raise ValueError(f"configured Hydra source {field} has the wrong source type")
         pinned.append(evidence)
@@ -420,7 +423,8 @@ def _validate_hydra_credential_pins(inputs: dict[str, Any]) -> None:
                          "password_source_id": "password_file",
                          "combo_source_id": "combo_file",
                          "ssh_key_source_id": "ssh_private_key",
-                         "url_source_id": "url_file"}[field]
+                         "url_source_id": "url_file",
+                         "sid_source_id": "username_file"}[field]
         if evidence["kind"] != expected_kind:
             raise ValueError(f"configured Hydra source {field} has the wrong source type")
         current.append(evidence)
@@ -433,12 +437,12 @@ _HYDRA_MODULES = (
     "https-get", "https-post", "http-get-form", "http-post-form",
     "https-get-form", "https-post-form", "http-proxy", "http-proxy-urlenum",
     "icq", "imap", "imaps", "irc", "ldap2", "ldap2s", "ldap3",
-    "ldap3-crammd5", "ldap3-digestmd5", "ldap3s", "mssql", "mysql",
+    "ldap3-crammd5", "ldap3-crammd5s", "ldap3-digestmd5", "ldap3-digestmd5s", "ldap3s", "mssql", "mysql",
     "mysql5", "ncp", "nntp", "oracle", "oracle-listener", "oracle-sid",
     "pcanywhere", "pcnfs", "pop3", "pop3s", "postgres", "rdp", "radmin2",
     "redis", "rexec", "rlogin", "rpcap", "rsh", "rtsp", "s7-300", "sapr3",
     "sip", "smb", "smb2", "smtp", "smtps", "smtp-enum", "snmp", "socks5",
-    "ssh", "sshkey", "svn", "teamspeak", "telnet", "telnet", "vmauthd",
+    "ssh", "sshkey", "svn", "teamspeak", "telnet", "telnets", "vmauthd",
     "vnc", "xmpp", "mongodb", "memcached",
 )
 _HYDRA_INPUT_SCHEMA: dict[str, Any] = {
@@ -446,7 +450,7 @@ _HYDRA_INPUT_SCHEMA: dict[str, Any] = {
     "properties": {
         "credential_mode": {
     "type": "string",
-    "enum": ["catalog_wordlist", "single_user_password_list", "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list"],
+    "enum": ["catalog_wordlist", "single_user_password_list", "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list", "oracle_sid_list"],
     "x-whaxon-mode-fields": {
         "catalog_wordlist": ["username"],
         "single_user_password_list": ["username", "password_source_id"],
@@ -455,10 +459,12 @@ _HYDRA_INPUT_SCHEMA: dict[str, Any] = {
         "generated_mask": ["username", "mask_min_length", "mask_max_length", "mask_charset"],
         "ssh_private_key": ["username", "ssh_key_source_id"],
         "proxy_url_list": ["url_source_id"],
+        "oracle_sid_list": ["sid_source_id"],
     },
 },
         "username": {"type": "string", "pattern": _HYDRA_USERNAME_RE.pattern, "x-whaxon-modes": ["catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"], "x-whaxon-required-when": {"credential_mode": ["catalog_wordlist", "single_user_password_list", "generated_mask", "ssh_private_key"]}},
         "username_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["user_list_password_list"], "x-whaxon-required-when": {"credential_mode": "user_list_password_list"}},
+        "sid_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["oracle_sid_list"], "x-whaxon-required-when": {"credential_mode": "oracle_sid_list"}},
         "password_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["single_user_password_list", "user_list_password_list"], "x-whaxon-required-when": {"credential_mode": ["single_user_password_list", "user_list_password_list"]}},
         "combo_source_id": {"type": "string", "pattern": _HYDRA_SOURCE_ID_RE.pattern, "x-whaxon-modes": ["combo_file"], "x-whaxon-required-when": {"credential_mode": "combo_file"}},
         "credential_source_fingerprint": {
@@ -483,7 +489,7 @@ _HYDRA_INPUT_SCHEMA: dict[str, Any] = {
         "oracle_listener_mode": {"type": "string", "enum": ["PLAIN", "CLEAR"], "x-whaxon-services": ["oracle-listener"]},
         "auth_type": {"type": "string", "enum": ["USER", "LOGIN", "PLAIN", "CLEAR", "APOP", "CRAM-MD5", "CRAM-SHA1", "CRAM-SHA256", "DIGEST-MD5", "NTLM", "SCRAM-SHA1"], "x-whaxon-services": ["smtp", "smtps", "imap", "imaps", "pop3", "pop3s", "nntp", "xmpp"]},
         "starttls": {"type": "boolean", "x-whaxon-services": ["smtp", "imap", "pop3"]},
-        "ldap_dn_template": {"type": "string", "maxLength": 512, "x-whaxon-services": ["ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-digestmd5"]},
+        "ldap_dn_template": {"type": "string", "maxLength": 512, "x-whaxon-services": ["ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-crammd5s", "ldap3-digestmd5", "ldap3-digestmd5s"]},
         "cisco_initial_enter": {"type": "boolean", "x-whaxon-services": ["cisco"]},
         "ncp_context": {"type": "string", "maxLength": 128, "x-whaxon-services": ["ncp"]},
         "rtsp_path": {"type": "string", "maxLength": 256, "x-whaxon-services": ["rtsp"]},
@@ -604,7 +610,7 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
             allowed.add("auth_type")
         if service in {"smtp", "imap", "pop3"}:
             allowed.add("starttls")
-        if service in {"ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-digestmd5"}:
+        if service in {"ldap2", "ldap2s", "ldap3", "ldap3s", "ldap3-crammd5", "ldap3-crammd5s", "ldap3-digestmd5", "ldap3-digestmd5s"}:
             allowed.add("ldap_dn_template")
         if service == "cisco":
             allowed.add("cisco_initial_enter")
@@ -650,8 +656,6 @@ def _validate_hydra_module_options(service: str, options: dict[str, Any]) -> dic
             }.get(service, set())
             if options["auth_type"] not in choices:
                 raise ValueError("Hydra authentication type is unsupported for the selected service")
-        if "starttls" in options and "auth_type" not in options:
-            raise ValueError("STARTTLS requires a typed authentication type")
         if "smtp_enum_command" in options and options["smtp_enum_command"] not in {"VRFY", "EXPN", "RCPT"}:
             raise ValueError("Hydra SMTP enumeration command is unsupported")
         if "oracle_listener_mode" in options and options["oracle_listener_mode"] not in {"PLAIN", "CLEAR"}:
@@ -691,13 +695,16 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     extra_tries = inputs.get("extra_tries", "none")
     force_tls = inputs.get("force_tls", False)
     user_order = inputs.get("user_order", False)
-    stop_after_first_success = inputs.get("stop_after_first_success", True)
+    stop_after_first_success = inputs.get(
+        "stop_after_first_success",
+        service not in {"oracle-sid", "http-proxy-urlenum"},
+    )
     if any(type(value) is not bool for value in (force_tls, user_order, stop_after_first_success)):
         raise ValueError("Hydra boolean options must be booleans")
     if user_order and mode != "user_list_password_list":
         raise ValueError("Hydra user_order is supported only with a username list")
     if mode not in {"catalog_wordlist", "single_user_password_list",
-                    "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list"}:
+                    "user_list_password_list", "combo_file", "generated_mask", "ssh_private_key", "proxy_url_list", "oracle_sid_list"}:
         raise ValueError("Hydra credential mode is unsupported")
     mode_fields = {
         "catalog_wordlist": {"username"},
@@ -707,10 +714,12 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         "ssh_private_key": {"username", "ssh_key_source_id"},
         "generated_mask": {"username", "mask_min_length", "mask_max_length", "mask_charset"},
         "proxy_url_list": {"url_source_id"},
+        "oracle_sid_list": {"sid_source_id"},
     }
     credential_fields = {
         "username", "username_source_id", "password_source_id", "combo_source_id",
         "mask_min_length", "mask_max_length", "mask_charset", "ssh_key_source_id", "url_source_id",
+        "sid_source_id",
     }
     if (set(inputs) & credential_fields) - mode_fields[mode]:
         raise ValueError("Hydra credential inputs do not match credential_mode")
@@ -729,6 +738,10 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         source_id = inputs.get("url_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
             raise ValueError("Hydra URL source ID is invalid")
+    elif mode == "oracle_sid_list":
+        source_id = inputs.get("sid_source_id")
+        if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
+            raise ValueError("Hydra Oracle SID source ID is invalid")
     if mode in {"single_user_password_list", "user_list_password_list"}:
         source_id = inputs.get("password_source_id")
         if not isinstance(source_id, str) or not _HYDRA_SOURCE_ID_RE.fullmatch(source_id):
@@ -747,8 +760,10 @@ def _validate_hydra_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Hydra sshkey requires the typed ssh_private_key mode")
     if (service == "http-proxy-urlenum") != (mode == "proxy_url_list"):
         raise ValueError("Hydra http-proxy-urlenum requires the typed proxy_url_list mode")
-    if mode == "ssh_private_key" and extra_tries != "none":
-        raise ValueError("Hydra SSH key checks do not support password extra-try modes")
+    if (service == "oracle-sid") != (mode == "oracle_sid_list"):
+        raise ValueError("Hydra oracle-sid requires the typed oracle_sid_list mode")
+    if mode in {"ssh_private_key", "oracle_sid_list"} and extra_tries != "none":
+        raise ValueError("Hydra SSH key and Oracle SID checks do not support password extra-try modes")
     
     if service not in _HYDRA_INPUT_SCHEMA["properties"]["service"]["enum"]:
         raise ValueError("Hydra service module is unsupported")
@@ -888,6 +903,16 @@ def _hydra_mask_characters(spec: str) -> str:
     return chars
 
 
+def _hydra_service_uses_tls(service: str, force_tls: bool = False) -> bool:
+    """Match Hydra's secure service aliases to its SSL transport switch."""
+    return (
+        force_tls
+        or service.startswith("https-")
+        or service in {"ftps", "imaps", "pop3s", "smtps", "telnets"}
+        or (service.startswith("ldap") and service.endswith("s"))
+    )
+
+
 def _hydra_prepare_credentials(
     inputs: dict[str, Any], tool, directory: Path
 ) -> tuple[str, tuple[str, ...], dict[str, Any] | list[dict[str, Any]]]:
@@ -900,7 +925,17 @@ def _hydra_prepare_credentials(
     budget = values["max_attempts"]
     if budget < extra_count + 1:
         raise ValueError("Hydra max_attempts is below the selected extra-try budget")
-    if mode == "proxy_url_list":
+    if mode == "oracle_sid_list":
+        specs = _hydra_source_specs(inputs)
+        pinned = values["credential_source_fingerprint"][0]
+        rows = _hydra_source_text(specs[0][1], pinned)
+        candidates = rows[:budget]
+        if not candidates or any(not _HYDRA_USERNAME_RE.fullmatch(item) for item in candidates):
+            raise ValueError("Hydra Oracle SID source contains an invalid entry")
+        paths.append(_hydra_write_staged_file(directory, "oracle-sids.txt", candidates))
+        args = ["-L", str(paths[-1])]
+        evidence = [{key: value for key, value in pinned.items() if key != "source_id"}]
+    elif mode == "proxy_url_list":
         specs = _hydra_source_specs(inputs)
         pinned = values["credential_source_fingerprint"][0]
         rows = _hydra_source_text(specs[0][1], pinned)
@@ -1023,7 +1058,7 @@ def _hydra_prepare_credentials(
         args.append("-4")
     elif values["ip_family"] == "ipv6":
         args.append("-6")
-    if values["force_tls"] or values["service"].startswith("https-") or values["service"] in {"ftps", "imaps", "ldap2s", "ldap3s", "pop3s", "smtps", "telnets"}:
+    if _hydra_service_uses_tls(values["service"], values["force_tls"]):
         args.append("-S")
     if values["user_order"]:
         args.append("-u")
@@ -1086,6 +1121,8 @@ def _hydra_prepare_credentials(
                 if field == "auth_type" and options.get("starttls"):
                     value = "TLS:" + value
                 args.append(value)
+        if options.get("starttls") and "auth_type" not in options:
+            args.append("TLS")
         if options.get("cisco_initial_enter"):
             args.append("ENTER")
     return shlex.join(args), tuple(str(path) for path in paths), evidence
@@ -1230,8 +1267,6 @@ class CatalogAdapterProvider:
             provider_id = f"whaxon.adapter.{tool.id}"
             fixture = tool.id == "echo"
             hydra = tool.id == "hydra"
-            wapiti = tool.id in {"wapiti", "wapiti_getcookie"}
-            wapiti_cookie = tool.id == "wapiti_getcookie"
             manifest = CapabilityManifest(
                 capability_id=f"tool.{tool.id}",
                 provider_id=provider_id,
@@ -1248,18 +1283,17 @@ class CatalogAdapterProvider:
                     else (
                         "network_traffic", "credential_attempts", "account_lockout_risk",
                         "remote_proxy_requests_unverified",
-                    ) if hydra else ("network_traffic", "target_service_logs", "application_state_changes") if wapiti else ("network_traffic", "target_service_logs")
+                    ) if hydra else ("network_traffic", "target_service_logs")
                 ),
-                impact="low" if fixture else "critical" if hydra or wapiti else "moderate",
+                impact="low" if fixture else "critical" if hydra else "moderate",
                 scope_mode=(
                     "pinned_network"
                     if tool.id in _PINNED_TARGET_SCANNERS else "network"
                 ),
                 readiness="registered",
-                timeout_s=86400.0 if wapiti else 300.0,
+                timeout_s=300.0,
                 input_schema=(
                     _HYDRA_INPUT_SCHEMA if hydra
-                    else __import__("whaxon.adapters.wapiti", fromlist=["WAPITI_GETCOOKIE_INPUT_SCHEMA", "WAPITI_INPUT_SCHEMA"]).__dict__["WAPITI_GETCOOKIE_INPUT_SCHEMA" if wapiti_cookie else "WAPITI_INPUT_SCHEMA"] if wapiti
                     else {"type": "object", "properties": {}, "additionalProperties": False}
                 ),
                 output_schema={"type": "object"},
@@ -1267,15 +1301,13 @@ class CatalogAdapterProvider:
                     (
                         "Direct service checks bind to one approved target and TCP port per task.",
                         "Credential inputs support catalog wordlists, one-user/password-list, user/password lists, combo files, generated masks, SSH private keys, and plan-pinned proxy URL lists.",
+                        "Oracle SID enumeration uses a pinned SID list and is bounded by the approved attempt count.",
                         "Typed module options are schema-validated and mapped to argv; unknown or service-incompatible options fail closed.",
                         "HTTP proxy destinations are separately plan-bound. The local boundary enforces only the proxy server connection; requests issued by the remote proxy cannot be locally confined.",
                         "Proxy-side target receipt or response is recorded as unverified. Proxy URL enumeration currently supports unauthenticated enumeration; upstream proxy credentials require a transport that does not expose secrets in argv.",
                         "Complete raw tool output is encrypted before job logging; success and terminal partial output require an audited local decrypt flow.",
                     ) if hydra else (
-                        ("Wapiti options use a strict typed allowlist covering scan scope, modules, authentication, cookies, crawling, rate/concurrency limits, endpoints, TLS, logging, and report formats.",
-                         "Target selection and report output paths are WHAXON-bound. Active Wapiti modules can modify application state; this provider is critical-impact and requires exact scope and approval.",
-                         "Credentials supplied as Wapiti CLI options may be visible to local process inspection; do not use secret values until the isolated secret-input path is qualified.") if wapiti else
-                        ("Catalog defaults only; dynamic command arguments are unsupported.",)
+                        "Catalog defaults only; dynamic command arguments are unsupported.",
                     )
                 ) + (
                     "Requires a locally installed binary and exact scope/approval.",
@@ -1494,21 +1526,6 @@ class CatalogAdapterProvider:
         tool_id = self._tool_by_provider.get(provider_id)
         if tool_id == "hydra":
             _validate_hydra_inputs(task.inputs)
-        elif tool_id in {"wapiti", "wapiti_getcookie"}:
-            from ..adapters.wapiti import (
-                WAPITI_GETCOOKIE_INPUT_SCHEMA,
-                WAPITI_INPUT_SCHEMA,
-                build_wapiti_args,
-                build_wapiti_getcookie_args,
-            )
-            schema = WAPITI_GETCOOKIE_INPUT_SCHEMA if tool_id == "wapiti_getcookie" else WAPITI_INPUT_SCHEMA
-            validate_instance(schema, task.inputs)
-            if tool_id == "wapiti_getcookie":
-                build_wapiti_getcookie_args(task.inputs)
-            else:
-                from .wapiti_security import update_directory
-                data_dir = update_directory() if task.inputs.get("operation") == "update" else None
-                build_wapiti_args(task.inputs, target=task.target, updater_dir=data_dir)
         elif task.inputs:
             raise ValueError(
                 "catalog adapter providers accept no dynamic inputs; use the approved catalog defaults"
@@ -1595,14 +1612,6 @@ class CatalogAdapterProvider:
         hydra_output_handler = None
         with tempfile.TemporaryDirectory(prefix="whaxon-provider-home-") as isolated_home:
             extra_args = ""
-            if tool_id in {"wapiti", "wapiti_getcookie"}:
-                from ..adapters.wapiti import build_wapiti_args, build_wapiti_getcookie_args
-                if tool_id == "wapiti_getcookie":
-                    extra_args = build_wapiti_getcookie_args(task.inputs)
-                else:
-                    from .wapiti_security import update_directory
-                    data_dir = update_directory() if task.inputs.get("operation") == "update" else None
-                    extra_args = build_wapiti_args(task.inputs, target=task.target, updater_dir=data_dir)
             extra_readonly_paths: tuple[str, ...] = ()
             if tool_id == "hydra":
                 credential_stage_dir = Path(
@@ -1626,13 +1635,6 @@ class CatalogAdapterProvider:
                     "env": _provider_process_environment(isolated_home=isolated_home),
                     "phase": "workflow",
                 }
-                if tool_id in {"hydra", "wapiti", "wapiti_getcookie"}:
-                    run_kwargs["task_context"] = task
-                if tool_id == "wapiti_getcookie":
-                    from .wapiti_security import cookie_output_handler
-                    run_kwargs["outfile_handler"] = cookie_output_handler(
-                        self.store, task, expected, job_id,
-                    )
                 if tool_id == "hydra":
                     run_kwargs["task_context"] = task
                     run_kwargs["extra_readonly_paths"] = extra_readonly_paths
