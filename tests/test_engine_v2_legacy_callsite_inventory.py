@@ -190,9 +190,8 @@ EXPECTED_EXTERNAL_SINKS = Counter(
         ("interfaces/cli/up_cmd.py", "main", "subprocess.Popen"): 1,
         ("interfaces/cli/up_cmd.py", "main", "subprocess.run"): 1,
         ("interfaces/cli/up_cmd.py", "main", "socket.create_connection"): 1,
-        ("interfaces/gui/embed.py", "_port_open", "socket.create_connection"): 1,
+        ("interfaces/gui/embed.py", "_serve", "socket.socket"): 1,
         ("interfaces/gui/embed.py", "start", "subprocess.Popen"): 1,
-        ("interfaces/gui/embed.py", "stop", "subprocess.run"): 1,
         ("interfaces/tui/app.py", "action_cycle_theme", "urllib.request.urlopen"): 1,
         ("interfaces/tui/screens/main.py", "action_show_chain", "_url.urlopen"): 1,
         ("tools/state.py", "_run", "subprocess.run"): 1,
@@ -544,7 +543,7 @@ def test_direct_external_effect_sinks_are_classified() -> None:
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    assert len(EXPECTED_EXTERNAL_SINKS) == 70
+    assert len(EXPECTED_EXTERNAL_SINKS) == 69
     for source_path in {path for path, _scope, _call in EXPECTED_EXTERNAL_SINKS}:
         assert Path(source_path).name in inventory, source_path
 

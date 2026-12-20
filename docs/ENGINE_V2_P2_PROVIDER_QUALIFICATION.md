@@ -1,11 +1,11 @@
 # Engine V2 provider qualification and effect recovery status
 
-**Review baseline:** `be5acd974c38560be4b0a32ee64d4218b5a31e20` (2026-11-23 main).
+**Review baseline:** `be5acd974c38560be4b0a32ee64d4218b5a31e20` (historical 2026-11-23 main). Portfolio rows reconciled against `c76aea01b3ef58d84e63c1d4a43bf664483cd0d3` (2026-12-16 main); qualification evidence below is historical and bounded to its recorded runs.
 **Decision:** Provider portfolio is inventoried and bounded, but **not qualified for deployment**. This record distinguishes code-contract evidence from installed binaries, smoke tests, controlled-lab checks, full workflow verification, and production acceptance.
 
 ## Admitted catalog portfolio
 
-All rows below are admitted by the fixed catalog adapter bridge. “Admitted” means a versioned local-process provider contract is registered; it does not establish an installed tool, successful invocation, safe egress, validated output, or deployment readiness. The provider inventory reports `qualification_status=not_qualified` unless a future qualification process supplies evidence. Binary presence alone is reported as `readiness=installed`, with reason `installed_unverified` and basis `catalog_contract_and_binary_presence_only`.
+The fixed local catalog bridge enumerates 19 IDs including its echo fixture, separate from other first-party/session providers and the overall 28-entry packaged tool catalog. All rows below are registered by the fixed catalog adapter bridge when the matching catalog entry and adapter exist. Registration does not mean every declared operation is usable. “Admitted” means a versioned local-process provider contract is registered; it does not establish an installed tool, successful invocation, safe egress, validated output, or deployment readiness. The provider inventory reports `qualification_status=not_qualified` unless a future qualification process supplies evidence. Binary presence alone is reported as `readiness=installed`, with reason `installed_unverified` and basis `catalog_contract_and_binary_presence_only`.
 
 | Catalog tool | Adapter | Declared V2 target types | Existing parser/provider test source | Qualification result |
 | --- | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ All rows below are admitted by the fixed catalog adapter bridge. “Admitted” 
 | `dig` | `src/whaxon/adapters/dig.py` | Hostname | `tests/test_adapters_whois_dig_whatweb.py`; `tests/test_engine_v2_e3_catalog_provider_crash.py` | Not qualified |
 | `dnsrecon` | `src/whaxon/adapters/dnsrecon.py` | Hostname | `tests/test_adapters_theharvester_dnsrecon.py` | Not qualified |
 | `ffuf` | `src/whaxon/adapters/ffuf.py` | URL | `tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py` | Not qualified |
-| `gobuster` | `src/whaxon/adapters/gobuster.py` | Hostname | `tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py` | Not qualified |
+| `gobuster` | `src/whaxon/adapters/gobuster.py` | Hostname, IP | `tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py` | Not qualified |
 | `nikto` | `src/whaxon/adapters/nikto.py` | Hostname, IP, URL | `tests/test_adapters_parse.py`; `tests/test_e1_nikto_regressions.py` | Not qualified |
 | `nmap` | `src/whaxon/adapters/nmap.py` | Hostname, IP | `tests/test_adapters_parse.py` | Not qualified |
 | `nuclei` | `src/whaxon/adapters/nuclei.py` | URL | `tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py` | Not qualified |
@@ -21,14 +21,19 @@ All rows below are admitted by the fixed catalog adapter bridge. “Admitted” 
 | `theharvester` | `src/whaxon/adapters/theharvester.py` | Hostname | `tests/test_adapters_theharvester_dnsrecon.py` | Not qualified |
 | `whois` | `src/whaxon/adapters/whois.py` | Hostname, IP | `tests/test_adapters_whois_dig_whatweb.py` | Not qualified |
 | `wpscan` | `src/whaxon/adapters/wpscan.py` | URL | `tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py` | Not qualified |
-| `wapiti` | `src/whaxon/adapters/wapiti.py` | URL | typed Wapiti option contract; not yet lab qualified | Not qualified |
-| `wapiti_getcookie` | `src/whaxon/adapters/wapiti.py` | URL | encrypted cookie artifact workflow; not yet lab qualified | Not qualified |
+| `wapiti` | `src/whaxon/adapters/wapiti.py` | URL | Fixed catalog defaults only; builder tests do not establish typed execution | Not qualified |
+| `wapiti_getcookie` | `src/whaxon/adapters/wapiti.py` | URL | Adapter and encrypted-artifact helper exist; callback not wired into dispatch | Blocked, not qualified |
+| `commix` | `src/whaxon/adapters/commix.py` | URL | Fixed catalog defaults, parser/regression tests | Not qualified |
+| `whatweb` | `src/whaxon/adapters/whatweb.py` | URL | Fixed catalog defaults, parser regression tests | Not qualified |
+| `netexec` | `src/whaxon/adapters/netexec.py` | Hostname, IP | Fixed catalog defaults and parser/regression tests | Not qualified |
+| `hydra` | `src/whaxon/adapters/hydra.py` | Hostname, IP | Typed inputs and sensitive-output contract; remote proxy-side effect and target receipt not verified | Not qualified |
+| `echo` | `src/whaxon/adapters/echo.py` | Hostname, IP, URL | Local test fixture only, not a scanner | Not qualified |
 
-The target declarations come from `src/whaxon/core/providers.py::_CATALOG_TARGETS`. They constrain parsing/dispatch shape only; they do not authorize a target. Each task still requires the shared scope and approval path. Catalog adapter input schemas reject dynamic arguments and dispatch uses the fixed packaged command through `ToolRunner`.
+The target declarations come from `src/whaxon/core/providers.py::_CATALOG_TARGETS`. They constrain parsing/dispatch shape only; they do not authorize a target. Each task still requires the shared scope and approval path. Catalog adapter input schemas reject dynamic arguments except for the separately typed Hydra contract. Wapiti has no dynamic input admission and getcookie lacks its required output callback. The generic bridge reports binary presence separately from executable readiness and qualification; no new execution capability is admitted by inventory. Other catalog entries use separate providers or are not admitted by this bridge. Parser-only BBOT and SARIF adapters likewise do not establish scanner execution support. The selected ZAP, Semgrep, Trivy, Prowler, Kubescape, Garak and capa integrations are not V2 providers in this baseline.
 
 ### Qualification evidence still required
 
-The repository's prior release inventory states that its inspected local environment had no installed V2 provider binaries and none of the admitted set was smoke-, lab-, or end-to-end-verified. Parser fixtures and provider bridge tests are source-level regression evidence, not executable qualification. This PR adds a regression that exercises all 13 inventory entries with a synthetic PATH resolver and proves that even a present binary remains explicitly unqualified. That test intentionally is not counted as a provider smoke test.
+The repository's prior release inventory states that its inspected local environment had no installed V2 provider binaries and none of the admitted set was smoke-, lab-, or end-to-end-verified. Parser fixtures and provider bridge tests are source-level regression evidence, not executable qualification. Synthetic PATH regression tests establish only readiness reporting. They are intentionally not counted as provider smoke tests. Earlier provider totals and qualification artifacts predate the current 19-ID generic map.
 
 To qualify each provider, retain an exact-candidate run record for the supported OS and tool version, including package/source provenance, resolved executable/version, fixed argv and target class, expected and observed outputs, cancellation/timeout behavior, resource usage, network/effect boundaries, durable job/evidence records, reviewer, and retained CI artifact. A real target requires explicit operator authorization and a controlled scope. Do not promote a provider based on tool registration, parser-only tests, fake executables, or a successful process exit alone.
 
@@ -79,9 +84,7 @@ but the workflow does not pin package versions before installation. The
 installed-tool set and these loopback fixtures do not establish coverage of
 all provider inputs, resource use, general subprocess egress, production
 cancellation, real-target output quality, cross-host recovery, or complete
-end-to-end workflows. All 13 admitted providers therefore remain
-`not_qualified`; the smoke is bounded evidence for the exact installed
-versions and loopback cases only.
+end-to-end workflows. The currently admitted providers remain `not_qualified`; the smoke is bounded evidence for the exact installed versions and loopback cases only.
 
 ## Gate disposition
 

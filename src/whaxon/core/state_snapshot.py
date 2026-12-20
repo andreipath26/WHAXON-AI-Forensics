@@ -47,12 +47,30 @@ def _inventory(root: Path) -> dict[str, Path]:
 def _validate_database(path: Path) -> None:
     if not path.is_file():
         raise ValueError("snapshot is missing the workflow SQLite database")
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    # Verified copies are standalone, immutable databases. URI escaping is
+    # essential for legitimate directory names containing '?' or '#'.
+    conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
     try:
         if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ValueError("SQLite integrity check failed")
     finally:
         conn.close()
+
+
+def _read_manifest(path: Path) -> tuple[dict, str]:
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate snapshot manifest key: {key}")
+            result[key] = value
+        return result
+
+    raw = path.read_bytes()
+    manifest = json.loads(raw, object_pairs_hook=unique_keys)
+    if not isinstance(manifest, dict):
+        raise ValueError("snapshot manifest must be an object")
+    return manifest, hashlib.sha256(raw).hexdigest()
 
 
 def verify_offline_snapshot(snapshot: Path, *, expected_manifest_sha256: str | None = None) -> dict:
@@ -62,7 +80,7 @@ def verify_offline_snapshot(snapshot: Path, *, expected_manifest_sha256: str | N
     manifest_path = files.pop(_MANIFEST, None)
     if manifest_path is None:
         raise ValueError("snapshot manifest missing")
-    manifest_digest = _sha256(manifest_path)
+    manifest, manifest_digest = _read_manifest(manifest_path)
     if expected_manifest_sha256 is not None:
         if (not isinstance(expected_manifest_sha256, str)
                 or len(expected_manifest_sha256) != 64
@@ -70,9 +88,10 @@ def verify_offline_snapshot(snapshot: Path, *, expected_manifest_sha256: str | N
             raise ValueError("external manifest digest must be 64 lowercase hex characters")
         if manifest_digest != expected_manifest_sha256:
             raise ValueError("independently retained manifest digest mismatch")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("schema_version") != "whaxon.e5.offline-snapshot.v1":
         raise ValueError("unknown snapshot schema")
+    if _SIDECARS.intersection(files):
+        raise ValueError("snapshot must contain a standalone database without SQLite sidecars")
     expected = manifest.get("sha256")
     if not isinstance(expected, dict) or set(expected) != set(files):
         raise ValueError("snapshot file inventory mismatch")
@@ -115,11 +134,15 @@ def create_offline_snapshot(state_dir: Path, destination: Path) -> dict:
             shutil.copyfile(source, target)
             target.chmod(0o600)
         with (
-            closing(sqlite3.connect(f"file:{state_dir / _DB}?mode=ro", uri=True)) as db_source,
+            closing(sqlite3.connect((state_dir / _DB).as_uri() + "?mode=ro", uri=True)) as db_source,
             closing(sqlite3.connect(stage / _DB)) as db_target,
         ):
             db_source.backup(db_target)
             db_target.commit()
+            # A source in WAL mode must not leave the snapshot dependent on
+            # a journal or permit the verifier to create new sidecar files.
+            if db_target.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
+                raise ValueError("unable to create a standalone SQLite snapshot")
         (stage / _DB).chmod(0o600)
         _validate_database(stage / _DB)
         copies = _inventory(stage)
@@ -149,11 +172,9 @@ def restore_offline_snapshot(snapshot: Path, destination: Path, *,
         snapshot, expected_manifest_sha256=expected_manifest_sha256,
     )
     manifest_path = snapshot / _MANIFEST
-    manifest_bytes = manifest_path.read_bytes()
-    manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
+    manifest, manifest_digest = _read_manifest(manifest_path)
     if verified["manifest_sha256"] != manifest_digest:
         raise ValueError("snapshot manifest changed during verification")
-    manifest = json.loads(manifest_bytes.decode("utf-8"))
     expected_files = manifest["sha256"]
 
     snapshot = snapshot.resolve(strict=True)

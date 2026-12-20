@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import time
 import uuid
@@ -19,6 +20,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from whaxon.core.findings import Finding
 from whaxon.core.program_policy import PolicyError, ProgramPolicy, load_policy
+from whaxon.core.sensitive_redaction import redact_text
 
 DIFF_CLASSIFICATIONS = (
     "cross_owner_read",
@@ -40,9 +42,9 @@ _ID_SEGMENT_RE = re.compile(
     r")$",
     re.IGNORECASE,
 )
-_STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
-_AUTH_DENY_STATUSES = frozenset({401, 403, 404})
-_SUCCESS_STATUSES = frozenset({200, 201, 202, 204})
+_CAPTURE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}\Z")
+_HTTP_METHOD = re.compile(r"[A-Z]{1,16}\Z")
+_CAPTURE_FORMAT_VERSION = 2
 _VOLATILE_JSON_KEYS = frozenset({
     "timestamp", "ts", "created_at", "updated_at", "expires_at",
     "request_id", "trace_id", "correlation_id", "nonce", "csrf_token", "etag",
@@ -60,6 +62,7 @@ class RequestPair:
     a_request: dict[str, Any]
     b_request: dict[str, Any]
     created_at: float
+    observation: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -79,6 +82,7 @@ class SessionPair:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "capture_format_version": _CAPTURE_FORMAT_VERSION,
             "pair_id": self.pair_id,
             "a_session_id": self.a_session_id,
             "b_session_id": self.b_session_id,
@@ -263,6 +267,105 @@ def _pairs_dir(data_dir: str | Path) -> Path:
     return Path(data_dir) / "bounty" / "pairs"
 
 
+def _checked_identifier(value: object, label: str) -> str:
+    if not isinstance(value, str) or not _CAPTURE_ID.fullmatch(value):
+        raise ValueError(f"invalid {label}")
+    return value
+
+
+def _capture_host(entry: dict[str, Any]) -> str:
+    """Use the URL's authoritative host; reject conflicting caller metadata."""
+    if not isinstance(entry, dict):
+        raise PolicyError("malformed capture record")
+    try:
+        split = urlsplit(str(entry.get("url") or ""))
+        host = (split.hostname or "").lower()
+        declared = str(entry.get("host") or "").lower()
+        declared_host = urlsplit("//" + declared).hostname if declared else host
+        _ = split.port
+    except ValueError:
+        raise PolicyError("invalid HTTP capture identity") from None
+    if split.scheme not in {"http", "https"} or not host or declared_host != host:
+        raise PolicyError("invalid or conflicting HTTP capture identity")
+    return host
+
+
+def _host_allowed(policy: ProgramPolicy, host: str) -> bool:
+    """Honor explicit exclusions conservatively, including URL exclusions."""
+    if not policy.matches(host):
+        return False
+    scope = policy.data.get("scope") or {}
+    exclusions = scope.get("out_of_scope") or []
+    if not isinstance(exclusions, list):
+        raise PolicyError("malformed program exclusions")
+    for excluded in exclusions:
+        value = excluded.get("scope") if isinstance(excluded, dict) else excluded
+        if not isinstance(value, str) or not value.strip():
+            raise PolicyError("malformed program exclusion")
+        try:
+            name = urlsplit(value if "://" in value else "//" + value).hostname
+        except ValueError:
+            raise PolicyError("malformed program exclusion") from None
+        if not name:
+            raise PolicyError("malformed program exclusion")
+        name = name.lower()
+        if host == name or (name.startswith("*.") and (host == name[2:] or host.endswith(name[1:]))):
+            return False
+    return True
+
+
+def _capture_metadata(entry: dict[str, Any], host: str) -> dict[str, Any]:
+    """Only persist bounded, non-payload metadata. No bodies, headers or URLs."""
+    method = str(entry.get("method") or "").upper()
+    status = entry.get("status")
+    if not _HTTP_METHOD.fullmatch(method):
+        raise PolicyError("invalid capture method")
+    if type(status) is not int or not 100 <= status <= 599:
+        status = None
+    body = entry.get("response_body")
+    return {
+        "host": host,
+        "method": method,
+        "status": status,
+        "body_observed": bool(isinstance(body, (str, dict, list)) and body),
+        "body_truncated": isinstance(body, str) and body.endswith("...[truncated]"),
+    }
+
+
+def _capture_observation(a: dict[str, Any], b: dict[str, Any]) -> dict[str, bool]:
+    """Summarize an ephemeral comparison without retaining fields, values or digests."""
+    a_body = a.get("response_body")
+    b_body = b.get("response_body")
+    body_available = bool(a_body and b_body) and not any(
+        isinstance(body, str) and body.endswith("...[truncated]") for body in (a_body, b_body)
+    )
+    json_diff = diff_json_bodies(a, b) if body_available else {}
+    return {
+        "response_comparison_available": body_available,
+        "observed_body_digest_match": body_available and _body_digest(a) == _body_digest(b),
+        "observed_json_match": bool(json_diff.get("is_json") and json_diff.get("structural_match")),
+        "resource_ownership_established": False,
+        "confidentiality_established": False,
+    }
+
+
+def _safe_pair(
+    a: dict[str, Any], b: dict[str, Any], *, host: str, pair_id: str, created_at: float,
+) -> RequestPair:
+    # Route keys may contain identifiers or arbitrary credential strings. Keep
+    # an opaque pair-local reference rather than storing those strings or URLs.
+    a_meta = _capture_metadata(a, host)
+    b_meta = _capture_metadata(b, host)
+    return RequestPair(
+        request_pair_id=pair_id,
+        logical_key=f"{a_meta['method']} {pair_id}",
+        a_request=a_meta,
+        b_request=b_meta,
+        created_at=created_at,
+        observation=_capture_observation(a, b),
+    )
+
+
 def create_session_pair(
     data_dir: str | Path,
     *,
@@ -276,20 +379,17 @@ def create_session_pair(
     pair_id: str | None = None,
     target_host: str | None = None,
 ) -> SessionPair:
-    """Validate against program policy, align requests by logical key, and persist."""
-    policy = load_policy(data_dir, program_slug)
-    hosts = {
-        str(item.get("host") or "").lower()
-        for item in (*a_entries, *b_entries)
-        if item.get("host")
-    }
-    resolved_host = (target_host or (sorted(hosts)[0] if hosts else "")).strip().lower()
-    if not resolved_host:
+    """Fail closed on mixed or out-of-policy capture hosts; retain metadata only."""
+    policy = load_policy(data_dir, _checked_identifier(program_slug, "program slug"))
+    pid = _checked_identifier(pair_id or f"pair-{uuid.uuid4().hex[:10]}", "session pair ID")
+    hosts = {_capture_host(item) for item in (*a_entries, *b_entries)}
+    if not hosts:
         raise PolicyError("cannot pair sessions without a target host")
-    if not policy.matches(resolved_host):
-        raise PolicyError(
-            f"target host '{resolved_host}' is outside program policy '{program_slug}'"
-        )
+    if any(not _host_allowed(policy, host) for host in hosts):
+        raise PolicyError("one or more capture records are outside program policy")
+    resolved_host = (target_host or next(iter(hosts))).strip().lower()
+    if hosts != {resolved_host}:
+        raise PolicyError("session pairs require a single exact capture host")
 
     b_by_key: dict[str, list[dict[str, Any]]] = {}
     for item in b_entries:
@@ -298,41 +398,34 @@ def create_session_pair(
     now = time.time()
     paired: list[RequestPair] = []
     for idx, a_req in enumerate(a_entries, 1):
-        key = _logical_key(a_req)
-        candidates = b_by_key.get(key) or []
+        candidates = b_by_key.get(_logical_key(a_req)) or []
         if not candidates:
             continue
-        a_url = str(a_req.get("url") or a_req.get("path") or "")
-        match_idx = next(
-            (i for i, c in enumerate(candidates) if str(c.get("url") or c.get("path") or "") == a_url),
-            0,
-        )
-        b_req = candidates.pop(match_idx)
-        paired.append(
-            RequestPair(
-                request_pair_id=f"rp-{idx}",
-                logical_key=key,
-                a_request=a_req,
-                b_request=b_req,
-                created_at=now,
-            )
-        )
+        a_url = str(a_req.get("url") or "")
+        match_idx = next((i for i, c in enumerate(candidates) if c.get("url") == a_url), 0)
+        paired.append(_safe_pair(
+            a_req, candidates.pop(match_idx), host=resolved_host, pair_id=f"rp-{idx}", created_at=now,
+        ))
 
-    pid = pair_id or f"pair-{uuid.uuid4().hex[:10]}"
     session_pair = SessionPair(
         pair_id=pid,
-        a_session_id=a_session_id,
-        b_session_id=b_session_id,
+        a_session_id=redact_text(a_session_id)[:128],
+        b_session_id=redact_text(b_session_id)[:128],
         target_host=resolved_host,
         program_slug=program_slug,
-        a_principal=a_principal,
-        b_principal=b_principal,
+        a_principal=redact_text(a_principal)[:128],
+        b_principal=redact_text(b_principal)[:128],
         created_at=now,
         requests=tuple(paired),
     )
     out_path = _pairs_dir(data_dir) / f"{pid}.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(session_pair.to_dict(), indent=2), encoding="utf-8")
+    try:
+        fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        raise ValueError("session pair ID already exists") from None
+    with os.fdopen(fd, "w", encoding="utf-8") as output:
+        json.dump(session_pair.to_dict(), output, indent=2)
     return session_pair
 
 
@@ -373,31 +466,70 @@ def create_session_pair_from_har(
 
 
 def load_session_pair(data_dir: str | Path, pair_id: str) -> SessionPair:
-    """Load a persisted SessionPair by ID."""
-    path = _pairs_dir(data_dir) / f"{pair_id}.json"
+    """Revalidate policy on read and minimize legacy capture data in memory."""
+    path = _pairs_dir(data_dir) / f"{_checked_identifier(pair_id, 'session pair ID')}.json"
     if not path.exists():
         raise FileNotFoundError(f"unknown session pair: {pair_id}")
     raw = json.loads(path.read_text(encoding="utf-8"))
-    reqs = tuple(
-        RequestPair(
-            request_pair_id=str(item["request_pair_id"]),
-            logical_key=str(item["logical_key"]),
-            a_request=dict(item["a_request"]),
-            b_request=dict(item["b_request"]),
-            created_at=float(item.get("created_at", 0.0)),
-        )
-        for item in raw.get("requests") or []
-    )
+    if not isinstance(raw, dict) or raw.get("pair_id") != pair_id:
+        raise ValueError("invalid persisted session pair identity")
+    slug = _checked_identifier(raw.get("program_slug"), "program slug")
+    host = str(raw.get("target_host") or "").lower()
+    version = raw.get("capture_format_version", 1)
+    if version not in {1, _CAPTURE_FORMAT_VERSION}:
+        raise ValueError("unsupported persisted capture format")
+    requests = []
+    try:
+        policy = load_policy(data_dir, slug)
+        if not host or not _host_allowed(policy, host):
+            raise PolicyError("persisted capture is outside current program policy")
+        seen_ids: set[str] = set()
+        for item in raw.get("requests") or []:
+            a, b = item["a_request"], item["b_request"]
+            request_id = _checked_identifier(item.get("request_pair_id"), "request pair ID")
+            if not re.fullmatch(r"rp-[1-9][0-9]*", request_id) or request_id in seen_ids:
+                raise ValueError("invalid or duplicate persisted request pair ID")
+            seen_ids.add(request_id)
+            created_at = float(item.get("created_at", 0.0))
+            if version == 1:
+                if any(_capture_host(record) != host for record in (a, b)):
+                    raise PolicyError("legacy capture contains conflicting or out-of-scope hosts")
+                requests.append(_safe_pair(a, b, host=host, pair_id=request_id, created_at=created_at))
+                continue
+            if any(not isinstance(record, dict) or record.get("host") != host for record in (a, b)):
+                raise PolicyError("persisted capture contains conflicting or out-of-scope hosts")
+            metadata = [_capture_metadata(record, host) for record in (a, b)]
+            for source, target in zip((a, b), metadata, strict=True):
+                target["body_observed"] = source.get("body_observed") is True
+                target["body_truncated"] = source.get("body_truncated") is True
+            summary = item.get("observation") or {}
+            available = summary.get("response_comparison_available") is True and all(
+                v["body_observed"] and not v["body_truncated"] for v in metadata
+            )
+            requests.append(RequestPair(
+                request_pair_id=request_id,
+                logical_key=f"{metadata[0]['method']} {request_id}",
+                a_request=metadata[0], b_request=metadata[1], created_at=created_at,
+                observation={
+                    "response_comparison_available": available,
+                    "observed_body_digest_match": available and summary.get("observed_body_digest_match") is True,
+                    "observed_json_match": available and summary.get("observed_json_match") is True,
+                    "resource_ownership_established": False,
+                    "confidentiality_established": False,
+                },
+            ))
+    except (PolicyError, KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("persisted capture failed scope or schema validation") from exc
     return SessionPair(
-        pair_id=str(raw["pair_id"]),
-        a_session_id=str(raw["a_session_id"]),
-        b_session_id=str(raw["b_session_id"]),
-        target_host=str(raw["target_host"]),
-        program_slug=str(raw["program_slug"]),
-        a_principal=str(raw.get("a_principal") or "principal_a"),
-        b_principal=str(raw.get("b_principal") or "principal_b"),
+        pair_id=pair_id,
+        a_session_id=redact_text(raw.get("a_session_id") or "session-a")[:128],
+        b_session_id=redact_text(raw.get("b_session_id") or "session-b")[:128],
+        target_host=host,
+        program_slug=slug,
+        a_principal=redact_text(raw.get("a_principal") or "principal_a")[:128],
+        b_principal=redact_text(raw.get("b_principal") or "principal_b")[:128],
         created_at=float(raw.get("created_at", 0.0)),
-        requests=reqs,
+        requests=tuple(requests),
     )
 
 
@@ -407,116 +539,19 @@ def _classify_pair(
     a_principal: str,
     b_principal: str,
 ) -> DiffResult:
+    """HTTP responses alone establish observations, not access-control verdicts."""
     a = rp.a_request
     b = rp.b_request
-    method = str(a.get("method") or "GET").upper()
-    a_status = a.get("status")
-    b_status = b.get("status")
-    a_hash = _body_digest(a)
-    b_hash = _body_digest(b)
-    a_unauth = a_principal.lower() in {"anon", "anonymous", "unauthenticated"}
-    b_unauth = b_principal.lower() in {"anon", "anonymous", "unauthenticated"}
-
+    observation = rp.observation or _capture_observation(a, b)
     evidence = {
-        "logical_key": rp.logical_key,
-        "json_diff": diff_json_bodies(a, b),
-        "a": {
-            "principal": a_principal,
-            "url": a.get("url"),
-            "method": method,
-            "status": a_status,
-            "response_body_hash": a_hash,
-        },
-        "b": {
-            "principal": b_principal,
-            "url": b.get("url"),
-            "method": method,
-            "status": b_status,
-            "response_body_hash": b_hash,
-        },
+        "a": {"principal": redact_text(a_principal), "status": a.get("status")},
+        "b": {"principal": redact_text(b_principal), "status": b.get("status")},
+        "response_comparison_available": observation.get("response_comparison_available") is True,
+        "observed_body_digest_match": observation.get("observed_body_digest_match") is True,
+        "observed_json_match": observation.get("observed_json_match") is True,
+        "resource_ownership_established": False,
+        "confidentiality_established": False,
     }
-
-    if b_unauth and a_status in _SUCCESS_STATUSES and b_status in _SUCCESS_STATUSES and a_hash == b_hash:
-        return DiffResult(
-            request_pair_id=rp.request_pair_id,
-            logical_key=rp.logical_key,
-            classification="unauthenticated_success",
-            severity="high",
-            evidence=evidence,
-            rationale=(
-                f"Unauthenticated principal ({b_principal}) received HTTP {b_status} "
-                f"with identical body digest to authenticated principal ({a_principal})."
-            ),
-        )
-    if a_unauth and b_status in _SUCCESS_STATUSES and a_status in _SUCCESS_STATUSES and a_hash == b_hash:
-        return DiffResult(
-            request_pair_id=rp.request_pair_id,
-            logical_key=rp.logical_key,
-            classification="unauthenticated_success",
-            severity="high",
-            evidence=evidence,
-            rationale=(
-                f"Unauthenticated principal ({a_principal}) received HTTP {a_status} "
-                f"with identical body digest to authenticated principal ({b_principal})."
-            ),
-        )
-
-    # Principal B is the non-owner / lower-privilege caller replaying Principal A's URL,
-    # or vice-versa when one is denied and the other succeeds.
-    if b_status in _SUCCESS_STATUSES and a_status in _SUCCESS_STATUSES and a_hash == b_hash:
-        if method in _STATE_CHANGING_METHODS:
-            classification = (
-                "lower_privilege_success"
-                if "low" in b_principal.lower() or "user" in b_principal.lower()
-                else "cross_owner_write"
-            )
-            return DiffResult(
-                request_pair_id=rp.request_pair_id,
-                logical_key=rp.logical_key,
-                classification=classification,
-                severity="high",
-                evidence=evidence,
-                rationale=(
-                    f"Both {a_principal} and {b_principal} succeeded (HTTP {a_status}/{b_status}) "
-                    f"on state-changing {rp.logical_key} with identical response digest."
-                ),
-            )
-        return DiffResult(
-            request_pair_id=rp.request_pair_id,
-            logical_key=rp.logical_key,
-            classification="cross_owner_read",
-            severity="high",
-            evidence=evidence,
-            rationale=(
-                f"{b_principal} received HTTP {b_status} with identical response digest "
-                f"to {a_principal} on {rp.logical_key} (possible IDOR / BOLA)."
-            ),
-        )
-
-    if a_status in _SUCCESS_STATUSES and b_status in _AUTH_DENY_STATUSES:
-        return DiffResult(
-            request_pair_id=rp.request_pair_id,
-            logical_key=rp.logical_key,
-            classification="no_violation",
-            severity="info",
-            evidence=evidence,
-            rationale=f"Access control enforced: {a_principal} got {a_status}, {b_principal} got {b_status}.",
-        )
-
-    if b_status in _SUCCESS_STATUSES and a_status in _AUTH_DENY_STATUSES:
-        classification = "cross_owner_write" if method in _STATE_CHANGING_METHODS else "cross_owner_read"
-        return DiffResult(
-            request_pair_id=rp.request_pair_id,
-            logical_key=rp.logical_key,
-            classification=classification,
-            severity="high",
-            evidence=evidence,
-            rationale=(
-                f"{b_principal} succeeded (HTTP {b_status}) where {a_principal} was denied "
-                f"(HTTP {a_status}) on {rp.logical_key}."
-            ),
-        )
-
     return DiffResult(
         request_pair_id=rp.request_pair_id,
         logical_key=rp.logical_key,
@@ -524,7 +559,8 @@ def _classify_pair(
         severity="info",
         evidence=evidence,
         rationale=(
-            f"Statuses {a_status} vs {b_status} on {rp.logical_key} require manual verification."
+            "Recorded response comparison cannot establish expected permissions, resource "
+            "ownership, confidentiality or state change. Independent authorized review is required."
         ),
     )
 

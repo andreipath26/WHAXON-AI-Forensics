@@ -312,7 +312,7 @@ def _cmd_diff(data_dir: Path, args: list[str]) -> int:
     pair_id = args[0]
     try:
         sp = load_session_pair(data_dir, pair_id)
-    except (FileNotFoundError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_POLICY
     results = diff_session_pair(sp)
@@ -393,19 +393,23 @@ def _cmd_report(data_dir: Path, args: list[str]) -> int:
 
     finding_obj: dict[str, Any]
     ref_path = Path(target_ref)
-    if ref_path.exists():
-        finding_obj = json.loads(ref_path.read_text(encoding="utf-8"))
-    else:
-        try:
+    try:
+        if ref_path.exists():
+            finding_obj = json.loads(ref_path.read_text(encoding="utf-8"))
+            if not isinstance(finding_obj, dict):
+                raise ValueError("finding document must be a JSON object")
+        else:
             sp = load_session_pair(data_dir, target_ref)
+            if sp.program_slug != slug:
+                raise ValueError("session pair does not belong to the requested program")
             findings = findings_from_diff_results(diff_session_pair(sp))
             if not findings:
                 print(f"no actionable findings in pair {target_ref}", file=sys.stderr)
                 return EXIT_POLICY
             finding_obj = findings[0].to_dict()
-        except FileNotFoundError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return EXIT_POLICY
+    except (OSError, ValueError) as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return EXIT_POLICY
 
     try:
         generated = generate_bounty_report(

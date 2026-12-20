@@ -51,6 +51,10 @@ def test_core_workflow_report_uses_only_sealed_plan_evidence():
         "verified_seals": 1, "findings": 1,
     }
     assert report["coverage"]["completeness_claim"] is False
+    assert report["coverage"]["status"] == "unknown"
+    assert report["coverage"]["verification_task_inventory"] == "unknown"
+    assert report["coverage"]["unrequested_verification_findings"] is None
+    assert report["findings"][0]["verification_outcome"] == {"status": "unknown"}
     assert report["coverage"]["persisted_attempts"] == 1
     assert report["coverage"]["unsupported_or_inaccessible_work"] == {
         "status": "not_recorded", "count": None, "items": [],
@@ -67,6 +71,8 @@ def test_core_workflow_report_flags_failed_or_unsealed_evidence_partial():
         report = Core.workflow_report(_core_with(evidence), "plan-1")
         assert report["status"] == "partial"
         assert report["findings"] == []
+        assert report["evidence"]["attempts"][0]["findings"] == []
+        assert report["evidence"]["attempts"][0]["finding_count"] == 0
 
 
 def test_core_workflow_report_flags_incomplete_plan_partial():
@@ -123,6 +129,39 @@ def test_core_workflow_report_refuses_inconsistent_terminal_counts():
 
     report = Core.workflow_report(core, "plan-1")
 
+    assert report["status"] == "partial"
+
+
+def test_core_workflow_report_refuses_contradictory_success_and_failure_counts():
+    core = _core_with(_evidence(), ready=True)
+    original = core.workflow_progress
+    core.workflow_progress = lambda plan_id: {
+        **original(plan_id), "counts": {"succeeded": 1, "failed": 1},
+    }
+
+    report = Core.workflow_report(core, "plan-1")
+
+    assert report["status"] == "partial"
+    assert report["coverage"]["status"] == "partial"
+
+
+def test_core_workflow_report_refuses_stale_aggregate_evidence_flags():
+    evidence = _evidence()
+    evidence["attempts"][0]["integrity_status"] = "unsealed"
+    evidence["attempts"][0]["findings"][0]["raw_line"] = "untrusted observation"
+    report = Core.workflow_report(_core_with(evidence), "plan-1")
+
+    assert report["status"] == "partial"
+    assert report["findings"] == []
+    assert "untrusted observation" not in json.dumps(report)
+    assert evidence["attempts"][0]["findings"][0]["raw_line"] == "untrusted observation"
+
+
+def test_core_workflow_report_checks_both_attempt_counters():
+    evidence = _evidence()
+    evidence["attempt_count"] = 2
+    report = Core.workflow_report(_core_with(evidence), "plan-1")
+    assert report["truncated"] is True
     assert report["status"] == "partial"
 
 
@@ -484,6 +523,62 @@ def test_workflow_report_derives_finding_verification_outcomes_from_plan_tasks()
     assert "source_finding_seq" not in json.dumps(recorded)
 
 
+def test_workflow_report_verification_projection_uses_sqlite_snapshot(tmp_path):
+    from whaxon.core.store import JobStore
+    from whaxon.core.workflow import WorkflowPlan, WorkflowTask
+
+    store = JobStore(tmp_path / "workflow-verification-snapshot.db")
+    store.create_mission("mission", "verification report")
+    target = "192.0.2.10"
+    store.save_workflow_plan("plan", WorkflowPlan("mission", (
+        WorkflowTask("scan", "tool.nmap", target),
+        WorkflowTask(
+            "verify", "tool.verify_open_port", target,
+            inputs={"source_job_id": "job-scan", "finding_seq": 0},
+            depends_on=("scan",),
+        ),
+    )))
+    attempt = store.claim_ready_workflow_task("plan", "worker")
+    assert attempt is not None
+    with store._conn() as connection:
+        connection.execute(
+            "INSERT INTO jobs (id, tool, target, status, exit_code) VALUES (?, ?, ?, ?, ?)",
+            ("job-scan", "nmap", target, "finished", 0),
+        )
+        connection.execute(
+            "INSERT INTO findings (job_id, seq, kind, severity, source, "
+            "data_json, raw_line, verification_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            ("job-scan", 0, "open_port", "info", "nmap", '{"port":80}',
+             "80/tcp open http", "candidate"),
+        )
+    store.finish_task_attempt(attempt["attempt_id"], "succeeded", result={
+        "job_id": "job-scan", "tool_id": "nmap", "target": target,
+    })
+    core = Core.__new__(Core)
+    core.store = store
+
+    report = core.workflow_report("plan")
+
+    assert report["evidence"]["attempts"][0]["integrity_status"] == "verified"
+    assert report["findings"][0]["verification_outcome"] == {
+        "status": "pending", "task_key": "verify",
+    }
+    assert report["coverage"]["verification_task_inventory"] == "recorded"
+    assert report["coverage"]["finding_verification_outcomes"] == {"pending": 1}
+    assert report["coverage"]["unrequested_verification_findings"] == 0
+
+    with store._conn() as connection:
+        connection.execute(
+            "UPDATE workflow_tasks SET inputs_json=? WHERE plan_id=? AND task_key=?",
+            (json.dumps({"source_job_id": "wrong-job", "finding_seq": 0}), "plan", "verify"),
+        )
+    changed = core.workflow_report("plan")
+    assert changed["status"] == "partial"
+    assert changed["findings"][0]["verification_outcome"] == {"status": "unknown"}
+    assert changed["coverage"]["verification_task_inventory"] == "unknown"
+    assert changed["coverage"]["unrequested_verification_findings"] is None
+
+
 def _declared_coverage_report(
     tmp_path, contract, *, stale_digest=False, extra_metadata=None,
 ):
@@ -539,6 +634,15 @@ def test_workflow_report_projects_digest_bound_generic_declared_coverage(tmp_pat
         ],
     }
     assert report["coverage"]["completeness_claim"] is False
+    assert report["coverage"]["status"] == "partial"
+    assert report["coverage"]["unsupported_or_inaccessible_work"] == {
+        "status": "recorded",
+        "count": 2,
+        "items": [
+            {"check": "http", "disposition": "provider_unavailable"},
+            {"check": "tls", "disposition": "inaccessible"},
+        ],
+    }
     assert report["status"] == "complete"
 
 
@@ -602,6 +706,22 @@ def test_workflow_report_suppresses_declared_coverage_on_digest_mismatch(tmp_pat
     assert report["coverage"]["declared_coverage"]["status"] == "not_recorded"
     assert report["coverage"]["declared_coverage"]["checklist"] == []
     assert report["coverage"]["unrequested_checks"] is None
+    assert report["status"] == "partial"
+
+
+def test_workflow_report_distinguishes_explicit_zero_omissions_from_unknown(tmp_path):
+    report = _declared_coverage_report(tmp_path, {
+        "schema_version": 1,
+        "checklist": ["dns"],
+        "requested": ["dns"],
+        "included": ["dns"],
+        "dispositions": [],
+    })
+    assert report["coverage"]["status"] == "declared_only"
+    assert report["coverage"]["unsupported_or_inaccessible_work"] == {
+        "status": "recorded", "count": 0, "items": [],
+    }
+    assert report["coverage"]["completeness_claim"] is False
 
 
 def test_workflow_report_has_no_declared_projection_without_checklist(tmp_path):

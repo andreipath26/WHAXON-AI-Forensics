@@ -1468,6 +1468,8 @@ class CatalogAdapterProvider:
 
     def inventory(self) -> list[dict]:
         """Live readiness is observational and never rewrites versioned manifests."""
+        from ..adapters import get_adapter
+
         inventory = []
         for provider_id, expected in sorted(self._manifest_by_provider.items()):
             tool_id = self._tool_by_provider[provider_id]
@@ -1483,6 +1485,13 @@ class CatalogAdapterProvider:
                 and getattr(tool, "transport", "cli") == "cli"
             )
             installed = current_catalog and _tool_available(tool)
+            adapter_present = get_adapter(tool_id) is not None
+            executable = bound and installed and adapter_present
+            # The getcookie output parser requires a sensitive-artifact handler,
+            # but the current generic dispatcher does not supply one. Binary
+            # presence must not advertise a usable evidence-capture capability.
+            output_contract_available = tool_id != "wapiti_getcookie"
+            executable = executable and output_contract_available
             inventory.append({
                 "capability_id": expected.capability_id,
                 "provider_id": provider_id,
@@ -1493,14 +1502,31 @@ class CatalogAdapterProvider:
                 "registry_digest": self.registry.digest,
                 "registered": bound,
                 "installed": installed,
-                "executable": bound and installed,
-                "readiness": "installed" if bound and installed else "registered" if bound else "blocked",
+                "adapter_registered": adapter_present,
+                "executable": executable,
+                "readiness": (
+                    "blocked" if not bound or not current_catalog or not adapter_present
+                    or not output_contract_available
+                    else "installed" if installed else "registered"
+                ),
                 "reason": (
-                    "installed_unverified" if bound and installed
-                    else "manifest_binding_mismatch" if not bound
+                    "manifest_binding_mismatch" if not bound
                     else "catalog_changed_requires_reload" if not current_catalog
+                    else "registered_adapter_disappeared" if not adapter_present
+                    else "output_evidence_contract_not_wired" if not output_contract_available
+                    else "installed_unverified" if installed
                     else "tool_or_required_data_not_installed"
                 ),
+                **({
+                    "implementation_status": "partial",
+                    "input_contract": "fixed_catalog_defaults_only",
+                    "implementation_limitations": (
+                        ["Mapped Wapiti option builders are not wired into Engine V2 dispatch.",
+                         "The generic impact classification has not been reconciled with active scan effects."]
+                        if tool_id == "wapiti" else
+                        ["The encrypted cookie artifact callback is not wired into Engine V2 dispatch."]
+                    ),
+                } if tool_id in {"wapiti", "wapiti_getcookie"} else {}),
                 "required_data": (
                     {key: value for key, value in _hydra_wordlist_info(tool).items()
                      if key != "path"} if tool is not None and tool.id == "hydra" else {}
@@ -1792,6 +1818,12 @@ class SemanticOperationProvider:
         rows = []
         for operation_id, (semantic, legacy) in sorted(self._operations.items()):
             original = legacy_rows[legacy.capability_id]
+            registered = any(
+                current.provider_id == semantic.provider_id
+                and current.provider_version == semantic.provider_version
+                and current.fingerprint == semantic.fingerprint
+                for current in self.registry.list(operation_id)
+            )
             rows.append({
                 **original,
                 "capability_id": operation_id,
@@ -1799,6 +1831,12 @@ class SemanticOperationProvider:
                 "manifest_fingerprint": semantic.fingerprint,
                 "legacy_capability_id": legacy.capability_id,
                 "semantic_operation": True,
+                **({
+                    "registered": False,
+                    "executable": False,
+                    "readiness": "blocked",
+                    "reason": "semantic_manifest_binding_mismatch",
+                } if not registered else {}),
             })
         return rows
 

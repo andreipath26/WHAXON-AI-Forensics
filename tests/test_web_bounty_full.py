@@ -61,12 +61,8 @@ def test_web_bounty_full_ui_workflow(page: Page, live_server: str) -> None:
     page.locator("#bounty-diff-har-b").fill(har_b)
     page.locator("#bounty-diff-run").click()
     page.wait_for_function(
-        "() => !document.querySelector('#bounty-report-run')?.disabled",
+        "() => document.querySelector('#bounty-analysis-status')?.textContent.includes('findings: 0')",
         timeout=8000,
     )
-    page.locator("#bounty-report-run").click()
-    page.wait_for_function(
-        "() => document.querySelector('#bounty-analysis-status')?.textContent.includes('Generated yeswehack report')",
-        timeout=8000,
-    )
-    assert "Acme Bug Bounty" in page.locator("#bounty-analysis-output").inner_text()
+    expect(page.locator("#bounty-report-run")).to_be_disabled()
+    expect(page.locator("#bounty-analysis-output")).to_contain_text("inconclusive")

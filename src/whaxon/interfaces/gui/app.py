@@ -77,13 +77,12 @@ class MainWindow(QMainWindow):
             self._load()
         else:
             self.status.setText(
-                "failed to start WHAXON server.\n"
-                "check data/whaxon.log or run `whaxon serve` manually."
+                self.server.error or "Failed to start WHAXON desktop server."
             )
 
     def _stop_server(self) -> None:
-        self.server.stop()
-        self.status.setText("server stopped.")
+        stopped = self.server.stop()
+        self.status.setText("server stopped." if stopped else self.server.error)
         self.stack.setCurrentIndex(0)
 
     def _load(self) -> None:
@@ -98,7 +97,11 @@ class MainWindow(QMainWindow):
 
     def _open_external(self) -> None:
         from PySide6.QtGui import QDesktopServices
-        QDesktopServices.openUrl(QUrl(URL))
+        if self.server.is_running():
+            QDesktopServices.openUrl(QUrl(URL))
+        else:
+            self.status.setText("Start the WHAXON desktop server first.")
+            self.stack.setCurrentIndex(0)
 
     def _poll(self) -> None:
         alive = self.server.is_running()
@@ -109,11 +112,12 @@ class MainWindow(QMainWindow):
             self.stack.setCurrentIndex(0)
 
     def closeEvent(self, event) -> None:
-        try:
-            self.server.stop()
-        except Exception:
-            pass
-        event.accept()
+        if self.server.stop():
+            event.accept()
+        else:
+            self.status.setText(self.server.error)
+            self.stack.setCurrentIndex(0)
+            event.ignore()
 
 
 def main(args: list[str] | None = None) -> None:
