@@ -4,13 +4,66 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import pwd
+import re
 import shutil
+import stat
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
 from whaxon.core import Core
+
+
+def _copy_manual_file(data_dir: Path, job_id: str, source: Path) -> Path:
+    """Copy evidence into a private, uniquely named file without overwriting it.
+
+    The configured workspace is trusted local storage. Do not follow symlinked
+    evidence directories or use an operator-controlled name as a disk path.
+    """
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", job_id):
+        raise ValueError("invalid job id for evidence storage")
+    root = data_dir.resolve(strict=True)
+    job_dir = root / "evidence" / job_id
+    for directory in (job_dir.parent, job_dir):
+        if directory.is_symlink():
+            raise ValueError("symlinked evidence directory is not supported")
+        directory.mkdir(mode=0o700, exist_ok=True)
+        if directory.resolve(strict=True) != directory:
+            raise ValueError("evidence directory is outside its expected location")
+
+    # Open with non-blocking mode where available so special files such as
+    # FIFOs cannot make the import wait indefinitely before the regular-file
+    # check. On Windows, binary mode avoids newline transformations.
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    src_fd = os.open(source, flags)
+    destination = None
+    try:
+        with os.fdopen(src_fd, "rb") as src:
+            initial = os.fstat(src.fileno())
+            if not stat.S_ISREG(initial.st_mode):
+                raise ValueError("evidence source must be a regular file")
+            dest_fd, disk_name = tempfile.mkstemp(prefix="attachment-", dir=job_dir)
+            destination = Path(disk_name)
+            with os.fdopen(dest_fd, "wb") as dest:
+                shutil.copyfileobj(src, dest)
+                dest.flush()
+                final = os.fstat(src.fileno())
+                # Reject ordinary concurrent edits rather than registering a
+                # partial or internally inconsistent copy as evidence.
+                if (
+                    initial.st_size != final.st_size
+                    or initial.st_mtime_ns != final.st_mtime_ns
+                    or initial.st_ctime_ns != final.st_ctime_ns
+                    or os.fstat(dest.fileno()).st_size != initial.st_size
+                ):
+                    raise ValueError("evidence source changed during import")
+                os.fsync(dest.fileno())
+        return destination
+    except BaseException:
+        if destination is not None:
+            destination.unlink(missing_ok=True)
+        raise
 
 
 def main(args: list[str] | None = None) -> None:
@@ -38,6 +91,10 @@ def main(args: list[str] | None = None) -> None:
     if core.store.get(job_id) is None:
         print(f"No job with id {job_id}"); sys.exit(1)
     if action == "decrypt":
+        # Ordinary evidence imports work without the Unix account database;
+        # decryption retains its existing POSIX actor-identification boundary.
+        if os.name != "posix":
+            print("decrypt requires POSIX local actor identification"); sys.exit(2)
         if not decrypt_stdout:
             print("decrypt requires explicit --stdout output"); sys.exit(2)
         if not sys.stdin.isatty() or not sys.stdout.isatty():
@@ -136,6 +193,8 @@ def main(args: list[str] | None = None) -> None:
             )
             if input().strip() != artifact["artifact_id"]:
                 print("decryption cancelled"); sys.exit(2)
+            import pwd
+
             actor = f"uid:{os.getuid()} ({pwd.getpwuid(os.getuid()).pw_name})"
             from whaxon.core.sensitive_vault import SensitiveEvidenceVault
 
@@ -179,12 +238,19 @@ def main(args: list[str] | None = None) -> None:
         if not items: print("(no evidence)"); return
         for x in items: print(f"{x['seq']:>4}  {x['kind']:>10}  {x['name']:<40}  {x.get('note') or ''}")
     elif action == "add":
-        if add_file and add_file.exists():
-            dest_dir = data_dir / "evidence" / job_id
-            dest_dir.mkdir(parents=True, exist_ok=True)
-            dest = dest_dir / add_file.name
-            shutil.copy2(add_file, dest)
-            seq = core.store.add_evidence(job_id, "file", add_file.name, path=str(dest.relative_to(data_dir)), note=note)
+        if add_file is not None:
+            dest = None
+            try:
+                dest = _copy_manual_file(data_dir, job_id, add_file)
+                seq = core.store.add_evidence(
+                    job_id, "file", add_file.name,
+                    path=str(dest.relative_to(data_dir.resolve())), note=note,
+                )
+            except Exception as exc:
+                if dest is not None:
+                    dest.unlink(missing_ok=True)
+                print(f"evidence import failed: {exc}", file=sys.stderr)
+                sys.exit(1)
             print(f"added file seq={seq}: {add_file.name}")
         elif note:
             print(f"added note seq={core.store.add_evidence(job_id, 'note', 'note', note=note)}")

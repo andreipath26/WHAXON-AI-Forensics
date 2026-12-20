@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "ledger_id": "whaxon-a001-a282-implementation-ledger",
   "repository": "andreipath26/WHAXON-AI-Forensics",
   "reviewed_at": "2026-12-11",
@@ -23,10 +23,10 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 80,
-      "partial": 121,
+      "needs_proof": 1,
       "not_located": 80,
-      "needs_proof": 1
+      "partial": 120,
+      "present_bounded": 81
     },
     "acceptance_status": {
       "in_progress": 53,
@@ -2689,7 +2689,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -2737,7 +2737,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -2761,7 +2761,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -2785,7 +2785,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -2937,7 +2937,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -2961,7 +2961,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -2985,7 +2985,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -3177,7 +3177,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -3249,7 +3249,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -3273,7 +3273,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -3297,7 +3297,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -3321,7 +3321,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
         }
       ],
@@ -3517,7 +3517,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3541,7 +3541,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3565,7 +3565,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3589,7 +3589,7 @@
       "crosswalk_status": "Present, bounded for reviewed request paths",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3613,7 +3613,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3637,7 +3637,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3661,7 +3661,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3685,7 +3685,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3709,7 +3709,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3733,7 +3733,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3757,7 +3757,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3781,7 +3781,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3861,7 +3861,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3909,7 +3909,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3933,7 +3933,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -3981,7 +3981,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4057,7 +4057,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4105,7 +4105,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4129,7 +4129,7 @@
       "crosswalk_status": "Not located for traffic",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4153,7 +4153,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4177,7 +4177,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4201,7 +4201,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4225,7 +4225,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4273,7 +4273,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4297,7 +4297,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4321,7 +4321,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4345,7 +4345,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4366,30 +4366,47 @@
       "domain": "Network traffic and evidence",
       "implementation_status": "partial",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial; security review needed",
+      "crosswalk_status": "Partial; bounded HAR redaction implemented",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/adapters/har.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/sensitive_redaction.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_adapter_har.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_store.py"
+        },
+        {
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
-      "source_assessment": "Sensitive vault and report escaping/redaction paths exist. However, `test_adapter_har.py` explicitly expects Authorization and Cookie headers to remain verbatim at ingest, with redaction deferred to report time. Raw sensitive headers are therefore present in stored HAR-derived findings. Decide whether this is an intentional protected-evidence mode; otherwise redact or encrypt at ingestion and test all report/API/export paths.",
-      "gap": "This batch adds case-insensitive header redaction, credential-safe URL/body handling, one-time cleanup of legacy HAR findings, and defensive redaction in store read paths. Acceptance remains open pending exact-head CI and security review.",
-      "acceptance_criteria": [],
+      "source_assessment": "HAR ingestion redacts authorization/cookies, URL userinfo/query values and sensitive body fields; JobStore migrates legacy HAR findings and applies read-path redaction. Source and focused regression tests supersede the outdated plaintext-header assessment.",
+      "gap": "End-to-end secrets review remains open across all evidence, export, backup, logs, capture sources and credentials; HAR regression coverage does not prove general redaction completeness.",
+      "acceptance_criteria": [
+        "Verify HAR ingress, legacy migration and findings/history/export redaction using synthetic secrets on the final candidate; extend review to other evidence paths."
+      ],
       "workstreams": [
         "S7"
       ],
       "depends_on": [],
       "dependency_status": "unmapped",
       "owner": null,
-      "last_verified_at": "2026-12-11",
+      "last_verified_at": "2026-12-20",
       "active_work": [
-        "Redact authorization/cookie/secret headers during HAR ingestion",
-        "Remove URL userinfo and redact query values",
-        "Redact common secret fields and bearer/JWT material in request and response bodies",
-        "Scrub legacy HAR findings during store initialization and compact changed SQLite pages",
-        "Apply defensive redaction to findings, history, and target-group read paths",
-        "Add regression tests for headers, URLs, and bodies"
+        "Qualify end-to-end redaction across evidence and export paths"
       ]
     },
     {
@@ -4401,7 +4418,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -4425,7 +4442,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
         }
       ],
@@ -5409,27 +5426,7 @@
       "evidence": [
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/assessment_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/assessment_store.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/lesson_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/provenance.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/schema_migrations.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/store.py"
+          "path": "src/whaxon/adapters/bbot.py"
         },
         {
           "kind": "source_or_test_path",
@@ -5437,51 +5434,31 @@
         },
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/adapters/bbot.py"
+          "path": "src/whaxon/adapters/sarif.py"
         },
         {
           "kind": "source_or_test_path",
-          "path": "tests/test_assessment_records.py"
+          "path": "src/whaxon/core/sarif.py"
         },
         {
           "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_source_bindings.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store_stage1_fixes.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store_jobstore.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_lesson_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_provenance.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_schema_migrations.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_bbot_adapter.py"
+          "path": "src/whaxon/interfaces/cli/sarif_cmd.py"
         },
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_sarif_adapter.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_sarif_cmd.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Structured result ingestion is supported by existing parsers and the registered BBOT JSONL parser; arbitrary scanner schemas remain open.",
+      "source_assessment": "Existing adapter parsing and BBOT JSONL ingestion provide structured findings. Merged bounded SARIF CLI import records schema-validated findings and provenance; imported results remain unverified.",
+      "gap": "Scanner-to-Engine-V2 execution, UI/API SARIF import, cross-import deduplication and arbitrary external schemas remain open.",
       "acceptance_criteria": [
         "Verify the Stage 1 behavior for Structured scanner-result ingestion on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
@@ -5491,7 +5468,7 @@
       "depends_on": [],
       "dependency_status": "unmapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-20"
     },
     {
       "id": "A122",
@@ -5972,7 +5949,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -5996,7 +5973,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6020,7 +5997,7 @@
       "crosswalk_status": "PRESENT (bounded)",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6044,7 +6021,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6068,7 +6045,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6092,7 +6069,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6116,7 +6093,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6140,7 +6117,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6164,7 +6141,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6188,7 +6165,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6212,7 +6189,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6236,7 +6213,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6260,7 +6237,7 @@
       "crosswalk_status": "PRESENT (bounded)",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6284,7 +6261,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6308,7 +6285,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6520,7 +6497,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6544,7 +6521,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6568,7 +6545,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6592,7 +6569,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6616,7 +6593,7 @@
       "crosswalk_status": "PRESENT (bounded)",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6640,7 +6617,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6664,7 +6641,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6688,7 +6665,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6712,7 +6689,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6736,7 +6713,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6760,7 +6737,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6784,7 +6761,7 @@
       "crosswalk_status": "PARTIAL",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6808,7 +6785,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6832,7 +6809,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6880,7 +6857,7 @@
       "crosswalk_status": "NOT LOCATED",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
         }
       ],
@@ -6904,7 +6881,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -6928,7 +6905,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -6952,7 +6929,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -6976,7 +6953,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7048,7 +7025,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7072,7 +7049,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7096,7 +7073,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7144,7 +7121,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7168,7 +7145,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7220,7 +7197,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7244,7 +7221,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7268,7 +7245,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7292,7 +7269,7 @@
       "crosswalk_status": "Present (bounded)",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7316,7 +7293,7 @@
       "crosswalk_status": "Present (bounded)",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7340,7 +7317,7 @@
       "crosswalk_status": "Present (bounded)",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7364,7 +7341,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7388,7 +7365,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7412,7 +7389,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7436,7 +7413,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7460,7 +7437,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7508,7 +7485,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7532,7 +7509,7 @@
       "crosswalk_status": "Present (bounded)",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7556,7 +7533,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7580,7 +7557,7 @@
       "crosswalk_status": "Present (bounded)",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7604,7 +7581,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7628,7 +7605,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7652,7 +7629,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7676,7 +7653,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7700,7 +7677,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7724,7 +7701,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7772,7 +7749,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7796,7 +7773,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7820,7 +7797,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7844,7 +7821,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7868,7 +7845,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7892,7 +7869,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7916,7 +7893,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7940,7 +7917,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7964,7 +7941,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -7988,7 +7965,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8012,7 +7989,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8036,7 +8013,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8060,7 +8037,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8084,7 +8061,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8108,7 +8085,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8156,7 +8133,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8180,7 +8157,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8204,7 +8181,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8228,7 +8205,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8252,7 +8229,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8276,7 +8253,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8300,7 +8277,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8324,7 +8301,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8348,7 +8325,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8372,7 +8349,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8396,7 +8373,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8420,7 +8397,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
         }
       ],
@@ -8915,7 +8892,7 @@
       "evidence": [
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/assessment_records.py"
+          "path": "src/whaxon/core/store.py"
         },
         {
           "kind": "source_or_test_path",
@@ -8923,71 +8900,15 @@
         },
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/lesson_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/provenance.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/schema_migrations.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/store.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/bbot_adapter.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/adapters/bbot.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_records.py"
+          "path": "tests/test_store.py"
         },
         {
           "kind": "source_or_test_path",
           "path": "tests/test_assessment_store.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_source_bindings.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store_stage1_fixes.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store_jobstore.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_lesson_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_provenance.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_schema_migrations.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_bbot_adapter.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_adapter_bbot.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Targeted indexes are added for inventory, graph, history, outcomes and lessons; query-plan/performance evidence remains open.",
+      "source_assessment": "JobStore and AssessmentStore define indexes for jobs, findings/evidence, workflows, assets, graph relations, outcome and lesson history.",
+      "gap": "Workload-based query-plan review, scale/performance baseline and retention effects remain open.",
       "acceptance_criteria": [
         "Verify the Stage 1 behavior for Targeted database indexing on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
@@ -8997,7 +8918,7 @@
       "depends_on": [],
       "dependency_status": "unmapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-20"
     },
     {
       "id": "A230",
@@ -9103,23 +9024,7 @@
       "evidence": [
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/assessment_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/assessment_store.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/lesson_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/provenance.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/schema_migrations.py"
+          "path": "src/whaxon/core/outbox.py"
         },
         {
           "kind": "source_or_test_path",
@@ -9127,57 +9032,13 @@
         },
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/bbot_adapter.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/adapters/bbot.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_source_bindings.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store_stage1_fixes.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store_jobstore.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_lesson_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_provenance.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_schema_migrations.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_bbot_adapter.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_adapter_bbot.py"
+          "path": "tests/test_engine_v2_e3_outbox_delivery.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Stage 1 candidate work is present; remaining acceptance and qualification are open.",
+      "source_assessment": "WorkflowEventOutbox delivers lifecycle events at least once with a persisted consumer cursor; receiver deduplication is required.",
+      "gap": "This is not a user notification delivery outbox with destination, transport, retry policy, deduplication and delivery status.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Durable notification outbox on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Implement the notification delivery contract and prove durable retry, idempotency, cancellation and status across restart without duplicating effects."
       ],
       "workstreams": [
         "S15"
@@ -9185,7 +9046,7 @@
       "depends_on": [],
       "dependency_status": "unmapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-20"
     },
     {
       "id": "A232",
@@ -9290,7 +9151,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9309,87 +9170,31 @@
       "id": "A234",
       "label": "Database backup and restoration validation",
       "domain": "Database",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/assessment_records.py"
+          "path": "src/whaxon/core/state_snapshot.py"
         },
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/assessment_store.py"
+          "path": "tests/test_engine_v2_e5_backup_restore.py"
         },
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/lesson_records.py"
+          "path": "tests/test_engine_v2_e5_state_snapshot.py"
         },
         {
           "kind": "source_or_test_path",
-          "path": "src/whaxon/core/provenance.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/schema_migrations.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/store.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/core/bbot_adapter.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "src/whaxon/adapters/bbot.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_source_bindings.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store_stage1_fixes.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_assessment_store_jobstore.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_lesson_records.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_provenance.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_schema_migrations.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_bbot_adapter.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": "tests/test_adapter_bbot.py"
+          "path": ".github/workflows/ci.yml"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Stage 1 candidate work is present; remaining acceptance and qualification are open.",
+      "source_assessment": "Offline snapshot, verification and restore exist with explicit tests for durable work and failure cases; exact c76aea01 systemd/Docker smokes passed runner-local backup and restore.",
+      "gap": "Production-like upgrade, rollback, off-host backup custody/retention, disaster recovery and independent host qualification remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Database backup and restoration validation on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Prove restore and recovery of persisted work on an approved production-like host, including independent backup custody and upgrade/rollback."
       ],
       "workstreams": [
         "S15"
@@ -9397,7 +9202,7 @@
       "depends_on": [],
       "dependency_status": "unmapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-20"
     },
     {
       "id": "A235",
@@ -9530,7 +9335,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9554,7 +9359,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9578,7 +9383,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9790,7 +9595,7 @@
       "crosswalk_status": "Not located / not satisfied",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9814,7 +9619,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9838,7 +9643,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9862,7 +9667,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9886,7 +9691,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9910,7 +9715,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9934,7 +9739,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -9982,7 +9787,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10006,7 +9811,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10030,7 +9835,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10082,7 +9887,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10106,7 +9911,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10154,7 +9959,7 @@
       "crosswalk_status": "Present, bounded",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10178,7 +9983,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10226,7 +10031,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10250,7 +10055,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10298,7 +10103,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10322,7 +10127,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10418,7 +10223,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10442,7 +10247,7 @@
       "crosswalk_status": "Not located for an assessment browser workspace",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10466,7 +10271,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10490,7 +10295,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10514,7 +10319,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10538,7 +10343,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10590,7 +10395,7 @@
       "crosswalk_status": "Partial",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10614,7 +10419,7 @@
       "crosswalk_status": "Not located",
       "evidence": [
         {
-          "kind": "crosswalk_assessment",
+          "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
         }
       ],
@@ -10653,5 +10458,27 @@
       "owner": null,
       "last_verified_at": "2026-12-11"
     }
-  ]
+  ],
+  "reconciliation": {
+    "date": "2026-12-20",
+    "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
+    "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
+    "method": "Canonical JSON preserves later assessment/lesson/schema implementation evidence; CSV is a generated projection. Targeted review verified source and regression paths, corrected specific stale rows, and retained historical crosswalk references separately. This is not a fresh independent 282-item acceptance review.",
+    "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
+  },
+  "scope_decision": {
+    "date": "2026-12-14",
+    "source": "docs/TOOL_SELECTION_AND_SCOPE_DECISIONS.md",
+    "retired_domains": [
+      "wireless/SDR/hardware analysis",
+      "digital forensics",
+      "mobile-app testing"
+    ],
+    "limited_domain": "Reverse engineering and malware analysis: explicitly supplied binary, offline static capability triage only.",
+    "unselected_options": [
+      "native social-engineering campaign delivery",
+      "honeypot deployment"
+    ],
+    "note": "The A001–A282 register is an inventory of named cross-cutting features; domain-specific retired product scope is not an implicit authorization to implement excluded tools. Generic authorized evidence import remains in scope."
+  }
 }

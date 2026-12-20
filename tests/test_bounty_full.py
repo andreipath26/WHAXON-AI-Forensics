@@ -4,8 +4,8 @@ Covers:
 1. Policy CRUD, activation/deactivation (HITL always preserved), payout estimation,
    and HackerOne/Bugcrowd/YesWeHack parsing.
 2. §26.1.1 Append-only (`O_APPEND`) NDJSON override log with mandatory reason.
-3. §26.2.1 Differential session analysis from HAR captures (cross_owner_read,
-   cross_owner_write, unauthenticated_success, no_violation, scope refusal).
+3. §26.2.1 Differential session observations from HAR captures (conservative
+   inconclusive classifications, scope refusal, minimal stored metadata).
 4. §26.2.2 Declarative business-logic invariant engine (safe AST evaluator,
    no eval, policy + scope gate enforcement, User-Agent injection).
 5. §26.2.3 Observed workflow state-machine inference & cross-session diff.
@@ -142,7 +142,7 @@ def test_override_log_append_only_and_requires_reason(tmp_path: Path) -> None:
     assert entries[0]["operator"] == "tester"
 
 
-def test_differential_session_analysis_detects_idor_and_enforces_scope(tmp_path: Path) -> None:
+def test_differential_session_analysis_preserves_observations_and_enforces_scope(tmp_path: Path) -> None:
     _seed_policy(tmp_path, "acme")
 
     har_a = _har_doc([
@@ -164,13 +164,12 @@ def test_differential_session_analysis_detects_idor_and_enforces_scope(tmp_path:
     )
     assert len(sp.requests) == 3
     results = diff_session_pair(sp)
-    assert [r.classification for r in results] == [
-        "cross_owner_read",
-        "cross_owner_write",
-        "no_violation",
-    ]
-    findings = findings_from_diff_results(results)
-    assert len(findings) == 2
+    assert [r.classification for r in results] == ["inconclusive"] * 3
+    assert results[0].evidence["observed_body_digest_match"] is True
+    assert results[0].evidence["resource_ownership_established"] is False
+    assert results[2].evidence["a"]["status"] == 200
+    assert results[2].evidence["b"]["status"] == 403
+    assert not findings_from_diff_results(results)
 
     # Out-of-policy host must be rejected.
     oos_har = _har_doc([_har_entry("GET", "https://evil.example/x", 200, "ok")])
@@ -297,12 +296,13 @@ def test_cli_bounty_full_workflow(tmp_path: Path, capsys) -> None:
     capsys.readouterr()
     assert bounty_cmd.main(["--data", str(tmp_path), "diff", "cli-pair"]) == 0
     diff_out = json.loads(capsys.readouterr().out)
-    assert diff_out["findings"][0]["kind"] == "cross_owner_read"
+    assert diff_out["findings"] == []
+    assert diff_out["results"][0]["classification"] == "inconclusive"
 
     assert bounty_cmd.main([
         "--data", str(tmp_path), "report", "cli-pair", "--slug", "acme", "--format", "yeswehack",
-    ]) == 0
-    assert "Acme Bug Bounty" in capsys.readouterr().out
+    ]) == bounty_cmd.EXIT_POLICY
+    assert "no actionable findings" in capsys.readouterr().err
 
 
 def test_enhanced_redaction_cwe_cvss_poc_dedup_and_bundle(tmp_path: Path) -> None:
@@ -418,7 +418,7 @@ def test_diff_graphql_ulid_volatile_json_and_hitl_replay(tmp_path: Path) -> None
         human_confirmed=True,
         sender=lambda **_kw: {"status": 200, "headers": {}, "body": {"id": 42, "email": "victim@acme.example", "timestamp": "2026-01-03"}},
     )
-    assert res.classification == "cross_owner_read"
+    assert res.classification == "inconclusive"
 
 
 def test_invariants_rich_ast_headers_and_redirect_scope_gate(tmp_path: Path) -> None:
@@ -484,3 +484,70 @@ def test_workflow_prereq_rules_csrf_reuse_and_ai_bridge(tmp_path: Path) -> None:
     )
     assert prose["hitl_required"] is True
     assert "secret_tok_999" not in prose["impact_draft"]
+
+
+def test_capture_pair_rejects_mixed_and_explicitly_excluded_hosts_without_persistence(tmp_path: Path) -> None:
+    from whaxon.core.bounty.diff import create_session_pair
+
+    _seed_policy(tmp_path, "acme")
+    policy = load_policy(tmp_path, "acme").data
+    policy["scope"]["in_scope"] = ["*.acme.example"]
+    policy["scope"]["out_of_scope"] = ["https://private.acme.example"]
+    save_policy(tmp_path, policy)
+    allowed = {"url": "https://api.acme.example/status", "method": "GET", "status": 200}
+    for rejected in ("evil.example", "private.acme.example", "other.acme.example"):
+        record = {**allowed, "url": f"https://{rejected}/status"}
+        with pytest.raises(PolicyError):
+            create_session_pair(tmp_path, program_slug="acme", a_entries=[allowed, record], b_entries=[allowed])
+    with pytest.raises(PolicyError, match="conflicting"):
+        create_session_pair(tmp_path, program_slug="acme", a_entries=[{**allowed, "host": "private.acme.example"}], b_entries=[allowed])
+    assert not (tmp_path / "bounty" / "pairs").exists()
+
+
+def test_capture_pair_minimizes_payloads_and_never_promotes_public_or_missing_body(tmp_path: Path) -> None:
+    from whaxon.core.bounty.diff import create_session_pair, load_session_pair
+
+    _seed_policy(tmp_path, "acme")
+    record = {
+        "url": "https://api.acme.example/private-route-secret?key=query-secret#fragment-secret",
+        "path": "/private-route-secret",
+        "method": "GET", "status": 200,
+        "request_headers": {"Authorization": "Bearer auth-secret", "X-Extra": "header-secret"},
+        "response_headers": {"Set-Cookie": "cookie-secret"},
+        "request_body": "request-secret",
+        "response_body": '{"message":"public response", "arbitrary":"body-secret"}',
+        "unknown": "metadata-secret",
+    }
+    pair = create_session_pair(tmp_path, program_slug="acme", a_entries=[record], b_entries=[record], pair_id="safe-pair")
+    path = tmp_path / "bounty" / "pairs" / "safe-pair.json"
+    persisted = path.read_text()
+    assert "secret" not in persisted
+    loaded = load_session_pair(tmp_path, pair.pair_id)
+    result = diff_session_pair(loaded)[0]
+    assert result.classification == "inconclusive"
+    assert result.evidence["observed_json_match"] is True
+    assert result.evidence["confidentiality_established"] is False
+    assert not findings_from_diff_results([result])
+    assert "secret" not in json.dumps(result.to_dict())
+    with pytest.raises(ValueError, match="already exists"):
+        create_session_pair(tmp_path, program_slug="acme", a_entries=[record], b_entries=[record], pair_id="safe-pair")
+    with pytest.raises(ValueError, match="invalid session pair ID"):
+        create_session_pair(tmp_path, program_slug="acme", a_entries=[record], b_entries=[record], pair_id="../unsafe")
+    empty = {**record, "response_body": ""}
+    missing = create_session_pair(tmp_path, program_slug="acme", a_entries=[empty], b_entries=[empty])
+    result = diff_session_pair(missing)[0]
+    assert not result.evidence["response_comparison_available"]
+    assert not result.evidence["observed_body_digest_match"]
+
+
+def test_capture_pair_revalidates_current_policy_on_load(tmp_path: Path) -> None:
+    from whaxon.core.bounty.diff import create_session_pair, load_session_pair
+
+    _seed_policy(tmp_path, "acme")
+    record = {"url": "https://api.acme.example/status", "method": "GET", "status": 200}
+    pair = create_session_pair(tmp_path, program_slug="acme", a_entries=[record], b_entries=[record])
+    data = load_policy(tmp_path, "acme").data
+    data["scope"]["out_of_scope"] = ["api.acme.example"]
+    save_policy(tmp_path, data)
+    with pytest.raises(ValueError, match="scope or schema validation"):
+        load_session_pair(tmp_path, pair.pair_id)

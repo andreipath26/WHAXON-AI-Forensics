@@ -733,10 +733,16 @@ class Core:
         # Keep conservative checks even for snapshot-backed sources. They
         # protect compatibility stores and malformed injected test doubles.
         progress_attempts = progress.get("attempts")
-        truncated = evidence.get("truncated") is True or (
-            type(progress_attempts) is int
-            and progress_attempts >= 0
-            and len(attempts) < progress_attempts
+        evidence_attempt_count = evidence.get("attempt_count")
+        known_attempt_counts = [
+            count for count in (progress_attempts, evidence_attempt_count)
+            if type(count) is int and count >= 0
+        ]
+        truncated = evidence.get("truncated") is True or any(
+            len(attempts) < count for count in known_attempt_counts
+        )
+        attempt_counts_consistent = bool(known_attempt_counts) and all(
+            len(attempts) == count for count in known_attempt_counts
         )
         progress_counts = progress.get("counts")
         progress_total = progress.get("total_tasks")
@@ -744,11 +750,13 @@ class Core:
             isinstance(progress_counts, dict)
             and type(progress_total) is int
             and progress_total >= 0
+            and type(progress_counts.get("succeeded")) is int
             and progress_counts.get("succeeded") == progress_total
             and all(
                 isinstance(status, str) and type(count) is int and count >= 0
                 for status, count in progress_counts.items()
             )
+            and sum(progress_counts.values()) == progress_total
         )
         complete = bool(
             readiness["ready_to_report_success"]
@@ -758,6 +766,13 @@ class Core:
             and evidence["all_evidence_recorded"]
             and evidence["all_evidence_integrity_verified"]
             and attempts
+            and all(
+                attempt.get("attempt_status") == "succeeded"
+                and attempt.get("evidence_status") == "recorded"
+                and attempt.get("integrity_status") == "verified"
+                for attempt in attempts
+            )
+            and attempt_counts_consistent
             and not truncated
         )
         findings = [
@@ -773,144 +788,191 @@ class Core:
             if isinstance(report_snapshot, dict) else None
         )
         task_reader = getattr(store, "list_workflow_tasks", None)
-        if persisted_tasks is None and callable(task_reader):
+        if (
+            persisted_tasks is None and not isinstance(report_snapshot, dict)
+            and callable(task_reader)
+        ):
             try:
                 persisted_tasks = task_reader(plan_id)
             except (AttributeError, TypeError, ValueError, RuntimeError):
                 persisted_tasks = None
-            if isinstance(persisted_tasks, list):
-                verifier_capabilities = {
-                    "tool.verify_sqli", "tool.verify_xss",
-                    "tool.verify_http_observation", "tool.verify_cmdi",
-                    "tool.verify_open_port", "tool.verify_tls_observation",
-                    "tool.retest_sqli", "tool.retest_xss",
-                    "tool.retest_http_observation", "tool.retest_cmdi",
-                    "tool.retest_open_port", "tool.retest_tls_observation",
-                }
-                allowed_outcome_statuses = {
-                    "not_requested", "pending", "in_progress", "recorded",
-                    "failed", "blocked", "cancelled", "uncertain",
-                    "evidence_missing", "multiple_requests", "unknown",
-                }
-                allowed_verification_statuses = {
-                    "verified", "candidate", "inconclusive", "refuted",
-                    "still_vulnerable", "fixed",
-                }
-                attempts_by_task: dict[str, list[dict]] = {}
-                for attempt in attempts:
-                    task_key = attempt.get("task_key")
-                    if isinstance(task_key, str):
-                        attempts_by_task.setdefault(task_key, []).append(attempt)
-                outcomes_by_source: dict[tuple[str, int], list[dict]] = {}
-                for task in persisted_tasks:
-                    if (
-                        not isinstance(task, dict)
-                        or task.get("capability_id") not in verifier_capabilities
-                    ):
-                        continue
-                    inputs = task.get("inputs")
-                    if not isinstance(inputs, dict):
-                        continue
-                    source_job_id = inputs.get("source_job_id")
-                    source_seq = inputs.get("finding_seq")
-                    if (
-                        not isinstance(source_job_id, str) or not source_job_id
-                        or type(source_seq) is not int or source_seq < 0
-                    ):
-                        continue
-                    task_key = task.get("id")
-                    task_status = task.get("status")
-                    related_attempts = (
-                        attempts_by_task.get(task_key, [])
-                        if isinstance(task_key, str) else []
+        task_inventory_known = (
+            isinstance(persisted_tasks, list)
+            and type(progress_total) is int
+            and len(persisted_tasks) == progress_total
+            and all(
+                isinstance(task, dict)
+                and isinstance(task.get("id"), str)
+                and isinstance(task.get("capability_id"), str)
+                for task in persisted_tasks
+            )
+        )
+        if isinstance(report_snapshot, dict):
+            # A consistent transaction is necessary but does not itself prove
+            # that the persisted executable task rows match the immutable plan.
+            # Never attribute verification requests to modified task inputs.
+            try:
+                from .workflow import WorkflowPlan, WorkflowTask
+
+                bound_plan = WorkflowPlan.from_dict(report_snapshot["plan"])
+                bound_tasks = {task.id: task for task in bound_plan.tasks}
+                if isinstance(persisted_tasks, list):
+                    observed_tasks = {
+                        task["id"]: WorkflowTask.from_dict(task)
+                        for task in persisted_tasks
+                    }
+                    task_inventory_known = (
+                        task_inventory_known
+                        and bound_plan.digest == evidence["plan_digest"]
+                        and bound_plan.mission_id == evidence["mission_id"]
+                        and len(observed_tasks) == len(persisted_tasks)
+                        and observed_tasks == bound_tasks
                     )
-                    attempt_statuses = [
-                        status for status in (
-                            attempt.get("attempt_status") for attempt in related_attempts
-                        )
-                        if status in {
-                            "pending", "running", "succeeded", "failed",
-                            "blocked", "cancelled", "uncertain",
+                else:
+                    task_inventory_known = False
+            except (AttributeError, KeyError, TypeError, ValueError, RuntimeError):
+                task_inventory_known = False
+            if not task_inventory_known:
+                complete = False
+        if task_inventory_known and isinstance(persisted_tasks, list):
+            verifier_capabilities = {
+                "tool.verify_sqli", "tool.verify_xss",
+                "tool.verify_http_observation", "tool.verify_cmdi",
+                "tool.verify_open_port", "tool.verify_tls_observation",
+                "tool.retest_sqli", "tool.retest_xss",
+                "tool.retest_http_observation", "tool.retest_cmdi",
+                "tool.retest_open_port", "tool.retest_tls_observation",
+            }
+            allowed_outcome_statuses = {
+                "not_requested", "pending", "in_progress", "recorded",
+                "failed", "blocked", "cancelled", "uncertain",
+                "evidence_missing", "multiple_requests", "unknown",
+            }
+            allowed_verification_statuses = {
+                "verified", "candidate", "inconclusive", "refuted",
+                "still_vulnerable", "fixed",
+            }
+            attempts_by_task: dict[str, list[dict]] = {}
+            for attempt in attempts:
+                task_key = attempt.get("task_key")
+                if isinstance(task_key, str):
+                    attempts_by_task.setdefault(task_key, []).append(attempt)
+            outcomes_by_source: dict[tuple[str, int], list[dict]] = {}
+            for task in persisted_tasks:
+                if (
+                    not isinstance(task, dict)
+                    or task.get("capability_id") not in verifier_capabilities
+                ):
+                    continue
+                inputs = task.get("inputs")
+                if not isinstance(inputs, dict):
+                    continue
+                source_job_id = inputs.get("source_job_id")
+                source_seq = inputs.get("finding_seq")
+                if (
+                    not isinstance(source_job_id, str) or not source_job_id
+                    or type(source_seq) is not int or source_seq < 0
+                ):
+                    continue
+                task_key = task.get("id")
+                task_status = task.get("status")
+                related_attempts = (
+                    attempts_by_task.get(task_key, [])
+                    if isinstance(task_key, str) else []
+                )
+                attempt_statuses = [
+                    status for status in (
+                        attempt.get("attempt_status") for attempt in related_attempts
+                    )
+                    if status in {
+                        "pending", "running", "succeeded", "failed",
+                        "blocked", "cancelled", "uncertain",
+                    }
+                ]
+                outcome: dict[str, Any] = {
+                    "status": "unknown",
+                }
+                if isinstance(task_key, str):
+                    outcome["task_key"] = task_key
+                if attempt_statuses:
+                    outcome["attempt_statuses"] = attempt_statuses
+                if task_status in {"pending", "queued"}:
+                    outcome["status"] = "pending"
+                elif task_status == "running":
+                    outcome["status"] = "in_progress"
+                elif task_status in {"failed", "blocked", "cancelled", "uncertain"}:
+                    outcome["status"] = task_status
+                elif task_status == "succeeded":
+                    recorded = [
+                        (attempt, verifier_finding)
+                        for attempt in related_attempts
+                        if attempt.get("attempt_status") == "succeeded"
+                        and attempt.get("evidence_status") == "recorded"
+                        and attempt.get("integrity_status") == "verified"
+                        for verifier_finding in attempt.get("findings", [])
+                        if verifier_finding.get("source_observation") == {
+                            "job_id": source_job_id,
+                            "finding_seq": source_seq,
                         }
                     ]
-                    outcome: dict[str, Any] = {
-                        "status": "unknown",
-                    }
-                    if isinstance(task_key, str):
-                        outcome["task_key"] = task_key
-                    if attempt_statuses:
-                        outcome["attempt_statuses"] = attempt_statuses
-                    if task_status in {"pending", "queued"}:
-                        outcome["status"] = "pending"
-                    elif task_status == "running":
-                        outcome["status"] = "in_progress"
-                    elif task_status in {"failed", "blocked", "cancelled", "uncertain"}:
-                        outcome["status"] = task_status
-                    elif task_status == "succeeded":
-                        recorded = [
-                            (attempt, verifier_finding)
-                            for attempt in related_attempts
-                            if attempt.get("attempt_status") == "succeeded"
-                            and attempt.get("evidence_status") == "recorded"
-                            and attempt.get("integrity_status") == "verified"
-                            for verifier_finding in attempt.get("findings", [])
-                            if verifier_finding.get("source_observation") == {
-                                "job_id": source_job_id,
-                                "finding_seq": source_seq,
-                            }
-                        ]
-                        if recorded:
-                            latest_attempt, verifier_finding = recorded[-1]
-                            outcome["status"] = "recorded"
-                            verification_status = verifier_finding.get(
-                                "verification_status",
-                            )
-                            outcome["verification_status"] = (
-                                verification_status
-                                if verification_status in allowed_verification_statuses
-                                else "unknown"
-                            )
-                            if isinstance(latest_attempt.get("job_id"), str):
-                                outcome["job_id"] = latest_attempt["job_id"]
-                        else:
-                            outcome["status"] = "evidence_missing"
-                    if outcome["status"] not in allowed_outcome_statuses:
-                        outcome["status"] = "unknown"
-                    outcomes_by_source.setdefault(
-                        (source_job_id, source_seq), [],
-                    ).append(outcome)
-
-                for finding in findings:
-                    source_job_id = finding.get("job_id")
-                    source_seq = finding.get("seq")
-                    if (
-                        not isinstance(source_job_id, str) or not source_job_id
-                        or type(source_seq) is not int or source_seq < 0
-                    ):
-                        continue
-                    requests = outcomes_by_source.get((source_job_id, source_seq), [])
-                    if not requests and finding.get("source") == "engine-v2-verifier":
-                        recorded_status = finding.get("verification_status")
-                        finding["verification_outcome"] = {
-                            "status": "recorded",
-                            "verification_status": (
-                                recorded_status
-                                if recorded_status in allowed_verification_statuses
-                                else "unknown"
-                            ),
-                            "job_id": finding["job_id"],
-                        }
-                    elif not requests:
-                        finding["verification_outcome"] = {
-                            "status": "not_requested",
-                        }
-                    elif len(requests) == 1:
-                        finding["verification_outcome"] = requests[0]
+                    if recorded:
+                        latest_attempt, verifier_finding = recorded[-1]
+                        outcome["status"] = "recorded"
+                        verification_status = verifier_finding.get(
+                            "verification_status",
+                        )
+                        outcome["verification_status"] = (
+                            verification_status
+                            if verification_status in allowed_verification_statuses
+                            else "unknown"
+                        )
+                        if isinstance(latest_attempt.get("job_id"), str):
+                            outcome["job_id"] = latest_attempt["job_id"]
                     else:
-                        finding["verification_outcome"] = {
-                            "status": "multiple_requests",
-                            "requests": requests,
-                        }
+                        outcome["status"] = "evidence_missing"
+                if outcome["status"] not in allowed_outcome_statuses:
+                    outcome["status"] = "unknown"
+                outcomes_by_source.setdefault(
+                    (source_job_id, source_seq), [],
+                ).append(outcome)
+
+            for finding in findings:
+                source_job_id = finding.get("job_id")
+                source_seq = finding.get("seq")
+                if (
+                    not isinstance(source_job_id, str) or not source_job_id
+                    or type(source_seq) is not int or source_seq < 0
+                ):
+                    continue
+                requests = outcomes_by_source.get((source_job_id, source_seq), [])
+                if not requests and finding.get("source") == "engine-v2-verifier":
+                    recorded_status = finding.get("verification_status")
+                    finding["verification_outcome"] = {
+                        "status": "recorded",
+                        "verification_status": (
+                            recorded_status
+                            if recorded_status in allowed_verification_statuses
+                            else "unknown"
+                        ),
+                        "job_id": finding["job_id"],
+                    }
+                elif not requests:
+                    finding["verification_outcome"] = {
+                        "status": "not_requested",
+                    }
+                elif len(requests) == 1:
+                    finding["verification_outcome"] = requests[0]
+                else:
+                    finding["verification_outcome"] = {
+                        "status": "multiple_requests",
+                        "requests": requests,
+                    }
+        else:
+            # Missing task records are not proof that no verification was
+            # requested. Preserve the finding but explicitly leave its
+            # verification request disposition unknown.
+            for finding in findings:
+                finding["verification_outcome"] = {"status": "unknown"}
         task_status_counts = progress.get("counts")
         if not isinstance(task_status_counts, dict):
             task_status_counts = {}
@@ -1030,7 +1092,10 @@ class Core:
                                     "check": check,
                                     "disposition": disposition,
                                 })
+                else:
+                    complete = False
             except (AttributeError, KeyError, TypeError, ValueError, RuntimeError):
+                complete = False
                 omitted_dispositions = []
                 declared_coverage = _project_declared_coverage({})
         if coverage_contract_present and plan_metadata is not None:
@@ -1065,9 +1130,26 @@ class Core:
                 requested_checks = None
                 included_checks = None
                 unrequested_checks = None
-                omitted_dispositions = []
+                omitted_dispositions = [
+                    {"check": item["check_id"], "disposition": item["disposition"]}
+                    for item in declared_coverage["omissions"]
+                ]
+        coverage_status = "unknown"
+        if (
+            not complete or omitted_dispositions or skip_counts
+            or declared_coverage["status"] == "invalid"
+            or declared_coverage["unrequested"] or unrequested_checks
+        ):
+            coverage_status = "partial"
+        elif declared_coverage["status"] == "recorded":
+            # A sound planning declaration is still not runtime coverage proof.
+            coverage_status = "declared_only"
+        omissions_recorded = (
+            declared_coverage["status"] == "recorded" or bool(omitted_dispositions)
+        )
         coverage = {
             "basis": "persisted workflow plan, task, attempt, and evidence records",
+            "status": coverage_status,
             "planned_tasks": planned_task_count,
             "task_status_counts": task_status_counts,
             "persisted_attempts": persisted_attempt_count,
@@ -1079,12 +1161,14 @@ class Core:
             "unrequested_checks": unrequested_checks,
             "recorded_skips": skip_counts,
             "finding_verification_outcomes": verification_outcome_counts,
-            "unrequested_verification_findings": verification_outcome_counts.get(
-                "not_requested", 0,
+            "verification_task_inventory": "recorded" if task_inventory_known else "unknown",
+            "unrequested_verification_findings": (
+                verification_outcome_counts.get("not_requested", 0)
+                if task_inventory_known else None
             ),
             "unsupported_or_inaccessible_work": {
-                "status": "recorded" if omitted_dispositions else "not_recorded",
-                "count": len(omitted_dispositions) if omitted_dispositions else None,
+                "status": "recorded" if omissions_recorded else "not_recorded",
+                "count": len(omitted_dispositions) if omissions_recorded else None,
                 "items": omitted_dispositions,
             },
             "completeness_claim": False,
@@ -1098,7 +1182,18 @@ class Core:
             "readiness": readiness,
             "truncated": truncated,
             "coverage": coverage,
-            "evidence": evidence,
+            "evidence": {
+                **evidence,
+                # The raw evidence service may expose unsealed observations for
+                # reconciliation. A report must not render those as findings.
+                "attempts": [
+                    attempt if (
+                        attempt["evidence_status"] == "recorded"
+                        and attempt["integrity_status"] == "verified"
+                    ) else {**attempt, "findings": [], "finding_count": 0}
+                    for attempt in attempts
+                ],
+            },
             "summary": {
                 "planned_tasks": progress.get("total_tasks"),
                 "task_status_counts": task_status_counts,
@@ -1116,6 +1211,7 @@ class Core:
             "limitations": [
                 "This report contains only evidence linked to the named workflow plan.",
                 "A partial report is not a successful completion or a release acceptance record.",
+                "Report completion refers to persisted task execution and sealed evidence, not assessment coverage.",
                 "Unrequested verification is counted only for persisted findings; work omitted from the plan is unknown.",
                 "Unsupported or inaccessible work is not classified unless a persisted record explicitly identifies it.",
                 "Coverage totals are not heuristic recall, endpoint completeness, or proof that all relevant checks ran.",

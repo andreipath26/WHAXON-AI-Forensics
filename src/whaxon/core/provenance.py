@@ -24,7 +24,10 @@ def _identifier(value: object, field: str) -> str:
 
 def _text(value: object, field: str, limit: int = 2048) -> str:
     if (not isinstance(value, str) or not value or value != value.strip()
-            or len(value) > limit or any(ord(c) < 32 or ord(c) == 127 for c in value)):
+            or len(value) > limit or any(
+                ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF
+                for c in value
+            )):
         raise ValueError(f"{field} must be normalized non-empty text (max {limit})")
     return value
 
@@ -51,6 +54,21 @@ def _keys(value: dict, expected: set[str], label: str) -> None:
         raise ValueError(f"{label} fields must be exactly {sorted(expected)}")
 
 
+def _unique_json_members(pairs: list[tuple[str, object]]) -> dict:
+    """Reject ambiguous JSON objects, including nested duplicate members."""
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate member in provenance JSON")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(_: str) -> object:
+    # CPython accepts NaN and Infinity by default; neither is valid JSON.
+    raise ValueError("non-finite number in provenance JSON")
+
+
 class JSONRecord:
     """Canonical JSON serialization for record contracts."""
     def to_dict(self) -> dict:
@@ -66,7 +84,11 @@ class JSONRecord:
         if not isinstance(value, str):
             raise TypeError("JSON input must be text")
         try:
-            return _dict(json.loads(value), cls.__name__)
+            return _dict(
+                json.loads(value, object_pairs_hook=_unique_json_members,
+                           parse_constant=_reject_json_constant),
+                cls.__name__,
+            )
         except json.JSONDecodeError as exc:
             raise ValueError(f"invalid {cls.__name__} JSON") from exc
 

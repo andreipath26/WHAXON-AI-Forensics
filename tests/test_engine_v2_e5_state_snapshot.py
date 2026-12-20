@@ -1,4 +1,7 @@
 """E5 cold state recovery includes evidence/config and rejects tampering."""
+import hashlib
+import json
+import os
 import shutil
 import sqlite3
 import time
@@ -260,3 +263,60 @@ def test_e5_restore_copy_failure_cleans_temporary_stage(tmp_path, monkeypatch):
 
     assert not destination.exists()
     assert not list(tmp_path.glob(".whaxon-e5-restore-*"))
+
+
+def test_e5_snapshot_handles_escaped_paths_and_wal_without_sidecars(tmp_path):
+    # '?' is a legal POSIX filename character but not on Windows.
+    source = tmp_path / ("source #50%?" if os.name != "nt" else "source #50%")
+    source.mkdir()
+    with sqlite3.connect(source / "whaxon.db") as connection:
+        assert connection.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        connection.execute("CREATE TABLE fixture (value TEXT)")
+        connection.execute("INSERT INTO fixture VALUES ('preserved')")
+    connection.close()
+    snapshot = tmp_path / "snapshot #50%"
+    report = create_offline_snapshot(source, snapshot)
+    restored = tmp_path / "restored #50%"
+    restore_offline_snapshot(snapshot, restored, expected_manifest_sha256=report["manifest_sha256"])
+    with sqlite3.connect(restored / "whaxon.db") as connection:
+        assert connection.execute("SELECT value FROM fixture").fetchone() == ("preserved",)
+    connection.close()
+    assert not list(snapshot.glob("whaxon.db-*"))
+    assert not list(restored.glob("whaxon.db-*"))
+
+
+def test_e5_snapshot_rejects_duplicate_manifest_keys_and_non_object(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    with sqlite3.connect(source / "whaxon.db") as connection:
+        connection.execute("CREATE TABLE fixture (value TEXT)")
+    connection.close()
+    snapshot = tmp_path / "snapshot"
+    create_offline_snapshot(source, snapshot)
+    manifest_path = snapshot / "e5-snapshot-manifest.json"
+    original = manifest_path.read_text(encoding="utf-8")
+    manifest_path.write_text(original.replace('"sha256":', '"sha256": {}, "sha256":'), encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate snapshot manifest key"):
+        verify_offline_snapshot(snapshot)
+    manifest_path.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="manifest must be an object"):
+        restore_offline_snapshot(snapshot, tmp_path / "restored")
+    assert not (tmp_path / "restored").exists()
+
+
+def test_e5_snapshot_refuses_even_manifested_database_sidecars(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    with sqlite3.connect(source / "whaxon.db") as connection:
+        connection.execute("CREATE TABLE fixture (value TEXT)")
+    connection.close()
+    snapshot = tmp_path / "snapshot"
+    create_offline_snapshot(source, snapshot)
+    sidecar = snapshot / "whaxon.db-wal"
+    sidecar.write_bytes(b"not a standalone backup")
+    manifest_path = snapshot / "e5-snapshot-manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["sha256"][sidecar.name] = hashlib.sha256(sidecar.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="without SQLite sidecars"):
+        verify_offline_snapshot(snapshot)

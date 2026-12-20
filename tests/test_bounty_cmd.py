@@ -107,3 +107,21 @@ def test_run_allows_only_tools_in_allowlist(tmp_path: Path, monkeypatch, capsys)
                           "--", "curl"])
     assert rc == 0
     assert "permits curl" in capsys.readouterr().out
+
+
+def test_report_refuses_invalid_capture_without_generating_report(tmp_path, monkeypatch, capsys):
+    def rejected(*args, **kwargs):
+        raise ValueError("persisted capture failed scope or schema validation")
+
+    monkeypatch.setattr(bounty_cmd, "load_session_pair", rejected)
+    assert bounty_cmd.main(["--data", str(tmp_path), "report", "pair-test", "--slug", "demo"]) == bounty_cmd.EXIT_POLICY
+    output = capsys.readouterr()
+    assert "failed scope or schema validation" in output.err
+    assert not output.out
+
+
+def test_report_refuses_non_object_finding_document(tmp_path, capsys):
+    finding = tmp_path / "finding.json"
+    finding.write_text("[]", encoding="utf-8")
+    assert bounty_cmd.main(["--data", str(tmp_path), "report", str(finding), "--slug", "demo"]) == bounty_cmd.EXIT_POLICY
+    assert "finding document must be a JSON object" in capsys.readouterr().err

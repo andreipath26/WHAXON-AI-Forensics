@@ -192,6 +192,33 @@ class ProvenanceContractTests(unittest.TestCase):
                 "operator-1",
             )
 
+    def test_deserialization_rejects_duplicate_members_at_any_depth(self):
+        canonical = evidence().to_json()
+        # A normal parser keeps only the last value, silently discarding the
+        # conflicting source claim. Record contracts must reject the input.
+        for ambiguous in (
+            canonical.replace('"evidence_id":', '"evidence_id":"other","evidence_id":', 1),
+            canonical.replace('"source_id":', '"source_id":"other","source_id":', 1),
+            canonical.replace('"sha256":', '"sha256":"' + '0' * 64 + '","sha256":', 1),
+        ):
+            with self.subTest(ambiguous=ambiguous), self.assertRaisesRegex(ValueError, "duplicate member"):
+                EvidenceReference.from_json(ambiguous)
+
+    def test_deserialization_rejects_non_json_constants(self):
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(constant=constant), self.assertRaisesRegex(ValueError, "non-finite"):
+                ArtifactHash.from_json('{"sha256":"' + '0' * 64 + '","size_bytes":' + constant + '}')
+
+    def test_text_must_be_valid_unicode_for_canonical_utf8_serialization(self):
+        canonical = provenance().to_json()
+        with self.assertRaises(ValueError):
+            SourceProvenance.from_json(canonical.replace('operator-1', r'operator-\ud800'))
+        with self.assertRaises(ValueError):
+            SourceProvenance(ASSESSMENT, "tool", "scan-1", STAMP, "operator-\udfff")
+        multilingual = SourceProvenance(ASSESSMENT, "tool", "scan-1", STAMP, "opérateur 日本語")
+        self.assertEqual(SourceProvenance.from_json(multilingual.to_json()), multilingual)
+        self.assertEqual(multilingual.to_json().encode("utf-8").decode("utf-8"), multilingual.to_json())
+
 
 if __name__ == "__main__":
     unittest.main()
