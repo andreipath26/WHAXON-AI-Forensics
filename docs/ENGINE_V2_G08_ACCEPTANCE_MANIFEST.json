@@ -1,0 +1,74 @@
+{
+  "gate": "G08",
+  "title": "Exact release-candidate CI qualification",
+  "status": "OPEN",
+  "acceptance_requires_exact_candidate": true,
+  "candidate": {
+    "commit_sha": null,
+    "version": null,
+    "ci_run": null,
+    "workflow_run": null,
+    "artifact_digests": []
+  },
+  "evidence_categories": [
+    {
+      "id": "python_matrix",
+      "required": true,
+      "checks": [
+        "python_3_11",
+        "python_3_12",
+        "python_3_13",
+        "full_test_suite",
+        "ruff",
+        "mypy"
+      ]
+    },
+    {
+      "id": "packaging",
+      "required": true,
+      "checks": [
+        "wheel_build",
+        "sdist_build",
+        "sdist_content",
+        "clean_wheel_install",
+        "clean_sdist_install",
+        "optional_extras"
+      ]
+    },
+    {
+      "id": "browser",
+      "required": true,
+      "checks": [
+        "playwright_browser_suite",
+        "ui_route_matrix",
+        "control_accessibility"
+      ]
+    },
+    {
+      "id": "platform_service",
+      "required": true,
+      "checks": [
+        "linux_setup",
+        "headless_server",
+        "systemd_smoke",
+        "docker_smoke",
+        "worker_egress_smoke"
+      ]
+    },
+    {
+      "id": "release_identity",
+      "required": true,
+      "checks": [
+        "candidate_sha_matches_main",
+        "artifact_checksums_retained",
+        "skips_and_limits_recorded"
+      ]
+    }
+  ],
+  "limitations": [
+    "A historical green run does not qualify a later candidate.",
+    "Queued, skipped, draft, stale, or partial checks are not acceptance evidence.",
+    "Platform smoke is CI evidence and does not authorize production deployment.",
+    "No row may be marked accepted until exact candidate SHA, version, workflow run, artifact digests, and retained evidence are populated."
+  ]
+}
