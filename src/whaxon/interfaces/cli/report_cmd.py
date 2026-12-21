@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -190,16 +191,24 @@ def main(args=None):
                     sys.exit(1)
                 try:
                     envelope = json.loads(verify_path.read_text(encoding="utf-8"))
-                    if not isinstance(envelope, dict) or "payload" not in envelope or "integrity" not in envelope:
-                        print(_fail("Invalid whaxon report envelope: missing payload or integrity"), file=sys.stderr)
+                    integrity = envelope.get("integrity") if isinstance(envelope, dict) else None
+                    if (
+                        not isinstance(envelope, dict)
+                        or envelope.get("format") != "whaxon"
+                        or envelope.get("version") != 1
+                        or not isinstance(envelope.get("payload"), dict)
+                        or not isinstance(integrity, str)
+                        or not re.fullmatch(r"sha256:[0-9a-f]{64}", integrity)
+                    ):
+                        print(_fail("Invalid whaxon report envelope: expected format=whaxon, version=1, object payload, and sha256 integrity"), file=sys.stderr)
                         sys.exit(1)
                     canonical = json.dumps(envelope["payload"], default=str, sort_keys=True)
                     digest = "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-                    if digest == envelope["integrity"]:
+                    if digest == integrity:
                         print(_ok(f"Manifest integrity VERIFIED: {digest}"))
                         return
                     else:
-                        print(_fail(f"Manifest integrity TAMPERED: expected {envelope['integrity']}, got {digest}"), file=sys.stderr)
+                        print(_fail(f"Manifest integrity TAMPERED: expected {integrity}, got {digest}"), file=sys.stderr)
                         sys.exit(1)
                 except Exception as exc:
                     print(_fail(f"Verification failed: {exc}"), file=sys.stderr)

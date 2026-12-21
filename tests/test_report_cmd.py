@@ -114,6 +114,27 @@ def test_whaxon_envelope_integrity_matches_payload(tmp_path):
     assert env["integrity"] == expected
 
 
+@pytest.mark.parametrize("mutator", [
+    lambda env: env.update(format="json"),
+    lambda env: env.update(version=2),
+    lambda env: env.update(payload=[]),
+    lambda env: env.update(integrity="sha256:not-a-digest"),
+])
+def test_whaxon_verify_rejects_malformed_envelope_metadata(tmp_path, capsys, mutator):
+    _seed_job(tmp_path)
+    out = tmp_path / "eng.whaxon"
+    report_cmd.main(["--engagement", "default", "--data", str(tmp_path),
+                     "--format", "whaxon", "--out", str(out)])
+    envelope = json.loads(out.read_text())
+    mutator(envelope)
+    out.write_text(json.dumps(envelope), encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exc:
+        report_cmd.main(["--verify", str(out)])
+    assert exc.value.code == 1
+    assert "Invalid whaxon report envelope" in capsys.readouterr().err
+
+
 def test_jobs_filter_restricts_output(tmp_path):
     _seed_job(tmp_path, "j1")
     _seed_job(tmp_path, "j2")

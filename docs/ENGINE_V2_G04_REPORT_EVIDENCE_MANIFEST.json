@@ -1,0 +1,90 @@
+{
+  "schema_version": "whaxon.engine-v2.g04-report-evidence-manifest.v1",
+  "status": "open",
+  "evidence_status": "bounded_internal",
+  "purpose": "Machine-readable map of G04 report, evidence lifecycle, and recovery evidence.",
+  "limitations": [
+    "This manifest records source and regression coverage; it is not gate acceptance.",
+    "Internal tests do not establish independent audit anchoring, external evidence custody, or production recovery.",
+    "A complete report must remain explicit about partial, snapshot, and unqualified evidence states."
+  ],
+  "areas": [
+    {
+      "id": "report_generation_status",
+      "label": "Report generation and truthful completion status",
+      "sources": [
+        "src/whaxon/core/report.py",
+        "src/whaxon/core/report.html",
+        "src/whaxon/interfaces/cli/report_cmd.py"
+      ],
+      "tests": [
+        "tests/test_report.py",
+        "tests/test_report_cmd.py",
+        "tests/test_report_ergonomics.py",
+        "tests/test_web_ui_v2_report.py"
+      ],
+      "remaining": "Qualify complete report semantics against independently anchored evidence and supported deployment formats."
+    },
+    {
+      "id": "evidence_attachment_lifecycle",
+      "label": "Evidence attachment storage, cleanup, and typed HTTP contracts",
+      "sources": [
+        "src/whaxon/core/evidence_attachments.py",
+        "src/whaxon/interfaces/cli/evidence_cmd.py",
+        "src/whaxon/interfaces/web/server.py"
+      ],
+      "tests": [
+        "tests/test_evidence_cmd.py",
+        "tests/test_evidence_http_lifecycle.py",
+        "tests/test_web_evidence_contracts.py",
+        "tests/test_web_ui_v2_evidence.py"
+      ],
+      "remaining": "Complete independent custody, permissions, and deployment-environment qualification."
+    },
+    {
+      "id": "coverage_gap_disclosure",
+      "label": "Coverage gaps and unavailable evidence are disclosed in exports",
+      "sources": [
+        "src/whaxon/core/report.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/interfaces/cli/report_cmd.py"
+      ],
+      "tests": [
+        "tests/test_report_cmd.py",
+        "tests/test_workflow_mission_report.py",
+        "tests/test_workflow_report.py",
+        "tests/test_web_ui_v2_reports.py"
+      ],
+      "remaining": "Reconcile coverage semantics across all clients and validate omission/error states in supported browsers."
+    },
+    {
+      "id": "snapshot_backup_preservation",
+      "label": "Snapshot and backup preserve evidence and reject unsafe restore inputs",
+      "sources": [
+        "src/whaxon/core/state_snapshot.py",
+        "src/whaxon/core/store.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_e5_state_snapshot.py",
+        "tests/test_engine_v2_e5_backup_restore.py",
+        "tests/test_engine_v2_e3_audit_snapshot_anchor.py"
+      ],
+      "remaining": "Perform independent restore and disaster-recovery qualification on deployment-shaped data."
+    },
+    {
+      "id": "custody_and_audit_anchor",
+      "label": "Evidence integrity metadata and audit anchoring",
+      "sources": [
+        "src/whaxon/core/evidence_attachments.py",
+        "src/whaxon/core/state_snapshot.py",
+        "src/whaxon/core/store.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_semantic_evidence_identity.py",
+        "tests/test_engine_v2_e3_audit_snapshot_anchor.py",
+        "tests/test_engine_v2_e5_state_snapshot.py"
+      ],
+      "remaining": "Obtain independent review of custody and audit-anchor assumptions; internal hashes are not an external trust anchor."
+    }
+  ]
+}

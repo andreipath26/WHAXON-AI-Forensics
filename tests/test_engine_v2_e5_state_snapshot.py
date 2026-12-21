@@ -89,6 +89,36 @@ def test_e5_snapshot_rejects_symlink_and_never_overwrites_state(tmp_path):
         restore_offline_snapshot(tmp_path / "snapshot", original)
 
 
+def test_e5_snapshot_rejects_symlinked_roots_and_destinations(tmp_path):
+    original = tmp_path / "original"
+    original.mkdir()
+    _make_state(original)
+    snapshot = tmp_path / "snapshot"
+    create_offline_snapshot(original, snapshot)
+
+    state_alias = tmp_path / "state-alias"
+    state_alias.symlink_to(original, target_is_directory=True)
+    with pytest.raises(ValueError, match="state directory must not be a symlink"):
+        create_offline_snapshot(state_alias, tmp_path / "state-copy")
+
+    snapshot_alias = tmp_path / "snapshot-alias"
+    snapshot_alias.symlink_to(snapshot, target_is_directory=True)
+    with pytest.raises(ValueError, match="snapshot directory must not be a symlink"):
+        verify_offline_snapshot(snapshot_alias)
+    with pytest.raises(ValueError, match="snapshot directory must not be a symlink"):
+        restore_offline_snapshot(snapshot_alias, tmp_path / "restored")
+
+    destination_alias = tmp_path / "destination-alias"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    destination_alias.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match="destination must not be a symlink"):
+        create_offline_snapshot(original, destination_alias)
+    with pytest.raises(ValueError, match="restore destination must not be a symlink"):
+        restore_offline_snapshot(snapshot, destination_alias)
+    assert not (outside / "whaxon.db").exists()
+
+
 def test_e5_snapshot_refuses_destination_hidden_under_symlink_parent(tmp_path):
     original = tmp_path / "original"
     original.mkdir()

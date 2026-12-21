@@ -21,6 +21,24 @@ _DB = "whaxon.db"
 _SIDECARS = {"whaxon.db-wal", "whaxon.db-shm", "whaxon.db-journal"}
 
 
+def _require_directory_root(path: Path, label: str) -> None:
+    """Reject symlinked snapshot roots before any recursive traversal.
+
+    `_inventory` rejects symlinks below a root, but a symlink *as the root*
+    itself is not returned by `Path.rglob`.  Accepting one would let a caller
+    silently verify or restore a different directory than the path they
+    supplied.  Check the directory entry first, before resolving it.
+    """
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError as exc:
+        raise ValueError(f"{label} directory is missing") from exc
+    if stat.S_ISLNK(mode):
+        raise ValueError(f"{label} directory must not be a symlink")
+    if not stat.S_ISDIR(mode):
+        raise ValueError(f"{label} must be a directory")
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -98,6 +116,7 @@ def _read_manifest(path: Path) -> tuple[dict, str]:
 def verify_offline_snapshot(snapshot: Path, *, expected_manifest_sha256: str | None = None) -> dict:
     """Check every copied file against its manifest; not an external signature."""
     snapshot = Path(snapshot)
+    _require_directory_root(snapshot, "snapshot")
     files = _inventory(snapshot)
     manifest_path = files.pop(_MANIFEST, None)
     if manifest_path is None:
@@ -132,8 +151,13 @@ def create_offline_snapshot(state_dir: Path, destination: Path) -> dict:
     This is OFFLINE-only. Stop both the web and workflow-worker services and
     independently preserve the returned manifest digest before use.
     """
-    state_dir = Path(state_dir).resolve(strict=True)
-    destination = Path(destination).resolve(strict=False)
+    state_dir = Path(state_dir)
+    _require_directory_root(state_dir, "state")
+    state_dir = state_dir.resolve(strict=True)
+    destination = Path(destination)
+    if destination.is_symlink():
+        raise ValueError("destination must not be a symlink")
+    destination = destination.resolve(strict=False)
     if not state_dir.is_dir() or not (state_dir / _DB).is_file():
         raise ValueError("state directory or workflow database missing")
     if destination.exists() or destination == state_dir or state_dir in destination.parents:
@@ -190,6 +214,7 @@ def restore_offline_snapshot(snapshot: Path, destination: Path, *,
                              expected_manifest_sha256: str | None = None) -> dict:
     """Restore a verified snapshot into a new directory, never overwrite state."""
     snapshot = Path(snapshot)
+    _require_directory_root(snapshot, "snapshot")
     verified = verify_offline_snapshot(
         snapshot, expected_manifest_sha256=expected_manifest_sha256,
     )
@@ -200,7 +225,10 @@ def restore_offline_snapshot(snapshot: Path, destination: Path, *,
     expected_files = manifest["sha256"]
 
     snapshot = snapshot.resolve(strict=True)
-    destination = Path(destination).resolve(strict=False)
+    destination = Path(destination)
+    if destination.is_symlink():
+        raise ValueError("restore destination must not be a symlink")
+    destination = destination.resolve(strict=False)
     if destination.exists() or destination == snapshot or snapshot in destination.parents:
         raise ValueError("restore destination must be new and outside snapshot")
     destination.parent.mkdir(parents=True, exist_ok=True)
