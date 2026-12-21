@@ -71,6 +71,7 @@ class WorkflowScreen(Screen):
             yield Button("Submit approved plan", id="workflow-submit", disabled=True)
             yield Button("Refresh request", id="workflow-request-refresh", disabled=True)
             yield Button("Cancel request", id="workflow-cancel", disabled=True)
+            yield Button("Cancel plan", id="workflow-plan-cancel", disabled=True)
             yield Button("Back", id="workflow-back")
         yield Static("Loading Engine V2 missions…", id="workflow-status")
         yield Footer()
@@ -282,6 +283,7 @@ class WorkflowScreen(Screen):
         log.write(f"Recorded approval(s): {len(approvals)}")
         self.query_one("#workflow-approve", Button).disabled = not bool(plan.tasks)
         self.query_one("#workflow-submit", Button).disabled = not bool(plan.tasks)
+        self.query_one("#workflow-plan-cancel", Button).disabled = False
         self._say("Plan loaded. Select a task to review its exact binding before approval.")
 
     @on(DataTable.RowSelected, "#workflow-requests")
@@ -395,6 +397,21 @@ class WorkflowScreen(Screen):
             self._refresh_request_status()
         except (TypeError, ValueError, RuntimeError) as exc:
             self._say(f"Cancellation request failed: {exc}", error=True)
+
+    @on(Button.Pressed, "#workflow-plan-cancel")
+    def _cancel_plan(self) -> None:
+        if not self.plan_id:
+            self._say("Choose a persisted plan before cancelling it.", error=True)
+            return
+        try:
+            cancelled = self.app.core.cancel_workflow_plan(self.plan_id)
+            self._load_plan_details()
+            self._say(
+                f"Plan {self.plan_id} cancellation recorded; "
+                f"tasks closed: {cancelled}. External effects remain subject to reconciliation."
+            )
+        except (TypeError, ValueError, RuntimeError) as exc:
+            self._say(f"Plan cancellation failed: {exc}", error=True)
 
     @on(Button.Pressed, "#workflow-back")
     def _back(self) -> None:
