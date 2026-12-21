@@ -1581,6 +1581,24 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         except (ValueError, TypeError) as exc:
             return jsonify({"error": str(exc)}), 400
 
+    @app.post("/api/v2/workflows/<plan_id>/attempts/<attempt_id>/recover-provider-result")
+    def workflow_v2_recover_provider_result(plan_id, attempt_id):
+        """Recover only the exact durable provider result for one attempt.
+
+        This is the attempt-scoped HTTP counterpart to the headless
+        ``recover-provider-result`` command.  Recovery derives the result from
+        the persisted provider job; accepting a caller-supplied result here
+        would defeat the identity and evidence checks in Core.
+        """
+        if request.get_data(cache=False, as_text=True).strip():
+            return jsonify({"error": "request body must be empty"}), 400
+        try:
+            return jsonify(core.recover_workflow_attempt_from_provider_job(
+                plan_id, attempt_id,
+            ))
+        except (ValueError, TypeError) as exc:
+            return jsonify({"error": str(exc)}), 400
+
     @app.get("/api/v2/workflows/<plan_id>/event-inbox")
     def workflow_v2_event_inbox(plan_id):
         consumer = request.args.get("consumer", "")
