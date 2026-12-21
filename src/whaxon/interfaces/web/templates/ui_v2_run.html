@@ -1135,7 +1135,15 @@
     } catch (error) {
       v2CapabilitySelect.replaceChildren(new Option("Provider inventory unavailable", ""));
       v2CapabilitySelect.disabled = true;
-      if (v2ProviderInventory) v2ProviderInventory.textContent = "Provider inventory unavailable: " + error.message;
+      if (v2ProviderInventory) {
+        v2ProviderInventory.textContent = "Provider inventory unavailable: " + error.message;
+        // The inventory is inside a collapsed details element in the normal
+        // layout. Open it on failure so the fail-closed reason is visible and
+        // available to assistive/browser checks rather than hidden behind the
+        // disclosure control.
+        const details = v2ProviderInventory.closest("details");
+        if (details) details.open = true;
+      }
       if (v2CreateButton) v2CreateButton.disabled = true;
       v2AuthoringSay("Could not load V2 providers: " + error.message, true);
       v2SetControls();
