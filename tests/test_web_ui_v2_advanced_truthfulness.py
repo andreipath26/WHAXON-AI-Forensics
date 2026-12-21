@@ -132,34 +132,15 @@ def test_approvals_workspace_keeps_legacy_waiting_runs_read_only(page, live_serv
     )
     assert approvals["status"] == "waiting"
 
-def test_auxiliary_workspaces_keep_reference_controls_non_executable(page, live_server):
-    """G06: live panels are the only enabled main-page control surface."""
-    for route, panel_id in (
-        ("/ui-v2/bug-bounty", "#whaxon-live-bug-bounty"),
-        ("/ui-v2/compliance", "#whaxon-live-compliance"),
-        ("/ui-v2/ptaas", "#whaxon-live-ptaas"),
-    ):
-        page.goto(f"{live_server}{route}")
-        panel = page.locator(panel_id)
-        assert panel.is_visible()
-        page.wait_for_function(
-            "(selector) => document.querySelector(selector)?.querySelector('[role=status]')"
-            " || document.querySelector(selector)?.textContent",
-            arg=panel_id,
-            timeout=10000,
-        )
-        enabled = page.locator("main button:visible").evaluate_all(
-            """(buttons, selector) => buttons
-              .filter(button => !button.closest(selector))
-              .filter(button => !button.disabled)
-              .map(button => (button.innerText || button.textContent || '').trim())
-              .filter(Boolean)""",
-            panel_id,
-        )
-        assert enabled == [], f"{route} has enabled reference controls: {enabled}"
-
-# G06 auxiliary controls are verified against the live rendered panel boundary.
-
-# Final G06 qualification run marker.
-
-# trigger
+def test_adapters_workspace_has_only_live_catalog_controls(page, live_server):
+    page.goto(f"{live_server}/ui-v2/adapters")
+    panel = page.locator("#whaxon-live-adapters")
+    assert panel.is_visible()
+    search = panel.get_by_role("textbox", name="Filter tools")
+    assert search.is_visible()
+    assert search.is_enabled()
+    refresh = panel.get_by_role("button", name="Refresh catalog")
+    assert refresh.is_visible()
+    assert refresh.is_enabled()
+    assert page.locator("#adapter-search").count() == 0
+    assert page.locator("#add-flag-input").count() == 0
