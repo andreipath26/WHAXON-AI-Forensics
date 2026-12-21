@@ -159,3 +159,5 @@ def test_auxiliary_workspaces_keep_reference_controls_non_executable(page, live_
         assert enabled == [], f"{route} has enabled reference controls: {enabled}"
 
 # G06 auxiliary controls are verified against the live rendered panel boundary.
+
+# Final G06 qualification run marker.
