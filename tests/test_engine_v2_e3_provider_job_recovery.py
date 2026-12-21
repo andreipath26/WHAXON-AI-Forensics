@@ -283,6 +283,29 @@ def test_recovery_api_does_not_accept_caller_supplied_results(tmp_path):
     assert accepted.status_code == 200
     assert accepted.get_json()["automatic_replay"] is False
 
+
+def test_recovery_api_has_attempt_scoped_cli_parity_endpoint(tmp_path):
+    from whaxon.interfaces.web.server import AsyncRunner, JobRegistry, create_app
+
+    core, _, attempt_id = _uncertain_catalog_attempt(tmp_path)
+    client = create_app(core, JobRegistry(core), AsyncRunner(core)).test_client()
+
+    response = client.post(
+        f"/api/v2/workflows/p/attempts/{attempt_id}/recover-provider-result",
+    )
+    assert response.status_code == 200
+    assert response.get_json()["task_status"] == "succeeded"
+    assert response.get_json()["provider_execution_id"] == attempt_id
+
+    # Recovery is derived from the durable provider job, never from a result
+    # supplied by the caller.
+    rejected = client.post(
+        f"/api/v2/workflows/p/attempts/{attempt_id}/recover-provider-result",
+        json={"result": {"status": "success"}},
+    )
+    assert rejected.status_code == 400
+    assert rejected.get_json() == {"error": "request body must be empty"}
+
     rejected = client.post("/api/v2/workflows/p/reconcile", json={
         "attempt_id": attempt_id, "recover_provider_result": True,
         "result": {"status": "success"},
