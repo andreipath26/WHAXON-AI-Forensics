@@ -1,0 +1,6 @@
+area,label,status,evidence_status,remaining
+authorization_entrypoints,"Authorization entry points and fail-closed services",open,bounded_internal,"Complete caller and cross-transport authorization parity."
+target_identity_redirects,"Target identity, DNS pinning, and redirect boundaries",open,bounded_internal,"Qualify all supported secondary-request and target forms on approved hosts."
+network_isolation,"Provider egress, environment, and network isolation",open,bounded_internal,"Map and qualify provider-specific secondary traffic and host enforcement."
+lifecycle_races,"Ownership, revocation, cancellation, and descendant fencing",open,bounded_internal,"Extend race coverage across all supported clients and session/pivot paths."
+ai_policy_boundary,"AI proposal and human authorization boundary",open,bounded_internal,"Retain inert proposal semantics while completing client parity."

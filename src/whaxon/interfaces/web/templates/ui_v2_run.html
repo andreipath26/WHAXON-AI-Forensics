@@ -1036,7 +1036,7 @@
       const [manifests, inventory] = await Promise.all([
         api("/api/v2/capabilities"), api("/api/v2/providers"),
       ]);
-      if (!Array.isArray(manifests) || !Array.isArray(inventory)) {
+      if (!Array.isArray(manifests) || !v2IsTrustedProviderInventory(inventory)) {
         throw new Error("The server returned an invalid provider inventory.");
       }
       v2ProvidersByCapability = new Map();
@@ -1135,11 +1135,46 @@
     } catch (error) {
       v2CapabilitySelect.replaceChildren(new Option("Provider inventory unavailable", ""));
       v2CapabilitySelect.disabled = true;
-      if (v2ProviderInventory) v2ProviderInventory.textContent = "Provider inventory unavailable: " + error.message;
+      if (v2ProviderInventory) {
+        v2ProviderInventory.textContent = "Provider inventory unavailable: " + error.message;
+        // The inventory is inside a collapsed details element in the normal
+        // layout. Open it on failure so the fail-closed reason is visible and
+        // available to assistive/browser checks rather than hidden behind the
+        // disclosure control.
+        const details = v2ProviderInventory.closest("details");
+        if (details) details.open = true;
+      }
       if (v2CreateButton) v2CreateButton.disabled = true;
       v2AuthoringSay("Could not load V2 providers: " + error.message, true);
       v2SetControls();
     }
+  }
+  // Provider inventory is a trust boundary: malformed or ambiguous rows must
+  // never become selectable UI state. Keep this deliberately narrower than a
+  // full schema validator; the API owns semantic validation, while the UI
+  // verifies the fields it uses to advertise execution readiness.
+  function v2IsTrustedProviderInventory(inventory) {
+    if (!Array.isArray(inventory)) return false;
+    const identities = new Set();
+    const requiredStrings = [
+      "capability_id", "provider_id", "provider_version", "manifest_fingerprint",
+    ];
+    const optionalBooleans = [
+      "registered", "installed", "adapter_registered", "executable", "selected_for_execution",
+    ];
+    for (const item of inventory) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+      if (requiredStrings.some(key => typeof item[key] !== "string" || !item[key].trim())) return false;
+      if (optionalBooleans.some(key => key in item && typeof item[key] !== "boolean")) return false;
+      if ("readiness" in item && (typeof item.readiness !== "string" || !item.readiness.trim())) return false;
+      if ("reason" in item && typeof item.reason !== "string") return false;
+      if ("registered_wordlist_ids" in item && (!Array.isArray(item.registered_wordlist_ids) ||
+          item.registered_wordlist_ids.some(value => typeof value !== "string" || !value.trim()))) return false;
+      const identity = item.capability_id + "::" + item.provider_id;
+      if (identities.has(identity)) return false;
+      identities.add(identity);
+    }
+    return true;
   }
   function v2NewId(prefix) {
     const cryptoApi = globalThis.crypto;

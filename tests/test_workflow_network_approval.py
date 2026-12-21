@@ -144,6 +144,64 @@ def test_approval_queue_includes_low_impact_network_candidates_only(tmp_path):
     assert all("permissions_json" not in item and "plan_json" not in item for item in candidates)
 
 
+def test_approval_queue_exposes_provider_readiness_without_granting_execution(
+    tmp_path, monkeypatch,
+):
+    """Consent review shows live readiness but never treats it as approval."""
+    core = Core(tmp_path)
+    core.create_mission("readiness-queue", "Review provider readiness boundary")
+    capability_id = "fixture.readiness_network"
+    manifest = CapabilityManifest(
+        capability_id=capability_id,
+        provider_id="fixture.readiness-provider",
+        provider_version="1.0.0",
+        transports=("local_process",),
+        target_types=("hostname",),
+        side_effects=("network_traffic",),
+        impact="low",
+    )
+    task = WorkflowTask(
+        id="readiness-task", capability_id=capability_id,
+        target="example.test", impact="low",
+    )
+    core.capabilities.register(manifest)
+    core.save_workflow_plan(
+        "readiness-plan", WorkflowPlan(
+            "readiness-queue", (task,), metadata={
+                "provider_bindings": {
+                    task.id: {
+                        "provider_id": manifest.provider_id,
+                        "manifest_fingerprint": manifest.fingerprint,
+                    },
+                },
+            },
+        ),
+    )
+    monkeypatch.setattr(core.providers, "inventory", lambda: [{
+        "capability_id": capability_id,
+        "provider_id": manifest.provider_id,
+        "selected_for_execution": True,
+        "executable": False,
+        "readiness": "registered",
+        "reason": "tool_or_required_data_not_installed",
+    }])
+
+    item = core.workflow_approval_queue(limit=10)[0]
+    assert item["provider_execution_ready"] is False
+    assert item["provider_readiness"] == "registered"
+    assert item["provider_readiness_reason"] == "tool_or_required_data_not_installed"
+    assert item["approval_valid"] is False
+
+    # Readiness is an execution gate, not a substitute for exact consent.
+    assert core.grant_workflow_approval(
+        "readiness-plan", task.id, "readiness-approval", "operator",
+        expires_at=time.time() + 3600,
+    )
+    item = core.workflow_approval_queue(limit=10)[0]
+    assert item["approval_valid"] is True
+    assert item["provider_execution_ready"] is False
+
+
 
 @pytest.mark.parametrize(
     ("scope_mode", "expected_method"),

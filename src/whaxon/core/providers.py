@@ -2707,6 +2707,20 @@ class BoundProviderRouter:
                     "reason": live.get("reason", "live_readiness_unreported"),
                     "installed": live.get("installed") is True,
                     "executable": live.get("executable") is True,
+                    # Preserve the qualification boundary in the client-facing
+                    # projection.  Inventory already distinguishes binary
+                    # presence from qualification; dropping these fields here
+                    # made API/CLI/UI consumers unable to make the same safe
+                    # decision as the provider inventory.
+                    "qualification_status": live.get(
+                        "qualification_status", "not_qualified",
+                    ),
+                    "readiness_basis": live.get(
+                        "readiness_basis", "live_readiness_unreported",
+                    ),
+                    "smoke_tested": live.get("smoke_tested") is True,
+                    "lab_validated": live.get("lab_validated") is True,
+                    "end_to_end_verified": live.get("end_to_end_verified") is True,
                     "authorization_required": True,
                     "execution_enabled_by_audit": False,
                 })

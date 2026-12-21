@@ -1,0 +1,93 @@
+{
+  "schema_version": "whaxon.engine-v2.g02-qualification-manifest.v1",
+  "status": "open",
+  "evidence_status": "bounded_internal",
+  "purpose": "Machine-readable map of G02 authorization and execution evidence.",
+  "limitations": [
+    "This manifest records source and regression coverage; it is not gate acceptance.",
+    "Passing internal tests does not prove external-target qualification or production deployment safety.",
+    "Metasploit/session/pivot parity, cross-transport coverage, and independent review remain open."
+  ],
+  "areas": [
+    {
+      "id": "authorization_entrypoints",
+      "label": "Authorization entry points and fail-closed services",
+      "sources": [
+        "src/whaxon/core/providers.py",
+        "src/whaxon/core/scheduler.py",
+        "src/whaxon/interfaces/web/server.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_g02_authorization_boundaries.py",
+        "tests/test_engine_v2_legacy_callsite_inventory.py",
+        "tests/test_web_auth_fail_closed.py",
+        "tests/test_scope_failclosed.py"
+      ],
+      "remaining": "Complete caller and cross-transport authorization parity."
+    },
+    {
+      "id": "target_identity_redirects",
+      "label": "Target identity, DNS pinning, and redirect boundaries",
+      "sources": [
+        "src/whaxon/core/target_identity.py",
+        "src/whaxon/core/scope.py",
+        "src/whaxon/core/redirect_recon_v2.py",
+        "src/whaxon/core/dns_full_v2.py"
+      ],
+      "tests": [
+        "tests/test_target_identity.py",
+        "tests/test_dns_full_v2.py",
+        "tests/test_engine_v2_g02_redirect_storage.py",
+        "tests/test_redirect_recon_v2.py"
+      ],
+      "remaining": "Qualify all supported secondary-request and target forms on approved hosts."
+    },
+    {
+      "id": "network_isolation",
+      "label": "Provider egress, environment, and network isolation",
+      "sources": [
+        "src/whaxon/core/provider_egress_broker.py",
+        "src/whaxon/core/provider_authorization_ipc.py",
+        "src/whaxon/core/network_confinement.py",
+        "src/whaxon/core/runner.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_provider_egress_broker.py",
+        "tests/test_engine_v2_provider_proxy_isolation.py",
+        "tests/test_engine_v2_provider_channel_binding.py",
+        "tests/test_engine_v2_provider_standalone_sandbox.py"
+      ],
+      "remaining": "Map and qualify provider-specific secondary traffic and host enforcement."
+    },
+    {
+      "id": "lifecycle_races",
+      "label": "Ownership, revocation, cancellation, and descendant fencing",
+      "sources": [
+        "src/whaxon/core/workflow.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/scheduler.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_g02_concurrent_dispatch_fence.py",
+        "tests/test_engine_v2_g02_lifecycle.py",
+        "tests/test_engine_v2_g02_pr310_finalization.py"
+      ],
+      "remaining": "Extend race coverage across all supported clients and session/pivot paths."
+    },
+    {
+      "id": "ai_policy_boundary",
+      "label": "AI proposal and human authorization boundary",
+      "sources": [
+        "src/whaxon/ai/providers/llm.py",
+        "src/whaxon/core/ai_bridge.py",
+        "src/whaxon/core/workflow_proposals.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_g02_ai_authorization_races.py",
+        "tests/test_ai_boundary.py",
+        "tests/test_engine_v2_provider_planner_disclosure_gate.py"
+      ],
+      "remaining": "Retain inert proposal semantics while completing client parity."
+    }
+  ]
+}
