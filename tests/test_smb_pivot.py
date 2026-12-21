@@ -229,6 +229,30 @@ def _pivot_runner(route, session_lookup):
     return runner
 
 
+def test_run_tool_persists_pivot_binding_witness_before_effect():
+    route = Route(
+        target_host="10.0.0.7", target_port=80, local_port=18080,
+        via_session="3", session_host="10.0.0.5",
+    )
+    runner = _pivot_runner(
+        route, lambda _sid: {"status": "open", "host": "10.0.0.5"},
+    )
+    captured = {}
+
+    async def fake_run_process(**kwargs):
+        captured.update(kwargs)
+        return kwargs["job_id"]
+
+    runner._run_process = fake_run_process
+    result = asyncio.run(runner.run_tool("nikto", "10.0.0.7", timeout_s=5.0))
+
+    assert result == captured["job_id"]
+    witness = captured["effect_witness"]
+    assert '"kind":"pivot_binding"' in witness
+    assert '"via_session":"3"' in witness
+    assert '"local_port":18080' in witness
+
+
 @pytest.mark.parametrize(
     "route",
     [

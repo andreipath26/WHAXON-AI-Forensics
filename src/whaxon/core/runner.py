@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shlex
 import signal
@@ -449,6 +450,7 @@ class ToolRunner:
         extra_readonly_paths: Sequence[str] = (),
         sensitive_output_handler=None,
         outfile_handler=None,
+        effect_witness: str | None = None,
     ) -> str:
         """High-level: run a catalog tool against a target.
 
@@ -560,6 +562,17 @@ class ToolRunner:
             )
             if current_binding != pivot_binding:
                 raise ValueError("pivot route or session changed before process creation")
+        pivot_witness = None
+        if pivot_binding is not None:
+            pivot_witness = json.dumps({
+                "kind": "pivot_binding",
+                "target_host": pivot_binding[0],
+                "target_port": pivot_binding[1],
+                "local_port": pivot_binding[2],
+                "via_session": pivot_binding[3],
+                "stored_session_host": pivot_binding[4],
+                "live_session_host": pivot_binding[5],
+            }, sort_keys=True, separators=(",", ":"))
         network_lease = None
         try:
             try:
@@ -587,6 +600,7 @@ class ToolRunner:
                     extra_readonly_paths=extra_readonly_paths,
                     sensitive_output_handler=sensitive_output_handler,
                     outfile_handler=outfile_handler,
+                    effect_witness=pivot_witness,
                 )
 
             except _PinnedScopeDenied as exc:
@@ -1634,6 +1648,13 @@ class ToolRunner:
         if job_id is None:
             job_id = uuid.uuid4().hex[:12]
         self._bus.publish(JobStarted(job_id=job_id, tool_id=tool_id, target=target, lease_token=lease_token))
+        if effect_witness:
+            self._bus.publish(JobOutput(
+                job_id=job_id,
+                stream="metadata",
+                line="[runner] " + effect_witness,
+                lease_token=lease_token,
+            ))
         start = time.monotonic()
 
         sandbox_argv: Sequence[str] = ()
