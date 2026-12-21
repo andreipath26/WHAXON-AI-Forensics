@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 
 from whaxon.core import Core
-from whaxon.core.evidence_attachments import store_evidence_attachment
+from whaxon.core.evidence_attachments import attachment_digest, store_evidence_attachment
 
 
 def _copy_manual_file(data_dir: Path, job_id: str, source: Path) -> Path:
@@ -198,9 +198,11 @@ def main(args: list[str] | None = None) -> None:
             dest = None
             try:
                 dest = _copy_manual_file(data_dir, job_id, add_file)
+                sha256, size_bytes = attachment_digest(dest)
                 seq = core.store.add_evidence(
                     job_id, "file", add_file.name,
                     path=str(dest.relative_to(data_dir.resolve())), note=note,
+                    sha256=sha256, size_bytes=size_bytes,
                 )
             except Exception as exc:
                 if dest is not None:

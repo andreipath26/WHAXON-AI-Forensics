@@ -7,6 +7,7 @@ operator, while failures and unsafe paths must not expose the data directory.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 
 import pytest
@@ -45,6 +46,8 @@ def test_file_evidence_round_trip_and_delete_removes_attachment(evidence_app):
     record = core.store.list_evidence("http-evidence-job")[0]
     assert record["seq"] == seq
     assert record["name"] == "response.txt"
+    assert record["sha256"] == hashlib.sha256(b"captured response\n").hexdigest()
+    assert record["size_bytes"] == len(b"captured response\n")
     attachment = core.data_dir / record["path"]
     assert attachment.is_file()
     assert attachment.read_bytes() == b"captured response\n"
@@ -58,6 +61,23 @@ def test_file_evidence_round_trip_and_delete_removes_attachment(evidence_app):
     assert removed.get_json() == {"ok": True}
     assert not attachment.exists()
     assert core.store.list_evidence("http-evidence-job") == []
+
+
+def test_download_rejects_tampered_attachment(evidence_app):
+    app, core = evidence_app
+    client = app.test_client()
+    uploaded = client.post(
+        "/api/jobs/http-evidence-job/evidence",
+        data={"file": (io.BytesIO(b"original"), "proof.txt")},
+        content_type="multipart/form-data",
+    )
+    assert uploaded.status_code == 201
+    record = core.store.list_evidence("http-evidence-job")[0]
+    attachment = core.data_dir / record["path"]
+    attachment.write_bytes(b"tampered")
+    response = client.get(f"/api/jobs/http-evidence-job/evidence/{record['seq']}/download")
+    assert response.status_code == 409
+    assert response.get_json() == {"error": "evidence integrity check failed"}
 
 
 def test_failed_metadata_write_leaves_no_orphan_upload(evidence_app, monkeypatch):

@@ -2108,7 +2108,10 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         staged = None
         dest = None
         try:
-            from whaxon.core.evidence_attachments import store_evidence_attachment
+            from whaxon.core.evidence_attachments import (
+                attachment_digest,
+                store_evidence_attachment,
+            )
 
             root = Path(registry.core.data_dir).resolve(strict=True)
             fd, staged_name = tempfile.mkstemp(prefix=".evidence-upload-", dir=root)
@@ -2119,10 +2122,12 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 os.fsync(staged_file.fileno())
             dest = store_evidence_attachment(root, job_id, staged)
             relative_path = str(dest.relative_to(root))
+            sha256, size_bytes = attachment_digest(dest)
             seq = registry.core.store.add_evidence(
                 job_id, "file", safe_name,
                 path=relative_path,
-                note=request.form.get("note", "")[:10000])
+                note=request.form.get("note", "")[:10000],
+                sha256=sha256, size_bytes=size_bytes)
         except Exception:
             try:
                 if dest is not None:
@@ -2172,6 +2177,8 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.get("/api/jobs/<job_id>/evidence/<int:seq>/download")
     def download_evidence(job_id: str, seq: int):
         from flask import send_file
+
+        from whaxon.core.evidence_attachments import attachment_digest
         if not registry.core.store.get(job_id):
             return {"error": "job not found"}, 404
         items = registry.core.store.list_evidence(job_id)
@@ -2189,6 +2196,16 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             return {"error": "file missing"}, 404
         if not stat.S_ISREG(file_mode):
             return {"error": "file missing"}, 404
+        if item.get("sha256") is not None:
+            try:
+                actual_sha256, actual_size = attachment_digest(full)
+            except (OSError, ValueError):
+                return {"error": "file missing"}, 404
+            if actual_sha256 != item.get("sha256") or (
+                item.get("size_bytes") is not None and actual_size != item.get("size_bytes")
+            ):
+                app.logger.error("Evidence integrity mismatch for job %s seq %s", job_id, seq)
+                return {"error": "evidence integrity check failed"}, 409
         # Open with O_NOFOLLOW so a replacement symlink cannot be followed
         # between validation and response construction.
         flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
