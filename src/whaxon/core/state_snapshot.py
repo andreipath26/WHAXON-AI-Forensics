@@ -176,6 +176,10 @@ def create_offline_snapshot(state_dir: Path, destination: Path) -> dict:
                 continue
             target = stage / name
             target.parent.mkdir(parents=True, exist_ok=True)
+            # State can contain encrypted sensitive-evidence roots. Never
+            # recreate nested directories with the platform's default umask;
+            # every restored/snapshotted directory is operator-private.
+            target.parent.chmod(0o700)
             # Stream large evidence instead of loading it entirely into RAM.
             _copy_verified_file(source, target, display_name=name)
             target.chmod(0o600)
@@ -242,6 +246,7 @@ def restore_offline_snapshot(snapshot: Path, destination: Path, *,
         for name, source in entries.items():
             target = stage / name
             target.parent.mkdir(parents=True, exist_ok=True)
+            target.parent.chmod(0o700)
             # Stream large evidence instead of loading it entirely into RAM.
             _copy_verified_file(source, target, expected_files[name], display_name=name)
             target.chmod(0o600)
