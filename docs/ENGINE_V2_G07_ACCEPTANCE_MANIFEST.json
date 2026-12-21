@@ -1,0 +1,81 @@
+{
+  "gate": "G07",
+  "title": "Installation and deployment qualification",
+  "status": "OPEN",
+  "acceptance_requires_exact_candidate": true,
+  "candidate": {
+    "commit_sha": null,
+    "version": null,
+    "ci_run": null,
+    "artifact_sha256": null
+  },
+  "evidence_categories": [
+    {
+      "id": "clean_install",
+      "required": true,
+      "checks": [
+        "wheel_install",
+        "sdist_install",
+        "core_install",
+        "extras_install",
+        "catalog_and_payload_resources"
+      ]
+    },
+    {
+      "id": "upgrade",
+      "required": true,
+      "checks": [
+        "supported_upgrade",
+        "same_version_reinstall",
+        "preserve_catalog_scope_and_history",
+        "rollback_or_no_partial_state"
+      ]
+    },
+    {
+      "id": "platform_service",
+      "required": true,
+      "checks": [
+        "supported_platform_detection",
+        "systemd_start_restart",
+        "docker_start_restart",
+        "headless_server_start"
+      ]
+    },
+    {
+      "id": "offline_partial_failure",
+      "required": true,
+      "checks": [
+        "offline_install_behavior",
+        "dependency_failure_is_audited",
+        "no_published_partial_install",
+        "doctor_reports_actionable_state"
+      ]
+    },
+    {
+      "id": "secrets",
+      "required": true,
+      "checks": [
+        "secret_permissions",
+        "no_secret_leakage_in_logs_or_reports",
+        "tls_or_explicit_loopback_boundary"
+      ]
+    },
+    {
+      "id": "backup_restore",
+      "required": true,
+      "checks": [
+        "full_state_backup",
+        "external_manifest_anchor",
+        "mutation_rejection",
+        "interruption_cleanup",
+        "isolated_restore_and_queue_reconciliation"
+      ]
+    }
+  ],
+  "limitations": [
+    "CI staging is not deployment-host authorization.",
+    "A source declaration or static service test does not prove a successful host installation.",
+    "Offline restore evidence must retain an independently stored manifest digest.",
+    "No row may be marked accepted until the exact candidate SHA, CI run, artifact digest and retained evidence location are populated."
+  ]
+}
