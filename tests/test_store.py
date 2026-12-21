@@ -58,6 +58,30 @@ def test_evidence_crud(store):
     assert len(store.list_evidence("e1")) == 2
     assert store.remove_evidence("e1", seq) is True
 
+def test_evidence_rejects_orphan_and_malformed_records(store):
+    with pytest.raises(KeyError):
+        store.add_evidence("missing", "note", "n")
+    store.create("valid")
+    with pytest.raises(ValueError):
+        store.add_evidence("valid", "", "n")
+    with pytest.raises(TypeError):
+        store.add_evidence("valid", "note", "n", note=object())
+
+def test_evidence_cannot_be_removed_after_workflow_seal(store):
+    store.create("sealed")
+    seq = store.add_evidence("sealed", "note", "n", note="immutable")
+    connection = store._conn()
+    try:
+        connection.execute(
+            "INSERT INTO workflow_evidence_seals "
+            "(attempt_id,job_id,digest,sealed_at) VALUES (?,?,?,?)",
+            ("attempt", "sealed", "digest", time.time()),
+        )
+    finally:
+        connection.close()
+    with pytest.raises(ValueError, match="sealed"):
+        store.remove_evidence("sealed", seq)
+
 def test_concurrent_writes(store):
     def worker(jid):
         store.create(jid)

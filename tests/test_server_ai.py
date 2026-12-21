@@ -11,6 +11,7 @@ and the store's ai_runs table. We do not wait for the executor to finish.
 """
 from __future__ import annotations
 
+import io
 import json
 from types import SimpleNamespace
 
@@ -308,6 +309,66 @@ def test_evidence_download_note_returns_404(tmp_path, monkeypatch):
     seq = r.get_json()["seq"]
     d = app.test_client().get(f"/api/jobs/j1/evidence/{seq}/download")
     assert d.status_code == 404
+
+
+def test_evidence_file_upload_download_and_delete_uses_private_attachment(tmp_path, monkeypatch):
+    app, core = _make_app(tmp_path, monkeypatch)
+    _seed_job(core, "j1")
+    response = app.test_client().post(
+        "/api/jobs/j1/evidence",
+        data={"file": (io.BytesIO(b"captured output\n"), "../report.txt")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 201
+    seq = response.get_json()["seq"]
+    item = core.store.list_evidence("j1")[0]
+    assert item["name"] == "report.txt"
+    stored = tmp_path / item["path"]
+    assert stored.is_file()
+    assert stored.read_bytes() == b"captured output\n"
+
+    downloaded = app.test_client().get(f"/api/jobs/j1/evidence/{seq}/download")
+    assert downloaded.status_code == 200
+    assert downloaded.data == b"captured output\n"
+    assert downloaded.headers["Content-Disposition"].startswith("attachment;")
+
+    deleted = app.test_client().delete(f"/api/jobs/j1/evidence/{seq}")
+    assert deleted.status_code == 200
+    assert not stored.exists()
+
+
+def test_evidence_download_rejects_symlink_and_nonregular_paths(tmp_path, monkeypatch):
+    app, core = _make_app(tmp_path, monkeypatch)
+    _seed_job(core, "j1")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret")
+    evidence_dir = tmp_path / "evidence" / "j1"
+    evidence_dir.mkdir(parents=True)
+    link = evidence_dir / "link.txt"
+    link.symlink_to(outside)
+    seq = core.store.add_evidence("j1", "file", "link.txt", path="evidence/j1/link.txt")
+    assert app.test_client().get(f"/api/jobs/j1/evidence/{seq}/download").status_code == 403
+    assert app.test_client().delete(f"/api/jobs/j1/evidence/{seq}").status_code == 403
+    assert outside.read_text() == "secret"
+
+    directory = evidence_dir / "directory"
+    directory.mkdir()
+    seq = core.store.add_evidence("j1", "file", "directory", path="evidence/j1/directory")
+    assert app.test_client().get(f"/api/jobs/j1/evidence/{seq}/download").status_code == 404
+
+
+def test_evidence_upload_failure_leaves_no_attachment(tmp_path, monkeypatch):
+    app, core = _make_app(tmp_path, monkeypatch)
+    _seed_job(core, "j1")
+    monkeypatch.setattr(core.store, "add_evidence", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("db")))
+    response = app.test_client().post(
+        "/api/jobs/j1/evidence",
+        data={"file": (io.BytesIO(b"payload"), "capture.txt")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 500
+    assert not list((tmp_path / "evidence").rglob("attachment-*"))
+    assert not list(tmp_path.glob(".evidence-upload-*"))
 
 
 # ---------------------------------------------------------------- error paths

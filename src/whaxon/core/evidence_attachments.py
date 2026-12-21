@@ -1,0 +1,80 @@
+"""Safe persistence for operator-supplied evidence attachments.
+
+This module deliberately deals only with the filesystem.  Metadata recording
+belongs to the caller (the job store), so a failed copy can never leave a
+partially registered evidence row behind.
+"""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import stat
+import tempfile
+from collections.abc import Callable
+from pathlib import Path
+
+
+def store_evidence_attachment(
+    data_dir: Path,
+    job_id: str,
+    source: Path,
+    *,
+    copyfileobj: Callable[..., object] = shutil.copyfileobj,
+) -> Path:
+    """Copy *source* into the job's private evidence directory.
+
+    The returned path is the newly-created on-disk attachment.  The caller is
+    responsible for recording the corresponding metadata row and deleting the
+    returned file if that metadata write fails.  The copy is made under a
+    unique name and is never allowed to overwrite an existing attachment.
+
+    Source files must be regular files and must remain unchanged while being
+    copied.  Destination directories are checked for symlinks and containment
+    so an operator-controlled job identifier cannot redirect evidence outside
+    the configured workspace.
+    """
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", job_id):
+        raise ValueError("invalid job id for evidence storage")
+
+    root = data_dir.resolve(strict=True)
+    job_dir = root / "evidence" / job_id
+    for directory in (job_dir.parent, job_dir):
+        if directory.is_symlink():
+            raise ValueError("symlinked evidence directory is not supported")
+        directory.mkdir(mode=0o700, exist_ok=True)
+        if directory.resolve(strict=True) != directory:
+            raise ValueError("evidence directory is outside its expected location")
+
+    # Non-blocking mode prevents a FIFO supplied as the source from blocking
+    # before the regular-file check.  O_BINARY avoids newline conversion on
+    # Windows, where it exists.
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    src_fd = os.open(source, flags)
+    destination: Path | None = None
+    try:
+        with os.fdopen(src_fd, "rb") as src:
+            initial = os.fstat(src.fileno())
+            if not stat.S_ISREG(initial.st_mode):
+                raise ValueError("evidence source must be a regular file")
+            dest_fd, disk_name = tempfile.mkstemp(prefix="attachment-", dir=job_dir)
+            destination = Path(disk_name)
+            with os.fdopen(dest_fd, "wb") as dest:
+                copyfileobj(src, dest)
+                dest.flush()
+                final = os.fstat(src.fileno())
+                # Do not register a partial or internally inconsistent copy if
+                # another process edits the source while it is being imported.
+                if (
+                    initial.st_size != final.st_size
+                    or initial.st_mtime_ns != final.st_mtime_ns
+                    or initial.st_ctime_ns != final.st_ctime_ns
+                    or os.fstat(dest.fileno()).st_size != initial.st_size
+                ):
+                    raise ValueError("evidence source changed during import")
+                os.fsync(dest.fileno())
+        return destination
+    except BaseException:
+        if destination is not None:
+            destination.unlink(missing_ok=True)
+        raise

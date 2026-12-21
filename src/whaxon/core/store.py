@@ -2339,9 +2339,21 @@ class JobStore:
             finally:
                 c.close()
     def add_evidence(self, job_id, kind, name, path=None, note=None):
+        if not isinstance(job_id, str) or not job_id.strip():
+            raise ValueError("evidence job id is required")
+        if not isinstance(kind, str) or not kind.strip():
+            raise ValueError("evidence kind is required")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("evidence name is required")
+        if path is not None and not isinstance(path, str):
+            raise TypeError("evidence path must be a string when supplied")
+        if note is not None and not isinstance(note, str):
+            raise TypeError("evidence note must be a string when supplied")
         with self._lock:
             c = self._conn()
             try:
+                if c.execute("SELECT 1 FROM jobs WHERE id=?", (job_id,)).fetchone() is None:
+                    raise KeyError(f"unknown evidence job: {job_id}")
                 row = c.execute(
                     "SELECT COALESCE(MAX(seq), -1) + 1 AS n FROM evidence WHERE job_id=?",
                     (job_id,)
@@ -2371,6 +2383,15 @@ class JobStore:
         with self._lock:
             c = self._conn()
             try:
+                # A seal covers the complete evidence set. Removing one row would
+                # silently invalidate that provenance, so require the caller to
+                # create a new terminal record instead of mutating sealed history.
+                if c.execute(
+                    "SELECT 1 FROM workflow_evidence_seals WHERE job_id=? "
+                    "UNION ALL SELECT 1 FROM workflow_partial_evidence_seals WHERE job_id=? LIMIT 1",
+                    (job_id, job_id),
+                ).fetchone() is not None:
+                    raise ValueError("sealed job evidence cannot be removed")
                 cur = c.execute("DELETE FROM evidence WHERE job_id=? AND seq=?", (job_id, seq))
                 return cur.rowcount > 0
             finally:

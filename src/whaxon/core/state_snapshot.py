@@ -53,8 +53,30 @@ def _validate_database(path: Path) -> None:
     try:
         if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ValueError("SQLite integrity check failed")
+        if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
+            raise ValueError("SQLite foreign key integrity check failed")
     finally:
         conn.close()
+
+
+def _copy_verified_file(
+    source: Path, target: Path, expected_digest: str | None = None, *, display_name: str | None = None,
+) -> None:
+    """Copy a regular file and reject changes observed during the copy.
+
+    The pre-copy digest prevents copying an already-tampered source after the
+    caller's inventory/manifest check.  The post-copy source digest closes the
+    common TOCTOU window where a file is replaced while it is being copied.
+    """
+    source_digest = _sha256(source)
+    label = display_name or source.name
+    if expected_digest is not None and source_digest != expected_digest:
+        raise ValueError(f"snapshot checksum mismatch: {label}")
+    shutil.copyfile(source, target)
+    if _sha256(source) != source_digest:
+        raise ValueError(f"snapshot checksum mismatch: {label}")
+    if expected_digest is not None and _sha256(target) != expected_digest:
+        raise ValueError(f"snapshot checksum mismatch: {label}")
 
 
 def _read_manifest(path: Path) -> tuple[dict, str]:
@@ -131,7 +153,7 @@ def create_offline_snapshot(state_dir: Path, destination: Path) -> dict:
             target = stage / name
             target.parent.mkdir(parents=True, exist_ok=True)
             # Stream large evidence instead of loading it entirely into RAM.
-            shutil.copyfile(source, target)
+            _copy_verified_file(source, target, display_name=name)
             target.chmod(0o600)
         with (
             closing(sqlite3.connect((state_dir / _DB).as_uri() + "?mode=ro", uri=True)) as db_source,
@@ -193,10 +215,8 @@ def restore_offline_snapshot(snapshot: Path, destination: Path, *,
             target = stage / name
             target.parent.mkdir(parents=True, exist_ok=True)
             # Stream large evidence instead of loading it entirely into RAM.
-            shutil.copyfile(source, target)
+            _copy_verified_file(source, target, expected_files[name], display_name=name)
             target.chmod(0o600)
-            if _sha256(target) != expected_files[name]:
-                raise ValueError(f"snapshot checksum mismatch: {name}")
         _validate_database(stage / _DB)
         os.replace(stage, destination)
     except Exception:

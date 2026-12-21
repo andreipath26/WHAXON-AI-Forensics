@@ -215,6 +215,45 @@ def test_e5_restore_detects_snapshot_file_changed_after_initial_verification(tmp
     assert not list(tmp_path.glob(".whaxon-e5-restore-*"))
 
 
+def test_e5_restore_rejects_source_mutation_during_copy(tmp_path, monkeypatch):
+    original = tmp_path / "original"
+    original.mkdir()
+    _make_state(original)
+    snapshot = tmp_path / "snapshot"
+    create_offline_snapshot(original, snapshot)
+    destination = tmp_path / "restored"
+
+    copyfile = shutil.copyfile
+
+    def mutate_after_read(source, target):
+        source = Path(source)
+        result = copyfile(source, target)
+        if source.name == "proof.bin":
+            source.write_bytes(b"changed after the copy")
+        return result
+
+    monkeypatch.setattr("whaxon.core.state_snapshot.shutil.copyfile", mutate_after_read)
+    with pytest.raises(ValueError, match=r"snapshot checksum mismatch: evidence/proof\.bin"):
+        restore_offline_snapshot(snapshot, destination)
+    assert not destination.exists()
+    assert not list(tmp_path.glob(".whaxon-e5-restore-*"))
+
+
+def test_e5_snapshot_rejects_foreign_key_violations(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    with sqlite3.connect(source / "whaxon.db") as connection:
+        connection.execute("PRAGMA foreign_keys=OFF")
+        connection.execute("CREATE TABLE parent (id INTEGER PRIMARY KEY)")
+        connection.execute(
+            "CREATE TABLE child (parent_id INTEGER REFERENCES parent(id))",
+        )
+        connection.execute("INSERT INTO child(parent_id) VALUES (42)")
+    with pytest.raises(ValueError, match="foreign key integrity"):
+        create_offline_snapshot(source, tmp_path / "snapshot")
+    assert not (tmp_path / "snapshot").exists()
+
+
 def test_e5_snapshot_copy_failure_cleans_temporary_stage(tmp_path, monkeypatch):
     original = tmp_path / "original"
     original.mkdir()

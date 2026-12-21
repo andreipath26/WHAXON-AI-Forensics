@@ -763,6 +763,13 @@ class AssessmentStore:
             if row is None:
                 raise KeyError(assessment_id)
             self._membership(connection, row["organization_id"], principal_id, write=True)
+            if supersedes_id is not None:
+                if supersedes_id == record_id or connection.execute(
+                    "SELECT 1 FROM assessment_records WHERE id=? AND organization_id=? "
+                    "AND assessment_id=?",
+                    (supersedes_id, row["organization_id"], assessment_id),
+                ).fetchone() is None:
+                    raise ValueError("supersedes_id must reference a record in this assessment")
             now = time.time()
             connection.execute(
                 "INSERT INTO assessment_records "
@@ -1104,6 +1111,21 @@ class AssessmentStore:
             if row is None or row["organization_id"] != record.organization_id:
                 raise ValueError("graph record assessment identity mismatch")
             self._membership(connection, record.organization_id, principal_id, write=True)
+            source_ids = provenance.get("source_record_ids", ())
+            if not isinstance(source_ids, (list, tuple)) or any(
+                not isinstance(source_id, str) or not source_id.strip()
+                for source_id in source_ids
+            ):
+                raise ValueError("record provenance source_record_ids must be non-empty strings")
+            for source_id in source_ids:
+                if connection.execute(
+                    "SELECT 1 FROM assessment_records WHERE id=? AND organization_id=? "
+                    "AND assessment_id=? UNION ALL SELECT 1 FROM assessment_evidence_refs "
+                    "WHERE id=? AND organization_id=? AND assessment_id=? LIMIT 1",
+                    (source_id, record.organization_id, record.assessment_id,
+                     source_id, record.organization_id, record.assessment_id),
+                ).fetchone() is None:
+                    raise ValueError(f"record provenance source is missing: {source_id}")
             now = time.time()
             connection.execute(
                 "INSERT INTO assessment_records "
