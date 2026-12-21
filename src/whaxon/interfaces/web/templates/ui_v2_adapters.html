@@ -594,7 +594,7 @@
 <span>-silent</span>
 <button class="text-outline hover:text-error text-xs" title="Remove flag" disabled aria-disabled="true" title="Read-only reference: this control is not connected to a live WHAXON workflow.">×</button>
 </span>
-<input class="bg-transparent font-code-sm text-code-sm text-on-surface placeholder:text-outline/70 focus:outline-none min-w-[120px] px-1" id="add-flag-input" placeholder="+ Add CLI parameter..." type="text" disabled aria-disabled="true" title="Read-only reference: this control is not connected to a live WHAXON workflow.">
+
 </div>
 </div>
 <!-- Forbidden Flags Blacklist -->
@@ -678,22 +678,6 @@
 <script>
   // Interactive functionality for Adapter & Plugin Manager
   document.addEventListener('DOMContentLoaded', function() {
-    // Filtering logic
-    const searchInput = document.getElementById('adapter-search');
-    const cards = document.querySelectorAll('.adapter-card');
-
-    searchInput.addEventListener('input', (e) => {
-      const term = e.target.value.toLowerCase();
-      cards.forEach(card => {
-        const text = card.textContent.toLowerCase();
-        if (text.includes(term)) {
-          card.classList.remove('hidden');
-        } else {
-          card.classList.add('hidden');
-        }
-      });
-    });
-
     // Category pills filter
     const catButtons = document.querySelectorAll('.filter-cat-btn');
     catButtons.forEach(btn => {

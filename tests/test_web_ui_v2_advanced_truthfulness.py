@@ -131,3 +131,16 @@ def test_approvals_workspace_keeps_legacy_waiting_runs_read_only(page, live_serv
         "() => fetch('/api/ai/runs/seed-ai-approval-ui').then(response => response.json())"
     )
     assert approvals["status"] == "waiting"
+
+def test_adapters_workspace_has_only_live_catalog_controls(page, live_server):
+    page.goto(f"{live_server}/ui-v2/adapters")
+    panel = page.locator("#whaxon-live-adapters")
+    assert panel.is_visible()
+    search = panel.get_by_role("textbox", name="Filter tools")
+    assert search.is_visible()
+    assert search.is_enabled()
+    refresh = panel.get_by_role("button", name="Refresh catalog")
+    assert refresh.is_visible()
+    assert refresh.is_enabled()
+    assert page.locator("#adapter-search").count() == 0
+    assert page.locator("#add-flag-input").count() == 0
