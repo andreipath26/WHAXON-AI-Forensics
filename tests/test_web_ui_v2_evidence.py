@@ -95,6 +95,31 @@ def test_evidence_inspector_saves_notes_and_uploads_files(page, live_server):
     assert "multipart/form-data" in calls[1]["content_type"]
     assert "proof.txt" in calls[1]["body"]
 
+
+def test_evidence_inspector_fails_closed_on_malformed_api_records(page, live_server):
+    def history(route):
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body='[{"id":"job-malformed","tool":"fixture","target":"127.0.0.1"}]',
+        )
+
+    def evidence(route):
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body='[{"seq":"not-an-integer","kind":"file","name":"fake.txt","path":"evidence/job-malformed/fake.txt"}]',
+        )
+
+    page.route("**/api/history", history)
+    page.route("**/api/jobs/job-malformed/evidence", evidence)
+    page.goto(f"{live_server}/ui-v2/evidence")
+    page.wait_for_function(
+        "() => document.querySelector('#evidence-status')?.textContent.includes('invalid records')",
+        timeout=8000,
+    )
+    assert page.locator("#evidence-items").inner_text() == ""
+
 def test_evidence_layout_remains_available_beside_live_inspector(page, live_server):
     page.goto(f"{live_server}/ui-v2/evidence")
     assert page.locator("#whaxon-live-evidence").is_visible()

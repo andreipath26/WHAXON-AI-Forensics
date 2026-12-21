@@ -563,6 +563,16 @@ class ProviderBrokerClient:
             return result
         except (ConnectionResetError, BrokenPipeError, http.client.RemoteDisconnected) as exc:
             raise PermissionError("provider broker connection rejected by peer") from exc
+        finally:
+            # The broker response is fully buffered into ``BytesIO`` before
+            # returning, so the Unix transport must be closed here. Keeping a
+            # socket attached to the temporary HTTPConnection would leak one
+            # broker connection per provider request.
+            if conn.sock is not None:
+                try:
+                    conn.sock.close()
+                except OSError:
+                    pass
 
     def terminate(
         self, *, plan_id: str = "", approval_id: str = "", task_id: str = "", epoch_id: str = "",

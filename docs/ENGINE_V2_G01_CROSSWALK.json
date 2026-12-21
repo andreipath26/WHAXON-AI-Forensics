@@ -1,0 +1,59 @@
+{
+  "schema_version": "whaxon.engine-v2.g01-crosswalk.v1",
+  "status": "open",
+  "authority": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+  "purpose": "Machine-readable source/test crosswalk for the bounded G01 execution-surface census.",
+  "limitations": [
+    "This manifest is an implementation inventory, not release acceptance.",
+    "Counts do not prove provider installation, runtime qualification, UI control wiring, or production deployment.",
+    "G01 remains open until the exact candidate has the required controlled-lab and client-parity evidence."
+  ],
+  "surfaces": {
+    "cli_modes": {
+      "inventory": "docs/ENGINE_V2_G01_CLI_MODE_INVENTORY.csv",
+      "guard": "tests/test_engine_v2_cli_surface.py",
+      "count": 35
+    },
+    "api_routes": {
+      "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+      "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
+      "count": 145
+    },
+    "ui_routes": {
+      "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+      "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
+      "count": 23
+    },
+    "catalog_transports": {
+      "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+      "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
+      "count": 28
+    },
+    "semantic_operations": {
+      "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+      "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
+      "count": 19
+    },
+    "runner_calls": {
+      "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+      "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
+      "count": 18
+    },
+    "service_calls": {
+      "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+      "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
+      "count": 9
+    },
+    "external_sinks": {
+      "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+      "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
+      "count": 75
+    }
+  },
+  "required_guards": [
+    "tests/test_engine_v2_legacy_callsite_inventory.py",
+    "tests/test_engine_v2_cli_surface.py",
+    "tests/test_engine_v2_g01_lab_compose.py",
+    "tests/test_v2_ui_mandatory_crosswalk.py"
+  ]
+}
