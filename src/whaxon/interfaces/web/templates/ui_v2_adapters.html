@@ -110,12 +110,6 @@
 <div class="flex-1 w-full flex flex-col gap-space-md min-w-0">
 <!-- Search and Filter Bar -->
 <div class="p-space-md bg-surface-container-low rounded shadow-sm flex flex-col lg:flex-row items-center justify-between gap-space-md">
-<!-- Search Input -->
-<div class="relative w-full lg:w-96 flex items-center bg-surface-container-lowest rounded px-space-sm py-1 shadow-sm">
-<span class="material-symbols-outlined text-outline text-sm shrink-0">search</span>
-<input class="w-full bg-transparent px-space-xs text-on-surface font-code-sm text-code-sm placeholder:text-outline focus:outline-none" id="adapter-search" placeholder="Search adapters by tool name, entrypoint, author, tags..." type="text" disabled aria-disabled="true" title="Read-only reference: this control is not connected to a live WHAXON workflow.">
-<span class="font-label-sm text-label-sm text-outline bg-surface-container px-1 py-0.5 rounded">⌘K</span>
-</div>
 <!-- Filter Category Tabs -->
 <div class="flex items-center gap-space-xs overflow-x-auto w-full lg:w-auto">
 <button class="filter-cat-btn px-space-sm py-1 rounded font-code-sm text-code-sm bg-primary text-on-primary font-medium transition-colors" data-cat="all" disabled aria-disabled="true" title="Read-only reference: this control is not connected to a live WHAXON workflow.">
@@ -594,7 +588,7 @@
 <span>-silent</span>
 <button class="text-outline hover:text-error text-xs" title="Remove flag" disabled aria-disabled="true" title="Read-only reference: this control is not connected to a live WHAXON workflow.">×</button>
 </span>
-<input class="bg-transparent font-code-sm text-code-sm text-on-surface placeholder:text-outline/70 focus:outline-none min-w-[120px] px-1" id="add-flag-input" placeholder="+ Add CLI parameter..." type="text" disabled aria-disabled="true" title="Read-only reference: this control is not connected to a live WHAXON workflow.">
+
 </div>
 </div>
 <!-- Forbidden Flags Blacklist -->
@@ -678,22 +672,6 @@
 <script>
   // Interactive functionality for Adapter & Plugin Manager
   document.addEventListener('DOMContentLoaded', function() {
-    // Filtering logic
-    const searchInput = document.getElementById('adapter-search');
-    const cards = document.querySelectorAll('.adapter-card');
-
-    searchInput.addEventListener('input', (e) => {
-      const term = e.target.value.toLowerCase();
-      cards.forEach(card => {
-        const text = card.textContent.toLowerCase();
-        if (text.includes(term)) {
-          card.classList.remove('hidden');
-        } else {
-          card.classList.add('hidden');
-        }
-      });
-    });
-
     // Category pills filter
     const catButtons = document.querySelectorAll('.filter-cat-btn');
     catButtons.forEach(btn => {

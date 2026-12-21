@@ -22,8 +22,8 @@ def test_adapter_reference_controls_are_disabled_in_initial_markup(page, live_se
     assert response is not None and response.status == 200
     html = response.text()
     for control_id in (
-        "btn-sync", "btn-reload", "btn-register", "adapter-search",
-        "status-select", "close-drawer", "add-flag-input", "btn-mock-test",
+        "btn-sync", "btn-reload", "btn-register",
+        "status-select", "close-drawer", "btn-mock-test",
         "btn-resign", "btn-save-conf",
     ):
         match = re.search(
