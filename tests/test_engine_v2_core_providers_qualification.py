@@ -54,6 +54,61 @@ def test_core_five_providers_are_admitted_in_catalog():
         assert provider_tool_id_for_capability(capability_id) == tool_id
 
 
+def test_inventory_separates_live_installation_from_qualification(monkeypatch):
+    """A runnable binary must not silently become a qualified provider."""
+    import whaxon.adapters
+
+    monkeypatch.setattr(whaxon.adapters, "get_adapter", lambda _tool_id: object())
+    monkeypatch.setattr("whaxon.core.providers.shutil.which", lambda _name: "/usr/bin/nmap")
+    tool = SimpleNamespace(
+        id="nmap", available=True, binary="nmap", category="recon", transport="cli",
+    )
+    provider = CatalogAdapterProvider(
+        catalog=_MockCatalog([tool]), runner=_MockRunner(), store=_MockStore(),
+        registry=CapabilityRegistry(),
+    )
+
+    row = provider.inventory()[0]
+    assert row["registered"] is True
+    assert row["installed"] is True
+    assert row["adapter_registered"] is True
+    assert row["executable"] is True
+    assert row["readiness"] == "installed"
+    assert row["qualification_status"] == "not_qualified"
+    assert row["smoke_tested"] is False
+    assert row["lab_validated"] is False
+    assert row["end_to_end_verified"] is False
+
+
+def test_portfolio_audit_is_non_authorizing_and_unqualified(monkeypatch):
+    """Audit/reconciliation cannot grant approval or claim lab evidence."""
+    import whaxon.adapters
+
+    tool_ids = ("nmap", "nuclei", "ffuf", "sqlmap", "gobuster")
+    monkeypatch.setattr(whaxon.adapters, "get_adapter", lambda _tool_id: object())
+    monkeypatch.setattr(whaxon.adapters, "list_adapters", lambda: list(tool_ids))
+    catalog = _MockCatalog([
+        SimpleNamespace(
+            id=tool_id, available=True, binary=tool_id, category="recon", transport="cli",
+        )
+        for tool_id in tool_ids
+    ])
+    provider = CatalogAdapterProvider(
+        catalog=catalog, runner=_MockRunner(), store=_MockStore(),
+        registry=CapabilityRegistry(),
+    )
+
+    report = provider.portfolio_audit()
+    assert report["execution_enabled_by_audit"] is False
+    assert {row["state"] for row in report["rows"]} == {"bound"}
+    for row in report["rows"]:
+        assert row["authorization_required"] is True
+        assert row["smoke_tested"] is False
+        assert row["lab_validated"] is False
+        assert row["end_to_end_verified"] is False
+        assert row["qualification_status"] == "not_qualified"
+
+
 def test_core_five_target_types_enforced():
     # Nmap & Gobuster accept hostname or IP; reject URL
     assert _target_type("example.com") == "hostname"
@@ -372,3 +427,18 @@ def test_sqlmap_active_injection_strictly_requires_manual_reconciliation():
     assert provider_supports_result_only_recovery("web.sql_injection.assess") is False
     assert "tool.sqlmap" not in RESULT_ONLY_RECOVERY_CAPABILITY_IDS
     assert "web.sql_injection.assess" not in RESULT_ONLY_RECOVERY_CAPABILITY_IDS
+
+
+@pytest.mark.parametrize("capability_id", [
+    "tool.commix",
+    "tool.wapiti",
+    "tool.wapiti_getcookie",
+    "web.command_injection.assess",
+    "web.cookies.capture",
+    "credentials.authentication.audit",
+    "testing.fixture.echo",
+])
+def test_active_or_unqualified_capabilities_require_manual_reconciliation(capability_id):
+    """Recovery remains an explicit positive allowlist, never a catalog default."""
+    assert provider_supports_result_only_recovery(capability_id) is False
+    assert capability_id not in RESULT_ONLY_RECOVERY_CAPABILITY_IDS

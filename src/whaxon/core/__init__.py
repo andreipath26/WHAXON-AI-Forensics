@@ -483,6 +483,38 @@ class Core:
         import json
 
         candidates = self.store.list_workflow_approval_candidates(limit=limit)
+        # Approval is deliberately independent from installation/readiness,
+        # but reviewers must be able to see that boundary before granting
+        # consent.  Keep this annotation observational: it never changes the
+        # approval decision and it must not make an inventory failure hide a
+        # candidate from the queue.
+        provider_readiness = {}
+        provider_inventory = getattr(getattr(self, "providers", None), "inventory", None)
+        if callable(provider_inventory):
+            try:
+                for row in provider_inventory():
+                    if not isinstance(row, dict) or row.get("selected_for_execution") is not True:
+                        continue
+                    capability_id = row.get("capability_id")
+                    if isinstance(capability_id, str) and capability_id not in provider_readiness:
+                        provider_readiness[capability_id] = row
+            except Exception:
+                # Provider readiness is live/optional telemetry.  Authorization
+                # remains fail-closed in its own gate, while queue visibility
+                # remains available if a provider probe is unavailable.
+                provider_readiness = {}
+        for item in candidates:
+            live = provider_readiness.get(item.get("capability_id"))
+            item["provider_execution_ready"] = (
+                live.get("executable") is True if live is not None else None
+            )
+            item["provider_readiness"] = (
+                live.get("readiness", "unknown") if live is not None else "unavailable"
+            )
+            item["provider_readiness_reason"] = (
+                live.get("reason", "live_readiness_unreported")
+                if live is not None else "no_selected_provider_inventory"
+            )
         approvals_by_plan = {}
         for item in candidates:
             plan_id = item["plan_id"]

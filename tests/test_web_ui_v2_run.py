@@ -5,7 +5,7 @@ import json
 import re
 
 
-def _stub_v2_plan_authoring(page, *, in_scope=True):
+def _stub_v2_plan_authoring(page, *, in_scope=True, providers_body=None):
     calls = {"scope": [], "missions": [], "plans": [], "runs": []}
     missions = []
     saved = {}
@@ -27,6 +27,7 @@ def _stub_v2_plan_authoring(page, *, in_scope=True):
 
     def providers(route):
         route.fulfill(status=200, content_type="application/json", body=(
+            providers_body if providers_body is not None else
             '[{"capability_id":"network.services.discover","provider_id":"test.nmap",'
             '"provider_version":"1","manifest_fingerprint":"test-fingerprint",'
             '"installed":true,"executable":true,"selected_for_execution":true}]'
@@ -171,6 +172,25 @@ def test_run_page_primary_action_saves_reviewable_v2_plan_only(page, live_server
     assert page.get_by_role("button", name="Grant 1-hour approval").count() == 1
     assert "separate exact-plan approval" in page.locator("#v2-run-message").inner_text()
     assert page.locator("#v2-submit-run").is_disabled() is False
+
+
+def test_run_page_fails_closed_for_malformed_provider_inventory(page, live_server):
+    _stub_v2_plan_authoring(
+        page,
+        providers_body=(
+            '[{"capability_id":"network.services.discover","provider_id":"test.nmap",'
+            '"provider_version":"1","manifest_fingerprint":42,'
+            '"installed":true,"executable":true,"selected_for_execution":true}]'
+        ),
+    )
+    page.goto(f"{live_server}/ui-v2/run")
+    page.wait_for_function(
+        "() => document.querySelector('#v2-authoring-message')?.textContent.includes('Could not load V2 providers')",
+        timeout=8000,
+    )
+    assert page.locator("#v2-capability-select").is_disabled()
+    assert page.locator("#v2-create-plan").is_disabled()
+    assert "invalid provider inventory" in page.locator("#v2-provider-inventory").inner_text().lower()
 
 
 def test_run_page_blocks_plan_creation_for_out_of_scope_target(page, live_server):

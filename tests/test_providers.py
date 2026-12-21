@@ -1450,6 +1450,49 @@ def test_e4_optional_portfolio_audit_preserves_minimal_provider_contract():
     assert capability_provider["execution_enabled_by_audit"] is False
 
 
+def test_g02_capability_provider_report_preserves_qualification_boundary():
+    from whaxon.core.capabilities import CapabilityManifest
+    from whaxon.core.providers import BoundProviderRouter
+
+    class _Provider:
+        def bindings(self):
+            return (CapabilityManifest(
+                "capability.bound", "provider.bound", "1", ("local_process",),
+                readiness="installed",
+            ),)
+
+        def resolve_task(self, task, *, require_installed=False):
+            raise AssertionError("portfolio audit must not resolve tasks")
+
+        async def dispatch(self, task):
+            raise AssertionError("portfolio audit must not dispatch")
+
+        def inventory(self):
+            return [{
+                "capability_id": "capability.bound",
+                "provider_id": "provider.bound",
+                "provider_version": "1",
+                "registered": True,
+                "installed": True,
+                "executable": True,
+                "readiness": "installed",
+                "reason": "installed_unverified",
+                "qualification_status": "not_qualified",
+                "readiness_basis": "catalog_contract_and_binary_presence_only",
+                "smoke_tested": False,
+                "lab_validated": False,
+                "end_to_end_verified": False,
+            }]
+
+    report = BoundProviderRouter((_Provider(),)).portfolio_audit()
+    row = report["capability_providers"][0]
+    assert row["qualification_status"] == "not_qualified"
+    assert row["readiness_basis"] == "catalog_contract_and_binary_presence_only"
+    assert row["smoke_tested"] is False
+    assert row["lab_validated"] is False
+    assert row["end_to_end_verified"] is False
+
+
 
 def test_semantic_operation_and_legacy_alias_use_same_guarded_runner(monkeypatch):
     """Semantic IDs keep the V2 runner, evidence, version and authorization."""
