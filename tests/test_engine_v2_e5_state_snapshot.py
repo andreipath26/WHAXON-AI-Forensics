@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from whaxon.core import Core
+from whaxon.core.sensitive_vault import SensitiveEvidenceVault, SensitiveVaultError
 from whaxon.core.state_snapshot import (
     create_offline_snapshot,
     restore_offline_snapshot,
@@ -372,6 +373,67 @@ def test_e5_snapshot_rejects_duplicate_manifest_keys_and_non_object(tmp_path):
         restore_offline_snapshot(snapshot, tmp_path / "restored")
     assert not (tmp_path / "restored").exists()
 
+
+
+def test_e5_backup_keeps_vault_ciphertext_but_never_copies_operator_key(tmp_path, monkeypatch):
+    """The offline state backup is safe to retain, but key custody stays external."""
+    state = tmp_path / "state"
+    state.mkdir()
+    _make_state(state)
+    key_file = tmp_path / "operator-vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+
+    vault = SensitiveEvidenceVault(state / "sensitive-evidence")
+    metadata = vault.store(
+        b"credential material must remain encrypted",
+        job_id="a" * 32,
+        plan_id="plan",
+        task_id="task",
+        attempt_id="attempt",
+        target="192.0.2.10",
+        purpose="controlled-test",
+        provider_id="fixture",
+        provider_version="1",
+        manifest_fingerprint="f" * 64,
+    )
+
+    snapshot = tmp_path / "snapshot"
+    create_offline_snapshot(state, snapshot)
+    assert not (snapshot / key_file.name).exists()
+    encrypted = snapshot / "sensitive-evidence" / f"{metadata['artifact_id']}.wsv"
+    assert encrypted.is_file()
+    assert (snapshot / "sensitive-evidence").stat().st_mode & 0o777 == 0o700
+    assert encrypted.stat().st_mode & 0o777 == 0o600
+    assert b"credential material must remain encrypted" not in encrypted.read_bytes()
+
+    restored = tmp_path / "restored"
+    restore_offline_snapshot(snapshot, restored)
+    assert (restored / "sensitive-evidence").stat().st_mode & 0o777 == 0o700
+    assert (restored / "sensitive-evidence" / encrypted.name).stat().st_mode & 0o777 == 0o600
+    restored_vault = SensitiveEvidenceVault(restored / "sensitive-evidence", key_file)
+    plaintext = restored_vault.decrypt(
+        metadata,
+        expected_context={
+            "job_id": "a" * 32,
+            "plan_id": "plan",
+            "task_id": "task",
+            "attempt_id": "attempt",
+            "target": "192.0.2.10",
+            "purpose": "controlled-test",
+            "provider_id": "fixture",
+            "provider_version": "1",
+            "manifest_fingerprint": "f" * 64,
+        },
+        actor="test-operator",
+        audit_callback=lambda _event: None,
+    )
+    assert plaintext == b"credential material must remain encrypted"
+
+    key_file.unlink()
+    with pytest.raises(SensitiveVaultError):
+        SensitiveEvidenceVault(restored / "sensitive-evidence", key_file)
 
 def test_e5_snapshot_refuses_even_manifested_database_sidecars(tmp_path):
     source = tmp_path / "source"
