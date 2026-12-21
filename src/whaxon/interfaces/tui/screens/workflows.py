@@ -72,6 +72,7 @@ class WorkflowScreen(Screen):
             yield Button("Refresh request", id="workflow-request-refresh", disabled=True)
             yield Button("Cancel request", id="workflow-cancel", disabled=True)
             yield Button("Cancel plan", id="workflow-plan-cancel", disabled=True)
+            yield Button("Reconcile uncertain", id="workflow-reconcile", disabled=True)
             yield Button("Back", id="workflow-back")
         yield Static("Loading Engine V2 missions…", id="workflow-status")
         yield Footer()
@@ -284,6 +285,7 @@ class WorkflowScreen(Screen):
         self.query_one("#workflow-approve", Button).disabled = not bool(plan.tasks)
         self.query_one("#workflow-submit", Button).disabled = not bool(plan.tasks)
         self.query_one("#workflow-plan-cancel", Button).disabled = False
+        self.query_one("#workflow-reconcile", Button).disabled = False
         self._say("Plan loaded. Select a task to review its exact binding before approval.")
 
     @on(DataTable.RowSelected, "#workflow-requests")
@@ -397,6 +399,23 @@ class WorkflowScreen(Screen):
             self._refresh_request_status()
         except (TypeError, ValueError, RuntimeError) as exc:
             self._say(f"Cancellation request failed: {exc}", error=True)
+
+    @on(Button.Pressed, "#workflow-reconcile")
+    def _reconcile_plan(self) -> None:
+        if not self.plan_id:
+            self._say("Choose a persisted plan before reconciling it.", error=True)
+            return
+        try:
+            changed = self.app.core.reconcile_workflow_plan(
+                self.plan_id, stale_after_s=60.0,
+            )
+            self._load_plan_details()
+            self._say(
+                f"Plan {self.plan_id} reconciled; attempts marked uncertain: {changed}. "
+                "No provider work was replayed."
+            )
+        except (TypeError, ValueError, RuntimeError) as exc:
+            self._say(f"Plan reconciliation failed: {exc}", error=True)
 
     @on(Button.Pressed, "#workflow-plan-cancel")
     def _cancel_plan(self) -> None:

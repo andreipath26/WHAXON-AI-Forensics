@@ -142,6 +142,44 @@ def test_tui_approved_run_is_observed_by_api_and_cancelled_by_cli(
         executor.submit(run_in_fresh_loop_thread).result()
 
 
+def test_tui_exposes_reconcile_parity(tmp_path):
+    async def run_scenario():
+        app = WhaxonApp(data_dir=tmp_path)
+        async with app.run_test() as pilot:
+            app.core.create_mission("mission-reconcile", "reconcile parity")
+            app.core.save_workflow_plan(
+                "plan-reconcile",
+                WorkflowPlan(
+                    "mission-reconcile",
+                    (WorkflowTask("scan", "tool.nmap", "192.0.2.10"),),
+                ),
+            )
+            screen = WorkflowScreen()
+            app.push_screen(screen)
+            await pilot.pause()
+
+            missions = screen.query_one("#workflow-missions", DataTable)
+            missions.focus()
+            missions.move_cursor(row=0)
+            await pilot.press("enter")
+            await pilot.pause()
+            plans = screen.query_one("#workflow-plans", DataTable)
+            plans.focus()
+            plans.move_cursor(row=0)
+            await pilot.press("enter")
+            await pilot.pause()
+
+            reconcile = screen.query_one("#workflow-reconcile", Button)
+            assert reconcile.disabled is False
+            screen._reconcile_plan()
+            await pilot.pause()
+            status = str(screen.query_one("#workflow-status", Static).content)
+            assert "attempts marked uncertain: 0" in status
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        executor.submit(lambda: asyncio.run(run_scenario())).result()
+
+
 def test_tui_exposes_plan_cancellation_parity(tmp_path):
     async def run_scenario():
         app = WhaxonApp(data_dir=tmp_path)
