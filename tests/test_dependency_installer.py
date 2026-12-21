@@ -415,6 +415,7 @@ def test_keyboard_interrupt_terminates_child_and_audits_partial_state(monkeypatc
         lambda _entry: [sys.executable, "-m", "pip", "install", "textual"],
     )
     monkeypatch.setattr(installer, "_audit_path", lambda: tmp_path / "audit.jsonl")
+    monkeypatch.setattr(installer, "_attempt_dependency_rollback", lambda *_args: {"status": "VERIFIED"})
 
     class InterruptedProcess:
         returncode = None
@@ -455,4 +456,5 @@ def test_keyboard_interrupt_terminates_child_and_audits_partial_state(monkeypatc
     terminal = records[-1]
     assert terminal["status"] == "INTERRUPTED"
     assert "may have partially changed" in terminal["recovery"]
-    assert "rollback" not in terminal["recovery"].lower()
+    assert terminal["rollback"]["status"] == "VERIFIED"
+    assert "rollback was attempted" in terminal["recovery"].lower()
