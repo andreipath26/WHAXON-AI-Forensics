@@ -294,6 +294,46 @@ def test_cross_client_uncertainty_reconciliation_parity(tmp_path):
     assert progress["counts"]["failed"] == 1
 
 
+def test_cross_client_evidence_and_report_contract_parity(tmp_path):
+    """CLI and API expose the same persisted evidence/report payloads."""
+    core = Core(tmp_path)
+    core.create_mission("m-evidence-parity", "evidence parity")
+    core.save_workflow_plan(
+        "p-evidence-parity",
+        WorkflowPlan(
+            "m-evidence-parity",
+            (WorkflowTask("t1", "tool.nmap", "192.0.2.10"),),
+        ),
+    )
+
+    api_app = create_app(core, JobRegistry(core), AsyncRunner(core))
+    api_app.config["TESTING"] = True
+    client = api_app.test_client()
+
+    api_evidence = client.get(
+        "/api/v2/workflows/p-evidence-parity/evidence?limit=7",
+    )
+    assert api_evidence.status_code == 200
+    cli_evidence = _run_cli(
+        tmp_path, "plan", "evidence", "--id", "p-evidence-parity", "--limit", "7",
+    )
+    assert cli_evidence.returncode == 0, cli_evidence.stderr
+    assert json.loads(cli_evidence.stdout) == api_evidence.get_json()
+
+    api_report = client.get(
+        "/api/v2/workflows/p-evidence-parity/report?limit=7",
+    )
+    assert api_report.status_code == 200
+    cli_report = _run_cli(
+        tmp_path, "plan", "report", "--id", "p-evidence-parity", "--limit", "7",
+    )
+    # A partial report is a valid, evidence-honest result.  The CLI uses a
+    # non-zero status to signal that success is not established, but stdout
+    # must still be the same payload the API returns.
+    assert cli_report.returncode == 1
+    assert json.loads(cli_report.stdout) == api_report.get_json()
+
+
 def test_cross_client_event_inbox_and_checkpoint_parity(tmp_path):
     core = Core(tmp_path)
     core.create_mission("m-evt", "event parity")

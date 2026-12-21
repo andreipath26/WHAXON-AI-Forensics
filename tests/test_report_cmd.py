@@ -156,3 +156,22 @@ def test_engagement_report_includes_persisted_coverage_gaps(tmp_path, fmt):
             "detail": "out of scope; no request was sent",
             "phase": "reconnaissance",
         }]
+
+
+def test_partial_engagement_exports_disclose_non_complete_status(tmp_path):
+    _seed_job(tmp_path)
+    out = tmp_path / "partial.md"
+    report_cmd.main([
+        "--engagement", "default", "--data", str(tmp_path),
+        "--format", "md", "--out", str(out),
+    ])
+    markdown = out.read_text()
+    # Engagement reports are snapshots unless an explicit complete status is
+    # established; exported prose must not look like a complete assessment.
+    assert "Status: **snapshot**" in markdown
+    assert "not a complete assessment result" in markdown
+
+    from whaxon.core.report import to_html
+    html = to_html({"engagement": "default", "status": "partial", "generated": "now"})
+    assert "Assessment status" in html
+    assert ">partial<" in html

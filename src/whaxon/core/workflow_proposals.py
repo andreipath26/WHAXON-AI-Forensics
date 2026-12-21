@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 
-from .providers import SEMANTIC_OPERATION_IDS
+from .providers import SEMANTIC_OPERATION_IDS, FindingVerificationProvider
 from .workflow import WorkflowPlan, WorkflowTask
 
 PASSIVE_RECON_CHECKS = (
@@ -589,25 +589,7 @@ def propose_finding_verification_plan(
     kind = selected.get("kind")
     if not isinstance(kind, str):
         return {"status": "blocked", "reason": "finding kind is missing or invalid"}
-    capability_by_kind = {
-        ("verify", "sqli"): "tool.verify_sqli",
-        ("verify", "sql_injection"): "tool.verify_sqli",
-        ("verify", "xss"): "tool.verify_xss",
-        ("verify", "http_header_missing"): "tool.verify_http_observation",
-        ("verify", "cookie_insecure"): "tool.verify_http_observation",
-        ("verify", "command_injection"): "tool.verify_cmdi",
-        ("verify", "open_port"): "tool.verify_open_port",
-        ("verify", "ssl_cert_invalid"): "tool.verify_tls_observation",
-        ("retest", "sqli"): "tool.retest_sqli",
-        ("retest", "sql_injection"): "tool.retest_sqli",
-        ("retest", "xss"): "tool.retest_xss",
-        ("retest", "http_header_missing"): "tool.retest_http_observation",
-        ("retest", "cookie_insecure"): "tool.retest_http_observation",
-        ("retest", "command_injection"): "tool.retest_cmdi",
-        ("retest", "open_port"): "tool.retest_open_port",
-        ("retest", "ssl_cert_invalid"): "tool.retest_tls_observation",
-    }
-    capability_id = capability_by_kind.get((mode, kind))
+    capability_id = FindingVerificationProvider.capability_for_finding(mode, kind)
     if capability_id is None:
         return {"status": "blocked", "reason": "finding kind is unsupported by the V2 verifier"}
     target = source_job.get("target")

@@ -438,7 +438,20 @@ def to_markdown(report: dict[str, Any], chains: list | None = None,
     md.append("# WHAXON Engagement Report\n")
     md.append(f"Scope: **{_md_inline(report.get('engagement', ''))}**  ")
     md.append(f"Generated: {_md_inline(report.get('generated', ''))}  ")
-    md.append(f"Jobs: {_safe_count(report.get('job_count'))}  Findings: {_safe_count(report.get('finding_count'))}\n")
+    status = str(report.get("status") or "snapshot").strip().lower()
+    if status not in {"complete", "partial", "snapshot"}:
+        status = "snapshot"
+    md.append(
+        f"Status: **{_md_inline(status)}**  "
+        f"Jobs: {_safe_count(report.get('job_count'))}  "
+        f"Findings: {_safe_count(report.get('finding_count'))}\n"
+    )
+    if status != "complete":
+        md.append(
+            "> **This report is not a complete assessment result.** It contains only "
+            "the persisted records included in this snapshot; missing, unsealed, "
+            "truncated or unsupported work remains unresolved.\n"
+        )
 
     _md_exec_summary(md, report)
     _md_remediation_roadmap(md, report)
@@ -1237,7 +1250,10 @@ def to_html(report, overrides=None, static=False):
         or os.environ.get("WHAXON_REPORT_PREPARED_BY")
         or "Not specified",
         "generated": report.get("generated") or "Not recorded",
+        "status": str(report.get("status") or "snapshot").strip().lower(),
     }
+    if metadata["status"] not in {"complete", "partial", "snapshot"}:
+        metadata["status"] = "snapshot"
     payload = dict(report)
     payload["unique_findings"] = findings
     safe_json = (
@@ -1253,6 +1269,7 @@ def to_html(report, overrides=None, static=False):
         "CLASSIFICATION": _escape_html(metadata["classification"]),
         "PREPARED_BY": _escape_html(metadata["prepared_by"]),
         "GENERATED": _escape_html(metadata["generated"]),
+        "STATUS": _escape_html(metadata["status"]),
         "FINDING_SUMMARY": _escape_html(finding_summary),
         "OVERVIEW": overview,
         "BRIEF": executive_brief,

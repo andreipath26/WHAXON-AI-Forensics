@@ -1,0 +1,93 @@
+{
+  "schema_version": "whaxon.engine-v2.g03-validation-manifest.v1",
+  "status": "open",
+  "evidence_status": "bounded_internal",
+  "purpose": "Machine-readable map of G03 independent-validation and retest evidence.",
+  "limitations": [
+    "This manifest records source and regression coverage; it is not gate acceptance.",
+    "Passing internal tests does not prove external-target qualification or universal validator correctness.",
+    "Independent review, broader provider coverage, and production custody remain open."
+  ],
+  "areas": [
+    {
+      "id": "validator_methods",
+      "label": "Supported replay and deterministic validation methods",
+      "sources": [
+        "src/whaxon/core/validator.py",
+        "src/whaxon/interfaces/cli/validate_cmd.py",
+        "src/whaxon/interfaces/web/server.py"
+      ],
+      "tests": [
+        "tests/test_validator_engine.py",
+        "tests/test_validator_retest.py",
+        "tests/test_validator_observation.py",
+        "tests/test_validate_cmd.py"
+      ],
+      "remaining": "Qualify every advertised validation method and provider-specific replay path with independent evidence."
+    },
+    {
+      "id": "conservative_outcomes",
+      "label": "Candidate, inconclusive, unsupported and failed outcomes",
+      "sources": [
+        "src/whaxon/core/findings.py",
+        "src/whaxon/core/validator.py",
+        "src/whaxon/core/ai_advisory.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_finding_verification.py",
+        "tests/test_validator_security_regressions.py",
+        "tests/test_findings.py",
+        "tests/test_engine_v2_ai_advisory.py"
+      ],
+      "remaining": "Extend negative coverage across all finding states and ensure no client promotes unsupported or inconclusive evidence."
+    },
+    {
+      "id": "retest_eligibility",
+      "label": "Retest authorization, linkage and conservative results",
+      "sources": [
+        "src/whaxon/interfaces/cli/retest_cmd.py",
+        "src/whaxon/interfaces/web/templates/ui_v2_retest.html",
+        "src/whaxon/core/workflow.py",
+        "src/whaxon/core/findings.py"
+      ],
+      "tests": [
+        "tests/test_validator_retest.py",
+        "tests/test_web_ui_v2_retest.py",
+        "tests/test_v2_finding_cli_aliases.py"
+      ],
+      "remaining": "Complete eligible-finding and authorization parity for CLI, API, web and headless retest paths."
+    },
+    {
+      "id": "ai_ui_promotion_boundary",
+      "label": "AI and UI cannot promote candidates into verified findings",
+      "sources": [
+        "src/whaxon/core/ai_bridge.py",
+        "src/whaxon/core/ai_advisory.py",
+        "src/whaxon/interfaces/web/templates/ui_v2_findings.html"
+      ],
+      "tests": [
+        "tests/test_ai_boundary.py",
+        "tests/test_ai_bridge.py",
+        "tests/test_web_ui_v2_findings.py",
+        "tests/test_web_ui_v2_ai.py"
+      ],
+      "remaining": "Complete browser/API parity and independent review of every finding mutation and display path."
+    },
+    {
+      "id": "verification_provenance",
+      "label": "Verification provenance, evidence linkage and reporting",
+      "sources": [
+        "src/whaxon/core/evidence_attachments.py",
+        "src/whaxon/core/report.py",
+        "src/whaxon/interfaces/cli/evidence_cmd.py"
+      ],
+      "tests": [
+        "tests/test_evidence_cmd.py",
+        "tests/test_report.py",
+        "tests/test_report_session_findings.py",
+        "tests/test_engine_v2_semantic_evidence_identity.py"
+      ],
+      "remaining": "Finish cross-client provenance parity, external trust anchoring and crash/recovery qualification."
+    }
+  ]
+}
