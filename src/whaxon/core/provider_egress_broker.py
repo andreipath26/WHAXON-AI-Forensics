@@ -568,10 +568,11 @@ class ProviderBrokerClient:
             # returning, so the Unix transport must be closed here. Keeping a
             # socket attached to the temporary HTTPConnection would leak one
             # broker connection per provider request.
-            try:
-                conn.sock.close()
-            except OSError:
-                pass
+            if conn.sock is not None:
+                try:
+                    conn.sock.close()
+                except OSError:
+                    pass
 
     def terminate(
         self, *, plan_id: str = "", approval_id: str = "", task_id: str = "", epoch_id: str = "",
