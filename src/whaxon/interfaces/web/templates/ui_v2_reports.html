@@ -706,7 +706,18 @@
       const [jsonResponse,mdResponse]=await Promise.all([fetch("/api/report?format=json"),fetch("/api/report?format=md")]);
       if(!jsonResponse.ok)throw new Error("Report API returned HTTP "+jsonResponse.status);
       if(!mdResponse.ok)throw new Error("Markdown report returned HTTP "+mdResponse.status);
-      const data=await jsonResponse.json();const markdown=await mdResponse.text();liveMarkdown=markdown;if(livePreviewButton)livePreviewButton.disabled=false;
+      const data=await jsonResponse.json();const markdown=await mdResponse.text();
+      const validReportPayload=value=>value&&typeof value==="object"&&!Array.isArray(value)
+        &&Array.isArray(value.jobs)
+        &&value.jobs.every(entry=>entry&&typeof entry==="object"&&!Array.isArray(entry)
+          &&entry.job&&typeof entry.job==="object"&&!Array.isArray(entry.job)
+          &&Array.isArray(entry.findings)
+          &&entry.findings.every(finding=>finding&&typeof finding==="object"&&!Array.isArray(finding)))
+        &&(value.job_count==null||Number.isInteger(value.job_count))
+        &&(value.finding_count==null||Number.isInteger(value.finding_count));
+      if(!validReportPayload(data))throw new Error("Report API returned an invalid report payload.");
+      if(typeof markdown!=="string")throw new Error("Markdown report returned an invalid response.");
+      liveMarkdown=markdown;if(livePreviewButton)livePreviewButton.disabled=false;
       const entries=Array.isArray(data.jobs)?data.jobs:[];
       const findings=entries.flatMap(e=>(e.findings||[]).map(f=>({...f,job:e.job||{}})));
       const verified=findings.filter(f=>["verified","still_vulnerable"].includes(String(f.verification_status||f.status||"").toLowerCase())).length;

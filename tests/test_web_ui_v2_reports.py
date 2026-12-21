@@ -66,6 +66,27 @@ def test_reports_reference_configuration_is_disabled_and_evidence_availability_i
         assert selectors.nth(index).is_disabled()
         assert selectors.nth(index).is_checked() is False
     assert page.locator("#live-evidence-unavailable").is_visible()
+
+
+def test_reports_page_fails_closed_on_malformed_live_report_payload(page, live_server):
+    """Malformed successful report JSON must not enable exports or show zeroes."""
+    def malformed(route):
+        if route.request.url.endswith("format=json"):
+            route.fulfill(status=200, content_type="application/json", body='{"jobs":[{"job":{},"findings":[null]}]}')
+        elif route.request.url.endswith("format=md"):
+            route.fulfill(status=200, content_type="text/markdown", body="# malformed")
+        else:
+            route.continue_()
+
+    page.route("**/api/report**", malformed)
+    page.goto(f"{live_server}/ui-v2/reports")
+    page.wait_for_function(
+        "() => document.querySelector('#live-report-summary')?.textContent.includes('could not be loaded')",
+        timeout=8000,
+    )
+    assert page.locator("#live-report-summary").inner_text() == "Live report data could not be loaded."
+    for button in ("#live-report-json", "#live-report-md", "#live-report-html", "#live-report-whaxon", "#live-report-verify"):
+        assert page.locator(button).is_disabled()
     assert "NOT CONNECTED" in page.locator("body").inner_text()
     assert "SYNCED" not in page.locator("body").inner_text()
     assert "Reference layout only; this selection is not applied to live exports." in page.locator("body").inner_text()

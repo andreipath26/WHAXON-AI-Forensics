@@ -1887,6 +1887,19 @@ class FindingVerificationProvider:
         VERIFY_TLS_OBSERVATION, RETEST_TLS_OBSERVATION,
     })
 
+    @classmethod
+    def capability_for_finding(cls, mode: str, kind: str) -> str | None:
+        """Return the single bounded verifier/retester for a finding kind."""
+        if mode not in {"verify", "retest"} or not isinstance(kind, str):
+            return None
+        prefix = "tool.verify_" if mode == "verify" else "tool.retest_"
+        matches = [
+            capability_id
+            for capability_id, kinds in cls._KINDS.items()
+            if capability_id.startswith(prefix) and kind in kinds
+        ]
+        return matches[0] if len(matches) == 1 else None
+
     def __init__(self, *, store, registry, scope, authorize_task):
         self.store = store
         self.registry = registry
