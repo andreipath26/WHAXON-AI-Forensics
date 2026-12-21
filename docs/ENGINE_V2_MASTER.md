@@ -1110,3 +1110,14 @@ This closes only the malformed-row fail-closed case. It does not prove tamper re
 
 
 Direct-target catalog scanners (Nmap, Nikto, Gobuster, ffuf, Nuclei, WPScan, SQLmap, and Arjun) declare `pinned_network` scope. They accept scoped hostname and HTTP(S) URL targets; preflight validates the canonical host without DNS, then ToolRunner resolves once, checks every returned address against scope, pins those addresses for the scanner child, masks resolver configuration, and applies deny-by-default IP egress. URL paths and queries do not widen host authorization, and the URL port is preserved for scanner execution. DNS/WHOIS and third-party data-source tools retain separate scope requirements. The OS IP filter is address-based rather than port-aware, so use a port-aware firewall when an engagement must limit connections to selected ports. Regression coverage is in `tests/test_scope.py` and `tests/test_providers.py`. This closes the hostname/URL preflight integration gap; broader P1-02 redirect, DNS, follow-up, session, ownership, and egress acceptance remains open.
+
+
+## Optional MongoDB Atlas projection for hosted/team deployments — roadmap item (2026-12-21)
+
+**Status: PLANNED / NOT CORE.** MongoDB Atlas is not approved as WHAXON's canonical state, evidence, audit, or backup store. WHAXON remains local/offline-first with SQLite, sealed evidence, hash-linked audit records, and offline state snapshots.
+
+A future hosted/team edition may add an opt-in MongoDB projection adapter for redacted engagement metadata, findings indexes, operator dashboards, notifications, and cross-engagement search. The adapter must be asynchronous and outbox-driven: local WHAXON state remains authoritative, Atlas outages must not stop scans or evidence capture, and synchronization must be idempotent and replayable.
+
+The projection must never send raw credentials, tokens, cookies, unredacted request/response bodies, or canonical evidence files by default. Atlas use requires explicit configuration and operator consent. Enterprise deployment requires a paid dedicated deployment with private networking and customer-managed keys where the threat model requires them; free/shared Atlas tiers are not a forensic acceptance target.
+
+Acceptance prerequisites: define a versioned redacted projection contract; implement opt-in configuration; prove offline operation with Atlas unavailable; prove retry/idempotency and deletion/revocation behavior; test tenant/engagement isolation; verify encryption/key/network configuration; and retain exact-candidate CI and backup/restore evidence. No Atlas dependency may be added to the core install profile.
