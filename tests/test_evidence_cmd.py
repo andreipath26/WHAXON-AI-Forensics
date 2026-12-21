@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from whaxon.core import Core
+from whaxon.core.evidence_attachments import store_evidence_attachment
 from whaxon.interfaces.cli import evidence_cmd
 
 
@@ -23,6 +24,21 @@ def _import(root, source, *, job_id="job-1", note=None):
     if note:
         args.extend(["--note", note])
     evidence_cmd.main(args)
+
+
+def test_shared_attachment_service_creates_private_unique_copy(data_dir, tmp_path):
+    root, _store = data_dir
+    source = tmp_path / "proof.txt"
+    source.write_bytes(b"shared service proof")
+
+    first = store_evidence_attachment(root, "job-1", source)
+    second = store_evidence_attachment(root, "job-1", source)
+
+    assert first != second
+    assert first.read_bytes() == second.read_bytes() == b"shared service proof"
+    if os.name == "posix":
+        assert first.stat().st_mode & 0o077 == 0
+        assert second.stat().st_mode & 0o077 == 0
 
 
 def test_same_basename_imports_preserve_distinct_files(data_dir, tmp_path):

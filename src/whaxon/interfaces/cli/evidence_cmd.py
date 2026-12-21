@@ -4,66 +4,22 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
-import stat
 import sys
-import tempfile
 import uuid
 from pathlib import Path
 
 from whaxon.core import Core
+from whaxon.core.evidence_attachments import store_evidence_attachment
 
 
 def _copy_manual_file(data_dir: Path, job_id: str, source: Path) -> Path:
-    """Copy evidence into a private, uniquely named file without overwriting it.
-
-    The configured workspace is trusted local storage. Do not follow symlinked
-    evidence directories or use an operator-controlled name as a disk path.
-    """
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", job_id):
-        raise ValueError("invalid job id for evidence storage")
-    root = data_dir.resolve(strict=True)
-    job_dir = root / "evidence" / job_id
-    for directory in (job_dir.parent, job_dir):
-        if directory.is_symlink():
-            raise ValueError("symlinked evidence directory is not supported")
-        directory.mkdir(mode=0o700, exist_ok=True)
-        if directory.resolve(strict=True) != directory:
-            raise ValueError("evidence directory is outside its expected location")
-
-    # Open with non-blocking mode where available so special files such as
-    # FIFOs cannot make the import wait indefinitely before the regular-file
-    # check. On Windows, binary mode avoids newline transformations.
-    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
-    src_fd = os.open(source, flags)
-    destination = None
-    try:
-        with os.fdopen(src_fd, "rb") as src:
-            initial = os.fstat(src.fileno())
-            if not stat.S_ISREG(initial.st_mode):
-                raise ValueError("evidence source must be a regular file")
-            dest_fd, disk_name = tempfile.mkstemp(prefix="attachment-", dir=job_dir)
-            destination = Path(disk_name)
-            with os.fdopen(dest_fd, "wb") as dest:
-                shutil.copyfileobj(src, dest)
-                dest.flush()
-                final = os.fstat(src.fileno())
-                # Reject ordinary concurrent edits rather than registering a
-                # partial or internally inconsistent copy as evidence.
-                if (
-                    initial.st_size != final.st_size
-                    or initial.st_mtime_ns != final.st_mtime_ns
-                    or initial.st_ctime_ns != final.st_ctime_ns
-                    or os.fstat(dest.fileno()).st_size != initial.st_size
-                ):
-                    raise ValueError("evidence source changed during import")
-                os.fsync(dest.fileno())
-        return destination
-    except BaseException:
-        if destination is not None:
-            destination.unlink(missing_ok=True)
-        raise
+    """Compatibility wrapper for the CLI's filesystem import path."""
+    # Keep the copy function injectable through this module for the CLI test
+    # seam and for callers that need deterministic fault injection.
+    return store_evidence_attachment(
+        data_dir, job_id, source, copyfileobj=shutil.copyfileobj,
+    )
 
 
 def main(args: list[str] | None = None) -> None:

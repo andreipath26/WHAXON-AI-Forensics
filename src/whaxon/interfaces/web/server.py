@@ -5,6 +5,8 @@ import asyncio
 import os
 import queue
 import re
+import stat
+import tempfile
 import threading
 from pathlib import Path
 from typing import Any
@@ -336,14 +338,42 @@ def _evidence_dir(core, job_id):
 
 
 def _resolve_evidence_path(core, relative_path):
-    """Resolve a stored evidence path and reject traversal or symlink escapes."""
+    """Resolve an evidence path without traversing symlinks.
+
+    Evidence paths are metadata and therefore untrusted.  Check every path
+    component with lstat rather than relying on ``Path.resolve`` alone: a
+    symlink introduced after resolution must never redirect a download or a
+    deletion outside the evidence tree.
+    """
     if not isinstance(relative_path, str) or not relative_path:
         raise ValueError("evidence path is missing")
     data_root = Path(core.data_dir).resolve()
-    full_path = (data_root / relative_path).resolve()
+    candidate = Path(relative_path)
+    if candidate.is_absolute() or any(part in ("", ".", "..") for part in candidate.parts):
+        raise ValueError("evidence path must be a relative, normalized path")
+    full_path = data_root.joinpath(*candidate.parts)
+    current = data_root
+    for part in candidate.parts:
+        current = current / part
+        try:
+            mode = current.lstat().st_mode
+        except FileNotFoundError:
+            raise ValueError("evidence file is missing") from None
+        if stat.S_ISLNK(mode):
+            raise ValueError("symlinked evidence path is not supported")
     if not full_path.is_relative_to(data_root):
         raise ValueError("evidence path resolves outside the data directory")
     return full_path
+
+
+def _unlink_evidence_path(path: Path) -> None:
+    """Unlink an evidence entry through a no-following parent directory fd."""
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    parent_fd = os.open(path.parent, flags)
+    try:
+        os.unlink(path.name, dir_fd=parent_fd)
+    finally:
+        os.close(parent_fd)
 
 def _default_rate_limits(*, host: str, auth_disabled: bool, test_override: bool) -> list[str]:
     """Use a high global cap only for an explicitly isolated loopback test server.
@@ -2071,27 +2101,39 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         safe_name = secure_filename(f.filename or "")
         if not safe_name:
             return {"error": "filename is empty or invalid"}, 400
+        # FileStorage streams are not filesystem paths.  Stage the request in
+        # a private regular file, then use the same hardened attachment
+        # contract as the CLI.  This also keeps metadata registration
+        # transactional: the staged and final files are removed on failure.
+        staged = None
+        dest = None
         try:
-            target_dir = _evidence_dir(registry.core, job_id)
-        except ValueError as exc:
-            return {"error": str(exc)}, 400
-        import uuid as _uuid
-        disk_name = f"{_uuid.uuid4().hex[:12]}-{safe_name}"
-        dest = target_dir / disk_name
-        try:
-            f.save(str(dest))
-            relative_path = str(dest.resolve().relative_to(Path(registry.core.data_dir).resolve()))
+            from whaxon.core.evidence_attachments import store_evidence_attachment
+
+            root = Path(registry.core.data_dir).resolve(strict=True)
+            fd, staged_name = tempfile.mkstemp(prefix=".evidence-upload-", dir=root)
+            staged = Path(staged_name)
+            with os.fdopen(fd, "wb") as staged_file:
+                f.save(staged_file)
+                staged_file.flush()
+                os.fsync(staged_file.fileno())
+            dest = store_evidence_attachment(root, job_id, staged)
+            relative_path = str(dest.relative_to(root))
             seq = registry.core.store.add_evidence(
                 job_id, "file", safe_name,
                 path=relative_path,
                 note=request.form.get("note", "")[:10000])
         except Exception:
             try:
-                dest.unlink(missing_ok=True)
+                if dest is not None:
+                    dest.unlink(missing_ok=True)
+                if staged is not None:
+                    staged.unlink(missing_ok=True)
             except OSError:
                 app.logger.exception("Failed to clean up partial evidence upload")
             app.logger.exception("Evidence upload failed for job %s", job_id)
             return {"error": "evidence upload failed"}, 500
+        staged.unlink(missing_ok=True)
         return {"seq": seq, "name": safe_name}, 201
 
     @app.delete("/api/jobs/<job_id>/evidence/<int:seq>")
@@ -2105,12 +2147,23 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         if item.get("path"):
             try:
                 full = _resolve_evidence_path(registry.core, item["path"])
-            except ValueError:
+            except ValueError as exc:
+                if str(exc) == "evidence file is missing":
+                    ok = registry.core.store.remove_evidence(job_id, seq)
+                    return {"ok": ok}, (200 if ok else 404)
                 app.logger.error("Refusing to delete evidence with unsafe path for job %s", job_id)
                 return {"error": "unsafe evidence path"}, 403
             try:
-                full.unlink(missing_ok=True)
-            except OSError:
+                # The path helper rejects symlinked parents.  Open the parent
+                # with O_NOFOLLOW so a concurrent directory replacement cannot
+                # redirect the unlink outside the configured data directory.
+                full = _resolve_evidence_path(registry.core, item["path"])
+                _unlink_evidence_path(full)
+            except FileNotFoundError:
+                # Deletion is idempotent when an operator already removed the
+                # attachment, but metadata must still be removed below.
+                pass
+            except (OSError, ValueError):
                 app.logger.exception("Failed to remove evidence file for job %s", job_id)
                 return {"error": "failed to remove evidence file"}, 500
         ok = registry.core.store.remove_evidence(job_id, seq)
@@ -2130,9 +2183,24 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         except ValueError:
             app.logger.error("Refusing to download evidence with unsafe path for job %s", job_id)
             return {"error": "unsafe evidence path"}, 403
-        if not full.is_file():
+        try:
+            file_mode = full.lstat().st_mode
+        except FileNotFoundError:
             return {"error": "file missing"}, 404
-        return send_file(str(full), as_attachment=True, download_name=item["name"])
+        if not stat.S_ISREG(file_mode):
+            return {"error": "file missing"}, 404
+        # Open with O_NOFOLLOW so a replacement symlink cannot be followed
+        # between validation and response construction.
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            fd = os.open(full, flags)
+            opened = os.fstat(fd)
+            if not stat.S_ISREG(opened.st_mode):
+                os.close(fd)
+                return {"error": "file missing"}, 404
+        except (FileNotFoundError, OSError):
+            return {"error": "file missing"}, 404
+        return send_file(os.fdopen(fd, "rb"), as_attachment=True, download_name=item["name"])
 
     def _msf_session_scope_error(session_id: str):
         """Require a live, persisted-identity-matching session in current scope."""

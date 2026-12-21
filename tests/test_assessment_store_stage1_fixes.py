@@ -193,6 +193,22 @@ class AssessmentStoreStage1FixTests(unittest.TestCase):
             "assessment", "owner", target_id="web-1", asset_kind="web", capability_id="scan",
         )[0].revision_id, revised.revision_id)
 
+    def test_assessment_record_lineage_rejects_orphans_and_self_reference(self):
+        with self.assertRaises(ValueError):
+            self.store.add_assessment_record(
+                "assessment", "owner", record_id="orphan", record_type="fact",
+                label="Orphan", supersedes_id="missing",
+            )
+        self.store.add_assessment_record(
+            "assessment", "owner", record_id="source", record_type="finding",
+            label="Source",
+        )
+        with self.assertRaises(ValueError):
+            self.store.add_assessment_record(
+                "assessment", "owner", record_id="source-2", record_type="fact",
+                label="Self", supersedes_id="source-2",
+            )
+
     def test_audit_insert_failures_roll_back_outcome_and_lesson_updates(self):
         outcome = AssessmentOutcome(
             "outcome", "org", "assessment", "blocked", "waiting", (), 1.0,

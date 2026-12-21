@@ -1,5 +1,10 @@
 # Machine-readable implementation inventory
 
+Current implementation-batch notes are recorded in
+[FOUNDATION_BATCH_01.md](FOUNDATION_BATCH_01.md) and
+[FOUNDATION_BATCH_02.md](FOUNDATION_BATCH_02.md). Batch notes describe bounded
+evidence and explicitly do not replace item-level acceptance or release gates.
+
 `implementation-ledger.json` is the authoritative A001–A282 inventory.
 `implementation-ledger.csv` is a deterministic projection for spreadsheet
 users; do not edit the CSV independently.

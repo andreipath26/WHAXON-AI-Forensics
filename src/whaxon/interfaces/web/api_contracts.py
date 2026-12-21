@@ -8,6 +8,7 @@ models preserve selected existing serialized shapes.
 from __future__ import annotations
 
 import json
+from pathlib import PurePosixPath
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -269,3 +270,80 @@ class WorkflowEventAcknowledgementResult(BaseModel):
     plan_id: str
     consumer_id: str
     last_event_id: int
+
+
+class EvidenceRecord(BaseModel):
+    """One persisted record returned by the job evidence inspector.
+
+    The legacy evidence routes predate the typed V2 contracts and return rows
+    directly from SQLite.  Keeping this response model here gives every
+    consumer one explicit, bounded shape without changing that wire format.
+    """
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    seq: int = Field(ge=0)
+    kind: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=200)
+    path: str | None = None
+    note: str | None = Field(default=None, max_length=10_000)
+    added_at: float = Field(ge=0, allow_inf_nan=False)
+
+    @field_validator("name", "kind", "note")
+    @classmethod
+    def reject_nul_text(cls, value: str | None) -> str | None:
+        if value is not None and "\x00" in value:
+            raise ValueError("evidence text must not contain NUL bytes")
+        return value
+
+    @field_validator("path")
+    @classmethod
+    def require_safe_relative_path(cls, value: str | None) -> str | None:
+        if value is None or value == "":
+            return value
+        if "\x00" in value or "\\" in value:
+            raise ValueError("evidence path must be a relative POSIX path")
+        path = PurePosixPath(value)
+        if path.is_absolute() or ".." in path.parts or "." in path.parts:
+            raise ValueError("evidence path must remain within the data directory")
+        return value
+
+
+class EvidenceUploadResponse(BaseModel):
+    """The stable response returned after a note or file is recorded."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    seq: int = Field(ge=0)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+
+
+class EvidenceDeleteResponse(BaseModel):
+    """The stable response returned after an evidence record is removed."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    ok: bool
+
+
+def validate_evidence_records(payload: Any) -> list[EvidenceRecord]:
+    """Validate a job evidence collection with an index-aware error.
+
+    This helper is intentionally side-effect free so API handlers, CLI/UI
+    adapters, and tests can apply the same response contract independently.
+    """
+
+    if not isinstance(payload, list):
+        raise ValueError("evidence response must be a JSON array")
+    records: list[EvidenceRecord] = []
+    seen: set[int] = set()
+    for index, item in enumerate(payload):
+        try:
+            record = EvidenceRecord.model_validate(item)
+        except Exception as exc:
+            raise ValueError(f"invalid evidence record at index {index}: {exc}") from exc
+        if record.seq in seen:
+            raise ValueError(f"duplicate evidence sequence at index {index}: {record.seq}")
+        seen.add(record.seq)
+        records.append(record)
+    return records
