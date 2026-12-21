@@ -1395,3 +1395,8 @@ Highest-value study topics (qualitative, not benchmarks): dual graphs; evidence 
 - Preserve the release workflow and exact-main-push-SHA CI preflight. Final external qualification and operator approval remain separate requirements; green CI does not close qualification gates or determine current operating status.
 - Repository administrator must configure main ruleset/required checks and require current base before merge. Until configured, enforce the same checks explicitly before merging. Do not use branch protection bypasses.
 - Reuse compatible artifacts/caches only after measured correctness and retention checks; do not remove a test to shorten CI. Keep commits consolidated and avoid triggering repeated runs for trivial edits.
+
+
+## Future hosted/team data projection — MongoDB Atlas (planned, not core)
+
+WHAXON may later offer an optional MongoDB Atlas projection for hosted/team collaboration: redacted findings indexes, engagement metadata, dashboards, notifications, and cross-engagement search. This is explicitly not a replacement for the local SQLite/evidence/audit system. Raw forensic evidence, secrets, credentials and canonical audit records remain local or in separately controlled evidence storage. The feature is disabled by default, must tolerate Atlas outages without interrupting local operation, and requires explicit redaction, tenant isolation, consent, encryption, private-network and backup/restore qualification before implementation is accepted.
