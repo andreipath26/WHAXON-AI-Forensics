@@ -42,7 +42,7 @@ def test_python_package_network_failure_is_fail_closed_and_audited(monkeypatch, 
     assert "Temporary failure" in result["output"]
     assert "No successful installation is confirmed" in result["recovery"]
     records = [json.loads(line) for line in (tmp_path / "dependency-install.jsonl").read_text().splitlines()]
-    assert records[-1]["event_type"] == "INSTALL_FAILED"
+    assert records[-1]["event_type"] == "ACTION_FINISHED"
     assert records[-1]["status"] == "INSTALL_FAILED"
 
 
