@@ -314,6 +314,16 @@ def test_report_fmt_alias_matches_format(tmp_path, monkeypatch):
     assert da == db
 
 
+def test_report_rejects_unknown_format_instead_of_silently_rendering_markdown(
+    tmp_path, monkeypatch,
+):
+    app, core = _make_app(tmp_path, monkeypatch)
+    _seed_job(core, "j1", findings=[_finding()])
+    response = app.test_client().get("/api/report?format=rtf")
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "unsupported report format: rtf"}
+
+
 def test_report_whaxon_envelope(tmp_path, monkeypatch):
     app, core = _make_app(tmp_path, monkeypatch)
     _seed_job(core, "j1", findings=[_finding()])
