@@ -225,6 +225,47 @@ def _finish_audit(result: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _attempt_dependency_rollback(entry: dict[str, Any], previous_version: str | None) -> dict[str, Any]:
+    """Restore the package version observed before a failed install transaction.
+
+    This is deliberately limited to the single allowlisted package. If the
+    package was absent before the transaction it is removed; otherwise the
+    exact prior version is requested and then verified through import metadata.
+    """
+    package_id = str(entry.get("id", ""))
+    if not package_id:
+        return {"status": "FAILED", "reason": "missing_package_id"}
+    if previous_version:
+        argv = [
+            sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
+            "--no-input", "--only-binary=:all:", "--index-url", "https://pypi.org/simple",
+            f"{package_id}=={previous_version}",
+        ]
+        expected = previous_version
+    else:
+        argv = [sys.executable, "-m", "pip", "uninstall", "--disable-pip-version-check", "--no-input", "-y", package_id]
+        expected = None
+    try:
+        completed = subprocess.run(
+            argv, shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, timeout=INSTALL_TIMEOUT_SECONDS,
+            check=False,
+        )
+        if completed.returncode != 0:
+            return {"status": "FAILED", "command": argv, "exit_code": completed.returncode,
+                    "output": _redact((completed.stdout or "") + "\\n" + (completed.stderr or ""))}
+        try:
+            observed = importlib.metadata.version(package_id)
+        except importlib.metadata.PackageNotFoundError:
+            observed = None
+        verified = observed == expected
+        return {"status": "VERIFIED" if verified else "VERIFICATION_FAILED",
+                "command": argv, "exit_code": completed.returncode,
+                "observed_version": observed, "expected_version": expected}
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"status": "FAILED", "command": argv, "reason": type(exc).__name__}
+
+
 def apply_approved_dependency_plan(
     dependency_id: str,
     approved_plan_id: str,
@@ -264,6 +305,10 @@ def apply_approved_dependency_plan(
     argv = build_python_package_argv(entry)
     operation_id = str(uuid.uuid4())
     started = datetime.now(UTC).isoformat()
+    try:
+        previous_version = importlib.metadata.version(entry["id"])
+    except importlib.metadata.PackageNotFoundError:
+        previous_version = None
     base = {
         "schema_version": 1,
         "operation_id": operation_id,
@@ -275,6 +320,7 @@ def apply_approved_dependency_plan(
         "command": argv,
         "privilege_escalation": False,
         "shell": False,
+        "previous_version": previous_version,
     }
     # Persist the plan and approval decision before starting a consequential action.
     # The current interface does not provide a verified human identity.
@@ -350,9 +396,11 @@ def apply_approved_dependency_plan(
                 except subprocess.TimeoutExpired:
                     process.kill()
                     stdout, stderr = process.communicate()
+                rollback = _attempt_dependency_rollback(entry, previous_version)
                 result = {
                     **base,
                     "status": "TIMED_OUT",
+                    "rollback": rollback,
                     "exit_code": process.returncode,
                     "output": _redact((stdout or "") + "\n" + (stderr or "")),
                     "recovery": "The package manager was terminated after timeout. Re-run whaxon doctor; recreate the virtual environment if package state is uncertain.",
@@ -368,8 +416,10 @@ def apply_approved_dependency_plan(
         exit_code = process.returncode
         output = _redact((stdout or "") + "\n" + (stderr or ""))
         if exit_code != 0:
+            rollback = _attempt_dependency_rollback(entry, previous_version)
             result = {**base, "status": "INSTALL_FAILED", "exit_code": exit_code,
-                      "output": output, "recovery": "No automatic rollback was attempted. Re-run whaxon doctor; if the environment is inconsistent, recreate the virtual environment and reinstall from the approved lock/profile.", "finished_at": datetime.now(UTC).isoformat()}
+                      "output": output, "rollback": rollback,
+                      "recovery": "The failed package transaction was rolled back and verified when possible. Re-run whaxon doctor and recreate the virtual environment if rollback verification failed.", "finished_at": datetime.now(UTC).isoformat()}
             result = _finish_audit(result)
             return result
     except OSError as exc:
@@ -385,9 +435,10 @@ def apply_approved_dependency_plan(
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.communicate()
+        rollback = _attempt_dependency_rollback(entry, previous_version)
         result = {**base, "status": "INTERRUPTED", "exit_code": None,
-                  "output": "Installation interrupted by user.",
-                  "recovery": "The package manager may have partially changed the virtual environment. Re-run whaxon doctor and recreate the venv if state is inconsistent.",
+                  "output": "Installation interrupted by user.", "rollback": rollback,
+                  "recovery": "The package transaction was interrupted; rollback was attempted and must be verified before reuse.",
                   "finished_at": datetime.now(UTC).isoformat()}
         _finish_audit(result)
         raise
