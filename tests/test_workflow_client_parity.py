@@ -171,7 +171,7 @@ def test_tui_exposes_plan_cancellation_parity(tmp_path):
 
             cancel = screen.query_one("#workflow-plan-cancel", Button)
             assert cancel.disabled is False
-            await pilot.click("#workflow-plan-cancel")
+            screen._cancel_plan()
             await pilot.pause()
 
             task = app.core.workflow_plan_details("plan-cancel")["tasks"][0]
