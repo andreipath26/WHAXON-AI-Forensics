@@ -1,0 +1,90 @@
+{
+  "schema_version": "whaxon.engine-v2.g05-lifecycle-manifest.v1",
+  "status": "open",
+  "evidence_status": "bounded_internal",
+  "purpose": "Machine-readable map of G05 durable lifecycle, revocation, provider-effect, and client-parity evidence.",
+  "limitations": [
+    "This manifest records source and regression coverage; it is not gate acceptance.",
+    "Internal crash and recovery tests do not establish exactly-once external effects on every provider or deployment.",
+    "Legacy client migration, provider-specific effect reconciliation, independent review, and production-shaped failure qualification remain open."
+  ],
+  "areas": [
+    {
+      "id": "durable_queue_claims",
+      "label": "Durable queue claims, leases, fencing, and poisoned-head recovery",
+      "sources": [
+        "src/whaxon/core/workflow.py",
+        "src/whaxon/core/scheduler.py",
+        "src/whaxon/core/store.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_e3_e5_queue_integrity.py",
+        "tests/test_engine_v2_e5_queue_head_recovery.py",
+        "tests/test_engine_v2_e5_process_claims.py",
+        "tests/test_engine_v2_e5_request_lease_ownership.py"
+      ],
+      "remaining": "Extend claim and lease qualification across every supported worker, transport, and deployment mode."
+    },
+    {
+      "id": "uncertain_outcome_recovery",
+      "label": "Crash, timeout, disconnect, uncertainty, and manual reconciliation",
+      "sources": [
+        "src/whaxon/core/workflow.py",
+        "src/whaxon/core/provider_execution.py",
+        "src/whaxon/core/store.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_e3_external_effect_crash.py",
+        "tests/test_engine_v2_e3_manual_reconciliation.py",
+        "tests/test_engine_v2_e3_completion_identity.py",
+        "tests/test_engine_v2_e3_recovery_boundaries.py"
+      ],
+      "remaining": "Qualify every provider outcome class and retain evidence for restart, timeout, disconnect, and audit-failure paths."
+    },
+    {
+      "id": "revocation_cancellation_fencing",
+      "label": "Approval revocation, cancellation, descendant fencing, and no-replay behavior",
+      "sources": [
+        "src/whaxon/core/workflow.py",
+        "src/whaxon/core/scheduler.py",
+        "src/whaxon/core/provider_authorization_ipc.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_g02_lifecycle.py",
+        "tests/test_engine_v2_g02_concurrent_dispatch_fence.py",
+        "tests/test_engine_v2_e3_external_effect_crash.py"
+      ],
+      "remaining": "Complete cross-transport revocation races and provider-side cleanup qualification without relying on UI state."
+    },
+    {
+      "id": "provider_effect_reconciliation",
+      "label": "Provider-side effects, result binding, and conservative reconciliation",
+      "sources": [
+        "src/whaxon/core/provider_execution.py",
+        "src/whaxon/core/provider_egress_broker.py",
+        "src/whaxon/core/workflow.py"
+      ],
+      "tests": [
+        "tests/test_engine_v2_e3_external_effect_crash.py",
+        "tests/test_engine_v2_e3_manual_reconciliation.py",
+        "tests/test_engine_v2_e3_completion_identity.py"
+      ],
+      "remaining": "Add provider-specific effect witnesses and recovery proofs for all active adapters, sessions, pivots, and secondary traffic."
+    },
+    {
+      "id": "cross_client_lifecycle_parity",
+      "label": "CLI, API, web, TUI, and headless lifecycle parity",
+      "sources": [
+        "src/whaxon/interfaces/cli/workflow_cmd.py",
+        "src/whaxon/interfaces/web/server.py",
+        "src/whaxon/interfaces/tui/screens/workflows.py"
+      ],
+      "tests": [
+        "tests/test_workflow_client_parity.py",
+        "tests/test_engine_v2_legacy_callsite_inventory.py",
+        "tests/test_engine_v2_g02_authorization_boundaries.py"
+      ],
+      "remaining": "Migrate and prove parity for every retained legacy entry point and supported lifecycle action."
+    }
+  ]
+}
