@@ -458,3 +458,42 @@ def test_keyboard_interrupt_terminates_child_and_audits_partial_state(monkeypatc
     assert "may have partially changed" in terminal["recovery"]
     assert terminal["rollback"]["status"] == "VERIFIED"
     assert "rollback was attempted" in terminal["recovery"].lower()
+
+
+
+def test_rollback_reinstalls_exact_previous_version_without_shell(monkeypatch):
+    import whaxon.core.installer as installer
+
+    calls = []
+    monkeypatch.setattr(
+        installer.subprocess, "run",
+        lambda argv, **kwargs: (calls.append((argv, kwargs)) or type("Completed", (), {
+            "returncode": 0, "stdout": "", "stderr": ""
+        })()),
+    )
+    monkeypatch.setattr(installer.importlib.metadata, "version", lambda _name: "4.2")
+    result = installer._attempt_dependency_rollback({"id": "platformdirs"}, "4.2")
+    assert result["status"] == "VERIFIED"
+    argv, kwargs = calls[0]
+    assert kwargs["shell"] is False
+    assert "platformdirs==4.2" in argv
+    assert "--no-input" in argv
+
+
+def test_rollback_removes_package_that_was_absent_before_transaction(monkeypatch):
+    import whaxon.core.installer as installer
+
+    calls = []
+    monkeypatch.setattr(
+        installer.subprocess, "run",
+        lambda argv, **kwargs: (calls.append(argv) or type("Completed", (), {
+            "returncode": 0, "stdout": "", "stderr": ""
+        })()),
+    )
+    monkeypatch.setattr(
+        installer.importlib.metadata, "version",
+        lambda _name: (_ for _ in ()).throw(installer.importlib.metadata.PackageNotFoundError()),
+    )
+    result = installer._attempt_dependency_rollback({"id": "platformdirs"}, None)
+    assert result["status"] == "VERIFIED"
+    assert calls[0][-2:] == ["-y", "platformdirs"]
