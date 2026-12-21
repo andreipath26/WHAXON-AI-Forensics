@@ -53,6 +53,45 @@ from whaxon.interfaces.web.api_contracts import (
 )
 
 
+# Authoritative production UI V2 route-to-template crosswalk. Every canonical
+# page route is rendered through this mapping so stale source variants cannot
+# silently become the live page.
+UI_V2_CANONICAL_TEMPLATES: dict[str, str] = {
+    "/ui-v2": "ui_v2_dashboard.html",
+    "/ui-v2/dashboard": "ui_v2_dashboard.html",
+    "/ui-v2/run": "ui_v2_run.html",
+    "/ui-v2/findings": "ui_v2_findings.html",
+    "/ui-v2/scope": "ui_v2_scope.html",
+    "/ui-v2/report": "ui_v2_report.html",
+    "/ui-v2/reports": "ui_v2_reports.html",
+    "/ui-v2/history": "ui_v2_history.html",
+    "/ui-v2/diagnostics": "ui_v2_diagnostics.html",
+    "/ui-v2/evidence": "ui_v2_evidence.html",
+    "/ui-v2/ai": "ui_v2_ai.html",
+    "/ui-v2/retest": "ui_v2_retest.html",
+    "/ui-v2/chains": "ui_v2_chains.html",
+    "/ui-v2/adapters": "ui_v2_adapters.html",
+    "/ui-v2/settings": "ui_v2_settings.html",
+    "/ui-v2/audit": "ui_v2_audit.html",
+    "/ui-v2/monitoring": "ui_v2_monitoring.html",
+    "/ui-v2/bas": "ui_v2_bas.html",
+    "/ui-v2/bug-bounty": "ui_v2_bug_bounty.html",
+    "/ui-v2/compliance": "ui_v2_compliance.html",
+    "/ui-v2/ptaas": "ui_v2_ptaas.html",
+    "/ui-v2/threat-intel": "ui_v2_threat_intel.html",
+    "/ui-v2/approvals": "ui_v2_approvals.html",
+}
+
+
+def _render_canonical_ui_v2(route: str):
+    """Render a registered production UI V2 route only."""
+    try:
+        template = UI_V2_CANONICAL_TEMPLATES[route]
+    except KeyError as exc:
+        raise RuntimeError(f"unregistered canonical UI V2 route: {route}") from exc
+    return render_template(template)
+
+
 def _v2_worker_externally_supervised() -> bool:
     """Do not drain durable V2 work from web when a service worker is active."""
     return os.environ.get("WHAXON_V2_EXTERNAL_WORKER", "").strip() == "1"
@@ -4090,106 +4129,106 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.get("/ui-v2/run")
     def ui_v2_run():
         """Canonical run and orchestration page backed by the live job API."""
-        return render_template("ui_v2_run.html")
+        return _render_canonical_ui_v2("/ui-v2/run")
 
     @app.get("/ui-v2")
     @app.get("/ui-v2/dashboard")
     def ui_v2_home():
         """Canonical dashboard backed by live WHAXON state."""
-        return render_template("ui_v2_dashboard.html")
+        return _render_canonical_ui_v2("/ui-v2")
 
     @app.get("/ui-v2/findings")
     def ui_v2_findings():
         """Canonical findings design, wired to live report and validation APIs."""
-        return render_template("ui_v2_findings.html")
+        return _render_canonical_ui_v2("/ui-v2/findings")
 
     @app.get("/ui-v2/scope")
     def ui_v2_scope():
         """Canonical scope and targets page backed by the live ScopeManager."""
-        return render_template("ui_v2_scope.html")
+        return _render_canonical_ui_v2("/ui-v2/scope")
 
     @app.get("/ui-v2/report")
     def ui_v2_report():
         """Canonical report and PTES page backed by live report APIs."""
-        return render_template("ui_v2_report.html")
+        return _render_canonical_ui_v2("/ui-v2/report")
 
     @app.get("/ui-v2/reports")
     def ui_v2_reports():
         """Canonical report page backed by the live report API."""
-        return render_template("ui_v2_reports.html")
+        return _render_canonical_ui_v2("/ui-v2/reports")
 
     @app.get("/ui-v2/history")
     def ui_v2_history():
         """Canonical job history page backed by recorded WHAXON jobs."""
-        return render_template("ui_v2_history.html")
+        return _render_canonical_ui_v2("/ui-v2/history")
 
     @app.get("/ui-v2/diagnostics")
     def ui_v2_diagnostics():
         """Canonical diagnostics page backed by live health and tool APIs."""
-        return render_template("ui_v2_diagnostics.html")
+        return _render_canonical_ui_v2("/ui-v2/diagnostics")
 
     @app.get("/ui-v2/evidence")
     def ui_v2_evidence():
         """Canonical evidence inspector backed by recorded job evidence."""
-        return render_template("ui_v2_evidence.html")
+        return _render_canonical_ui_v2("/ui-v2/evidence")
 
     @app.get("/ui-v2/ai")
     def ui_v2_ai():
         """Canonical AI strategy gate backed by live AI run and scope APIs."""
-        return render_template("ui_v2_ai.html")
+        return _render_canonical_ui_v2("/ui-v2/ai")
 
     @app.get("/ui-v2/retest")
     def ui_v2_retest():
         """Canonical remediation retest page backed by verified findings."""
-        return render_template("ui_v2_retest.html")
+        return _render_canonical_ui_v2("/ui-v2/retest")
 
     @app.get("/ui-v2/chains")
     def ui_v2_chains():
         """Canonical attack-chain page backed by stored pivot graph data."""
-        return render_template("ui_v2_chains.html")
+        return _render_canonical_ui_v2("/ui-v2/chains")
 
     @app.get("/ui-v2/adapters")
     def ui_v2_adapters():
         """Canonical adapter manager backed by the live tool catalog."""
-        return render_template("ui_v2_adapters.html")
+        return _render_canonical_ui_v2("/ui-v2/adapters")
 
     @app.get("/ui-v2/settings")
     def ui_v2_settings():
         """Read-only settings and API explorer with secret redaction."""
-        return render_template("ui_v2_settings.html")
+        return _render_canonical_ui_v2("/ui-v2/settings")
 
     @app.get("/ui-v2/audit")
     def ui_v2_audit():
         """Show recorded execution metadata without inventing cryptographic claims."""
-        return render_template("ui_v2_audit.html")
+        return _render_canonical_ui_v2("/ui-v2/audit")
 
     @app.get("/ui-v2/monitoring")
     def ui_v2_monitoring():
-        return render_template("ui_v2_monitoring.html")
+        return _render_canonical_ui_v2("/ui-v2/monitoring")
 
     @app.get("/ui-v2/bas")
     def ui_v2_bas():
-        return render_template("ui_v2_bas.html")
+        return _render_canonical_ui_v2("/ui-v2/bas")
 
     @app.get("/ui-v2/bug-bounty")
     def ui_v2_bug_bounty():
-        return render_template("ui_v2_bug_bounty.html")
+        return _render_canonical_ui_v2("/ui-v2/bug-bounty")
 
     @app.get("/ui-v2/compliance")
     def ui_v2_compliance():
-        return render_template("ui_v2_compliance.html")
+        return _render_canonical_ui_v2("/ui-v2/compliance")
 
     @app.get("/ui-v2/ptaas")
     def ui_v2_ptaas():
-        return render_template("ui_v2_ptaas.html")
+        return _render_canonical_ui_v2("/ui-v2/ptaas")
 
     @app.get("/ui-v2/threat-intel")
     def ui_v2_threat_intel():
-        return render_template("ui_v2_threat_intel.html")
+        return _render_canonical_ui_v2("/ui-v2/threat-intel")
 
     @app.get("/ui-v2/approvals")
     def ui_v2_approvals():
-        return render_template("ui_v2_approvals.html")
+        return _render_canonical_ui_v2("/ui-v2/approvals")
 
     @app.get("/ui")
     def ui():
