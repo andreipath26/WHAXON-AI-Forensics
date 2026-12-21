@@ -39,6 +39,8 @@ def test_every_canonical_ui_route_renders(page, live_server):
         assert response is not None, f"{route} did not produce a document response"
         assert response.status == 200, f"{route} returned HTTP {response.status}"
         assert page.locator("body").is_visible()
+        title = page.title().strip()
+        assert title and title.startswith("WHAXON — "), f"{route} must expose a descriptive document title"
         assert page.locator("main").count() == 1, f"{route} must render one main workspace"
         if route == "/ui-v2/ai":
             # The AI page deliberately keeps its workspace hidden until the
