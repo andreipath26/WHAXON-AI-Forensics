@@ -145,7 +145,7 @@ def test_auxiliary_workspaces_keep_reference_controls_non_executable(page, live_
         page.wait_for_function(
             "(selector) => document.querySelector(selector)?.querySelector('[role=status]')"
             " || document.querySelector(selector)?.textContent",
-            panel_id,
+            arg=panel_id,
             timeout=10000,
         )
         enabled = page.locator("main button:visible").evaluate_all(
