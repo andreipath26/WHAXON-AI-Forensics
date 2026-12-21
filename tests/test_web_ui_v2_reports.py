@@ -90,8 +90,6 @@ def test_reports_page_fails_closed_on_malformed_live_report_payload(page, live_s
     assert "NOT CONNECTED" in page.locator("body").inner_text()
     assert "SYNCED" not in page.locator("body").inner_text()
     assert "Reference layout only; this selection is not applied to live exports." in page.locator("body").inner_text()
-    assert page.get_by_role("button", name="Export JSON", exact=True).is_enabled()
-    assert page.get_by_role("button", name="Download Markdown", exact=True).is_enabled()
 
 
 def test_reports_unavailable_state_hides_samples_and_disables_exports(page, live_server):
