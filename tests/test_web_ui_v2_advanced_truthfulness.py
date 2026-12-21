@@ -131,3 +131,29 @@ def test_approvals_workspace_keeps_legacy_waiting_runs_read_only(page, live_serv
         "() => fetch('/api/ai/runs/seed-ai-approval-ui').then(response => response.json())"
     )
     assert approvals["status"] == "waiting"
+
+def test_auxiliary_workspaces_keep_reference_controls_non_executable(page, live_server):
+    """G06: live panels are the only enabled main-page control surface."""
+    for route, panel_id in (
+        ("/ui-v2/bug-bounty", "#whaxon-live-bug-bounty"),
+        ("/ui-v2/compliance", "#whaxon-live-compliance"),
+        ("/ui-v2/ptaas", "#whaxon-live-ptaas"),
+    ):
+        page.goto(f"{live_server}{route}")
+        panel = page.locator(panel_id)
+        assert panel.is_visible()
+        page.wait_for_function(
+            "(selector) => document.querySelector(selector)?.querySelector('[role=status]')"
+            " || document.querySelector(selector)?.textContent",
+            panel_id,
+            timeout=10000,
+        )
+        enabled = page.locator("main button:visible").evaluate_all(
+            """(buttons, selector) => buttons
+              .filter(button => !button.closest(selector))
+              .filter(button => !button.disabled)
+              .map(button => (button.innerText || button.textContent || '').trim())
+              .filter(Boolean)""",
+            panel_id,
+        )
+        assert enabled == [], f"{route} has enabled reference controls: {enabled}"
