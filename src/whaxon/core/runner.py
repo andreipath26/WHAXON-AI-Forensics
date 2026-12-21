@@ -450,7 +450,6 @@ class ToolRunner:
         extra_readonly_paths: Sequence[str] = (),
         sensitive_output_handler=None,
         outfile_handler=None,
-        effect_witness: str | None = None,
     ) -> str:
         """High-level: run a catalog tool against a target.
 
@@ -1644,6 +1643,7 @@ class ToolRunner:
         extra_readonly_paths: Sequence[str] = (),
         sensitive_output_handler=None,
         outfile_handler=None,
+        effect_witness: str | None = None,
     ) -> str:
         if job_id is None:
             job_id = uuid.uuid4().hex[:12]
