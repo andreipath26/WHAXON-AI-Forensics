@@ -131,3 +131,17 @@ def test_approvals_workspace_keeps_legacy_waiting_runs_read_only(page, live_serv
         "() => fetch('/api/ai/runs/seed-ai-approval-ui').then(response => response.json())"
     )
     assert approvals["status"] == "waiting"
+
+def test_canonical_ui_templates_use_only_local_runtime_assets():
+    """All canonical V2 pages must render without remote CDN/font/image dependencies."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "src" / "whaxon" / "interfaces" / "web" / "templates"
+    templates = sorted(root.glob("ui_v2_*.html"))
+    assert len(templates) == 22
+    forbidden = ("fonts.googleapis.com", "cdn.tailwindcss.com", "lh3.googleusercontent.com")
+    for template in templates:
+        source = template.read_text(encoding="utf-8")
+        assert not any(host in source for host in forbidden), template.name
+        assert 'href="/static/dashboard-fonts.css"' in source, template.name
+        assert 'href="/static/dashboard-v2.css"' in source, template.name
