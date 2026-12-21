@@ -539,3 +539,35 @@ def test_v2_smb_session_capabilities_validate_inputs_and_seal(tmp_path, monkeypa
         assert provider_supports_result_only_recovery("session.smb.list") is False
 
     asyncio.run(exercise())
+
+def test_v2_command_session_persists_failure_before_provider_returns(tmp_path, monkeypatch):
+    """A provider crash after dispatch still leaves a durable failed job."""
+    async def exercise():
+        key_file = tmp_path / "sensitive-vault.key"
+        key_file.write_bytes(b"k" * 32)
+        key_file.chmod(0o600)
+        monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+        core = Core(tmp_path)
+        await core.initialize(drain=False)
+        _write_loopback_scope(core)
+        monkeypatch.setattr("whaxon.core.session_v2.shutil.which", lambda name: "/usr/bin/ssh")
+
+        async def _crash(**_kwargs):
+            raise TimeoutError("remote client disconnected")
+
+        monkeypatch.setattr(core.runner, "run_in_session", _crash)
+        _bound_plan(
+            core,
+            plan_id="ssh-provider-crash",
+            capability_id="session.ssh.command",
+            target="127.0.0.1",
+            inputs={"username": "analyst", "command": "id"},
+        )
+        summary, evidence = await _run_plan(core, "ssh-provider-crash")
+        assert summary["tasks"][0]["status"] in {"failed", "uncertain"}
+        attempt = evidence["attempts"][0]
+        job = core.store.get(attempt["attempt_id"])
+        assert job["status"] == "failed"
+        assert "remote client disconnected" in (job.get("error") or "")
+
+    asyncio.run(exercise())

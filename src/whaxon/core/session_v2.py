@@ -1026,23 +1026,37 @@ class CommandSessionCapabilityProvider:
         job_id = provider_execution_job_id(task)
         if self.store.get(job_id) is not None:
             raise RuntimeError("session command evidence job id collision")
+        # Establish the durable evidence job before invoking any provider
+        # effect. ToolRunner.run_in_session emits JobStarted only after the
+        # remote command returns, which left SSH/WMI failures/crashes with
+        # only an ownership marker and no terminal job record.
+        target_label = f"session:{session_id}"
+        self.store.create(job_id)
+        if not self.store.set_started(job_id, tool_id, target_label):
+            raise RuntimeError("could not start session command evidence job")
         self.store.mark_engine_v2_execution_job(job_id, expected)
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
         if self._suppress_legacy_followup is not None:
             self._suppress_legacy_followup(job_id)
-        returned_id = await self.runner.run_in_session(
-            tool_id=tool_id,
-            session_id=session_id,
-            job_id=job_id,
-            timeout_s=timeout_s,
-            extra_args=command,
-            task_context=task,
-        )
+        try:
+            returned_id = await self.runner.run_in_session(
+                tool_id=tool_id,
+                session_id=session_id,
+                job_id=job_id,
+                timeout_s=timeout_s,
+                extra_args=command,
+                task_context=task,
+            )
+        except asyncio.CancelledError:
+            self.store.set_failed(job_id, "session command task cancelled before completion")
+            raise
+        except Exception as exc:
+            self.store.set_failed(job_id, f"session command failed: {type(exc).__name__}: {exc}")
+            raise
         if returned_id != job_id:
             raise RuntimeError("session runner returned a mismatched execution identity")
         await asyncio.sleep(0)
         job = self.store.get(job_id)
-        target_label = f"session:{session_id}"
         if (
             not isinstance(job, dict) or job.get("id") != job_id
             or job.get("tool") != tool_id or job.get("target") != target_label
