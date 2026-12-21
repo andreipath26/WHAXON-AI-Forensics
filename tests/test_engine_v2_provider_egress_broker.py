@@ -120,6 +120,65 @@ def test_provider_request_is_served_by_unix_socket_broker(tmp_path):
         upstream_thread.join(timeout=2)
 
 
+def test_provider_broker_client_closes_unix_transport_after_buffering(monkeypatch):
+    """A completed broker response must not leak its Unix socket."""
+    import http.client
+
+    import whaxon.core.provider_authorization_ipc as auth_ipc
+
+    class FakeSocket:
+        def __init__(self):
+            self.closed = False
+
+        def settimeout(self, _timeout):
+            pass
+
+        def connect(self, _path):
+            pass
+
+        def close(self):
+            self.closed = True
+
+    class FakeResponse:
+        status = 200
+
+        def read(self):
+            return b'{"ok":true}'
+
+        def getheaders(self):
+            return [("Content-Type", "application/json")]
+
+    class FakeConnection:
+        last = None
+
+        def __init__(self, *_args, **_kwargs):
+            self.sock = None
+            type(self).last = self
+
+        def putrequest(self, *_args):
+            pass
+
+        def putheader(self, *_args):
+            pass
+
+        def endheaders(self, *_args):
+            pass
+
+        def getresponse(self):
+            return FakeResponse()
+
+    fake_socket = FakeSocket()
+    monkeypatch.setattr("socket.socket", lambda *_args, **_kwargs: fake_socket)
+    monkeypatch.setattr(http.client, "HTTPConnection", FakeConnection)
+    monkeypatch.setattr(auth_ipc, "_peer_uid", lambda _sock: os.getuid())
+    request = Request("http://provider.test/v1/infer", data=b"{}", method="POST")
+    with ProviderBrokerClient("/tmp/fake-broker.sock", expected_broker_uid=os.getuid()).open(
+        request, authorization_context=ProviderAuthorizationContext("plan", "task", "attempt"),
+    ) as response:
+        assert response.read() == b'{"ok":true}'
+    assert fake_socket.closed is True
+
+
 def test_revoked_provider_capability_never_opens_upstream_socket(tmp_path):
     _StubProviderHandler.hits = 0
     upstream = ThreadingHTTPServer(("127.0.0.1", 0), _StubProviderHandler)

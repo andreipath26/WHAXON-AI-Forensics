@@ -94,7 +94,11 @@ def inventory():
                 state = "script-reference"
             else:
                 state = "unresolved-static"
-            controls.append({"position": control["position"], "tag": control["tag"], "label": label, "binding": binding, "state": state})
+            controls.append({
+                "position": control["position"], "tag": control["tag"],
+                "label": label, "binding": binding, "state": state,
+                "id": attrs.get("id"), "data_path": attrs.get("data-path"),
+            })
         pages[path.name] = controls
     return pages
 
@@ -125,3 +129,21 @@ def test_findings_filter_controls_have_explicit_script_bindings():
     older = next(control for control in controls if control["binding"] == "whaxon-findings-more")
     assert older["label"] == "Load older findings"
     assert older["state"] == "source-hidden"
+
+
+def test_unresolved_controls_have_no_stable_interaction_identity():
+    """Prevent new inert controls from entering the cross-surface inventory.
+
+    Some supplied reference layouts intentionally contain decorative controls;
+    those are disabled or hidden at runtime. A control with an id or data-path
+    is an implementation claim, however, and must have a declared/script
+    binding rather than silently becoming an unresolved interactive surface.
+    """
+    for page, controls in inventory().items():
+        for control in controls:
+            if control["state"] != "unresolved-static":
+                continue
+            assert not control["id"] and not control["data_path"], (
+                f"{page}:{control['position']} exposes an unresolved stable control "
+                f"identity ({control['id'] or control['data_path']!r})"
+            )
