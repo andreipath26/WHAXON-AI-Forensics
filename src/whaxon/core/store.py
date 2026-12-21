@@ -88,7 +88,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     status TEXT DEFAULT 'open'
 );
 CREATE TABLE IF NOT EXISTS evidence (
-    job_id TEXT, seq INTEGER, kind TEXT, name TEXT, path TEXT, note TEXT, added_at REAL,
+    job_id TEXT, seq INTEGER, kind TEXT, name TEXT, path TEXT, note TEXT,
+    sha256 TEXT, size_bytes INTEGER, added_at REAL,
     PRIMARY KEY (job_id, seq)
 );
 CREATE INDEX IF NOT EXISTS idx_evidence_job ON evidence(job_id, seq);
@@ -874,6 +875,11 @@ class JobStore:
                 c.execute("ALTER TABLE coverage ADD COLUMN phase TEXT DEFAULT ''")
             except sqlite3.OperationalError:
                 pass
+            for column, definition in (("sha256", "TEXT"), ("size_bytes", "INTEGER")):
+                try:
+                    c.execute(f"ALTER TABLE evidence ADD COLUMN {column} {definition}")
+                except sqlite3.OperationalError:
+                    pass
             try:
                 c.execute("ALTER TABLE workflow_tasks ADD COLUMN active_attempt_id TEXT")
             except sqlite3.OperationalError:
@@ -2338,7 +2344,7 @@ class JobStore:
                 return cur.rowcount == 1
             finally:
                 c.close()
-    def add_evidence(self, job_id, kind, name, path=None, note=None):
+    def add_evidence(self, job_id, kind, name, path=None, note=None, sha256=None, size_bytes=None):
         if not isinstance(job_id, str) or not job_id.strip():
             raise ValueError("evidence job id is required")
         if not isinstance(kind, str) or not kind.strip():
@@ -2349,6 +2355,10 @@ class JobStore:
             raise TypeError("evidence path must be a string when supplied")
         if note is not None and not isinstance(note, str):
             raise TypeError("evidence note must be a string when supplied")
+        if sha256 is not None and (not isinstance(sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", sha256)):
+            raise ValueError("evidence sha256 must be 64 lowercase hexadecimal characters")
+        if size_bytes is not None and (not isinstance(size_bytes, int) or isinstance(size_bytes, bool) or size_bytes < 0):
+            raise ValueError("evidence size_bytes must be a non-negative integer")
         with self._lock:
             c = self._conn()
             try:
@@ -2360,9 +2370,9 @@ class JobStore:
                 ).fetchone()
                 seq = row["n"]
                 c.execute(
-                    "INSERT INTO evidence (job_id, seq, kind, name, path, note, added_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (job_id, seq, kind, name, path, note, time.time()),
+                    "INSERT INTO evidence (job_id, seq, kind, name, path, note, sha256, size_bytes, added_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (job_id, seq, kind, name, path, note, sha256, size_bytes, time.time()),
                 )
                 return seq
             finally:
@@ -2372,7 +2382,7 @@ class JobStore:
         c = self._conn()
         try:
             rows = c.execute(
-                "SELECT seq, kind, name, path, note, added_at FROM evidence "
+                "SELECT seq, kind, name, path, note, sha256, size_bytes, added_at FROM evidence "
                 "WHERE job_id=? ORDER BY seq", (job_id,)
             ).fetchall()
             return [dict(r) for r in rows]
