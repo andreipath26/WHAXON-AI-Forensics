@@ -6,6 +6,7 @@ partially registered evidence row behind.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -13,6 +14,29 @@ import stat
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
+
+
+def attachment_digest(path: Path) -> tuple[str, int]:
+    """Return the SHA-256 and byte size of a regular evidence attachment."""
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(Path(path), flags)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("evidence attachment must be a regular file")
+        digest = hashlib.sha256()
+        size = 0
+        with os.fdopen(fd, "rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+                size += len(chunk)
+        return digest.hexdigest(), size
+    except BaseException:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        raise
 
 
 def store_evidence_attachment(
