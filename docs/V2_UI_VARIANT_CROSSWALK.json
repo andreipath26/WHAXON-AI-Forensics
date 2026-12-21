@@ -1,0 +1,60 @@
+{
+  "schema_version": "whaxon.ui-v2.variant-crosswalk.v1",
+  "status": "reviewed_preserved",
+  "purpose": "Canonical mapping for distinct supplied UI reference variants. Variant sources remain preserved and are not runtime route implementations.",
+  "canonical_routes": {
+    "scope_targets": "/ui-v2/scope",
+    "run_tool_orchestration": "/ui-v2/run",
+    "remediation_retest_studio": "/ui-v2/retest"
+  },
+  "variants": [
+    {
+      "screen": "scope_targets",
+      "canonical_template": "src/whaxon/interfaces/web/templates/ui_v2_scope.html",
+      "variants": [
+        {
+          "path": "web ui files and rendering/scope_targets_forensics_hardened/code.html",
+          "role": "reference_variant",
+          "differences": "forensics-hardened visual/reference source; preserved"
+        },
+        {
+          "path": "web ui files and rendering/scope_targets_v0.11.16/code.html",
+          "role": "reference_variant",
+          "differences": "v0.11.16 visual/reference source; preserved"
+        }
+      ]
+    },
+    {
+      "screen": "run_tool_orchestration",
+      "canonical_template": "src/whaxon/interfaces/web/templates/ui_v2_run.html",
+      "variants": [
+        {
+          "path": "web ui files and rendering/run_tool_orchestration_forensics_hardened/code.html",
+          "role": "reference_variant",
+          "differences": "forensics-hardened visual/reference source; preserved"
+        },
+        {
+          "path": "web ui files and rendering/run_tool_orchestration_v0.11.16/code.html",
+          "role": "reference_variant",
+          "differences": "v0.11.16 visual/reference source; preserved"
+        }
+      ]
+    },
+    {
+      "screen": "remediation_retest_studio",
+      "canonical_template": "src/whaxon/interfaces/web/templates/ui_v2_retest.html",
+      "variants": [
+        {
+          "path": "web ui files and rendering/remediation_retest_studio_forensics_hardened/code.html",
+          "role": "reference_variant",
+          "differences": "forensics-hardened visual/reference source; preserved"
+        },
+        {
+          "path": "web ui files and rendering/remediation_retest_studio_v0.11.16/code.html",
+          "role": "reference_variant",
+          "differences": "v0.11.16 visual/reference source; preserved"
+        }
+      ]
+    }
+  ]
+}
