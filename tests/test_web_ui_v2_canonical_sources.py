@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-
 from whaxon.interfaces.web.server import UI_V2_CANONICAL_TEMPLATES
 
 
