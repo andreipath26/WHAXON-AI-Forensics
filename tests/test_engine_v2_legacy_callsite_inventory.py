@@ -343,6 +343,7 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('POST', '/api/v2/workflows/<plan_id>/rate-limit'): 'workflow_v2_set_rate_limit',
     ('POST', '/api/v2/workflows/<plan_id>/audit-verify'): 'workflow_v2_audit_verify',
     ('POST', '/api/v2/workflows/<plan_id>/reconcile'): 'workflow_v2_reconcile',
+    ('POST', '/api/v2/workflows/<plan_id>/attempts/<attempt_id>/recover-provider-result'): 'workflow_v2_recover_provider_result',
     ('POST', '/api/v2/workflows/<plan_id>/run'): 'workflow_v2_run',
     ('POST', '/api/v2/workflows/attempts/<attempt_id>/cost'): 'workflow_v2_attempt_cost',
     ('POST', '/api/validate/<job_id>/<int:seq>'): 'api_validate',
