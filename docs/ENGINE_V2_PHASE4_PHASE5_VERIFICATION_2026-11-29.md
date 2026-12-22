@@ -1,5 +1,9 @@
 # Engine V2 Phase 4 & Phase 5 Verification Record — 2026-11-29
 
+> **Historical qualification record:** The release hold language in this dated
+> verification applies to that candidate only. Current operational status is
+> active/deployed per owner confirmation; release qualification remains open.
+
 **Scope:** 
 - Phase 4: Durable Execution and Recovery (G01 / G05)
 - Phase 5: Provider Completion and Qualification (G01 / G02 / G05)

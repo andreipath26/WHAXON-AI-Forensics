@@ -27,7 +27,11 @@ def test_inventory_is_source_derived_and_complete_for_batch_one():
     assert len(report["adapters"]) > 0
     assert report["ledger"]["rows"] == 282
     assert report["ledger"]["rows_with_missing_evidence_paths"] == 0
-    assert report["dependencies"]["unresolved_rows"] == 282
+    assert report["dependencies"]["mapped_rows"] == 282
+    assert report["dependencies"]["unresolved_rows"] == 0
+    assert report["package"]["version"] == "1.0.0"
+    assert report["package"]["repository"] == "https://github.com/andreipath26/WHAXON-AI-Forensics"
+    assert isinstance(report["working_tree"]["clean_at_generation"], bool)
 
 
 def test_inventory_does_not_confuse_existence_with_acceptance():

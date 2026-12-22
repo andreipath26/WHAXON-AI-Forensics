@@ -1,7 +1,7 @@
 # Engine V2 P3 install and deployment qualification matrix
 
 **Review basis:** reconciled against main `cd8b597948b47b227c0c959b1734ca349a298c7d` (2026-11-28). PR #289 has merged; its exact-head CI passed. This reconciliation is documentation, not exact-candidate qualification; the final candidate must pass its own CI and operator-host acceptance.
-**Decision:** **P3 NOT QUALIFIED — G07 remains OPEN; deployment status remains HOLD.**
+**Decision:** **P3 NOT QUALIFIED — G07 remains OPEN; release qualification remains open.** Operational deployment status is active/deployed per the current owner-confirmed status record.
 
 This matrix separates checks encoded in the repository from installation and deployment exercises that still require an exact-candidate CI artifact or an operator-controlled host. A source-level assertion, dependency registration, or historical run is not evidence that an install mode passed on the current release candidate.
 
@@ -44,4 +44,4 @@ This matrix separates checks encoded in the repository from installation and dep
 
 ## Gate disposition
 
-P3 can be closed only after the required matrix rows have exact candidate commit SHA, CI/lab run, runner/host details, assertions and observed result, retained artifact/evidence location, limitations, and reviewer. Current source-level checks remain useful bounded evidence, but they do not close G07. Keep the release decision **HOLD** until the complete E0–E6 and external qualification requirements in `ENGINE_V2_G10_RELEASE_DECISION.md` are satisfied.
+P3 can be closed only after the required matrix rows have exact candidate commit SHA, CI/lab run, runner/host details, assertions and observed result, retained artifact/evidence location, limitations, and reviewer. Current source-level checks remain useful bounded evidence, but they do not close G07. Keep release qualification open until the complete E0–E6 and external qualification requirements in `ENGINE_V2_G10_RELEASE_DECISION.md` are satisfied.

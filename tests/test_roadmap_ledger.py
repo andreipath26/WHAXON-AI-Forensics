@@ -64,6 +64,34 @@ def test_acceptance_cannot_be_asserted_without_explicit_evidence(ledger):
         roadmap_ledger.validate(ledger, roadmap_ledger.ROOT)
 
 
+def test_every_roadmap_row_has_a_dependency_disposition(ledger):
+    assert all(item["dependency_status"] != "unmapped" for item in ledger["items"])
+    assert all(item["dependency_status"] != "unclassified" for item in ledger["items"])
+    assert all(
+        (item["dependency_status"] == "none") == (not item["depends_on"])
+        for item in ledger["items"]
+    )
+
+
+def test_every_roadmap_row_has_acceptance_criteria(ledger):
+    assert all(item["acceptance_criteria"] for item in ledger["items"])
+
+
+def test_dependency_references_are_validated(ledger):
+    broken = copy.deepcopy(ledger)
+    broken["items"][0]["depends_on"] = ["A999"]
+    broken["items"][0]["dependency_status"] = "explicit"
+    with pytest.raises(ValueError, match="invalid dependency reference"):
+        roadmap_ledger.validate(broken, roadmap_ledger.ROOT)
+
+
+def test_row_verification_dates_cannot_be_newer_than_review(ledger):
+    broken = copy.deepcopy(ledger)
+    broken["items"][0]["last_verified_at"] = "2099-01-01"
+    with pytest.raises(ValueError, match="verification date"):
+        roadmap_ledger.validate(broken, roadmap_ledger.ROOT)
+
+
 def test_csv_drift_fails_and_regenerates(tmp_path, ledger):
     # All current evidence paths must still resolve to the fixture root.
     for item in ledger["items"]:

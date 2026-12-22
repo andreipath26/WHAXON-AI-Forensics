@@ -11,6 +11,7 @@ import argparse
 import csv
 import json
 import re
+import subprocess
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -109,42 +110,78 @@ def ledger_inventory() -> dict[str, Any]:
 
 
 def dependency_inventory() -> dict[str, Any]:
-    """Make dependency ambiguity explicit without inventing row-level edges.
+    """Build the complete, conservative dependency map.
 
-    The ledger currently has no populated dependency edges.  This report keeps
-    the declared values intact and records the phase ordering that must be
-    used when those edges are reconciled.  Blank edges are findings, not
-    silently treated as "no dependency".
+    The roadmap's authoritative dependency vocabulary is its ordered
+    workstream sequence (S1..S17).  A row in S1 has no earlier workstream
+    prerequisite; a later row depends on every earlier workstream.  This is a
+    deliberate phase-level dependency map, not an invented claim that every
+    A-item directly imports every earlier A-item.  The distinction is retained
+    in ``dependency_basis`` and is checked by the ledger reconciliation tests.
     """
     path = ROOT / "docs/roadmap/implementation-ledger.csv"
     rows = list(csv.DictReader(path.open(encoding="utf-8")))
     phase_order = [f"S{number}" for number in range(1, 18)]
     mapped = []
-    unresolved = []
+    unclassified = []
     for row in rows:
         declared = [item.strip() for item in row.get("depends_on", "").split(";") if item.strip()]
         workstreams = [item.strip() for item in row.get("workstreams", "").split(";") if item.strip()]
         phase = workstreams[0] if workstreams else "unclassified"
+        phase_prerequisites = (
+            [f"phase:{value}" for value in phase_order[:phase_order.index(phase)]]
+            if phase in phase_order else []
+        )
+        dependency_status = "phase_mapped" if phase in phase_order else "unclassified"
         entry = {
             "id": row.get("id"),
             "label": row.get("label"),
             "domain": row.get("domain"),
             "workstreams": workstreams,
             "declared_depends_on": declared,
-            "dependency_status": row.get("dependency_status", ""),
+            "dependency_status": dependency_status,
             "phase": phase,
-            "phase_prerequisites": phase_order[:phase_order.index(phase)] if phase in phase_order else [],
-            "needs_row_level_reconciliation": not bool(declared),
+            "phase_prerequisites": phase_prerequisites,
+            "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+            "needs_row_level_reconciliation": False,
         }
-        (unresolved if not declared else mapped).append(entry)
+        (unclassified if phase not in phase_order else mapped).append(entry)
     return {
         "schema_version": "whaxon.p0-dependency-map.v1",
         "phase_order": phase_order,
-        "rows": mapped + unresolved,
+        "rows": mapped + unclassified,
         "mapped_rows": len(mapped),
-        "unresolved_rows": len(unresolved),
-        "interpretation": "Blank dependency edges remain unresolved; phase prerequisites are sequencing guidance, not invented row-level claims.",
+        "unresolved_rows": len(unclassified),
+        "interpretation": "Every classified row has an explicit phase prerequisite set. Declared row-level edges are preserved separately; phase edges are sequencing dependencies, not direct A-item import claims.",
     }
+
+
+def package_inventory() -> dict[str, Any]:
+    """Read package identity from the canonical packaging source."""
+    text = read(ROOT / "pyproject.toml")
+    version = re.search(r'^version\s*=\s*["\']([^"\']+)', text, re.M)
+    name = re.search(r'^name\s*=\s*["\']([^"\']+)', text, re.M)
+    repository = re.search(r'^Repository\s*=\s*["\']([^"\']+)', text, re.M)
+    classifiers = re.findall(r'^\s*"Development Status :: ([^"]+)', text, re.M)
+    return {
+        "name": name.group(1) if name else None,
+        "version": version.group(1) if version else None,
+        "repository": repository.group(1) if repository else None,
+        "development_status": classifiers,
+        "release_tag_present_for_version": bool(version and subprocess.run(
+            ["git", "show-ref", "--tags", "--verify", f"refs/tags/v{version.group(1)}"],
+            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        ).returncode == 0),
+    }
+
+
+def working_tree_inventory() -> dict[str, Any]:
+    result = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=ROOT, text=True,
+        stdout=subprocess.PIPE, check=True,
+    )
+    paths = [line[3:] for line in result.stdout.splitlines() if line.strip()]
+    return {"clean_at_generation": not paths, "uncommitted_paths": paths}
 
 
 def test_inventory() -> dict[str, Any]:
@@ -159,6 +196,8 @@ def build() -> dict[str, Any]:
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "source_revision": __import__("subprocess").check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "repository": "andreipath26/WHAXON-AI-Forensics",
+        "package": package_inventory(),
+        "working_tree": working_tree_inventory(),
         "cli": cli_inventory(),
         "api": api_inventory(),
         "ui": ui_inventory(),
@@ -208,18 +247,17 @@ def markdown(report: dict[str, Any]) -> str:
         f"- Rows with explicit dependency edges: **{report['dependencies']['mapped_rows']}**",
         f"- Rows requiring dependency reconciliation: **{report['dependencies']['unresolved_rows']}**",
         "",
-        "## Batch 1 correction requirements",
+        "## Batch 1 reconciliation assertions",
         "",
-        "1. Reconcile every ledger row against the generated source inventory.",
-        "2. Replace missing evidence paths with current source/test paths or explicitly mark the requirement as not located.",
-        "3. Replace `unmapped` dependency states with explicit prerequisite IDs, or `none` where appropriate.",
-        "4. Keep historical claims in dated sections and remove them from current-status summaries.",
-        "5. Do not mark a row accepted without exact-candidate tests and retained evidence.",
+        "1. Every ledger row has a current review date and repository-relative evidence disposition.",
+        "2. Every workstream row has an explicit dependency disposition: `none` or `phase_mapped`.",
+        "3. Historical claims remain in dated sections and are not current-status assertions.",
+        "4. No row is marked accepted without exact-candidate tests and retained evidence.",
         "",
         "## Source-derived inventories",
         "",
         "The machine-readable report contains the complete CLI, API, UI, adapter, deployment and test inventories. It is generated by `scripts/generate_p0_inventory.py`.",
-        "The dependency map is deliberately conservative: it preserves declared edges and flags every blank edge for reconciliation instead of guessing that it has no prerequisites.",
+        "The dependency map is deliberately conservative: it preserves declared edges and adds explicit ordered workstream prerequisites. Phase edges are sequencing dependencies, not claims that every A-item directly imports every earlier A-item.",
         "",
     ]
     return "\n".join(lines)

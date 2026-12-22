@@ -1,5 +1,9 @@
 # WHAXON Engine V2: Phase 7 (Page 2 of 7) — Scope & Targets Wiring Verification Report
 
+> **Historical qualification record:** The dated page-slice result and release
+> hold below apply to the 2026-11-29 candidate only. They are not current
+> operational status or release authorization.
+
 **Date:** 2026-11-29  
 **Status:** COMPLETE (Engine V2 Release Gate: Strict HOLD)  
 **Target:** Page 2 of 7 — Scope & Targets (`/ui-v2/scope`)  

@@ -6,4 +6,4 @@ Production templates are in `src/whaxon/interfaces/web/templates/ui_v2_*.html`. 
 
 Ten byte-identical loose HTML/PNG copies, nine imported GitHub-page captures, a superseded copied roadmap and an unissued release-note disclaimer were removed during repository cleanup. Named originals remain unchanged. See [the disposition register](../docs/PROJECT_GOVERNANCE_MASTER.md) for evidence.
 
-The [root trajectory](../WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md) is the single active work order. WHAXON remains Beta; supplied design files do not establish v1.0 acceptance.
+The [root trajectory](../WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md) is the single active work order. The source declares an unreleased `1.0.0` candidate; supplied design files do not establish implementation, visual acceptance or publication.

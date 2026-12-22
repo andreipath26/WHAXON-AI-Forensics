@@ -1,8 +1,8 @@
-# Current full-scope delivery and deployment status — 2026-12-11
+# Current full-scope delivery and deployment status — 2026-12-22
 
 **Operating status: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed).** This supersedes any stale statement that the engine is on hold or not deployed. The bug-bounty module is separately owner-confirmed active and deployed; this ledger update makes no change to that subsystem.
 
-**Implementation and qualification: OPEN.** The product roadmap remains the completion scope, with no owner-approved feature exclusion or deferral. G01–G10 record outstanding implementation, acceptance, evidence, and qualification work; they do not mean Engine V2 is paused or undeployed. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; exact-head CI run #48840199106 passed after a Python 3.11 retry.
+**Implementation and qualification: OPEN.** The product roadmap remains the completion scope, with no owner-approved feature exclusion or deferral. G01–G10 record outstanding implementation, acceptance, evidence, and qualification work; they do not mean Engine V2 is paused or undeployed. The current package identity is `whaxon` `1.0.0` and the canonical repository is `andreipath26/WHAXON-AI-Forensics`. No qualifying final publication is recorded by this ledger. The current source baseline and dependency map are `docs/BASELINE_INVENTORY_CURRENT.md`, `docs/BASELINE_INVENTORY_CURRENT.json` and `docs/BASELINE_DEPENDENCY_MAP_CURRENT.json` at the revision recorded in the roadmap ledger.
 
 Historical status statements and CI snapshots below retain their original dates and baselines. They are not current operating decisions.
 
@@ -16,7 +16,7 @@ Historical status statements and CI snapshots below retain their original dates 
 | G06 — supplied UI | V2 routes and controls exist; all route and per-control behavior is not yet accepted. | Finish all agreed pages and controls, responsive/mobile requirements, service wiring, empty/error/blocked states, visual review and accessibility review. | OPEN |
 | G07 — installation and deployment | Prior package/setup and CI staging evidence is bounded to named versions and environments. | Complete supported clean install/upgrade/platform/service/offline/secret/backup/restore/restart qualification and retain exact-candidate evidence. | OPEN |
 | G08 — release CI | Historical matrix runs passed for their recorded heads. | Pass the required full test, static, build, browser and supported-platform matrix on the exact complete candidate; record skips and limits. | OPEN |
-| G09 — release identity | Release verification tooling exists; no qualifying publication is established by this ledger. | Verify intended version/tag/commit, exact candidate CI, artifacts/checksums and expected publication for the final candidate. | OPEN |
+| G09 — release identity | Package identity is `1.0.0`; release verification tooling exists; no qualifying final publication is established by this ledger. | Verify intended version/tag/commit, exact candidate CI, artifacts/checksums and expected publication for the final candidate. | OPEN |
 | G10 — documentation and decision | Roadmap and evidence records exist, but historical status conflicts required correction. | Reconcile current code, all roadmap IDs, exact-head evidence, remaining risks and the final operator decision after all requirements are complete. | OPEN |
 
 ---

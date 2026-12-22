@@ -5,7 +5,11 @@ Current implementation-batch notes are recorded in
 [FOUNDATION_BATCH_02.md](FOUNDATION_BATCH_02.md). Batch notes describe bounded
 evidence and explicitly do not replace item-level acceptance or release gates.
 
-`implementation-ledger.json` is the authoritative A001–A282 inventory.
+`implementation-ledger.json` is the authoritative A001–A282 inventory. The
+current reconciliation is dated 2026-12-22 and is bound to the source revision
+recorded in its `baseline` object. Package identity is read from `pyproject.toml`
+by `scripts/reconcile_p0_baseline.py`; the ledger must not retain an older
+version claim after packaging changes.
 `implementation-ledger.csv` is a deterministic projection for spreadsheet
 users; do not edit the CSV independently.
 
@@ -22,7 +26,7 @@ current evidence, and explicit acceptance evidence. Historical crosswalk referen
 are retained separately and are not current source/test proof. The CSV is checked
 byte-for-byte in the regression suite.
 
-The 20 December reconciliation incorporates the later assessment and lesson
+The 22 December reconciliation incorporates the later assessment and lesson
 persistence/source evidence and corrects specific stale status descriptions.
 It preserves the original inventory baseline and historical review dates where
 not independently revisited. For the conflicting historical exports, the JSON
@@ -50,8 +54,11 @@ The six validation regressions are collected by the existing full
 changed.
 
 A passing adjacent CI job or source file is not
-proof that a roadmap capability or release gate is accepted. Missing owners,
-dependency mappings and item-specific acceptance criteria remain open tasks.
+proof that a roadmap capability or release gate is accepted. Dependency
+mapping is explicit at the ordered workstream level for every row. A phase
+prerequisite is not an invented direct A-item dependency. Missing owners remain
+governance work. Every row has an explicit baseline acceptance-criteria
+contract; those criteria do not themselves accept the requirement.
 
 The scope decision from 14 December retires wireless/SDR/hardware analysis,
 digital forensics and mobile-app testing as native implementation requirements.

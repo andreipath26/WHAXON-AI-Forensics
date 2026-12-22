@@ -10,7 +10,10 @@ import argparse
 import csv
 import io
 import json
+import re
+import subprocess
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +48,29 @@ def validate(ledger: dict[str, Any], root: Path) -> None:
         raise ValueError("ledger must contain A001-A282, exactly once and in order")
     if ledger["counts"] != counts(items):
         raise ValueError("ledger summary counts do not match rows")
+    reviewed_at = date.fromisoformat(ledger["reviewed_at"])
+    baseline_commit = ledger.get("baseline", {}).get("commit")
+    if baseline_commit and (root / ".git").exists():
+        result = subprocess.run(
+            ["git", "cat-file", "-e", f"{baseline_commit}^{{commit}}"],
+            cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
+        if result.returncode:
+            raise ValueError("baseline commit does not exist")
+
+    package = root / "pyproject.toml"
+    if package.exists() and ledger.get("current_status"):
+        text = package.read_text(encoding="utf-8")
+        version_match = re.search(r'^version\s*=\s*["\']([^"\']+)', text, re.M)
+        repository_match = re.search(r'^Repository\s*=\s*["\']([^"\']+)', text, re.M)
+        current = ledger["current_status"]
+        if version_match and current.get("package_version") != version_match.group(1):
+            raise ValueError("ledger package version disagrees with pyproject.toml")
+        if repository_match and current.get("repository") != repository_match.group(1).removeprefix("https://github.com/").removesuffix(".git"):
+            raise ValueError("ledger repository disagrees with pyproject.toml")
+
+    valid_phases = {f"phase:S{number}" for number in range(1, 18)}
+    valid_ids = {f"A{number:03d}" for number in range(1, 283)}
     for item in items:
         identifier = item["id"]
         if item["implementation_status"] not in ledger["status_definitions"]:
@@ -54,6 +80,26 @@ def validate(ledger: dict[str, Any], root: Path) -> None:
         for field in ("label", "domain", "source_assessment", "gap"):
             if not isinstance(item[field], str) or not item[field].strip():
                 raise ValueError(f"{identifier}: missing {field}")
+        dependency_status = item.get("dependency_status")
+        if dependency_status not in {"none", "phase_mapped", "explicit", "unclassified"}:
+            raise ValueError(f"{identifier}: invalid dependency status")
+        if dependency_status == "unclassified":
+            raise ValueError(f"{identifier}: dependency mapping is incomplete")
+        if dependency_status == "none" and item.get("depends_on"):
+            raise ValueError(f"{identifier}: none dependency status has edges")
+        if dependency_status == "phase_mapped" and not item.get("depends_on"):
+            raise ValueError(f"{identifier}: phase-mapped dependency has no edges")
+        dependencies = item.get("depends_on") or []
+        if len(dependencies) != len(set(dependencies)):
+            raise ValueError(f"{identifier}: duplicate dependency")
+        if identifier in dependencies:
+            raise ValueError(f"{identifier}: self dependency")
+        invalid = [dependency for dependency in dependencies if dependency not in valid_ids | valid_phases]
+        if invalid:
+            raise ValueError(f"{identifier}: invalid dependency reference {invalid[0]}")
+        verified = item.get("last_verified_at")
+        if verified and date.fromisoformat(verified) > reviewed_at:
+            raise ValueError(f"{identifier}: verification date is after ledger review date")
         for evidence in item["evidence"]:
             path = Path(evidence["path"])
             kind = evidence["kind"]

@@ -155,7 +155,7 @@ All assertions are anchored to the source baseline and its successful CI; releva
 - **71/75 NOT_ACCEPTED** remain in the ledger.
 - **Historical mapping:** 54 entries were previously labeled solo-v1-applicable and 21 P6–P8/E7–E9 entries were labeled deferred. These classifications are assistant-authored historical snapshots, superseded for current authorization and status.
 - **Current scope:** P0–P8, E0–E9, G01–G10 and all 282 roadmap requirements remain active. Do not mark any of the 282 complete without code evidence and criterion-specific acceptance.
-- **G01–G10: 0/10 closed.** G08 has exact-main CI success but still requires full exact-candidate browser, supported-platform acceptance and documented skips; current `0.11.16` Beta is not the approved v1 candidate.
+- **G01–G10: 0/10 closed.** G08 has exact-main CI success but still requires full exact-candidate browser, supported-platform acceptance and documented skips; current package metadata is `1.0.0` Production/Stable, but no qualifying final publication is recorded.
 - **E0–E9: 0/10 whole-engine gates formally closed**; no whole phase is inferred from bounded acceptance.
 
 ## Stale statement correction

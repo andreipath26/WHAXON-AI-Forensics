@@ -1,5 +1,8 @@
+Warning: truncated output (original token count: 28499)
+Total output lines: 1161
+
 # WHAXON — ENGINE V2 MASTER DOCUMENT
-> **Current status — 2026-12-11: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. No capability is an owner-approved exclusion or deferral.
+> **Current status — 2026-12-22: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. The current package identity is `whaxon` `1.0.0` at `andreipath26/WHAXON-AI-Forensics`; no capability is an owner-approved exclusion or deferral, and no qualifying final publication is recorded.
 
 > **Historical implementation status — 2026-11-23; exact source baseline `27faf26ecb20f5b22dad33fab031c240fbfcf47e` on PR #268.** PR #268 passed CI; web validation/retest APIs are permanent HTTP 410 responses; crash/recovery regressions exercise the real catalog provider path.
 > **Historical implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`.** PR #226 merged after exact head passed CI (20/20) and dashboard acceptance before merge.
@@ -14,7 +17,7 @@ Implement the complete roadmap across V2 engine, UI, providers, operations, and 
 
 ### Current batch closeouts
 
-- **Batch 1:** reproducible P0 baseline inventory — `59060b17`.
+- **Batch 1:** reconciled reproducible P0 baseline inventory — see `docs/BASELINE_RECONCILIATION_2026-12-22.md` and the source revision recorded in `docs/roadmap/implementation-ledger.json`.
 - **Batch 2:** legacy execution authority retirement and passive-recon bridge —
   [ENGINE_V2_BATCH2_CLOSEOUT.md](ENGINE_V2_BATCH2_CLOSEOUT.md).
 - **Batch 3:** AI proposal-only compatibility and typed session transport
@@ -416,83 +419,7 @@ authorized provider lab, independent evidence anchoring, manual UI review,
 production-like recovery, and independent engineering acceptance remain
 separate gates. See [ENGINE_V2_ACCEPTANCE_RUNNER.md](ENGINE_V2_ACCEPTANCE_RUNNER.md).
 
-The AI-to-V2 planning handoff now attaches `whaxon.ai-proposal.v1` provenance to the immutable plan digest: producer, bounded rationale, a hash of request context, and model-reported confidence labeled as a heuristic. It records no observations or source citations when none were supplied, and explicitly states the remaining uncertainty. A frozen-manifest schema comparison was corrected so an empty `required` array is recognized after contract freezing; the focused bridge regression proves an eligible proposal is emitted while still unapproved and unsubmitted. This is one P2-05 trust-boundary slice; legacy Automator migration and evidence-cited follow-up acceptance remain open. For evidence-derived follow-ups, the plan now binds each generated node to the exact source attempt, finding sequence, finding digest, rule and provider fingerprint. Core re-reads the sealed source evidence at authorization time and blocks the child if the source plan, attempt, finding or seal has changed. This closes the stale-citation window for that path; fixed Automator parity and rejection auditing remain open. Evidence reads now report the total attempt count, returned count and whether a page was truncated; `all_evidence_recorded` and `all_evidence_integrity_verified` are false for partial pages, even when every returned record is sealed. This prevents report and follow-up consumers from treating the first 1000 rows as a complete mission history.
-
-Generic V2 network providers now use `check_for_unpinned_execution`: with scope enabled, hostname and hostname-URL targets are refused before DNS lookup unless the provider declares the narrower pinned-network or DNS-query scope mode. Literal IP targets still pass the ordinary scope rules; explicitly disabling scope remains an operator choice. This prevents an explicit hostname allowlist from being treated as pinning for a later external-tool connection. It does not control scanner subprocesses' secondary connections or prove network-level egress isolation. `tests/test_engine_v2_e1_boundary.py::test_v2_hostname_dispatch_requires_pinned_or_query_scope_mode` covers the mode distinction and no-lookup denial. P1-02 remains open for broader redirect, DNS, follow-up, session, ownership and egress acceptance.
----
-
-## Source 2: [ENGINE_V2_BASELINE_INVENTORY.md](ENGINE_V2_BASELINE_INVENTORY.md)
-
-**Provenance:** The complete 2026-11-01 E0 inventory is restored at its original path from the pre-consolidation Git revision. It is a historical baseline, not a current execution-path census or release verdict. The current execution inventory and release status are maintained in [ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md](ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md) and [ENGINE_V2_G10_RELEASE_DECISION.md](ENGINE_V2_G10_RELEASE_DECISION.md).
-
-**Historical section 14 disposition:** The 2026-11-03 whole-engine implementation-plan copy in the consolidated master contained literal truncation text and interleaved E0 rows. Its current work-order role is superseded by the root [Product Roadmap](../WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md) and the exact-head release record. Do not treat the damaged historical excerpt as complete evidence.
-
----
-
-## Source 3: ENGINE_V2_CODE_VS_ROADMAP_AUDIT_2026-11-03.md
-
-**Provenance:** [Original source](#source-3-engine_v2_code_vs_roadmap_audit_2026-11-03md) · Snapshot at 2026-11-05 main baseline. **Interpretation:** Contains original dated claims; keep their stated commit and acceptance boundaries.
-
-### Engine V2 — source versus roadmap audit (2026-11-03)
-
-> **Later main reconciliation:** See [Current-head reconciliation](#current-head-reconciliation--2026-11-03-newer-than-the-audit-above) below: `f0b25d3629d776b433f72c83db679bb41313c812`, **33/48 (68.75%)** sampled source coverage. Original **25/40** is a preserved historical comparison, not a current engine-completion percentage.
-
-**Audited main commit:** `781246b87575f6a7e5f7eea22e63aad789428894` (semantic provider migration, durable provenance and portfolio reconciliation).
-**Authority:** master product roadmap §§0, 38, 49; `docs/ENGINE_V2_ARCHITECTURE_AND_ROADMAP_CROSSWALK.md` §14; `docs/ENGINE_V2_ROADMAP_REQUIREMENTS.csv`.
-**Method:** parallel read-only inspection of main Git tree, selected source, named test definitions, documentation and GitHub Actions check-runs. **No local tests, deployment, UI/browser acceptance or external-effect crash lab were executed for this audit.** GitHub check-runs for the exact inspected head were **9/9 successful**, including the three Python-version jobs and setup/headless jobs. A successful CI check is not universal acceptance.
-
-## Three different metrics — never interchange them
-
-- The pre-existing requirements index contains **75 source-level entries**, with **42/75 (56.0%)** linked to candidate implementation/document artifacts and **68/75 (90.7%)** linked to candidate tests, as recorded in `docs/ENGINE_V2_EVIDENCE_MATRIX.md`. Those are *mapping coverage*, not completed requirements; candidate tests may cover only a subset of a compound requirement.
-- This report deliberately inspects **40 bounded and explicitly named implementation checkpoints** across E0–E6. **25/40 (62.5%) have a source-confirmed supporting implementation or documentation checkpoint**. This is an *observed-checkpoint coverage rate*, NOT percentage of an entire engine, weighted workload, remaining effort or production readiness. Selection is not exhaustive or equal-effort.
-- **Formally accepted requirements: 0/75 recorded as accepted in the requirements CSV**. This measures *signed-off ledger entries*, not absence of implementation. Atomic, exact-SHA acceptance criteria have not been fully enumerated. The roadmap forbids portraying mapping or observed-checkpoint figures as Engine V2 completion percentages.
-
-## Bounded checkpoint comparison
-
-Symbols: **S** source/artifact and related test found; **G** gate incomplete or full requirement not demonstrated. Each row describes an independently scoped checkpoint, not necessarily the entire roadmap obligation.
-
-| Phase | Observed checkpoints | Source-backed | Not demonstrated / remaining |
-|---|---:|---:|---|
-| E0 inventory | **2/5 (40.0%)** | S: dated architecture/baseline inventory exists; S: 75-entry requirement mapping/evidence index exists | G: fully current all-surface call graph; G: exhaustive tool/transport/UI control acceptance; G: reviewed migration/rollback/trust-anchor decision matrix |
-| E1 security | **4/5 (80.0%)** | S: one-shot drain contract and regression; S: fail-closed IP/DNS scope tests; S: exact plan-bound approval tests; S: worker ownership/lease recovery tests | G: complete adversarial redirect/pivot/external DNS, audit-failure and exact candidate acceptance lab |
-| E2 contracts | **4/5 (80.0%)** | S: versioned immutable DAG/task contracts; S: immutable manifest registry with deterministic resolution; S: durable scoped/revocable approval bindings; S: plan digest/integrity and compatibility tests | G: full canonical versioned domain contract set and backward-migration acceptance |
-| E3 durability | **5/6 (83.3%)** | S: persisted mission/plan/task/attempt graph; S: atomic claims/leases/retries; S: mission attempt/concurrency/deadline/cost/rate/runtime limits; S: stop intent and uncertain outcome fencing; S: durable events and consumer cursors | G: real external-effect process-kill, multi-worker recovery, audit-store failure and outbox/independent integrity trust-anchor acceptance |
-| E4 providers | **5/7 (71.4%)** | S: local catalog-adapter bridge; S: bound trusted provider router with provider selection; S: semantic operation aliases; S: read-only catalog/adapter portfolio audit; S: separately proposed evidence-driven follow-ups | G: exhaustive transport/catalog/CLI/UI parity and provider substitution acceptance; G: retirement of bypassable legacy autochains only after proven migration |
-| E5 services | **3/6 (50.0%)** | S: durable acknowledged run-request queue; S: continuous headless request worker with stop controls; S: CLI/API/Core shared workflow surfaces | G: controlled real crash/restart with running external effect; G: daemon/systemd/container, backup/restore and supported platform acceptance; G: all service-client lifecycle and reconnect parity |
-| E6 UI/release | **2/6 (33.3%)** | S: 22 UI-v2 routes/templates in the product; S: regenerated static source-control inventory with 808 controls | G: per-control real-service acceptance; G: desktop visual/accessibility/offline parity; G: authorized seeded end-to-end solo lab; G: §38 G01–G10 release sign-off |
-| **E0–E6 sampled total** | **25/40 (62.5%)** | Evidence of implementation, **not 62.5% completion** | No phase has full gate acceptance |
-| E7–E9 | Active; acceptance open | Components or designs exist; full implementation is not established | Roadmap requirements remain active; no completion claim without requirement-level evidence |
-
-### Concrete source and test references
-
-- **E1** `tests/test_initialize_drain.py::test_initialize_drain_false_leaves_job_pending`; `tests/test_scope_failclosed.py::test_hostname_dns_failure_fails_closed`; `tests/test_providers.py::test_core_plan_bound_policy_requires_exact_unrevoked_approval`; `tests/test_worker.py::test_stale_reconciliation_fences_old_worker_token`.
-- **E2** `src/whaxon/core/workflow.py`, `src/whaxon/core/capabilities.py`; `tests/test_workflow.py::test_plan_roundtrip_is_stable_and_digest_is_deterministic`, `test_workflow_approval_is_durable_exact_bound_and_revocable`; `tests/test_capabilities.py::test_capability_registry_persists_and_reloads_manifests`.
-- **E3** `src/whaxon/core/scheduler.py`, `src/whaxon/core/store.py`, `src/whaxon/core/workflow_requests.py`; `tests/test_workflow.py::test_mission_wide_attempt_cap_applies_across_independent_plans`, `test_mission_rate_limit_serializes_claims_across_plans_and_restart`, `test_workflow_event_cursor_is_durable_monotone_and_plan_scoped`, `test_success_after_cancellation_is_recorded_uncertain_atomically`; `tests/test_workflow_run_requests.py::test_stale_run_is_uncertain_not_automatically_replayed`.
-- **E4** `src/whaxon/core/providers.py`; `tests/test_providers.py::test_router_selects_explicit_provider_for_shared_semantic_capability`, `test_e4_portfolio_audit_reconciles_catalog_and_adapter_only`, `test_semantic_operation_and_legacy_alias_use_same_guarded_runner`; `tests/test_engine_v2_followups.py::test_e4_semantic_evidence_proposes_only_pinned_semantic_followup`.
-- **E5** `src/whaxon/core/__init__.py`, `src/whaxon/core/workflow_requests.py`, `src/whaxon/interfaces/cli/workflow_cmd.py`, `src/whaxon/interfaces/web/server.py`; `tests/test_workflow_continuous_worker.py::test_headless_worker_polls_for_later_arrivals`; `tests/test_server_workflow_v2.py::test_api_202_is_persisted_before_worker_wakeup` is **not** defined there: the test actually lives in `tests/test_workflow_run_requests.py`. This cross-file distinction matters for exact traceability.
-- **E6** `src/whaxon/interfaces/web/templates/ui_v2_*.html`, `docs/UI_CONTROL_INVENTORY.md`, `tests/test_web_ui_v2_*.py`. Static discovery does not establish every displayed control is wired.
-
-## Documentation-versus-code discrepancies requiring reconciliation
-
-1. **Stale evidence head:** `docs/ENGINE_V2_EVIDENCE_MATRIX.md` audits `c75c038...`, whereas inspected main is `781246b...`. Add verified source/test findings for subsequent commits without retroactively accepting previous requirements.
-2. **E1 branch claim is historical:** `docs/ENGINE_V2_E1_ACCEPTANCE.md` says all E1 changes are on a working branch and instructs one future merge. Current main already contains many E1-related source changes and tests; acceptance remains OPEN, but the branch-only statement is not reliable current status.
-3. **Old startup blocker retained in narrative:** `docs/STATE.md` lines describing `coverage/validate/retest/recon` as still draining unrelated jobs are superseded by its 2026-11-02 top note and the architecture continuation. Treat the fixed one-shot startup behavior as implemented, not an open code task; preserve wider E1 proof.
-4. **E3/E5 under-described by dated snapshots:** actual main includes persisted run requests, continuous polling, mission-wide durable limits, cancellation fencing, event cursors, evidence cross-checks and local evidence seals. They close *implementation slices*, not process-kill and deployment acceptance.
-5. **E4 snapshot lags main:** the existing dated E4 discussion still describes earlier unmerged/failed PRs; main now includes trusted alternative routing, bound provider identities, semantic operation aliases, a read-only portfolio audit and evidence-derived follow-up planning. Full transport parity is still not established.
-6. **Audit integrity limitation:** `src/whaxon/core/store.py` explicitly describes its local SHA-256 evidence baseline as not a tamper-proof external audit signature. Do not label local digests an independent trust anchor.
-7. **UI status must not be equated with working controls:** 808 statically inventoried controls across 22 templates, including unresolved/static examples, do not imply complete interaction, visual, accessibility or offline acceptance.
-
-## Batches to turn observed-checkpoint coverage into genuine completion percentages
-
-**Batch A (E0/E1, parallel):** Refresh all current callers/permission/transport inventory and acceptance traceability; adversarial startup/target/pivot/DNS/session/cancel/audit failure suites with exact negative assertions and network limitations.
-
-**Batch B (E2/E3, parallel subject to stable interfaces):** Enumerate canonical schema/compatibility matrix; controlled subprocess hard-kill after external dispatch, two-worker contention, lost lease, injected audit/store failure, incomplete response and manual reconciliation; preserve uncertain effects without blind retries.
-
-**Batch C (E4/E5, parallel):** Compare live catalog vs adapters vs normalized operations vs CLI/API/UI exposure and proofs; validate explicit provider substitution and migration parity; exercise headless service, foreground/daemon/container restart, backup/restore and clients reconnecting after restart.
-
-**Batch D (E6, after service contracts):** Compare each visible supplied UI control against a real endpoint/permission/test; run browser visual/accessibility and controlled lab end-to-end/§38 release gates. Never redesign or invent functionality.
-
-For **each atomic criterion**, store: requirement ID, scope/applicability, source path and symbol, test function plus exact assertion, observed command/environment/commit, result, limitation, reviewer and decision. Only then compute `accepted / applicable atomic criteria`. Review all new writes against current head to avoid overwriting concurrent work.
+The AI-to-V2 planning handoff now attaches `whaxon.ai-proposal.v1` provenance to the immutable plan digest: producer, bounded rationale, a hash of request context, and model-reported confidence labeled as a heuristic. It records no observations or source citations when none were supplied, and explicitly states the remaining uncertainty. A frozen-manifest schema comparison was corrected so an empty `required` array is recognized after contract freezing; the focused bridge regression proves an eligible proposal is emitted while still unapproved and unsubmitted. This is one P2-05 trust-boundary slice; legacy Automator migration and evidence-cited follow-up acceptance remain open. For evidence-derived follow-ups, the plan now binds each generated node to the exact source attempt, f…3499 tokens truncated…oncurrent work.
 
 **Audit outcome:** code has advanced materially beyond several narrative status snapshots; 9/9 exact-head CI succeeded; **no credible full Engine V2 completion percentage is established yet**. This document supplies a reproducible checkpoint scope and explicit next evidence tasks rather than inventing a release percent.
 

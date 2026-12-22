@@ -6,7 +6,7 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 
 ## Current Delivery State: Full-Scope Implementation Active; Engine V2 Active and Deployed
 
-> **Current status — 2026-12-22:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Batch 1 baseline reconciliation is now source-derived from the current tree at `58636e014dbb`; see [the current baseline inventory](docs/BASELINE_INVENTORY_CURRENT.md) and [the conservative dependency map](docs/BASELINE_DEPENDENCY_MAP_CURRENT.json). The baseline found 282 ledger requirements, 66 CLI parser entries, 8 API routes, 22 V2 UI templates, 33 adapter modules, 312 test modules, and 6 workflows. The inventory confirms that all ledger evidence paths currently exist, while all 282 dependency fields remain unmapped and therefore explicitly require reconciliation.
+> **Current status — 2026-12-22:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Batch 1’s reconciled source baseline is recorded in the ledger and generated inventory; see [the current baseline inventory](docs/BASELINE_INVENTORY_CURRENT.md) and [the dependency map](docs/BASELINE_DEPENDENCY_MAP_CURRENT.json). The baseline contains 282 ledger requirements, 66 CLI parser entries, 8 API routes, 22 V2 UI templates, 33 adapter modules, 335 test modules, and 6 workflows. All ledger evidence paths exist. Dependency dispositions are explicit for all rows: 12 independent rows and 270 ordered workstream mappings. These phase mappings are sequencing dependencies, not claims that every A-item directly imports every earlier A-item.
 
 - **Engine V2 status:** Active and deployed per owner confirmation. Full-roadmap implementation and qualification remain active; G01–G10 track open work and do not mean the running engine is on hold.
 - **Operator UI:** UI routes and pages exist; complete live wiring, parity, responsive behavior, accessibility, visual acceptance, and end-to-end qualification remain open until evidenced.
@@ -16,7 +16,7 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 
 ### Batch 1 baseline boundary
 
-Batch 1 is an inventory and reconciliation gate, not an implementation-completion claim. The generated report is the current existence/evidence baseline; it deliberately does not convert source presence into acceptance. Its remaining correction queue is explicit: row-by-row status reconciliation, dependency mapping, dated historical/current separation, and exact-candidate qualification evidence. No later batch should be treated as started until those Batch 1 corrections are closed.
+Batch 1 is an inventory and reconciliation gate, not an implementation-completion claim. The generated report is the current existence/evidence baseline; it deliberately does not convert source presence into acceptance. Its reconciliation record is [docs/BASELINE_RECONCILIATION_2026-12-22.md](docs/BASELINE_RECONCILIATION_2026-12-22.md). Exact-candidate product qualification remains downstream work.
 
 ---
 
