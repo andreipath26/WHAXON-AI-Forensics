@@ -549,6 +549,7 @@ jobs:
           umask 077
           openssl rand 32 > "$vault_key"
           chmod 0400 "$vault_key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
 
       - name: Install (core + dev)
         run: |
