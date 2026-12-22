@@ -52,7 +52,6 @@ from whaxon.interfaces.web.api_contracts import (
     WorkflowToolProposalRequest,
 )
 
-
 # Authoritative production UI V2 route-to-template crosswalk. Every canonical
 # page route is rendered through this mapping so stale source variants cannot
 # silently become the live page.

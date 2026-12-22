@@ -247,8 +247,8 @@ def _attempt_dependency_rollback(entry: dict[str, Any], previous_version: str | 
         expected = None
     try:
         completed = subprocess.run(
-            argv, shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, text=True, timeout=INSTALL_TIMEOUT_SECONDS,
+            argv, shell=False, stdin=subprocess.DEVNULL, capture_output=True,
+            text=True, timeout=INSTALL_TIMEOUT_SECONDS,
             check=False,
         )
         if completed.returncode != 0:
