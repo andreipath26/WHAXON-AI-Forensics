@@ -77,3 +77,25 @@ def test_release_rejects_development_runs(event, branch):
     assert not verify_release_commit.has_green_ci_for_exact_commit(
         "owner/repo", "abc123", "token", opener=opener
     )
+
+
+def test_green_g08_requires_exact_main_push_success():
+    opener = Mock(return_value=_Response({"workflow_runs": [
+        {"name": "G08 exact-candidate qualification", "event": "push", "head_branch": "main", "head_sha": "abc123", "status": "completed", "conclusion": "success"},
+        {"name": "G08 exact-candidate qualification", "event": "workflow_dispatch", "head_branch": "main", "head_sha": "abc123", "status": "completed", "conclusion": "success"},
+    ]}))
+    assert verify_release_commit.has_green_g08_for_exact_commit(
+        "owner/repo", "abc123", "token", opener=opener
+    )
+
+
+@pytest.mark.parametrize("run", [
+    {"name": "G08 exact-candidate qualification", "event": "push", "head_branch": "main", "head_sha": "other", "status": "completed", "conclusion": "success"},
+    {"name": "G08 exact-candidate qualification", "event": "workflow_dispatch", "head_branch": "main", "head_sha": "abc123", "status": "completed", "conclusion": "success"},
+    {"name": "G08 exact-candidate qualification", "event": "push", "head_branch": "main", "head_sha": "abc123", "status": "completed", "conclusion": "failure"},
+])
+def test_green_g08_rejects_nonqualifying_runs(run):
+    opener = Mock(return_value=_Response({"workflow_runs": [run]}))
+    assert not verify_release_commit.has_green_g08_for_exact_commit(
+        "owner/repo", "abc123", "token", opener=opener
+    )
