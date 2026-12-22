@@ -58,6 +58,65 @@ jobs:
           name: g08-candidate-identity
           path: g08-candidate-identity.txt
 
+  service-evidence:
+    name: G07 service evidence for exact candidate
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require successful G07 qualification for the same SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ needs.identity.outputs.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          repo = os.environ["REPOSITORY"]
+          sha = os.environ["CANDIDATE_SHA"]
+          request = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/actions/runs?head_sha={sha}&event=push&per_page=100",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              },
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              runs = json.load(response)["workflow_runs"]
+          matches = [
+              run for run in runs
+              if run.get("name") == "G07 installation and deployment qualification"
+              and run.get("head_sha") == sha
+              and run.get("status") == "completed"
+              and run.get("conclusion") == "success"
+          ]
+          if not matches:
+              raise SystemExit(
+                  f"No successful G07 qualification exists for exact candidate {sha}"
+              )
+          run = matches[0]
+          evidence = {
+              "candidate_sha": sha,
+              "workflow": run["name"],
+              "run_id": run["id"],
+              "run_url": run["html_url"],
+              "conclusion": run["conclusion"],
+          }
+          with open("g07-service-evidence.json", "w", encoding="utf-8") as stream:
+              json.dump(evidence, stream, indent=2, sort_keys=True)
+              stream.write("\\n")
+          print(json.dumps(evidence, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g08-g07-service-evidence
+          path: g07-service-evidence.json
+
   python-matrix:
     name: Python ${{ matrix.python-version }} qualification
     needs: identity
@@ -158,3 +217,22 @@ jobs:
         run: |
           python -m whaxon --help
           whaxon --help
+
+  qualification-gate:
+    name: G08 qualification gate
+    if: always()
+    needs: [identity, service-evidence, python-matrix, packaging, browser, platform]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every G08 qualification job to succeed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          results = json.loads(os.environ["NEEDS_JSON"])
+          failed = [name for name, job in results.items() if job["result"] != "success"]
+          if failed:
+              raise SystemExit(f"G08 qualification failed: {failed}")
+          print("Every G08 qualification job succeeded.")
+          PY
