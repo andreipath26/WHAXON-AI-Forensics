@@ -268,6 +268,7 @@ jobs:
           sudo chown 1000:1000 "$vault_key"
           echo "WHAXON_E5_TLS_DIR=$tls_dir" >> "$GITHUB_ENV"
           echo "WHAXON_E5_SENSITIVE_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
       - name: Validate isolated E5 Compose configuration
         run: docker compose -f docker-compose.e5.yml config --quiet
       - name: Build and start both supervised E5 services
