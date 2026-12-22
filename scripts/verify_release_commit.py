@@ -45,6 +45,36 @@ def has_green_ci_for_exact_commit(
     )
 
 
+def has_green_g08_for_exact_commit(
+    repository: str,
+    commit_sha: str,
+    token: str,
+    *,
+    opener=urlopen,
+) -> bool:
+    """Require the dedicated exact-candidate G08 workflow for this SHA."""
+    request = Request(
+        f"https://api.github.com/repos/{repository}/actions/runs"
+        f"?head_sha={commit_sha}&per_page=100",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    with opener(request, timeout=20) as response:
+        runs = json.load(response)["workflow_runs"]
+    return any(
+        run.get("name") == "G08 exact-candidate qualification"
+        and run.get("event") == "push"
+        and run.get("head_branch") == "main"
+        and run.get("head_sha") == commit_sha
+        and run.get("status") == "completed"
+        and run.get("conclusion") == "success"
+        for run in runs
+    )
+
+
 def main() -> None:
     repository = os.environ["GITHUB_REPOSITORY"]
     commit_sha = os.environ["GITHUB_SHA"]
@@ -56,7 +86,12 @@ def main() -> None:
         raise SystemExit(
             f"Refusing release: no completed green CI run for exact commit {commit_sha}."
         )
-    print(f"Exact release commit {commit_sha} is on main and has green CI.")
+    if not has_green_g08_for_exact_commit(repository, commit_sha, token):
+        raise SystemExit(
+            "Refusing release: no completed green G08 exact-candidate qualification "
+            f"run for exact commit {commit_sha}."
+        )
+    print(f"Exact release commit {commit_sha} is on main, has green CI, and passed G08.")
 
 
 if __name__ == "__main__":
