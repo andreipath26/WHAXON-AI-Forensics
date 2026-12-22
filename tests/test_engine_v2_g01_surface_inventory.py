@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import csv
 from pathlib import Path
 
@@ -29,6 +30,32 @@ def test_cli_inventory_sources_and_regressions_exist() -> None:
             if test_path and not (ROOT / "tests" / test_path).is_file():
                 missing.append(f"{row['mode']}: regression {test_path}")
     assert not missing, "G01 CLI inventory references missing files: " + ", ".join(missing)
+
+
+def test_cli_inventory_covers_every_dispatch_branch() -> None:
+    """Prevent a new top-level CLI mode from bypassing the G01 crosswalk."""
+    source = (ROOT / "src" / "whaxon" / "cli.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    dispatched: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Compare) or len(node.ops) != 1:
+            continue
+        if not isinstance(node.left, ast.Name) or node.left.id != "mode":
+            continue
+        if not isinstance(node.ops[0], ast.Eq) or len(node.comparators) != 1:
+            continue
+        value = node.comparators[0]
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            dispatched.add(value.value)
+    inventory = ROOT / "docs" / "ENGINE_V2_G01_CLI_MODE_INVENTORY.csv"
+    modes = {
+        row["mode"]
+        for row in csv.DictReader(inventory.open(encoding="utf-8", newline=""))
+    }
+    missing = sorted(dispatched - modes)
+    assert not missing, (
+        "CLI dispatch branches missing from G01 inventory: " + ", ".join(missing)
+    )
 
 
 def test_g01_deployment_crosswalk_names_real_assets_and_guards() -> None:
