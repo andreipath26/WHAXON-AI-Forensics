@@ -1,0 +1,99 @@
+name: G06 UI acceptance qualification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact candidate SHA to qualify
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CANDIDATE_SHA: ${{ inputs.candidate_sha || github.sha }}
+
+jobs:
+  identity:
+    name: Exact candidate identity
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.identity.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          fetch-depth: 0
+      - id: identity
+        run: |
+          set -euo pipefail
+          actual=$(git rev-parse HEAD)
+          test "$actual" = "$CANDIDATE_SHA"
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$actual" origin/main
+          echo "sha=$actual" >> "$GITHUB_OUTPUT"
+          printf '{"candidate_sha":"%s","workflow":"G06 UI acceptance qualification"}\n' "$actual" > g06-candidate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g06-candidate-identity
+          path: g06-candidate.json
+
+  automated-ui-evidence:
+    name: Automated route/control evidence
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install UI test dependencies
+        run: python -m pip install --upgrade pip && python -m pip install '.[web,dev]'
+      - name: Run route, control, navigation and accessibility contract tests
+        run: |
+          python -m pytest -q -ra \
+            tests/test_web_ui_v2_route_matrix.py \
+            tests/test_web_ui_v2_control_inventory.py \
+            tests/test_web_ui_v2_navigation.py \
+            tests/test_web_ui_v2_control_accessibility.py \
+            tests/test_web_ui_v2_sidebar_keyboard.py \
+            tests/test_web_navigation.py
+      - name: Write automated evidence boundary
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          Path('g06-automated-evidence.json').write_text(json.dumps({
+              'candidate_sha': os.environ['CANDIDATE_SHA'],
+              'automated_checks': ['route_matrix','control_inventory','navigation','accessibility_contract','sidebar_keyboard'],
+              'manual_review_required': ['visual_parity','accessibility_signoff','security_review','rollout_rollback'],
+              'status': 'AUTOMATED_EVIDENCE_ONLY',
+          }, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g06-automated-ui-evidence
+          path: g06-automated-evidence.json
+
+  qualification-gate:
+    name: G06 automated qualification gate
+    if: always()
+    needs: [identity, automated-ui-evidence]
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          needs = json.loads(os.environ['NEEDS_JSON'])
+          failed = [name for name, result in needs.items() if result['result'] != 'success']
+          if failed: sys.exit(f'G06 automated qualification failed: {failed}')
+          print('Automated G06 evidence passed; manual acceptance remains OPEN.')
+          PY
