@@ -448,6 +448,10 @@ def to_markdown(report: dict[str, Any], chains: list | None = None,
     status = str(report.get("status") or "snapshot").strip().lower()
     if status not in {"complete", "partial", "snapshot"}:
         status = "snapshot"
+    # A degraded history load cannot truthfully be rendered as complete,
+    # even if a caller supplied status=complete for the requested report.
+    if report.get("load_warnings") and status == "complete":
+        status = "partial"
     md.append(
         f"Status: **{_md_inline(status)}**  "
         f"Jobs: {_safe_count(report.get('job_count'))}  "
