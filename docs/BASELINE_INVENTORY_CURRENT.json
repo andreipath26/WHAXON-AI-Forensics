@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 70215)
-Total output lines: 10628
-
 {
   "adapters": [
     {
@@ -1843,7 +1840,7077 @@ Total output lines: 10628
           "phase:S4"
         ],
         "workstreams": [
-          "S5…45215 tokens truncated…esis and verification",
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Provider integrations",
+        "id": "A063",
+        "label": "Configurable diagnostic retention",
+        "needs_row_level_reconciliation": false,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Provider integrations",
+        "id": "A064",
+        "label": "AWS Bedrock integration",
+        "needs_row_level_reconciliation": false,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Provider integrations",
+        "id": "A065",
+        "label": "MCP server discovery",
+        "needs_row_level_reconciliation": false,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Provider integrations",
+        "id": "A066",
+        "label": "MCP HTTP/SSE connectivity",
+        "needs_row_level_reconciliation": false,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Provider integrations",
+        "id": "A067",
+        "label": "Provider configuration management",
+        "needs_row_level_reconciliation": false,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A068",
+        "label": "Untrusted AI input isolation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A069",
+        "label": "Untrusted tool-output boundaries",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A070",
+        "label": "Structured command-policy validation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A071",
+        "label": "Compound-command policy enforcement",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A072",
+        "label": "Fail-closed approval decisions",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A073",
+        "label": "Stateful security guards",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A074",
+        "label": "Destination authorization rechecks",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A075",
+        "label": "DNS rebinding protection",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A076",
+        "label": "Redirect authorization",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A077",
+        "label": "Network egress enforcement",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A078",
+        "label": "Filesystem confinement",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A079",
+        "label": "Agent process isolation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A080",
+        "label": "Execution privilege separation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A081",
+        "label": "Environment-variable sanitization",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A082",
+        "label": "Protected credential handling",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A083",
+        "label": "Encryption of secrets at rest",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A084",
+        "label": "Startup isolation self-tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A085",
+        "label": "Login rate limiting",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A086",
+        "label": "HTTP security headers",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A087",
+        "label": "MCP endpoint security",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A088",
+        "label": "Approval decision provenance",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A089",
+        "label": "Approval execution traceability",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A090",
+        "label": "Request rate and concurrency controls",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A091",
+        "label": "Adaptive backoff on server overload",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Security and execution isolation",
+        "id": "A092",
+        "label": "Secure file upload validation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A093",
+        "label": "Integrated HTTP traffic capture",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A094",
+        "label": "Request and response inspection",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A095",
+        "label": "Traffic evidence binding",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A096",
+        "label": "HAR import and export",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A097",
+        "label": "External traffic ingestion",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A098",
+        "label": "Traffic streaming",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A099",
+        "label": "Searchable traffic index",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A100",
+        "label": "Traffic body compression",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A101",
+        "label": "Traffic archival",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A102",
+        "label": "Persistent finding-to-traffic relationships",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A103",
+        "label": "Evidence export",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A104",
+        "label": "Evidence retention during archival",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A105",
+        "label": "Host-controlled atomic evidence recording",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A106",
+        "label": "Evidence reference existence checks",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A107",
+        "label": "Evidence integrity validation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A108",
+        "label": "Credential and sensitive-data redaction",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A109",
+        "label": "Traffic evidence inspection interface",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Network traffic and evidence",
+        "id": "A110",
+        "label": "Browser-generated assessment evidence",
+        "needs_row_level_reconciliation": false,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A111",
+        "label": "Structured asset inventory",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A112",
+        "label": "Organization-level asset ownership",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A113",
+        "label": "Organization-level scope management",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A114",
+        "label": "Assessment-specific asset inventories",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A115",
+        "label": "Asset context summaries",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A116",
+        "label": "Advanced asset filtering",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A117",
+        "label": "Finding-to-asset relationships",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A118",
+        "label": "Asset change history",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A119",
+        "label": "Target identity fingerprinting",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A120",
+        "label": "External asset inventory synchronization",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A121",
+        "label": "Structured scanner-result ingestion",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A122",
+        "label": "BBOT data ingestion",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A123",
+        "label": "Reusable assessment templates",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A124",
+        "label": "Assessment categorization",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A125",
+        "label": "Assessment metadata management",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Assets and assessment",
+        "id": "A126",
+        "label": "Assessment outcome tracking",
+        "needs_row_level_reconciliation": false,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A127",
+        "label": "Structured coverage ledger",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A128",
+        "label": "Evidence-backed negative results",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A129",
+        "label": "Coverage gap identification",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A130",
+        "label": "Assessment completeness tracking",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A131",
+        "label": "Asset coverage visualization",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A132",
+        "label": "Stable finding fingerprints",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A133",
+        "label": "Finding deduplication pools",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A134",
+        "label": "Structured finding reasoning",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A135",
+        "label": "Finding review workflows",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A136",
+        "label": "Finding grouping",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A137",
+        "label": "Evidence quality checks",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A138",
+        "label": "Structured retest histories",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A139",
+        "label": "Finding verification state",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A140",
+        "label": "Finding lifecycle history",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A141",
+        "label": "Report readiness state",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A142",
+        "label": "Goal-to-evidence relationships",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Coverage and findings",
+        "id": "A143",
+        "label": "Unresolved assessment outcome tracking",
+        "needs_row_level_reconciliation": false,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A144",
+        "label": "MITRE ATT&CK knowledge integration",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A145",
+        "label": "CWE weakness classification",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A146",
+        "label": "OWASP WSTG reference integration",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A147",
+        "label": "Structured security knowledge retrieval",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A148",
+        "label": "Source and version tracking",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A149",
+        "label": "Modular skill definitions",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A150",
+        "label": "Skill registry",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A151",
+        "label": "Skill usage analytics",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A152",
+        "label": "Skill-gap identification",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A153",
+        "label": "Skill version management",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A154",
+        "label": "Third-party skill review and approval",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A155",
+        "label": "Evidence interpretation skills",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A156",
+        "label": "Source-code review assistance",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A157",
+        "label": "Patch comparison assistance",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A158",
+        "label": "Remediation validation guidance",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Knowledge and skills",
+        "id": "A159",
+        "label": "Secure knowledge package import",
+        "needs_row_level_reconciliation": false,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A160",
+        "label": "Integrated browser workspace",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A161",
+        "label": "Operator and AI shared browser context",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A162",
+        "label": "Browser session isolation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A163",
+        "label": "Browser MCP connectivity",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A164",
+        "label": "Browser evidence recording",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A165",
+        "label": "Screenshot evidence management",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A166",
+        "label": "Browser activity audit",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A167",
+        "label": "Browser session lifecycle management",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A168",
+        "label": "Browser extension integration",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Browser workspace",
+        "id": "A169",
+        "label": "Browser credential protection",
+        "needs_row_level_reconciliation": false,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A170",
+        "label": "Interactive exploration graph",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A171",
+        "label": "Interactive asset graph",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A172",
+        "label": "Real-time assessment activity",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A173",
+        "label": "AI conversation workspace",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A174",
+        "label": "Agent execution visualization",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A175",
+        "label": "Resource usage dashboard",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A176",
+        "label": "Assessment progress breakdown",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A177",
+        "label": "Operator questions inbox",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A178",
+        "label": "Approval history inspection",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A179",
+        "label": "Evidence-linked finding inspection",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A180",
+        "label": "Traffic search interface",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A181",
+        "label": "Assessment context viewer",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A182",
+        "label": "Historical lesson viewer",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A183",
+        "label": "Skill management interface",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A184",
+        "label": "Model configuration dashboard",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A185",
+        "label": "Provider health dashboard",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A186",
+        "label": "Live backend diagnostics",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A187",
+        "label": "Assessment archive browser",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A188",
+        "label": "Structured task intervention controls",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A189",
+        "label": "Internationalization architecture",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Operator interface",
+        "id": "A190",
+        "label": "Reusable frontend state management",
+        "needs_row_level_reconciliation": false,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A191",
+        "label": "Central notification service",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A192",
+        "label": "Event-based notification rules",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A193",
+        "label": "Email notifications",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A194",
+        "label": "Telegram notifications",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A195",
+        "label": "Generic webhook notifications",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A196",
+        "label": "Optional enterprise messaging integrations",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A197",
+        "label": "Notification filtering",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A198",
+        "label": "Sensitive-information masking",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A199",
+        "label": "Notification templates",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A200",
+        "label": "Delivery history",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A201",
+        "label": "Durable delivery retries",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A202",
+        "label": "Notification deduplication",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A203",
+        "label": "Operator chat bridge",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A204",
+        "label": "Pending approval notifications",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A205",
+        "label": "Assessment completion notifications",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Notifications and automation",
+        "id": "A206",
+        "label": "Provider failure notifications",
+        "needs_row_level_reconciliation": false,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A207",
+        "label": "Complete assessment archival",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A208",
+        "label": "Compressed evidence packages",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A209",
+        "label": "S3-compatible archival storage",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A210",
+        "label": "Encrypted remote archives",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A211",
+        "label": "Archive integrity checksums",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A212",
+        "label": "Upload verification",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A213",
+        "label": "Durable archive transaction journals",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A214",
+        "label": "Interrupted upload recovery",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A215",
+        "label": "Interrupted restoration recovery",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A216",
+        "label": "Orphan archive cleanup",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A217",
+        "label": "Idempotent archive deletion",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A218",
+        "label": "Archive metadata search",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A219",
+        "label": "Archived assessment statistics",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A220",
+        "label": "Storage consumption monitoring",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A221",
+        "label": "Archive storage connectivity diagnostics",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A222",
+        "label": "Configurable retention policies",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Archive and storage",
+        "id": "A223",
+        "label": "Disaster recovery qualification",
+        "needs_row_level_reconciliation": false,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A224",
+        "label": "More modular persistence services",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A225",
+        "label": "Versioned database migrations",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A226",
+        "label": "Database schema compatibility tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A227",
+        "label": "Dedicated graph persistence",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A228",
+        "label": "Database query performance telemetry",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A229",
+        "label": "Targeted database indexing",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A230",
+        "label": "Encrypted sensitive columns",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A231",
+        "label": "Durable notification outbox",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A232",
+        "label": "Database operation fault-injection tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A233",
+        "label": "Optional PostgreSQL backend for enterprise deployments",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A234",
+        "label": "Database backup and restoration validation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Database",
+        "id": "A235",
+        "label": "Per-engagement data isolation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A236",
+        "label": "One-command installation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A237",
+        "label": "Automated upgrade management",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A238",
+        "label": "Cross-platform release archives",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A239",
+        "label": "Prebuilt container images",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A240",
+        "label": "Docker Desktop compatibility",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A241",
+        "label": "Native systemd deployment",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A242",
+        "label": "Graceful process shutdown",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A243",
+        "label": "Startup configuration validation",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A244",
+        "label": "Startup security self-tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A245",
+        "label": "Service readiness diagnostics",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A246",
+        "label": "Release artifact verification",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A247",
+        "label": "Pinned container dependencies",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A248",
+        "label": "Protected runtime key directories",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A249",
+        "label": "Offline installation qualification",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A250",
+        "label": "Reverse proxy deployment profiles",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A251",
+        "label": "Version and build revision reporting",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A252",
+        "label": "Controlled update checks",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Deployment and operations",
+        "id": "A253",
+        "label": "External database deployment profiles",
+        "needs_row_level_reconciliation": false,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A254",
+        "label": "Adversarial prompt-injection regression tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A255",
+        "label": "Untrusted-content boundary tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A256",
+        "label": "Authorization bypass regression tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A257",
+        "label": "Destination-validation tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A258",
+        "label": "Redirect and DNS security tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A259",
+        "label": "Filesystem confinement tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A260",
+        "label": "Secret exposure tests",
+        "needs_row_level_reconciliation": false,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "phase:S1",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [
+          "phase:S1",
+          "phase:S10",
+          "phase:S11",
+          "phase:S12",
+          "phase:S13",
+          "phase:S14",
+          "phase:S15",
+          "phase:S16",
+          "phase:S2",
+          "phase:S3",
+          "phase:S4",
+          "phase:S5",
+          "phase:S6",
+          "phase:S7",
+          "phase:S8",
+          "phase:S9"
+        ],
+        "dependency_basis": "declared_row_edges_plus_ordered_workstream_prerequisites",
+        "dependency_status": "phase_mapped",
+        "domain": "Quality, Nemesis and verification",
         "id": "A261",
         "label": "Evidence provenance tests",
         "needs_row_level_reconciliation": false,

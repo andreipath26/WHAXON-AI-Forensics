@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 40653)
-Total output lines: 1403
-
 # WHAXON — PRODUCT ROADMAP MASTER
 
 > **Current implementation and operating status — 2026-12-11.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry.
@@ -254,7 +251,535 @@ This section retains the established release-gate number so references to §38 r
 | G07 Installation/deployment | Clean wheel/sdist/core/extras install and upgrade; catalog/payload resources; safe doctor/setup; supported platform/service modes, offline/partial failure, secrets, backup/restore and restart tests | Bounded setup/staging acceptance is recorded at exact head `53d3535` / CI #2227 passed 14/14, including approved installer behavior, platform setup and staging/restart/offline-restore lanes. PR #141 added the initial same-version upgrade preservation smoke (`d8ed413`, head `8132269`, CI #2266 passed 14/14). PR #143 expanded this to 0.11.14 → candidate 0.11.16 and same-version 0.11.16 reinstall on Python 3.11–3.13; exact head `b54957a` / CI #2283 (`42232819920`) passed 22/22, merge `78470c8`. It preserves catalog, scope, legacy jobs and V2 mission storage. Snapshot restore now detects mutation during copy; injected snapshot/restore interruptions leave no partial destination. Broader release-history compatibility, package-install rollback, production security and whole-system disaster recovery remain OPEN |
 | G08 Candidate CI | Required Python 3.11–3.13 tests/static/build, browser and supported-platform checks green on exact release candidate; skips/limitations recorded | Bounded acceptance is recorded at PR #139 / exact head `35cf928` / CI #2239 (14/14). Current `main` exact-head CI run `42253317306` also passed; no V2 release-candidate identity exists |
 | G09 Release identity | Matching intended version/tag/commit, successful release workflow and verified expected index publication | Release-safety acceptance is bounded at PR #140 / CI #2249 (14/14). No V2 release tag, publication or GitHub Release exists; full G09 remains OPEN |
-| G10 Documentation and decision | Keep implementation state, capability…15653 tokens truncated…uivalent software workflows and measure them end to end.
+| G10 Documentation and decision | Keep implementation state, capability/control/UI records, known limits, candidate evidence, and final release decision accurate | **Qualification work remains open** while agreed implementation remains incomplete. Once implementation and internal checks are complete, perform the required external qualification, establish V2 release identity/publication, then record the final go/no-go decision. No unverified “operator direction” is assumed |
+
+Any unmet correctness, safety, user-visible workflow, report-honesty or installability requirement blocks a readiness claim. Every unimplemented requirement remains an open blocker. Do not remove requested work from scope by changing status labels. After acceptance: controlled dogfooding and reproducible report examples, then launch material and publication. Patch/minor versions reflect actual change scope; bumping to 1.0 is a release decision, not a document revision.
+
+## 49. Engine architecture authority and specification boundaries
+
+Keep [Engine v2 architecture/crosswalk](docs/ENGINE_V2_MASTER.md) as the detailed architecture source, subordinate to this trajectory. E0 inventory is historical; E1 guards, E2 contracts, E3 scheduler primitives and initial E4 providers exist. E1 acceptance, durable mission-wide guarantees, broad E4 reconciliation, E5 shared lifecycle and E6 product/UI acceptance remain open. E7 autonomy, E8 multi-target and E9 expansion are active requirements under P6–P8 and proceed according to their technical dependencies.
+
+Required contracts remain Mission/AuthorizationContext/Plan/Task/TaskAttempt/CapabilityManifest/ProviderRegistration/PolicyDecision/Approval/BudgetLedger/ExecutionContext/Observation/Finding/VerificationRun/EvidenceArtifact/AuditEvent/ReadinessSnapshot, delivered only where implemented and tested. Local process, session, API, browser, cloud SDK and local analysis are separate execution kinds—not automatically supported transports. No manifest, AI agent, plugin or browser becomes a second authority.
+
+## 50. Previous-roadmap reconciliation and retained scope
+
+The complete pre-rewrite text is retained in [Git at the inspected baseline](https://github.com/andreipath26/WHAXON-AI-Forensics/blob/6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b/WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md). No duplicate 296 KB archive is added to the working tree. Its detailed requirements remain reference material where not superseded below; its priorities, estimates, current-state assertions and implementation instructions are superseded by this file. All detailed scope remains active implementation work until implemented and verified. Dependency ordering controls execution sequencing; it does not defer a roadmap phase or requirement.
+
+| Previous section(s) | Disposition and destination |
+|---|---|
+| Foundations, §0, engineering rule | Consolidated into §0 and P0–P8; five principles and dependency-driven work retained |
+| §§1–4 | Completed phase/migration/small-fix history → baseline/changelog; no rebuild queue |
+| §§5–6, 10 | Revalidate medium/large/AI gaps against source; correctness/durable bounds → P1/P2, broader AI/objectives/streaming → P8 |
+| §§7, 39 | Tool candidates/substitutions and harness requirements → P2 portfolio reconciliation/P8 admission; quotas, old totals and fixed estimates retired |
+| §§8–9 | Cloud and platform scope → P3 supported-platform acceptance/P8 typed expansion; old Kali-only assumptions superseded |
+| §§11–12 | Obsolete time/version schedules retired; evidence-based gates replace session forecasts |
+| §§13–16 | Exclusions/invariants → §0/§4; companion index → docs index; MCP/competitor/vendor references are research, not dependencies or facts to repeat without rechecking |
+| §§17–18 | Solo validation → P1; team/MCP/enterprise → P8. Old “solo complete” and MCP-first priorities superseded |
+| §19 | Supplied UI integration → P4. Old redesign alternatives/effort proposals retired; legacy designs preserved |
+| §20 and remediation addendum | Narrow existing retest/report correctness → P1/P5; full business/remediation platform → P8; old PTaaS-urgent priority retired |
+| §§21–22, 25 | Report fixes/session diaries/PR plans → historical Git/changelog; current report acceptance → P1/P5/G04 |
+| §§23–24 | Adversarial evidence/scope/prompt-injection concerns → P1/P2/P6; speculative triage/research → P8, not new implemented capabilities |
+| §26 | Programme policy/ingestion/browser/differential analysis/reporting → P6 and detailed bounty design; partial primitives remain implemented, full subsystem not implemented |
+| §§27–31 | No numbered sections existed in the baseline; no scope inferred |
+| §32 | Solo chain → P5; validation/coverage/retest → P1; business logic/browser/AIRT active implementation → P6/P8. Three-tab/UI restructure and fixed six-tool quota are not grounds for omitting functionality |
+| §33 | Trust Layer → P1; reproduction/evidence/coverage → G03/G04; local/privacy constraints → P3/P8. No simplistic response-change=fixed or universal confidence claim |
+| §34 | Solo foundation/launch/versioning → P5/§38; stale remaining-session estimates and earlier sequencing retired |
+| §35 | Portfolio R&D, adversary archives and portfolio product integrations remain active roadmap requirements; complete their WHAXON integration under the shared scope, approval, isolation and evidence controls |
+| §36 | Existing passive recon → baseline/P5; bounded enrichment and new data providers → P8 |
+| §37 | Graph/hints/governance/A2B/full remediation hypotheses → P8 |
+| §38 | Preserved and consolidated as G01–G10 above |
+| §§40–41, 47 | Dependency manifest/doctor/setup/readiness/four existing UI states → P3/P4; old provisional module layouts and branch-only status snapshots superseded by actual source |
+| §§42–44 | Multi-target and measured competition → P7; both are active implementation requirements and remain in the completion denominator |
+| §§45–46 | Bounty phases/campaign autonomy/transport and evidence requirements → P6; older unconditional approval or no-autonomy statements superseded by exact activated envelope |
+| §48 | Full capability inventory → P0/G01; shared headless/deployment/transport acceptance → P2/P3/§38 |
+| §§49–50 | Engine specification → §49/P2; E0 findings are historical and must not reopen already-fixed defects |
+| §51 | Full Metasploit/Armitage integration → P8 and its detailed design; current RPC/session primitives retained |
+| §52 | Existing-portfolio audit, provenance/report/readiness contracts and bounded discovery/gap analysis → P0/P2; broader candidate onboarding/upstream monitoring → P8 and its detailed design. No competing manifest/scheduler or automatic upstream changes |
+
+When a historical requirement is ambiguous or conflicts with a later approved decision, record a decision at the affected gate before implementation. Do not silently drop scope, treat historical prose as current evidence, or restart obsolete plans.
+
+
+### Bug bounty next steps
+
+Status: proposed implementation backlog, not release acceptance. The bounty module and Engine V2 are active/deployed per owner confirmation. Existing source at `bd57d283ea796c3907d42c22dfa52bc02838d2dc` is the comparison baseline, not a claim about the deployed SHA. Preserve current work; do not treat the old DRAFT in [bounty design](docs/bounty-addon.md) as current operating status.
+
+**Execution order:** (1) shared intake safety, provenance, redaction and export gates; (2) reliable comparison and coverage of existing evidence; (3) offline workflow review and remediation evidence; (4) operator UX and handoff; (5) isolated team operations and enterprise connectors. Start with B10, B13, B20, B35, A18 and A41–45 alongside the evidence contract. Add bounty UI on the same contract, not separate parsing or redaction logic. Use the existing [Engine V2 architecture](docs/ENGINE_V2_MASTER.md), [evidence/reporting master](docs/EVIDENCE_AND_REPORTING_MASTER.md) and [UI crosswalk](docs/V2_UI_MANDATORY_CROSSWALK.md). New IDs trace proposals, not completed features or replacement G/D gates.
+
+**Boundary:** Planned comparison and regression use supplied or synthetic records, plus results from existing developer-owned application tests. Recommendations do not authorize any live action. The proposals to expose active replay, generate executable exploit reproductions, automate credential or identity swaps, probe alternative requests, or distribute intentionally exploitable practice targets are not implementation items here. Their original numbers remain traceable below, with the corresponding evidence-review or defensive alternative. Imported scope text, heuristic labels, successful HTTP status, equal hashes, a ticket closure and a generated report do not prove authorization, verified exploitation, a fix, portal submission, or payment.
+
+#### B — Original 50-item backlog
+
+| ID | Next step |
+|---|---|
+| B01 | Compare supplied baseline and observed variants by status, selected headers, body size, schema and declared business fields. Preserve raw fingerprint as metadata, not the verdict. |
+| B02 | Extend the existing volatile-field cleanup into the primary comparison; version per-context ignored fields, keep ignored-path visibility, and ensure configured masking never erases a business field silently. |
+| B03 | Add a precondition-evidence classification for recorded traces; require an explicit rule and trace coverage, otherwise classify unknown. |
+| B04 | Compare captured resources using explicit owner/tenant evidence and typed IDs. Keep uncertain matching unresolved; similarities, names and response hashes alone cannot establish identity or ownership. |
+| B05 | Export a sanitized, non-executable request/response evidence excerpt, field differences and source references. Do not generate executable exploit reproductions. |
+| B06 | Review saved pairs and recorded invariant results from CLI and web. Do not expose active cross-principal replay. |
+| B07 | Link a new approved evidence snapshot or normal application regression result to the original finding and patch; record fixed, still present, partial or inconclusive with reviewer and reason. No target replay from the bounty module. |
+| B08 | Record reviewed false positives and intended behaviors by scope and revision, with rationale and expiry. Make suppressed counts and reasons visible; reopen on changed evidence. |
+| B09 | Tag out-of-scope, excluded and low-signal observations; retain a reviewable count and reason without silently treating unreviewed traffic as harmless. |
+| B10 | Record evidence quality by dimension: identity attribution, resource binding, original-vs-excerpt coverage, body availability and rule provenance. Keep medium/low evidence from masquerading as verified. |
+| B11 | Assess the existing Burp adapter for evidence compatibility; add recorded Burp XML/history input through the same normalization contract, with fixtures for missing fields and duplicates. |
+| B12 | Add bounded offline adapters for documented Caido, mitmproxy and browser exports; preserve capture provenance and operator-provided role labels. No bridge that sends requests. |
+| B13 | Tag or drop captures outside reviewed scope before pair storage; prefer explicit exclusions and flag ambiguous or unsupported scope. Report what was excluded. |
+| B14 | Show whether evidence contained authentication metadata; store presence/labels, not live token values. No recoverable credentials in evidence. |
+| B15 | Build an ordered timeline from imported artifacts with checkpoints, missing segments and source links. No automated interaction to generate the sequence. |
+| B16 | Surface partial, unavailable, oversized and binary evidence states. Reference a governed original only when it was intentionally retained, never silently expand collection. |
+| B17 | Add side-by-side inspection of redacted observations with accessible highlights, source links and explicit omitted/truncated states. |
+| B18 | Separate recorded-evidence tooling from inactive browser controls; remove mock action states and avoid implying live capture or replay is hooked up. |
+| B19 | Add fixture-backed HackerOne and Bugcrowd policy parsers for reviewed scope and reward records; preserve unmapped fields and keep drafts unapproved. |
+| B20 | Apply identical conservative imports in CLI and web; separate parse, review, persistence and activation. Test that a parser cannot grant permission. |
+| B21 | Make policy lifecycle explicit per operation. Inactive records may be reviewed offline with a conspicuous label, never used to bypass live authorization. |
+| B22 | Use typed host/subdomain, port, path, method and exclusion checks for recorded evidence eligibility and shared restrictive policy validation; ambiguous matches fail closed. |
+| B23 | Consolidate policy limit field meanings and enforce tighter caps in existing authorized services; fail closed for absent or invalid limits. No new dispatch or replay surface. |
+| B24 | In already authorized services, halt on configured throttle or denial signals, alert the operator, and require review before resumption; do not work around defenses. Also expose recorded denial reasons offline. |
+| B25 | Keep payout tier, estimate confidence, manually reviewed systemic decay and verified actual award separate, with source date and unsupported cases. |
+| B26 | Review dated policy revisions side by side; alert on narrowed scope, new exclusions or other material restrictions, and block affected existing approvals until re-reviewed. |
+| B27 | Connect the stored graph/graph-comparison evidence to a visual and text-accessible view; link each anomaly to the captured record. |
+| B28 | Supply declarative, offline invariant examples over synthetic or explicitly supplied responses. Keep them about expected application rules, not exploit enactment. |
+| B29 | Add a true no-network validation mode for invariant schema, expressions, variable bindings and recorded responses. Missing records cannot cause network fallback. |
+| B30 | Show which expected value or predicate differed from which redacted observation; preserve step provenance and report missing values. |
+| B31 | Compare graphs derived from supplied role-labeled evidence. Show incomplete coverage separately from unexpected differences. |
+| B32 | Support multiple recorded roles and a declared role/access matrix. Keep identity assertion and confidence visible; no automatic role switching. |
+| B33 | Expose reviewed multi-finding narrative exports in CLI and web. Keep individual evidence and verdicts; grouping does not prove a causal chain. |
+| B34 | Add versioned platform-specific field profiles and checklist validation for drafts; distinguish layout assistance from verified portal acceptance. |
+| B35 | Block outward export when redaction cannot be verified; cover structured evidence, metadata and errors. Surface blocked reasons without repeating the secret. |
+| B36 | Reuse shared audit integrity and independently retained checkpoints where available. Hash chains alone do not prove omission resistance; document verification limits. |
+| B37 | Give explainable local duplicate suggestions using normalized endpoint/issue context and evidence references; retain reviewer control and distinguish local matches from portal duplicates. |
+| B38 | Produce a sanitized, human-reviewed issue brief for Markdown and supported trackers; refer to evidence and remediation rather than export executable exploit steps or secrets. |
+| B39 | Snapshot evidence and draft revisions at export, and record the precise revision and verifier context without claiming remote receipt. |
+| B40 | Use separate states for observed, candidate, independently supported, draft/exported, externally submitted, and paid. Remote claims require distinct verification. |
+| B41 | Allow opt-in prose cleanup and evidence-gap review on authorized, pre-redacted text. No offensive hypothesis generation, model-driven validation or actions, and no new finding claims. |
+| B42 | Treat capture content and program text as untrusted. Keep instruction/data separation, allowlisted output fields and no model access to action tools in this workflow. |
+| B43 | Offer a one-command offline demo using synthetic captures and draft reports, with no vulnerable service or target traffic. |
+| B44 | Filter and batch local review by program, asset, severity, classification and status while retaining provenance and auditability. |
+| B45 | Show supported inputs and offline examples in help; distinguish missing data, invalid policy, ambiguous scope and failed verification. |
+| B46 | Add explicit, visible program/workspace selection across clients. Conceal other tenants' paths, caches and data from current context. |
+| B47 | Emit structured, masked events for findings under review, overrides and reviewed remediation changes. No event handler launches testing. |
+| B48 | Run deterministic offline fixtures and import developer-owned app regression results in CI. Separate project CI pass from vulnerability verification. |
+| B49 | Add positive and negative parser, graph, redaction, policy and regression cases at each milestone; use synthetic and sanitized fixtures. |
+| B50 | Publish which features are deployed per owner, wired, library-only, fixture-tested, planned or otherwise unverified. Keep evidence date and interface next to each claim. |
+
+#### R — Research-derived refinements
+
+The research notes sharpen existing items rather than adding parallel engines: ground claims in recorded evidence; look at prerequisite coverage across a trace, not just adjacent transitions; and publish a reviewed closure trail. Named research and products supplied in the proposal are leads, not verified performance or regulatory claims. Compliance-oriented evidence is not legal attestation. Defensive references: [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) and [HTTP 429 semantics](https://www.rfc-editor.org/rfc/rfc6585#section-4).
+
+| ID | Refinement and owner item |
+|---|---|
+| R01 | B04/B10: distinguish observed object identity from operator-asserted or independently supported ownership. Require explicit provenance; public pages, ambiguous matches and empty bodies do not prove object access. |
+| R02 | B01/B32/A02: show a coverage view of methods and encodings **already present** in supplied records; distinguish “not observed” from denied. No generation of variant probes, live coverage runs or identity swaps. |
+| R03 | B03/B15/B27: review declared prerequisites and artifact presence across the full trace; if the recording began late or ended early, preserve uncertainty. |
+| R04 | B01/B02: deterministic semantic JSON comparison with configurable volatile fields and preserved source references. Compare representation and coverage before interpreting any delta. |
+| R05 | B35/B42: one fail-closed redaction verifier across all portal and issue exports, including nested fields and rendered metadata; no secret values in quarantine reasons. |
+| R06 | B05/B33/B38: portable minimal evidence pack containing sanitized excerpts, recorded steps, comparison and provenance. No executable PoC or replay package. |
+| R07 | B07/B39: tie fix verdicts to a build or change and independently supplied regression results; store an inconclusive outcome if context differs or evidence is incomplete. |
+| R08 | B11/B12: share normalized adapters for recorded proxy exports and preserve original source locator, field completeness and unsupported-format status. |
+| R09 | B23/B24: stop existing operations on restrictive guardrail triggers and record the reason; no adaptive attempts to get traffic through. |
+| R10 | B40/B50: use a consistent evidence-status vocabulary across CLI, API and web and make remote receipt distinct from local export. |
+
+#### A — API, interoperability, teamwork and resilience
+
+| ID | Next step |
+|---|---|
+| A01 | Match captured operations to operator-supplied OpenAPI templates and GraphQL schemas; show version, match certainty and unmatched items. No generated test requests. |
+| A02 | Build a declared access matrix from reviewed policies and supplied role-labeled evidence; show observed allow/deny and unobserved cells without probing endpoints. |
+| A03 | Compare recorded JSON fields with declared writable/readable allowlists. Flag discrepancies for developers without generating mutations or retaining sensitive values. |
+| A04 | Describe batching, aliases and depth in supplied GraphQL traces and compare them with documented local limits. No bypass detection runs or generated queries. |
+| A05 | Present explicitly provided non-secret claim metadata and compare it with developer-declared issuer, audience and expiry policy. No raw bearer-token retention, forgery or token-variant testing. |
+| A06 | Review captured CORS and cookie attributes against a declared defensive baseline; preserve ambiguity and do not claim server-side exploitability. |
+| A07 | Display timestamp and operation overlap in supplied traces and accept first-party concurrency-test results; do not generate races or send concurrent traffic. |
+| A08 | Inventory declared webhook/callback surfaces and index developer-provided evidence for authentication, signature and duplicate-delivery controls. No generated callbacks, SSRF checks or live replay. |
+| A09 | Compare observed tenant identifiers with explicit account/workspace metadata, keeping identifiers minimized and the provenance and ambiguity visible. |
+| A10 | Reconcile declared endpoint inventory, observed captures and first-party regression records; present untested, excluded and unknown routes separately. |
+| A11 | Version OWASP API Top 10/WSTG taxonomy mappings and keep references distinct from verified evidence. |
+| A12 | Add validated SARIF for compatible consumers, with stable rule IDs and fingerprints and honest locations; do not invent source file locations for runtime observations. |
+| A13 | Use reviewed CWE and contextual CVSS metadata; expose defaults and rationale and keep risk scores separate from evidence strength. |
+| A14 | Add authorized scoped tracker synchronization with deduplication, conflict resolution and attribution. A fix event requests evidence/review; it must not automatically dispatch testing. |
+| A15 | Forward redacted, schema-versioned events using configured destinations, delivery tracking and least privilege; no raw capture values. |
+| A16 | Import Postman, Insomnia and OpenAPI as endpoint inventories. Never execute embedded scripts, collection requests or credential variables on import. |
+| A17 | Support operator-selected, sanitized **existing** browser/proxy artifacts via file handoff first; require explicit data selection and recipient, with no interactive target bridge. |
+| A18 | Package evidence as a portable archive with an allowlisted manifest, source references, policy revision, content hashes and verification result. A hash is not a truth claim. |
+| A19 | Validate submission draft fields against reviewed, dated platform profiles, including Intigriti where supported. No remote submission or unsupported platform claim. |
+| A20 | Compare a finding to local known records and exclusions before drafting. Make candidate, suppressed and confirmed duplicate statuses distinct. |
+| A21 | Build on shared workspace roles, including reviewer, auditor and read-only access. Attribute every review, override and export. |
+| A22 | Track work time, local outcomes, duplicates, estimates and imported confirmed payouts separately. Keep analyst and program data private by default. |
+| A23 | Alert on changes between reviewed program snapshots; apply restrictions conservatively and keep change history. No automatic expansion of permissions. |
+| A24 | Reuse a tenant-scoped secrets service with encryption, rotation and least privilege. Separate integration secrets from evidence; no live capture credential library or replay credential reuse. |
+| A25 | Track agreed remediation deadlines, retest windows and sign-offs against evidence and status changes. |
+| A26 | Produce audit summaries with framework control references, evidence limitations and reviewer sign-off; avoid regulatory compliance guarantees. |
+| A27 | Verify tenant isolation at APIs, stores, indexing, event delivery and export boundaries, including negative tests against cross-tenant access. |
+| A28 | Support retention, archive, deletion and legal-hold policy for sensitive evidence with attributable decisions and restore tests. |
+| A29 | Use shared identity/OIDC and scoped, expiring, rotatable automation credentials. Sensitive exports require explicit permissions. |
+| A30 | Compose organization policy with engagement policy so children can narrow permissions but not silently lift mandatory controls. |
+| A31 | Apply configurable static/noise filters after provenance capture and disclose filtered counts and reasons. Retain recoverable references subject to retention policy. |
+| A32 | Guide pairing of stored session artifacts with a preview of coverage, auth presence and principal labels, without extracting reusable credentials. |
+| A33 | Share reviewed declarative rule libraries that run offline over supplied records; sign/version them and prohibit network execution or arbitrary code. |
+| A34 | Search and filter redacted diff results by recorded response metadata, class, operation, path and sanitized fields. |
+| A35 | Copy sanitized Markdown, JSON and non-executable evidence excerpts. No command or raw-request action that would reproduce an exploit. |
+| A36 | Add accessible keyboard navigation across local review, approvals and evidence inspection; do not bind a shortcut directly to risky external action. |
+| A37 | Add timestamps, tags and human notes to supplied recorded sessions so reviewers can return to the exact observation. |
+| A38 | Detect expired credential metadata and request operator reauthentication where appropriate; no automated session-refresh hook for replay or invariant runs. |
+| A39 | Provide a deterministic offline synthetic capture pack and static expected outputs; no intentionally exploitable practice service. |
+| A40 | Provide stable versioned JSON output, separate diagnostics, and explicit status codes across CLI commands. |
+| A41 | Fuzz HAR/program/import boundaries and invariant expression parsing for bounded success or failure; fixtures must not touch the network. |
+| A42 | Cap file and decoded sizes, depth, resource use and stored body excerpts; show truncation, skip, cancellation and limit reasons. |
+| A43 | Qualify authentication, request-forgery protection, origin and session controls in the web workspace, including non-loopback deployment defaults. |
+| A44 | Apply shared scrubbing and access controls before diagnostics, logs, traces and backup snapshots; verify restores do not recreate leaked secrets. |
+| A45 | Use atomic policy/pair updates, durable records and tested interrupted-write recovery. Preserve evidence of recovery rather than silently discarding data. |
+| A46 | Constrain custom analyzers to read-only artifacts with least privilege, resource limits and no network/credential access by default. |
+| A47 | Version policies, pairs, invariant specs and findings; test migrations and rollback with representative data and retain integrity checks. |
+| A48 | Export an opt-in, reviewed diagnostic bundle of versions, bounded parser failures and health data without raw evidence, credentials or sensitive topology. |
+| A49 | Pin build inputs and make offline fixture/report output reproducible from a declared dataset, schema and config version. No replay-seed engine. |
+| A50 | Clearly distinguish review, export and any pre-existing external action. Explain blocked gates; never let a notice substitute for permission or an export safety check. |
+
+#### What WHAXON should reuse across modules
+
+| Shared capability | Reuse in WHAXON core | Leave bounty-specific |
+|---|---|---|
+| Evidence intake and normalization (B11–17, A01/A16–18/A41–42) | Build on the adapter registry and finding model for bounded parsing, source references, completeness, sanitization and schema/version metadata. Apply to assessment imports, remediation records and incident evidence. | Program-source extraction patterns and bounty capture role labels. |
+| Evidence comparison and assurance (B01–04/B07–10/B27–32, R01–04/R07, A02/A09–10) | Share semantic comparisons, uncertainty, source-linked assertions, coverage views and closure status. Connect to existing Trust Layer, Engine V2 review and remediation workflows without giving them a new action path. | Program-specific rules and bounty-oriented classification views. |
+| Policy, identity and tenancy (B13/B20–24/B26/B46, A21/A23–24/A27–30/A43) | Share revisions, exclusion-first scope eligibility, authorization review, rate-limit vocabulary, operator attribution, isolation and scoped integration credentials. Reuse existing policy and audit seams before adding stores. | Program onboarding, portal policy parsing and asset/reward conventions. |
+| Reports, integrity and handoff (B33–40, A11–15/A18–20/A25–26) | Extend existing evidence/reporting and audit pipelines with shared export validation, versioned bundles, independent integrity verification, finding identity, report revisions and reviewed issue handoff. | Platform forms, submitted/paid status and bounty payout analytics (B25/A22). |
+| Operator surfaces and lifecycle events (B17–18/B40/B43–47/B50, A31–37/A40/A48/A50) | Use common inspector, filters, capability indicators, machine-readable output, and masked event/log contracts across web, CLI and TUI. | Bounty pairing and program dashboard language. |
+| Defensible engineering and assistance (B41–42/B48–49, A28/A41–49) | Share no-network fixtures, parser budgets, migration/recovery checks, redaction verification, attributable review-only AI and isolated offline analyzers with other WHAXON modules. | Bounty canned examples and program-page fixtures, kept in the module. |
+
+Acceptance for the first batch: identical web/CLI draft defaults; tests proving unreviewed inputs and ambiguous exclusions cannot become active authorization; no network during offline analysis even when records are missing; completeness and adverse-scope markers in comparison results; and the same fail-closed export policy in every client. Add explicit negative fixtures for truncation, mislabeled or ambiguous evidence, malformed input, mixed tenants and outward leakage. Integrate with existing gate owners; do not declare a feature qualified without exact-revision evidence.
+
+---
+
+## Part II — Competitor capability and remediation research (subordinate)
+
+<a id="competitor-remediation-roadmap"></a>
+
+# WHAXON Competitor Capability and Vulnerability Remediation Roadmap Addendum
+
+**Status:** QUEUED — approved product direction; not yet implemented.
+**Applies to:** `andreipath26/WHAXON-AI-Forensics`.
+**Relationship to the master roadmap:** This addendum expands the remediation lifecycle already described in §20.2 of `WHAXON ROAD MAP - WHATS NEXT - FULL SCOPE.md`. Read it alongside the master roadmap; it does not replace the roadmap, change release gates, or mark any capability DONE.
+**Execution constraint:** Respect the master roadmap's UI-first execution gate. Complete and verify the agreed existing UI work before beginning this larger capability implementation. Preserve the approved UI assets/design; do not redesign the UI as part of remediation work.
+
+## 1. Product objective
+
+Make remediation a core WHAXON capability, not merely a report containing generic advice. For vulnerabilities WHAXON discovers—and, by design, supported findings imported from other scanners—WHAXON should be able to:
+
+1. Explain the finding, likely root cause, evidence, affected asset/component, and security/business impact.
+2. Recommend a mitigation or corrective action appropriate to the finding and its context.
+3. Generate a concrete, reviewable patch whenever sufficient evidence, source/configuration context, and a defensible fix are available.
+4. Test the proposed patch in an isolated or otherwise controlled environment.
+5. Offer a user-controlled path to apply an approved patch through an authorized workflow.
+6. Retest the original finding and record whether the vulnerability is fixed, partially fixed, unresolved, or not verifiable.
+7. Preserve a traceable before/after evidence record and an auditable history of proposed, approved, applied, rolled-back, and verified changes.
+
+The goal is broad coverage across vulnerability types and remediation surfaces. This is a product objective, **not a claim that every vulnerability can always be fixed automatically**. If context is missing, a fix is ambiguous, or a patch cannot be validated with sufficient confidence, WHAXON must state the limitation and provide the safest useful next step rather than fabricate certainty.
+
+## 2. Scope: broad vulnerability and remediation coverage
+
+Design the remediation engine to support these classes and allow future categories to be added through adapters/strategies rather than hard-coded into one narrow patcher:
+
+- Injection vulnerabilities, XSS, unsafe parsing, insecure input handling, and output encoding.
+- Authentication, authorization, access-control, session-management, and identity flaws.
+- Vulnerable or unsupported dependencies, including compatible upgrades, replacement options, and lockfile changes.
+- TLS, HTTP security headers, insecure service settings, and application/server configuration.
+- Exposed credentials and secrets, including safe removal/rotation guidance and prevention of recurrence. A patch alone cannot invalidate a leaked credential; rotation/revocation must be represented separately.
+- Insecure file permissions and operating-system/service configuration.
+- Container images, Dockerfiles, Kubernetes manifests, deployment definitions, and infrastructure-as-code.
+- Cloud policies, identities, network exposure, and resource configuration.
+- Business-logic vulnerabilities requiring domain-specific context and regression tests.
+- Vulnerabilities reported by external tools where a safe fix can be derived from normalized finding data and additional repository/asset context.
+- Novel, complex, or poorly understood findings where automated patching is not yet reliable; provide structured investigation, compensating controls, and manual remediation guidance.
+
+Remediation targets can include source code, dependencies, application/server configuration, operating-system/service configuration, containers, Kubernetes, infrastructure-as-code, and cloud configuration/resources. Actual application to a live target must depend on explicit authorization, supported integrations, and the risk policy; a finding's presence never grants permission to modify a system.
+
+## 3. Finding intake and context normalization
+
+Create a normalized remediation request that can originate from:
+- WHAXON-native findings; and
+- imported findings from other scanners or security tools.
+
+Retain source/provenance and original identifiers. Normalize severity, confidence, affected asset/component, location, evidence, reproduction/validation status, references, and remediation context without discarding tool-specific data. Correlate duplicates while preserving links to every source.
+
+Before patch generation, determine whether the finding has enough actionable context. Retrieve source/configuration/dependency context only from authorized workspaces and connections. Do not infer missing source code, business rules, cloud permissions, or deployment details. Imported findings with insufficient evidence should be enriched or returned for clarification before a patch is proposed.
+
+## 4. End-to-end remediation lifecycle
+
+### Stage A — Triage and root-cause analysis
+- Review finding evidence and validation status; distinguish confirmed, probable, unverified, and informational findings.
+- Identify the likely root cause, affected component, attack path, and impact.
+- Explain uncertainty and identify missing context.
+- Recommend the appropriate remediation strategy, including a compensating mitigation when a permanent fix is not immediately feasible.
+
+### Stage B — Patch generation
+- Generate a concrete diff or equivalent reviewable change when justified by available context.
+- Explain the root cause, why each material change is needed, expected security benefit, compatibility/performance implications, and residual risk.
+- Include relevant tests or test changes, migration notes, dependency constraints, and operational steps.
+- Keep the patch minimal and scoped; avoid unrelated refactoring.
+- Never treat hiding a finding, disabling a feature, suppressing a scanner rule, or weakening a control as a successful fix.
+- If no defensible patch can be generated, say why and give actionable manual steps or a mitigation plan.
+
+### Stage C — Pre-application validation
+Use an isolated worktree, sandbox, test environment, or equivalent controlled mechanism appropriate to the target. Where relevant, run:
+- syntax/build checks and static analysis;
+- unit and integration tests;
+- regression tests for the affected functionality;
+- security-specific tests and negative/bypass cases;
+- dependency, configuration, container, or infrastructure validation;
+- the original finding's reproduction/validation procedure.
+
+Record commands/checks actually run, their environment, exit status, output/evidence, and checks not run. Never claim a test passed when it was skipped, unavailable, or not executed. A successful build alone does not prove the vulnerability is fixed.
+
+### Stage D — User-controlled application
+Support these workflow modes:
+1. **Advisory:** explain the fix and provide a patch artifact; the user applies it.
+2. **Approval-based (recommended default):** generate, test, and present the patch; apply only after explicit approval.
+3. **Explicitly authorized bounded automation:** permit automatic application only within user-defined target, scope, and risk constraints, with audit trail and rollback/recovery planning.
+
+Keep patch generation and patch application as separate permissions. Never silently change production or other live systems. Require explicit approval for high-impact, destructive, externally visible, credential/identity, cloud-permission, or production changes. Respect least privilege and authorization boundaries. Provide dry-run/review mode, diff preview, backup/snapshot where appropriate, and rollback guidance or mechanism where feasible. If rollback is not feasible, disclose this before application.
+
+### Stage E — Post-application verification and evidence
+- Re-run the relevant original validation/reproduction check and regression tests.
+- Classify the outcome as **fixed**, **partially fixed**, **unresolved**, or **unable to verify**, with a reason and supporting evidence.
+- Check that the finding was not merely suppressed and that the fix did not introduce obvious regressions or an alternate bypass.
+- Preserve before/after evidence, patch/diff, test results, timestamps, target identity, approval and actor, application outcome, and rollback details.
+- Link the remediation record to the original finding and subsequent retest history/report.
+
+## 5. Confidence, safety, and trust requirements
+
+These are non-negotiable design requirements:
+
+- **Do not conflate patch creation with a verified fix.** Report patch status, application status, and verification status separately.
+- **No fabricated certainty.** Label assumptions, missing context, unsupported checks, and uncertainty.
+- **No live modification by default.** Testing a target and changing it are separate actions requiring separate authorization.
+- **Least privilege and scope enforcement.** Imported findings or AI-generated plans cannot expand the authorized target/scope or bypass WHAXON scope checks.
+- **Preserve functionality.** Evaluate regressions, compatibility, performance, and security side effects; do not "fix" a finding by breaking intended behavior.
+- **Secrets safety.** Never echo secret values into reports or patch descriptions unnecessarily. Credential rotation/revocation is a distinct operation and needs authorization.
+- **Auditable provenance.** Store the origin of the finding, evidence used, patch generation method/version, reviewer/approval, checks performed, and final outcome.
+- **Safe failure.** If scope, target identity, patch context, or authorization cannot be confirmed, stop before application and explain what is needed.
+- **Rollback and recovery.** Plan for reversal where feasible; disclose when recovery is not straightforward.
+- **No unverified blanket support claims.** Coverage grows by vulnerability/target adapters with acceptance tests; unsupported cases remain visible as unsupported or manual.
+
+## 6. Architecture direction
+
+Implement remediation as a modular lifecycle/orchestration layer rather than embedding patching logic into one scanner or UI page.
+
+Expected conceptual components (names are provisional):
+- Finding normalizer/provenance layer for WHAXON and imported findings.
+- Root-cause/context resolver with explicit evidence and confidence.
+- Remediation strategy registry/adapters keyed by vulnerability class and target type.
+- Patch generator that emits a diff plus structured rationale and assumptions.
+- Isolated validation runner with bounded commands, resource/time limits, and recorded results.
+- Approval/policy gate separating generation, validation, and application.
+- Target-specific application adapters with least-privilege credentials and dry-run support.
+- Retest/evidence recorder connected to the existing finding and retest lifecycle.
+- Audit/event history and report/API/UI surfaces.
+- Extensible capability matrix documenting what each adapter can generate, apply, and verify.
+
+Reuse existing finding, request-context, validation, retest, reporting, scope enforcement, and evidence mechanisms where appropriate. Inspect actual code and contracts before deciding implementation details; do not duplicate existing functionality or assume an interface is complete just because its module exists.
+
+## 7. UI and user workflow
+
+After the UI-first gate is satisfied, integrate remediation into the approved existing UI without redesigning it. The user should be able to:
+- inspect the original finding and evidence;
+- view the proposed remediation and a readable patch diff;
+- understand impact, confidence, assumptions, risk, and tests;
+- select advisory, approval-based, or explicitly authorized bounded automation where supported;
+- approve/reject a patch and see what permissions are required;
+- inspect application/test progress and logs;
+- review before/after evidence and verification outcome;
+- retry, roll back, or follow manual recovery instructions where supported.
+
+Controls must be wired to real backend behavior and safe authorization checks. Hide or disable unsupported actions; never present mock buttons or imply that an action succeeded before the backend confirms it.
+
+## 8. Delivery sequence and dependencies
+
+1. **Respect the current UI-first gate:** finish and verify the already-approved UI work before implementation of the broader remediation engine. Do not use this roadmap item as permission to redesign the UI.
+2. **Inventory existing lifecycle primitives:** inspect finding schemas, validation/retest, report/evidence, scope/authorization, storage, and API contracts. Record what can be reused and gaps with file/test evidence.
+3. **Define normalized remediation and audit contracts:** include source provenance, target identity, permissions, confidence, patch artifact, validation results, approvals, and outcome states.
+4. **Build read-only/advisory remediation first:** guidance, context checks, structured patch proposal, diff output, and explicit unsupported/uncertain outcomes.
+5. **Add isolated patch validation:** reproducible tests, recorded results, regression checks, and security-specific verification.
+6. **Add approval-gated application adapters:** start with a small, well-defined set of target types where safe end-to-end testing is feasible; expand through adapter contracts rather than weakening safeguards.
+7. **Support imported findings:** normalize/import, preserve provenance, correlate, enrich context, and reject unsafe or context-free patch attempts.
+8. **Expand vulnerability/target coverage incrementally:** maintain a published capability matrix and prioritize by customer value, exploitability, frequency, safe testability, and implementation confidence.
+9. **Integrate the approved UI and reports:** only after the UI-first gate; maintain truthful state transitions and complete evidence.
+10. **Acceptance and release gate:** require automated tests, controlled lab demonstrations, failure-path tests, authorization/scope tests, rollback/recovery checks, and end-to-end proof before calling each capability verified or shipped.
+
+Do not invent time estimates until the code inventory and test plan establish the actual remaining work.
+
+## 9. Required acceptance criteria
+
+A remediation capability is not complete until tests demonstrate, at minimum:
+
+- A WHAXON-native finding can produce an evidence-linked recommendation and, when context supports it, a reviewable patch.
+- An imported finding retains its source/provenance and can be remediated when sufficient context is available.
+- Missing/ambiguous context results in a safe, explicit refusal to generate or apply an unreliable patch.
+- Generated patches are isolated from the original working tree until an approved application step.
+- The user can inspect a diff and understand the expected change and risks before approval.
+- Application cannot bypass target scope, authorization, or least-privilege policy.
+- Production/high-impact changes are not applied without explicit approval.
+- Validation distinguishes passed, failed, skipped, and unavailable checks.
+- A test can prove the original vulnerability is fixed, or the system accurately reports that it cannot verify the result.
+- Regression tests detect representative cases where a patch breaks intended behavior or only suppresses the finding.
+- The audit record links finding, patch, approvals, applied change, checks, and retest outcome.
+- Failure, cancellation, partial application, and rollback/recovery paths are tested where supported.
+- UI controls map to real backend routes and show truthful status; unsupported controls are disabled/hidden.
+- Documentation and capability matrix distinguish **generated**, **tested**, **applied**, and **verified** states.
+
+## 10. Success measures
+
+Track measurable indicators rather than marketing claims:
+- percentage of findings with actionable guidance;
+- patch-generation coverage by vulnerability class and target type;
+- patch acceptance rate and human edit rate;
+- validation pass/failure rate and false-fix rate from controlled tests;
+- regression rate;
+- percentage of applied fixes independently retested;
+- time from validated finding to verified remediation;
+- rate of safe refusal when evidence/context is insufficient;
+- imported-finding coverage and provenance retention.
+
+Do not optimize for raw patch volume at the expense of correctness, safety, or evidence quality.
+
+## 11. Relationship to existing roadmap and status discipline
+
+This addendum expands existing remediation lifecycle scope in §20.2 and complements the roadmap's validation, retest, reporting, evidence-reproduction, and scope-safety work. When the master roadmap is next edited, add a short cross-reference from §20.2 to this addendum so the relationship is visible from the canonical section.
+
+Until implementation and acceptance tests are completed, all capabilities described here remain **QUEUED**. Planning approval does not mean code exists, tests pass, a patch is safe, or a vulnerability has been remediated.
+
+
+---
+
+## Competitor capability parity backlog (2026-12-11)
+
+The complete competitor capability comparison and WHAXON implementation backlog, previously kept separately in `docs/COMPETITOR_CAPABILITY_PARITY_BACKLOG.md`, is incorporated here as part of the canonical roadmap. Preserve its evidence labels, bounded comparisons, and delivery order; reassess any comparison whose source baseline has moved.
+
+---
+
+### WHAXON competitor capability parity backlog
+
+**Prepared:** 2026-12-11  
+**Input:** user-supplied “WHAXON vs. 50 competitors — technical capability matrix” (50 entries, dated 2026-12-11).  
+**Current WHAXON status:** Engine V2 is active and deployed per owner confirmation. The bug-bounty module is also active and deployed per owner confirmation. No bug-bounty implementation or PR work is part of this backlog.  
+**Baseline caveat:** the matrix pins WHAXON at `178267803968f49b0b4fc35ade1ec4e5ca519f82`; main has since advanced through PR #331 to `87ea42745585a9892642ba6642821d4011378fff`. PR #330 added Stage 1 assessment persistence and PR #331 added reviewed lessons to AI planning. Re-audit the WHAXON side of every comparison against the current source before calling an item a verified gap. The matrix is a prioritized evidence source, not a feature acceptance test.
+
+## How to use this backlog
+
+“Do everything competitors do” spans security-testing products, source-code scanners, API protection platforms, EDR/SIEM/SOAR vendors, and consulting or managed-service firms. Default to first-party WHAXON capabilities. Where customers need data exchange with their existing tools, build and test WHAXON-owned connectors end to end.
+
+For each item, record one of: **implemented and accepted**, **implemented but unqualified**, **partial**, **missing**, or **not planned with owner approval**. Keep the distinction between an observation, an independently supported verification, and an unresolved result.
+
+## 1. Assessment, exposure, and asset coverage
+
+**Compared with:** A Security, XBOW, Horizon3.ai, Pentera, Fleuret, Escape, Terra, MindFort, RunSybil, Ethiack, Hadrian, Bishop Fox, NetSPI/Synack, Detectify, NCC Group, Tenable, Rapid7, Darktrace.
+
+- [ ] Maintain organization, subsidiary/group-company, managed fleet, engagement, project, application, API, domain, host, cloud account, and asset records with stable IDs, tags, ownership, business criticality, environment, and change history.
+- [ ] Build asset-to-finding-to-evidence-to-remediation relationships. Support parent/child hierarchy, source history, duplicate linking, repeated-finding history, and cross-assessment aggregation without erasing the original source records.
+- [ ] Support scoped web and API assessments, external attack-surface/exposure observations, infrastructure and cloud assessment inputs, and identity-related exposure context. State precisely which are native execution, imported evidence, or integration-fed.
+- [ ] Add scheduled and on-demand assessment plans with scope, cadence, exclusions, approved windows, operator identity, run history, and visible coverage.
+- [ ] Track asset discovery and changes over time; flag new, removed, changed, shadow, stale, and unowned assets, with source and last-seen timestamps.
+- [ ] Provide business-context prioritization using severity, exploitability, exposure, asset importance, identity reach, evidence confidence, and remediation state. Explain every score and permit review of its inputs.
+- [ ] Provide continuous rediscovery and post-fix checks for supported sources. Never imply continuous monitoring when the source is only a point-in-time import.
+- [ ] Add exposure inventory and portfolio summaries that distinguish assessed assets, observed assets, excluded assets, untested assets, and stale evidence.
+- [ ] Provide repeatable cross-environment assessment and retest workflows. Keep wrong-environment observations visibly separate from evidence collected on the approved target.
+- [ ] Add engagement readiness/configuration checks and clear preflight findings before any execution.
+
+**Acceptance:** A controlled fixture with multiple projects, duplicate findings, asset changes, and two environments must retain source lineage, show accurate scope/coverage, avoid merging distinct assets, and demonstrate that a retest is bound to the correct environment.
+
+## 2. Application security and developer workflow
+
+**Compared with:** Aikido, Snyk, Semgrep, StackHawk, Invicti, Detectify, A Security, Escape.
+
+- [ ] Add native or integrated static source analysis for supported languages, including taint/dataflow analysis, custom rule authoring, maintained rule packs, rule provenance, confidence, code locations, suppressions, and remediation references.
+- [ ] Add open-source dependency inventory and vulnerability intelligence, including direct/transitive dependency paths, reachability context where available, licenses, and component lifecycle.
+- [ ] Generate and validate SBOMs in CycloneDX and SPDX formats; retain source revision, dependency resolver, timestamp, and integrity digest.
+- [ ] Add repository secret detection, validation state, safe redaction, and incident/remediation workflow. Never include secret values in reports or logs.
+- [ ] Add container image and infrastructure-as-code scanning, configuration/drift context, and links to the affected resource and source revision.
+- [ ] Add developer-facing CLI, SCM, IDE, and CI integrations with policy gates, commit-SHA binding, configurable severity thresholds, and actionable failure summaries.
+- [ ] Support SARIF and machine-readable exports in addition to JSON/CSV; preserve tool identity, rule IDs, locations, and fingerprints.
+- [ ] Add finding deduplication and reachability-aware prioritization across code, dependencies, containers, and runtime observations.
+- [ ] Add safe remediation proposals and pull-request upgrade workflows behind explicit human review. Keep proposed fixes separate from applied changes.
+- [ ] Support local and disconnected scans where the scanner permits them; document which metadata or intelligence requires a network connection.
+- [ ] Preserve developer feedback, accepted-risk rationale, suppressions, expiration dates, and re-open behavior when evidence changes.
+
+**Acceptance:** Seed known vulnerable and clean source, dependency, secret, container, and IaC fixtures. Require deterministic output, correct commit and file locations, redaction, stable fingerprints, policy-gate behavior, and no fabricated “fixed” status.
+
+## 3. API security lifecycle
+
+**Compared with:** 42Crunch, Wallarm, Salt, Akamai/Noname, Escape, Invicti, StackHawk, Aikido.
+
+- [ ] Ingest and validate OpenAPI specifications; report semantic defects, risky patterns, missing controls, and a transparent contract score.
+- [ ] Discover APIs from specifications, repositories, gateways, and traffic integrations, while keeping each source and confidence visible.
+- [ ] Maintain API/service/endpoint inventories with owner, environment, version, authentication, sensitive parameters, last observed time, and shadow/obsolete state.
+- [ ] Compare contract to observed behavior and assessment results; identify undocumented endpoints, drift, and mismatched versions.
+- [ ] Add dynamic API assessment against approved environments, including auth and role-aware coverage and business-logic test cases where supported.
+- [ ] Add runtime API visibility/protection by integrating with supported gateways or API-security vendors. Make inline blocking a separate, explicitly enabled deployment capability.
+- [ ] Record runtime incidents, evidence, exports, filters, and remediation context; support JSON/OpenAPI/CSV exports and stable endpoint identities.
+- [ ] For SOC integrations, preserve threat-intelligence references, detection-rule/correlation context, retention and search metadata, and controlled multi-tenant case sharing.
+- [ ] Map code-to-runtime ownership and route findings to service owners and engineering systems.
+- [ ] Provide local audit and contract-conformance options for customers who cannot send specifications or traffic metadata to a hosted service.
+- [ ] Inventory MCP servers, discovered tools, exposed resources, connected agents, and observed activity when customer-authorized telemetry is available.
+- [ ] Add policy management across multiple API contracts and environments with reviewable versions and audit history.
+
+**Acceptance:** Use a versioned OpenAPI contract plus traffic/assessment fixtures to prove endpoint inventory, contract drift, sensitive-parameter redaction, finding provenance, and accurate coverage. Runtime protection must be tested separately from offline contract analysis.
+
+## 4. Finding lifecycle, remediation, and collaboration
+
+**Compared with:** XBOW, Horizon3, Pentera, Fleuret, Escape, MindFort, Intigriti, HackerOne, Bugcrowd, NetSPI, Cobalt, Detectify, Tenable, Rapid7.
+
+- [ ] Standardize lifecycle states, ownership, severity, confidence, source, first/last seen, remediation status, accepted risk, and verification outcome across supported products.
+- [ ] Provide deduplication, repeated-finding linkage, triage queues, saved views, filters, analyst assignment, notes, comments, and immutable change attribution.
+- [ ] Add Jira, Linear, GitHub Issues, and other justified ticket integrations with two-way state synchronization, idempotency, retry handling, and audit records.
+- [ ] Add event webhooks and a documented, versioned REST API for findings, assets, assessments, reports, and remediation status.
+- [ ] Support issue routing, notification rules, remediation ownership, due dates, risk exceptions, and evidence-backed closure.
+- [ ] Add one-click or scheduled retesting for supported checks, with explicit retest scope and linkage to the original finding and remediation change.
+- [ ] Add remediation projects, goals, trends, and closure metrics; separate a recommendation from an actual ticket or completed fix.
+- [ ] Provide customer and reviewer collaboration views with appropriately scoped permissions and exports.
+- [ ] Support CSV/JSON/SARIF/XML where useful, with stable schemas, pagination, filtering, and export provenance.
+- [ ] Add audit snapshots and report locks for accepted deliverables; later changes must produce a new version instead of silently mutating an issued report.
+
+**Acceptance:** Run an end-to-end finding from import through assignment, ticket creation, fix evidence, retest, closure, export, and audit review. Test duplicates, repeated findings, webhook retries, stale tickets, permission boundaries, and failure recovery.
+
+## 5. Evidence, reporting, and assurance
+
+**Compared with:** Fleuret, XBOW, Horizon3, Cobalt, Yogosha, YesWeHack, consulting firms, Rapid7, Aikido.
+
+- [ ] Preserve original source artifacts, metadata, timestamps, tool versions, target identity, collection context, and transformations.
+- [ ] Bind every report claim to its supporting evidence, source finding, test, or reviewer decision. Mark unsupported or conflicting statements explicitly.
+- [ ] Record tested, skipped, failed, blocked, excluded, stale, and untested coverage; explain why a check did not run.
+- [ ] Provide independent verification and conservative inconclusive outcomes; do not treat an AI suggestion, scanner exit code, or imported “fixed” flag as proof.
+- [ ] Add cryptographic integrity protection with managed signing keys or an external trust anchor. A SHA-256 digest alone detects changes only when the expected digest is trusted.
+- [ ] Add report versioning, reproducible exports, signatures, evidence manifests, provenance, redaction records, and reviewer identity.
+- [ ] Support Markdown, HTML, PDF, JSON, CSV, SARIF, XML where appropriate, and portable machine-readable evidence bundles.
+- [ ] Provide technical, executive, remediation, compliance/control-mapping, and engagement-methodology report views.
+- [ ] Include scope, methodology, participants, limitations, source systems, timestamps, and coverage caveats in client deliverables.
+- [ ] Add branded/customer-configurable templates, report sharing permissions, expiry, download audit, and reader handoff.
+- [ ] Add report comparison across runs and remediation trend snapshots without changing sealed prior versions.
+- [ ] Add standards/control mapping only when each mapping has a maintained source and a reviewable rationale.
+
+**Acceptance:** Reproduce a report from a sealed evidence set, verify its signature and lineage independently, deliberately alter an artifact, test redaction, and confirm all coverage gaps and uncertain conclusions remain visible.
+
+## 6. Enterprise identity, tenancy, and governance
+
+**Compared with:** Aikido, Escape, Randori/IBM, Sekoia, HarfangLab, TEHTRIS, WithSecure, Lakera, Rapid7, managed platforms.
+
+- [ ] Provide role-based access control for organization, project, engagement, asset, evidence, and report scopes.
+- [ ] Add tenant isolation and cross-tenant negative tests before offering multi-tenant SaaS or managed service operation.
+- [ ] Add SSO, MFA, API-key lifecycle, least-privilege service identities, credential rotation, and access review.
+- [ ] Separate viewing, editing, approving, executing, administering, and report-signing permissions.
+- [ ] Add organization/project administration, invitations, researcher/customer collaboration roles where applicable, and auditable membership changes.
+- [ ] Support policy segmentation, engagement-specific rules, approvals, exceptions with expiry, and independent review of sensitive actions.
+- [ ] Add central audit search, immutable event history, actor attribution, retention policy, export, and tamper-evidence.
+- [ ] Provide multi-tenant sharing and managed-service-provider operations with explicit customer boundaries, delegated administration, and verifiable isolation.
+- [ ] Add data-retention, deletion, residency, backup, restore, and export controls suitable for customer and regulatory requirements.
+- [ ] Maintain a permission and threat model for every API, CLI, UI, worker, integration, and headless operation path.
+
+**Acceptance:** Use adversarial tests for cross-tenant access, stale/revoked credentials, role confusion, report leakage, and audit tampering. No UI-only permission may stand in for server-side enforcement.
+
+## 7. Operations, detection, response, and managed capability
+
+**Compared with:** Sekoia, HarfangLab, TEHTRIS, WithSecure, Darktrace, Rapid7, Orange Cyberdefense, Wavestone, Almond, Lexfo, Synacktiv, Quarkslab, SysDream, SCRT/Telsys, NCC Group.
+
+These competitors include SOC, EDR, MDR, incident-response, and consulting capabilities. Build WHAXON's equivalent software workflows and measure them end to end.
 
 - [ ] Integrate with SIEM/event platforms for normalized event ingestion, CTI, detection-rule and alert-correlation references, retention/search metadata, case timelines, and evidence handoff.
 - [ ] Add supported alert/case imports with timelines, assignments, comments, notebook notes, edit attribution, and investigation exports.
