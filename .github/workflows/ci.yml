@@ -268,6 +268,7 @@ jobs:
           sudo chown 1000:1000 "$vault_key"
           echo "WHAXON_E5_TLS_DIR=$tls_dir" >> "$GITHUB_ENV"
           echo "WHAXON_E5_SENSITIVE_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
       - name: Validate isolated E5 Compose configuration
         run: docker compose -f docker-compose.e5.yml config --quiet
       - name: Build and start both supervised E5 services
@@ -548,6 +549,7 @@ jobs:
           umask 077
           openssl rand 32 > "$vault_key"
           chmod 0400 "$vault_key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
 
       - name: Install (core + dev)
         run: |
@@ -568,10 +570,6 @@ jobs:
         if: matrix.python-version == '3.12'
         run: mypy src
 
-      - name: Install coverage plugin (Python 3.11 lane)
-        if: matrix.python-version == '3.11'
-        run: python -m pip install pytest-cov
-
       - name: Focused G02 and full pytest with coverage (Python 3.11 lane)
         if: matrix.python-version == '3.11'
         id: g02-pytest
@@ -585,7 +583,7 @@ jobs:
           set +e
           python -m pytest tests/test_engine_v2_g02_*.py tests/test_engine_v2_provider_proxy_isolation.py -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-focused-junit.xml
           focused_status=$?
-          python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-full-junit.xml --cov=whaxon.core --cov-report=term-missing --cov-report=json:g02-coverage.json
+          python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-full-junit.xml --cov --cov-report=term-missing --cov-report=xml:g02-coverage.xml --cov-report=json:g02-coverage.json
           full_status=$?
           echo "focused_exit=$focused_status" >> "$GITHUB_OUTPUT"
           echo "full_exit=$full_status" >> "$GITHUB_OUTPUT"
@@ -711,6 +709,7 @@ jobs:
           path: |
             g02-focused-junit.xml
             g02-full-junit.xml
+            g02-coverage.xml
             g02-coverage.json
             g02-test-summary.json
           if-no-files-found: warn
@@ -880,6 +879,156 @@ jobs:
           assert (root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")).is_file()
           PY
 
+
+  install-readiness-smoke:
+    name: G07 clean partial and offline wheel install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build the candidate wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel
+      - name: Prepare a wheelhouse for core runtime dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/whaxon-wheelhouse"
+          python -m pip download --only-binary=:all: --dest "$RUNNER_TEMP/whaxon-wheelhouse" \
+            "platformdirs>=4.0" "dnspython>=2.6" "defusedxml>=0.7.1"
+          find "$RUNNER_TEMP/whaxon-wheelhouse" -maxdepth 1 -type f -name '*.whl' -print
+      - name: Install core wheel offline in a clean non-admin environment
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          WHEEL="$(find dist -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          python -m venv "$RUNNER_TEMP/whaxon-core-only"
+          PYTHON="$RUNNER_TEMP/whaxon-core-only/bin/python"
+          "$PYTHON" -m pip install --no-index --find-links "$RUNNER_TEMP/whaxon-wheelhouse" "$GITHUB_WORKSPACE/$WHEEL"
+          "$RUNNER_TEMP/whaxon-core-only/bin/whaxon" --help
+          DOCTOR_REPORT="$RUNNER_TEMP/whaxon-partial-doctor.json"
+          "$RUNNER_TEMP/whaxon-core-only/bin/whaxon" doctor --check flask --json --data "$RUNNER_TEMP/whaxon-partial-data" > "$DOCTOR_REPORT"
+          DOCTOR_REPORT="$DOCTOR_REPORT" "$PYTHON" - <<'PY'
+          import importlib.metadata
+          import json
+          import os
+          from importlib.resources import files
+          from pathlib import Path
+          report = json.loads(Path(os.environ["DOCTOR_REPORT"]).read_text())
+          assert report["dependencies"][0]["id"] == "flask", report
+          assert report["dependencies"][0]["status"] == "MISSING", report
+          assert report["overall_status"] == "DEGRADED", report
+          try:
+              importlib.metadata.distribution("flask")
+          except importlib.metadata.PackageNotFoundError:
+              pass
+          else:
+              raise AssertionError("core-only install unexpectedly includes the web extra")
+          assert files("whaxon").joinpath("data", "tools.json").is_file()
+          print("Core-only wheel install passed without index access; missing web extra is reported.")
+          PY
+
+  optional-extra-install-smoke:
+    name: G07 optional extra install (${{ matrix.extra }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        extra: [tui, gui, web, metasploit, dev]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build wheel and install one optional extra in a fresh non-admin venv
+        env:
+          WHAXON_EXTRA: ${{ matrix.extra }}
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          python -m pip install --upgrade build
+          python -m build --wheel
+          WHEEL="$(find dist -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          VENV="$RUNNER_TEMP/whaxon-extra-$WHAXON_EXTRA"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install "$GITHUB_WORKSPACE/$WHEEL[$WHAXON_EXTRA]"
+          "$VENV/bin/whaxon" --help > "$RUNNER_TEMP/whaxon-extra-help.txt"
+          "$VENV/bin/whaxon" doctor --json --data "$RUNNER_TEMP/whaxon-extra-data" > "$RUNNER_TEMP/whaxon-extra-doctor.json"
+          WHAXON_EXTRA="$WHAXON_EXTRA" DOCTOR_REPORT="$RUNNER_TEMP/whaxon-extra-doctor.json" \
+            "$VENV/bin/python" - <<'PY'
+          import importlib.metadata
+          import json
+          import os
+          import re
+          import sys
+          import tomllib
+          from importlib.resources import files
+          from pathlib import Path
+
+          extra = os.environ["WHAXON_EXTRA"]
+          project = tomllib.loads(
+              Path("pyproject.toml").read_text(encoding="utf-8")
+          )["project"]
+          requirements = project["optional-dependencies"][extra]
+          names = []
+          for requirement in requirements:
+              name = re.split(r"[<>=!~; ]", requirement.strip(), maxsplit=1)[0]
+              name = name.split("[", 1)[0]
+              names.append(name)
+          versions = {
+              name: importlib.metadata.version(name)
+              for name in names
+          }
+          doctor = json.loads(
+              Path(os.environ["DOCTOR_REPORT"]).read_text(encoding="utf-8")
+          )
+          assert doctor["schema_version"] == 1
+          assert doctor["safety"]["read_only"] is True
+          assert doctor["safety"]["network_accessed"] is False
+          assert (files("whaxon").joinpath("data", "dependencies.json").is_file())
+          assert (files("whaxon").joinpath("data", "tools.json").is_file())
+          payloads = files("whaxon").joinpath("data", "payloads")
+          assert payloads.is_dir() and any(item.is_file() for item in payloads.rglob("*"))
+          assert sys.prefix != getattr(sys, "base_prefix", sys.prefix)
+          if hasattr(os, "geteuid"):
+              assert os.geteuid() != 0
+          evidence = {
+              "extra": extra,
+              "python": sys.version,
+              "venv": sys.prefix,
+              "euid": os.geteuid() if hasattr(os, "geteuid") else None,
+              "distribution_versions": versions,
+              "resource_checks": {
+                  "dependency_manifest": True,
+                  "tool_catalog": True,
+                  "validation_payloads": True,
+              },
+              "doctor_overall_status": doctor["overall_status"],
+              "limitations": [
+                  "Ubuntu 24.04 and Python 3.12 only",
+                  "package versions were resolved at CI run time",
+                  "no optional-extra offline install or native GUI display test",
+              ],
+          }
+          Path("g07-optional-extra-evidence.json").write_text(
+              json.dumps(evidence, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(evidence, indent=2))
+          PY
+      - name: Retain optional-extra installation evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: g07-optional-extra-${{ matrix.extra }}
+          path: g07-optional-extra-evidence.json
+          if-no-files-found: error
+          retention-days: 30
 
   headless-server-smoke:
     needs: plan
@@ -1224,10 +1373,278 @@ jobs:
       - name: Prove worker service resolution and per-task egress isolation
         run: sudo /opt/whaxon-egress-probe/bin/python /usr/local/libexec/whaxon-worker-egress-probe.py
 
+  batch2-requeue-migration:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 2 legacy requeue migration qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Provision sensitive vault key
+        run: |
+          set -eu
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-batch2-vault.key"
+          chmod 0400 "$RUNNER_TEMP/whaxon-batch2-vault.key"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
+      - name: Qualify requeue through API and CLI V2 boundaries
+        env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-batch2-vault.key
+        run: |
+          python -m pytest -q \
+            tests/test_batch2_requeue_v2.py \
+            tests/test_engine_v2_legacy_callsite_inventory.py \
+            tests/test_automation.py \
+            tests/test_legacy_worker_execution_gate.py \
+            tests/test_legacy_adapter_execution_gates.py \
+            tests/test_recon.py
+
+  batch3-ai-session-no-bypass:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 3 AI and session no-bypass qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
+      - name: Qualify AI and session no-bypass boundaries
+        run: |
+          python -m pytest -q \
+            tests/test_batch3_ai_session_no_bypass.py \
+            tests/test_ai_boundary.py \
+            tests/test_ai_cli_legacy_retired.py \
+            tests/test_engine_v2_legacy_callsite_inventory.py \
+            tests/test_engine_v2_g02_authorization_boundaries.py
+
+  batch4-provider-parity:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 4 provider parity qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
+      - name: Qualify provider parity and bounded network contracts
+        run: |
+          python -m pytest -q \
+            tests/test_nemesis_upstream_parity.py \
+            tests/test_nemesis.py \
+            tests/test_hydra_service_parity.py \
+            tests/test_g02_cli_api_provider_parity.py \
+            tests/test_impacket_adapter.py \
+            tests/test_legacy_adapter_execution_gates.py \
+            tests/test_wmi_rpc_network_policy.py \
+            tests/test_providers.py
+
+  batch5-ui03-run:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 5 UI-03 Run and Orchestration qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
+      - name: Install Playwright Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Qualify UI-03 lifecycle and no-legacy-dispatch contract
+        run: |
+          python -m pytest -q \
+            tests/test_batch5_slice_c_ui03_acceptance_inventory.py \
+            tests/test_batch5_ui03_run_contract.py \
+            tests/test_web_ui_v2_run.py \
+            tests/test_web_ui_v2_run_visual.py \
+            tests/test_web_ui_v2_session_workflows.py \
+            tests/test_web_ui_v2_control_inventory.py \
+            tests/test_v2_ui_mandatory_crosswalk.py
+
+  batch6-g07-backup-restore:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 6 G07 backup and restore controlled lab
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+      - name: Run bounded offline backup and restore qualification
+        run: |
+          mkdir -p artifacts/g07-backup-restore
+          python scripts/qualify_g07_backup_restore_lab.py \
+            --candidate-sha "$GITHUB_SHA" \
+            --report artifacts/g07-backup-restore/report.json
+          sha256sum artifacts/g07-backup-restore/report.json \
+            > artifacts/g07-backup-restore/report.json.sha256
+      - name: Run regression test
+        run: python -m pytest -q tests/test_batch6_g07_backup_restore_controlled_lab.py
+      - name: Retain G07 backup/restore evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: batch6-g07-backup-restore-${{ github.sha }}
+          path: artifacts/g07-backup-restore/**
+
+  batch7-p6-ingestion-security:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 7 P6 bounty ingestion security qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[web,dev]" pytest-timeout==2.4.0
+      - name: Run bounded ingestion security regression suite
+        run: |
+          python -m pytest -q \
+            tests/test_bounty_ingest.py \
+            tests/test_bounty_parse.py \
+            tests/test_web_bounty_ingest.py \
+            tests/test_bounty_full.py \
+            tests/test_bounty_full.py
+      - name: Check ingestion security documentation and source hygiene
+        run: |
+          test -s docs/ENGINE_V2_BATCH7_P6_INGESTION_SECURITY.md
+          python -m compileall -q src/whaxon/core/bounty_ingest.py src/whaxon/interfaces/web/server.py
+          git diff --check
+
+  batch8-p7-seeded-measurement:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 8 P7 seeded measurement qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+      - name: Run seeded lab and retain JSON evidence
+        run: |
+          mkdir -p artifacts/batch8-p7
+          python scripts/benchmark_batch8_p7_seeded_lab.py \
+            --candidate-sha "$GITHUB_SHA" \
+            --report artifacts/batch8-p7/report.json
+          sha256sum artifacts/batch8-p7/report.json > artifacts/batch8-p7/report.json.sha256
+      - name: Run seeded measurement contract tests
+        run: python -m pytest -q tests/test_batch8_p7_seeded_lab.py
+      - name: Retain seeded measurement evidence
+        uses: actions/upload-artifact@v6
+        with:
+          name: batch8-p7-seeded-measurement-${{ github.sha }}
+          path: artifacts/batch8-p7/**
+
+  batch9-p8-selective-expansion:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 9 P8 selective expansion qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+      - name: Run P8 contract tests
+        run: >-
+          python -m pytest -q
+          tests/test_batch9_p8_remediation.py
+          tests/test_batch9_p8_capability_onboarding.py
+          tests/test_batch9_p8_metasploit_contract.py
+      - name: Run P8 static checks
+        run: |
+          ruff check \
+            src/whaxon/core/remediation.py \
+            src/whaxon/core/capability_onboarding.py \
+            src/whaxon/core/metasploit_contract.py \
+            tests/test_batch9_p8_remediation.py \
+            tests/test_batch9_p8_capability_onboarding.py \
+            tests/test_batch9_p8_metasploit_contract.py
+          python -m compileall -q src tests
+          git diff --check
+
+  batch10-p8-remediation-admission-audit:
+    needs: plan
+    if: needs.plan.outputs.full == 'true'
+    name: Batch 10 P8 remediation and admission qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"
+      - name: Run Batch 10 P8 contracts
+        run: >-
+          python -m pytest -q
+          tests/test_batch10_p8_remediation_validation.py
+          tests/test_batch10_p8_capability_admission.py
+          tests/test_batch10_p8_REMEDIATION_AUDIT.py
+      - name: Run Batch 10 static checks
+        run: |
+          ruff check \
+            src/whaxon/core/remediation_validation.py \
+            src/whaxon/core/capability_admission.py \
+            src/whaxon/core/remediation_audit.py \
+            tests/test_batch10_p8_remediation_validation.py \
+            tests/test_batch10_p8_capability_admission.py \
+            tests/test_batch10_p8_REMEDIATION_AUDIT.py
+          python -m compileall -q src tests
+          git diff --check
+
   full-merge-gate:
     name: Full merge verification
     if: always()
-    needs: [plan, engine-v2-e5-systemd-deployment, engine-v2-e5-docker-deployment, test, setup-platform-smoke, headless-server-smoke, engine-v2-g01-controlled-lab, engine-v2-worker-egress-service-context]
+    needs: [plan, engine-v2-e5-systemd-deployment, engine-v2-e5-docker-deployment, test, setup-platform-smoke, headless-server-smoke, engine-v2-g01-controlled-lab, engine-v2-worker-egress-service-context, batch2-requeue-migration, batch3-ai-session-no-bypass, batch4-provider-parity, batch5-ui03-run, batch6-g07-backup-restore, batch7-p6-ingestion-security, batch8-p7-seeded-measurement, batch9-p8-selective-expansion, batch10-p8-remediation-admission-audit]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

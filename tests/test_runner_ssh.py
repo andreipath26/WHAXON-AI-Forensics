@@ -9,6 +9,7 @@ import pytest
 from whaxon.core.events import EventBus
 from whaxon.core.runner import ToolRunner
 from whaxon.core.scope import ScopeMatch
+from whaxon.core.workflow import WorkflowTask
 
 
 class _FakeCatalog:
@@ -51,10 +52,21 @@ def _runner(catalog, scope=None):
     return r, bus
 
 
+def _session_task() -> WorkflowTask:
+    task = WorkflowTask(
+        id="task-ssh", capability_id="session.ssh.command", target="10.0.0.5",
+        inputs={"username": "user", "command": "id"},
+        permissions=("session.command",), impact="critical",
+    )
+    object.__setattr__(task, "_plan_id", "plan-ssh")
+    object.__setattr__(task, "_attempt_id", "attempt-ssh")
+    return task
+
+
 def test_ssh_session_requires_ssh_prefix() -> None:
     r, _ = _runner(_ssh_catalog())
     with pytest.raises(ValueError, match="ssh:user@host"):
-        asyncio.run(r.run_in_session("ssh_cmd", "3"))
+        asyncio.run(r.run_in_session("ssh_cmd", "3", task_context=_session_task()))
 
 
 def test_ssh_session_rejects_out_of_scope_host() -> None:
@@ -63,13 +75,13 @@ def test_ssh_session_rejects_out_of_scope_host() -> None:
             return ScopeMatch(False, "outside", "default")
     r, _ = _runner(_ssh_catalog(), scope=_Scope())
     with pytest.raises(Exception, match="outside"):
-        asyncio.run(r.run_in_session("ssh_cmd", "ssh:user@10.0.0.5"))
+        asyncio.run(r.run_in_session("ssh_cmd", "ssh:user@10.0.0.5", task_context=_session_task()))
 
 
 def test_ssh_session_cli_tool_rejected() -> None:
     r, _ = _runner(_ssh_catalog())
     with pytest.raises(ValueError, match="not session-scoped"):
-        asyncio.run(r.run_in_session("nmap", "ssh:user@10.0.0.5"))
+        asyncio.run(r.run_in_session("nmap", "ssh:user@10.0.0.5", task_context=_session_task()))
 
 
 def test_ssh_session_happy_path_with_mocked_subprocess(monkeypatch) -> None:
@@ -83,7 +95,7 @@ def test_ssh_session_happy_path_with_mocked_subprocess(monkeypatch) -> None:
     monkeypatch.setattr(asyncio, "create_subprocess_exec",
                         fake_subprocess_exec)
     job_id = asyncio.run(r.run_in_session("ssh_cmd", "ssh:user@10.0.0.5",
-                                          job_id="j-ssh"))
+                                          job_id="j-ssh", task_context=_session_task()))
     assert job_id == "j-ssh"
 
 

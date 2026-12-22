@@ -26,6 +26,7 @@ from whaxon.core.events import (
 )
 from whaxon.core.runner import ToolRunner
 from whaxon.core.scope import OutOfScopeError, ScopeMatch
+from whaxon.core.workflow import WorkflowTask
 
 # ---------------------------------------------------------------- helpers
 
@@ -587,8 +588,14 @@ async def test_msf_session_dispatch_rechecks_persisted_scope_before_rpc():
     runner.bind_session_lookup(lambda sid: {
         "id": sid, "host": "203.0.113.10", "status": "open",
     })
+    task = WorkflowTask(
+        id="task-msf", capability_id="session.msf.sysinfo", target="203.0.113.10",
+        inputs={"session_id": "4"}, permissions=("session.inspect",), impact="high",
+    )
+    object.__setattr__(task, "_plan_id", "plan-msf")
+    object.__setattr__(task, "_attempt_id", "attempt-msf")
     with pytest.raises(OutOfScopeError):
-        await runner.run_in_session("session_test", "4")
+        await runner.run_in_session("session_test", "4", task_context=task)
 
 
 def test_tool_runner_initializes_nemesis_cancellation_state():

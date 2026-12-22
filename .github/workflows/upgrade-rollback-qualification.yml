@@ -1,0 +1,47 @@
+name: Upgrade and rollback qualification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade-rollback:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "${{ matrix.python }}"
+      - name: Build candidate package
+        run: |
+          python -m pip install --upgrade build
+          python -m build --wheel --outdir dist
+          mkdir -p previous
+          python -m pip download --only-binary=:all: --dest previous "whaxon==0.11.16"
+      - name: Qualify upgrade, reinstall, and rollback
+        run: |
+          python scripts/qualify_upgrade_rollback.py \
+            --artifact "$(find dist -name '*.whl' -print -quit)" \
+            --previous-artifact "$(find previous -name '*.whl' -print -quit)" \
+            --candidate-sha "${GITHUB_SHA}" \
+            --version "$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')" \
+            --report "${RUNNER_TEMP}/upgrade-rollback-${{ matrix.python }}.json"
+      - name: Retain qualification evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upgrade-rollback-${{ matrix.python }}
+          path: ${{ runner.temp }}/upgrade-rollback-${{ matrix.python }}.json
+          if-no-files-found: error
+          retention-days: 30

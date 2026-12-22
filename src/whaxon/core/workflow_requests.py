@@ -251,7 +251,9 @@ class WorkflowRunQueue:
                     if existing_context != context_json:
                         raise ValueError("active workflow request has different assessment context")
                     conn.execute("COMMIT")
-                    return self._public_record(existing)
+                    result = self._public_record(existing)
+                    result["deduplicated"] = True
+                    return result
                 conn.execute(
                     "INSERT INTO workflow_run_requests "
                     "(id,plan_id,plan_digest,limits_json,execution_context_json,submitted_at) "
@@ -264,7 +266,9 @@ class WorkflowRunQueue:
                     (request_id,),
                 ).fetchone()
                 conn.execute("COMMIT")
-                return self._public_record(row)
+                result = self._public_record(row)
+                result["deduplicated"] = False
+                return result
             except Exception:
                 if conn.in_transaction:
                     conn.execute("ROLLBACK")

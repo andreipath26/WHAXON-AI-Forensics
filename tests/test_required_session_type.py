@@ -11,6 +11,7 @@ from whaxon.core.catalog import Tool
 from whaxon.core.events import EventBus
 from whaxon.core.runner import ToolRunner
 from whaxon.core.scope import ScopeMatch
+from whaxon.core.workflow import WorkflowTask
 
 
 class _AllowV2Scope:
@@ -26,6 +27,16 @@ class _FakeCatalog:
         return SimpleNamespace(**t) if t else None
     def list(self):
         return list(self._tools.values())
+
+
+def _session_task() -> WorkflowTask:
+    task = WorkflowTask(
+        id="task-msf", capability_id="session.msf.sysinfo", target="127.0.0.1",
+        inputs={"session_id": "1"}, permissions=("session.inspect",), impact="high",
+    )
+    object.__setattr__(task, "_plan_id", "plan-msf")
+    object.__setattr__(task, "_attempt_id", "attempt-msf")
+    return task
 
 
 def test_tool_has_required_session_type_default() -> None:
@@ -45,7 +56,7 @@ def test_runner_rejects_wrong_session_type() -> None:
     fake.is_up.return_value = True
     fake.sessions.return_value = {'1': {'type': 'shell', 'session_host': '127.0.0.1'}}
     with patch('whaxon.core.msf.MSFClient', return_value=fake), pytest.raises(ValueError, match='requires'):
-            asyncio.run(r.run_in_session('msf_sysinfo', '1'))
+            asyncio.run(r.run_in_session('msf_sysinfo', '1', task_context=_session_task()))
 
 
 def test_runner_allows_matching_session_type() -> None:
@@ -61,7 +72,7 @@ def test_runner_allows_matching_session_type() -> None:
     fake.sessions.return_value = {'1': {'type': 'meterpreter', 'session_host': '127.0.0.1'}}
     fake.session_exec.return_value = 'Computer: test\n'
     with patch('whaxon.core.msf.MSFClient', return_value=fake):
-        jid = asyncio.run(r.run_in_session('msf_sysinfo', '1', job_id='j1'))
+        jid = asyncio.run(r.run_in_session('msf_sysinfo', '1', job_id='j1', task_context=_session_task()))
     assert jid == 'j1'
     assert r._lines_by_job[jid]
 
@@ -78,6 +89,6 @@ def test_runner_no_hint_allows_any_session_type() -> None:
     fake.sessions.return_value = {'1': {'type': 'shell', 'session_host': '127.0.0.1'}}
     fake.session_exec.return_value = 'Server username: root\n'
     with patch('whaxon.core.msf.MSFClient', return_value=fake):
-        jid = asyncio.run(r.run_in_session('msf_getuid', '1', job_id='j2'))
+        jid = asyncio.run(r.run_in_session('msf_getuid', '1', job_id='j2', task_context=_session_task()))
     assert jid == 'j2'
 

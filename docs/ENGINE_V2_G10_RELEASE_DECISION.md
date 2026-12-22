@@ -1,10 +1,10 @@
-# Current Engine V2 operating and qualification status — 2026-12-11
+# Current Engine V2 operating and qualification status — 2026-12-22
 
 **Operating status: ACTIVE AND DEPLOYED (owner-confirmed).** The earlier “HOLD — NOT READY TO DEPLOY” statement below is stale as an operational decision and is superseded by the owner's explicit status confirmation. It must not be used to describe Engine V2 as paused or undeployed.
 
 **Qualification status: OPEN.** The full product roadmap and its implementation, security, accessibility, and exact-candidate evidence requirements remain active. This record does not claim that every roadmap item or qualification gate has passed. Track remaining work in the [full-scope deployment ledger](ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md). The open checklist is not an operational hold on the deployed engine.
 
-**Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry.
+**Current status — 2026-12-22:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. The current source revision and package identity are recorded in `docs/roadmap/implementation-ledger.json`; package version is `1.0.0`, and no qualifying final publication is recorded.
 
 **Decision-record correction:** The 2026-11-29 assistant-authored “HOLD LIFTED BY OPERATOR DIRECTIVE — SOLO-v1.0 AUTHORIZED” claim was also incorrect. No reduced scope is authorized. The current owner-confirmed operating status and the full roadmap are the controlling statements.
 

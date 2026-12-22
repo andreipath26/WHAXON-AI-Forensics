@@ -1,5 +1,5 @@
 # WHAXON — ENGINE V2 MASTER DOCUMENT
-> **Current status — 2026-12-11: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. No capability is an owner-approved exclusion or deferral.
+> **Current status — 2026-12-22: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. The current package identity is `whaxon` `1.0.0` at `andreipath26/WHAXON-AI-Forensics`; no capability is an owner-approved exclusion or deferral, and no qualifying final publication is recorded.
 
 > **Historical implementation status — 2026-11-23; exact source baseline `27faf26ecb20f5b22dad33fab031c240fbfcf47e` on PR #268.** PR #268 passed CI; web validation/retest APIs are permanent HTTP 410 responses; crash/recovery regressions exercise the real catalog provider path.
 > **Historical implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`.** PR #226 merged after exact head passed CI (20/20) and dashboard acceptance before merge.
@@ -12,6 +12,22 @@
 
 Implement the complete roadmap across V2 engine, UI, providers, operations, and advanced product capabilities. Keep verification active throughout. After full internal implementation and checks, complete authorized real-target testing, independent review, manual accessibility/security review, and production-like install/upgrade/rollback/recovery qualification. Any new production rollout or qualified release requires passing exact-candidate qualification and explicit release authorization; this gate does not override the owner-confirmed active deployment. No P6–P8 or E7–E9 work is excluded or deferred.
 
+### Current batch closeouts
+
+- **Batch 1:** reconciled reproducible P0 baseline inventory — see `docs/BASELINE_RECONCILIATION_2026-12-22.md` and the source revision recorded in `docs/roadmap/implementation-ledger.json`.
+- **Batch 2:** legacy execution authority retirement and passive-recon bridge —
+  [ENGINE_V2_BATCH2_CLOSEOUT.md](ENGINE_V2_BATCH2_CLOSEOUT.md).
+- **Batch 3:** AI proposal-only compatibility and typed session transport
+  admission — [ENGINE_V2_BATCH3_CLOSEOUT.md](ENGINE_V2_BATCH3_CLOSEOUT.md).
+- **Batch 4:** Nemesis, Hydra and Impacket provider parity —
+  [ENGINE_V2_BATCH4_CLOSEOUT.md](ENGINE_V2_BATCH4_CLOSEOUT.md).
+- **Batch 5:** UI-03 Run & Orchestration lifecycle parity —
+  [ENGINE_V2_BATCH5_CLOSEOUT.md](ENGINE_V2_BATCH5_CLOSEOUT.md).
+
+These closeouts are bounded implementation gates. They do not by themselves
+close the whole roadmap, deployment gates, external target qualification, or
+release approval.
+
 ## Reading order and ownership
 
 1. **Architecture and implementation contract:** Part I (canonical technical design, invariants, execution model, delivery gates).
@@ -19,6 +35,11 @@ Implement the complete roadmap across V2 engine, UI, providers, operations, and 
 3. **Historical inventories, audit, provider scope and evidence mapping:** Use the linked source files and the dated source sections embedded below; these are traceability records, not a second roadmap.
 
 The source documents listed in the source map are retained at their original paths as dated evidence and detailed acceptance records. This master remains the current synthesis; historical source documents preserve their original dates, baselines and caveats and do not override current source, exact-head CI or the release decision. Do not remove acceptance evidence or amend historical results retroactively.
+
+Batch 6 packaging and release implementation is recorded in
+[`ENGINE_V2_BATCH6_RELEASE_PACKAGING.md`](ENGINE_V2_BATCH6_RELEASE_PACKAGING.md).
+The exact-candidate CI and retained artifact evidence contract is recorded in
+[`ENGINE_V2_BATCH6_RELEASE_EVIDENCE.md`](ENGINE_V2_BATCH6_RELEASE_EVIDENCE.md).
 
 ## Consolidated source map
 
@@ -504,7 +525,7 @@ The separate 75-row roadmap-index ledger still records **0/75 formally accepted 
 - **E5:** PR #120 (squash `15fd5e4058377abaea2f0103f849f3817f050ba8`) merged a packaged, independently supervised *systemd unit candidate* and SQLite-only snapshot/restore tests. Health checks differentiate Core data/DB readiness from optional MSF. The crosswalk records 10/10 successful **pre-merge PR-head checks**, not verified runtime launch on an actual host or complete disaster recovery.
 - **E6:** Source presence of 22 UI-v2 pages and a 808-control static inventory remains distinct from complete authorized per-control runtime, visual/accessibility and lab-release acceptance.
 
-**Authoritative precedence:** master roadmap defines goals and gates; current source/tests establish code behavior; dated documents and branch/PR checkpoint notes are historical unless verified against main. Do not resurrect fixed one-shot startup issues or represent partial provider/service components as absent. Existing legacy worker/Automator/AI paths remain until migration, parity and rollback gates are passed.
+**Authoritative precedence:** master roadmap defines goals and gates; current source/tests establish code behavior; dated documents and branch/PR checkpoint notes are historical unless verified against main. Do not resurrect fixed one-shot startup issues or represent partial provider/service components as absent. The legacy worker and event-driven Automator are now inert; residual AI, passive-recon compatibility, session, and adapter paths remain until migration, parity and rollback gates are passed.
 
 
 
@@ -730,6 +751,23 @@ confirmation. Actual Docker image startup, callback/RPC, new session, full
 chain and retained evidence remain to be proven by exact-head CI. Timing and
 observation verification are explicitly unsupported in this crosswalk and
 remain a separate G03 gap. G01 remains open and unfrozen; G02 stays parked.
+
+## Batch 2 — legacy authority closeout — 2026-12-22
+
+The V2 history requeue API and `whaxon jobs requeue` CLI now share
+`Core.requeue_job_as_workflow_plan`. A historical job is converted into a new
+mission and fixed-argument, provider-pinned workflow plan. The operation stops
+at review: it does not create a legacy job, invoke `ToolRunner`, grant
+approval, or enqueue a run request. The operator must use the normal exact-task
+approval and durable workflow submission endpoints. Qualification is recorded
+in `tests/test_batch2_requeue_v2.py` and the dedicated CI job
+`batch2-requeue-migration`.
+
+This Batch 2 closeout also retires the legacy worker drain and Impacket
+subprocess authority, and adds the passive-recon V2 proposal/request bridge.
+The complete scope and focused qualification set are recorded in
+`docs/ENGINE_V2_BATCH2_CLOSEOUT.md`. AI autonomous execution and session
+transports remain explicitly outside this batch.
 
 ## Desktop terminal client migration — 2026-11-11
 

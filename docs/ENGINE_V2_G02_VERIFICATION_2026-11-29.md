@@ -1,5 +1,9 @@
 # Engine V2 G02 consolidated verification — 2026-11-29
 
+> **Historical qualification record:** The release hold language below applies
+> to the 2026-11-29 candidate only. Current operational status is active/deployed
+> per owner confirmation; release qualification remains open.
+
 ## Decision
 
 **HOLD — PHASE 1 (SECURITY & AUTHORIZATION, G02) RECONCILED AGAINST MERGED PRS #302–#310; ENGINE V2 REMAINS ON STRICT RELEASE HOLD.**

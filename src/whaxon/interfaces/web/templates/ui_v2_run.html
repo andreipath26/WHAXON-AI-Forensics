@@ -191,6 +191,7 @@
   </div>
   <div id="v2-evidence-preview" class="mt-space-xs rounded bg-surface-container-lowest p-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite" hidden></div>
   <div id="v2-recovery-panel" class="mt-space-xs rounded bg-surface-container-lowest p-space-sm font-code-sm text-code-sm text-on-surface-variant" aria-live="polite" hidden></div>
+  <div id="v2-state" class="mt-space-xs rounded bg-surface-container-lowest p-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite" data-state="empty">No workflow plan loaded.</div>
   <p id="v2-run-message" class="mt-space-sm font-code-sm text-code-sm text-on-surface-variant" role="status" aria-live="polite">No V2 workflow selected.</p>
   <div id="v2-plan-tasks" class="mt-space-xs space-y-1 font-code-sm text-code-sm text-on-surface-variant" aria-live="polite"></div>
   <p class="mt-space-xs font-body-sm text-body-sm text-outline">Submission persists a run request; it does not mean execution completed. The worker rechecks scope, provider binding and exact-task approval. Approval must be granted separately.</p>
@@ -625,6 +626,9 @@
   const v2SaveFollowups = $("v2-save-followups");
   const v2EvidencePreview = $("v2-evidence-preview");
   const v2RecoveryPanel = $("v2-recovery-panel");
+  const v2State = $("v2-state");
+  const runJobId = $("run-job-id");
+  const runJobStatus = $("run-job-status");
   let v2PreviewInProgress = false;
   let v2Plan = null;
   let v2RequestId = null;
@@ -636,6 +640,17 @@
     if (!v2AuthoringMessage) return;
     v2AuthoringMessage.textContent = message;
     v2AuthoringMessage.className = "mt-space-sm font-code-sm text-code-sm " + (error ? "text-error" : "text-on-surface-variant");
+  };
+  const v2StateSay = (state, message, error=false) => {
+    if (!v2State) return;
+    v2State.dataset.state = state;
+    v2State.textContent = message;
+    v2State.className = "mt-space-xs rounded bg-surface-container-lowest p-space-sm font-code-sm text-code-sm " +
+      (error ? "text-error" : state === "blocked" || state === "uncertain" ? "text-tertiary" : "text-on-surface-variant");
+  };
+  const v2SetJob = (id, status) => {
+    if (runJobId) runJobId.textContent = id || "No V2 request submitted";
+    if (runJobStatus) runJobStatus.textContent = status || "Review plan above";
   };
   const v2Say = (message, error=false) => {
     if (!v2Message) return;
@@ -653,6 +668,7 @@
     if (v2CreateButton) v2CreateButton.disabled = v2CreateInProgress || Boolean(v2RequestId) || ![...v2Capabilities.values()].some(item => item.ready);
   };
   async function v2LoadMissions() {
+    v2StateSay("loading", "Loading missions and workflow plans…");
     try {
       const missions = await api("/api/v2/missions?limit=100");
       if (!Array.isArray(missions)) throw new Error("The server returned an invalid mission list.");
@@ -667,18 +683,22 @@
       else {
         v2PlanSelect?.replaceChildren(new Option("Choose a mission first", ""));
         if (v2PlanSelect) v2PlanSelect.disabled = true;
+        v2StateSay("empty", "No V2 missions are available. Create a mission and plan above to continue.");
         v2SetControls();
       }
     } catch (error) {
       if (v2MissionSelect) v2MissionSelect.replaceChildren(new Option("Mission list unavailable", ""));
       if (v2PlanSelect) { v2PlanSelect.replaceChildren(new Option("Choose a mission first", "")); v2PlanSelect.disabled = true; }
       v2Say("Could not load V2 missions: " + error.message, true);
+      v2StateSay("error", "Mission list unavailable. Retry the mission load.", true);
+      v2AddRetry(v2MissionSelect?.parentElement, "Retry missions", v2LoadMissions);
     }
   }
   async function v2LoadMissionPlans(selectPlanId = "") {
     const missionId = v2MissionSelect?.value;
     if (!missionId) return false;
     try {
+      v2StateSay("loading", "Loading workflow plans for the selected mission…");
       const plans = await api("/api/v2/missions/" + encodeURIComponent(missionId) + "/plans");
       if (!Array.isArray(plans)) throw new Error("The server returned an invalid plan list.");
       const selected = selectPlanId || v2PlanSelect?.value;
@@ -689,14 +709,27 @@
       }
       if (selected && plans.some(item => item.id === selected)) v2PlanSelect.value = selected;
       if (v2PlanSelect) v2PlanSelect.disabled = plans.length === 0;
+      if (!plans.length) v2StateSay("empty", "This mission has no workflow plans. Create a new plan above.");
       v2SetControls();
       return !selectPlanId || v2PlanSelect?.value === selectPlanId;
     } catch (error) {
       if (v2PlanSelect) { v2PlanSelect.replaceChildren(new Option("Plan list unavailable", "")); v2PlanSelect.disabled = true; }
       v2SetControls();
       v2Say("Could not load plans: " + error.message, true);
+      v2StateSay("error", "Workflow plan list unavailable. Retry the plan load.", true);
+      v2AddRetry(v2PlanSelect?.parentElement, "Retry plans", () => v2LoadMissionPlans());
       return false;
     }
+  }
+  function v2AddRetry(parent, label, action) {
+    if (!parent || parent.querySelector("[data-v2-retry]")) return;
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.dataset.v2Retry = "true";
+    retry.className = "px-space-sm py-1 rounded bg-surface-container-high text-on-surface font-code-sm text-code-sm";
+    retry.textContent = label;
+    retry.addEventListener("click", () => { retry.remove(); action(); });
+    parent.append(retry);
   }
   function v2RenderProviderOptions() {
     if (!v2ProviderSelect) return;
@@ -1146,6 +1179,8 @@
       }
       if (v2CreateButton) v2CreateButton.disabled = true;
       v2AuthoringSay("Could not load V2 providers: " + error.message, true);
+      v2StateSay("error", "Provider inventory unavailable. Retry the provider inventory before creating a plan.", true);
+      v2AddRetry(v2ProviderInventory?.parentElement, "Retry providers", () => v2LoadCapabilities());
       v2SetControls();
     }
   }
@@ -1278,6 +1313,8 @@
       v2EvidencePreview.hidden = true;
       v2EvidencePreview.replaceChildren();
     }
+    v2StateSay("empty", "No workflow plan loaded. Review a plan before requesting execution.");
+    v2SetJob(null, "Review plan above");
   };
   async function v2LoadPlan() {
     const planId = v2PlanInput?.value.trim();
@@ -1287,6 +1324,7 @@
     }
     if (!planId) { v2Say("Enter an existing Engine V2 workflow plan ID.", true); return; }
     try {
+      v2StateSay("loading", "Loading immutable plan, approvals, attempts and recovery state…");
       v2Say("Loading immutable plan and task details…");
       const details = await api("/api/v2/workflows/" + encodeURIComponent(planId));
       if (!details.plan || !Array.isArray(details.tasks)) throw new Error("The server returned an incomplete workflow plan.");
@@ -1327,6 +1365,12 @@
       };
       if (v2Tasks) {
         v2Tasks.replaceChildren();
+        if (!tasks.length) {
+          const empty = document.createElement("p");
+          empty.textContent = "This workflow plan contains no tasks; it cannot be submitted.";
+          empty.className = "text-tertiary";
+          v2Tasks.append(empty);
+        }
         for (const task of tasks) {
           const row = document.createElement("div");
           row.className = "rounded bg-surface-container-lowest px-space-sm py-1 flex flex-wrap items-center justify-between gap-space-sm";
@@ -1362,12 +1406,20 @@
       }
       const approvalNote = missing.length ? ` No listed unrevoked, unexpired approval exists for ${missing.length} task(s); dispatch requires separate exact-plan approval.` : " Listed approvals are unrevoked and unexpired; the server still checks their exact task binding at dispatch.";
       await v2LoadRecovery(planId);
+      v2StateSay(missing.length ? "approval" : "ready", missing.length
+        ? "Plan loaded; explicit task approval is required before dispatch."
+        : "Plan loaded and approval records are present; the server will re-check exact bindings at dispatch.");
       v2Say(`Plan ${planId} reviewed (${tasks.length} task${tasks.length === 1 ? "" : "s"}).${approvalNote}`);
       v2SetControls();
     } catch (error) {
       if (!v2RequestId) v2ClearLoadedPlan();
       v2SetControls();
+      const state = error.status === 403 || error.status === 409 ? "blocked" : "error";
+      v2StateSay(state, state === "blocked"
+        ? "This plan is blocked by the server contract and cannot be dispatched. Review the error and create a valid plan."
+        : "Plan review failed. Verify the plan ID and retry.", true);
       v2Say("Could not review plan: " + error.message, true);
+      if (!v2RequestId) v2AddRetry(v2PlanInput?.parentElement, "Retry plan review", v2LoadPlan);
     }
   }
   async function v2LoadRecovery(planId) {
@@ -1420,6 +1472,7 @@
       problem.className = "mt-space-xs text-error";
       problem.textContent = "Recovery controls unavailable: " + error.message;
       v2RecoveryPanel.append(problem);
+      v2AddRetry(v2RecoveryPanel, "Retry recovery status", () => v2LoadRecovery(planId));
     }
   }
   async function v2ReconcileStaleAttempts(planId) {
@@ -1618,7 +1671,8 @@
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({task_key: taskKey, approval_id: approvalId, expires_at: Date.now() / 1000 + 3600}),
       });
-      v2Say(`Approval record ${approvalId} was created for ${taskKey}. The server rechecks its exact task binding at dispatch.`);
+      if (result.granted !== true) throw new Error("The server did not grant the approval.");
+      v2Say(`Approval ${approvalId} was granted for ${taskKey}. The server rechecks its exact task binding at dispatch.`);
       await v2LoadPlan();
     } catch (error) {
       v2Say("Could not grant V2 approval: " + error.message, true);
@@ -1671,7 +1725,12 @@
           ? ` Approval ${revocation.approval_id || "revocation"}: no active attempt required process termination.`
           : ` Approval ${revocation.approval_id || "revocation"} process stop: ${termination.stopped === true ? "confirmed" : "NOT CONFIRMED"}${stopErrors.length ? " (" + stopErrors.join("; ") + ")" : ""}.`
         : "";
-      v2Say(`Run ${request.id}: ${request.status || "unknown"}. Persisted tasks: ${JSON.stringify(counts)}.${terminationNote} Worker liveness is not verified by this snapshot.`);
+      const status = request.status || "unknown";
+      v2SetJob(request.id || v2RequestId, status);
+      const state = status === "uncertain" ? "uncertain" : ["completed", "failed", "cancelled", "incomplete"].includes(status) ? status : "running";
+      v2StateSay(state, `Durable run ${request.id || v2RequestId}: ${status}.` +
+        (status === "uncertain" ? " Manual reconciliation is required; automatic replay is disabled." : ""), status === "failed");
+      v2Say(`Run ${request.id || v2RequestId}: ${status}. Persisted tasks: ${JSON.stringify(counts)}.${terminationNote} Worker liveness is not verified by this snapshot.`);
       const terminal = ["completed", "failed", "cancelled", "incomplete", "uncertain"].includes(request.status);
       if (terminal) {
         if (request.status !== "uncertain") {
@@ -1685,6 +1744,7 @@
         return;
       }
     } catch (error) {
+      v2StateSay("error", "Run status could not be refreshed. Retry will continue automatically.", true);
       v2Say("Reconnect check failed: " + error.message, true);
     }
     v2PollTimer = setTimeout(v2Poll, 2000);
@@ -1694,16 +1754,24 @@
     const plan = v2Plan;
     try {
       v2Submit.disabled = true;
+      v2StateSay("loading", "Persisting the durable Engine V2 run request…");
       v2Say("Persisting Engine V2 run request…");
       const result = await api("/api/v2/workflows/" + encodeURIComponent(plan.id) + "/run", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});
       v2RequestId = result.run_request_id;
       if (!v2RequestId) throw new Error("The server accepted no durable run request ID.");
       sessionStorage.setItem("whaxon.v2.run_request_id", v2RequestId);
       sessionStorage.setItem("whaxon.v2.plan_id", plan.id);
+      v2SetJob(v2RequestId, result.request_status || "queued");
+      v2StateSay("queued", `Run request ${v2RequestId} is queued; execution status is persisted by the worker.`);
       v2Say(`Run request ${v2RequestId} persisted with status ${result.request_status || "unknown"}.`);
       v2SetControls();
       v2Poll();
     } catch (error) {
+      if (error.status === 403 || error.status === 409) {
+        v2StateSay("blocked", "Run submission was blocked by scope, provider, approval, or plan state. No run was started.", true);
+      } else {
+        v2StateSay("error", "Run submission failed; no durable run was confirmed.", true);
+      }
       v2Say("V2 run submission failed: " + error.message, true);
       v2SetControls();
     }
@@ -1713,6 +1781,7 @@
     if (!window.confirm("Request cancellation for Engine V2 run " + v2RequestId + "? A running external effect may continue.")) return;
     try {
       const result = await api("/api/v2/workflow-runs/" + encodeURIComponent(v2RequestId) + "/cancel", {method:"POST"});
+      v2StateSay("cancelling", `Cancellation requested for ${v2RequestId}. External effects are not confirmed stopped.`);
       v2Say(`Cancellation requested for ${v2RequestId}. External effects stopped: ${result.external_effects_stopped === true ? "reported" : "not confirmed"}.`);
       v2Poll();
     } catch (error) { v2Say("V2 cancellation request failed: " + error.message, true); }
@@ -1766,7 +1835,12 @@
   async function api(url, options={}) {
     const response = await fetch(url, options);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || ("HTTP " + response.status));
+    if (!response.ok) {
+      const error = new Error(data.error || ("HTTP " + response.status));
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
     return data;
   }
   function line(message, tag="whaxon.web", kind="info") {

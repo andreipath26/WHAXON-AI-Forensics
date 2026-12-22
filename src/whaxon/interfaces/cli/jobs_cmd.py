@@ -172,33 +172,16 @@ def _requeue(args: list[str]) -> None:
         print(f"error: unknown job {job_id}", file=sys.stderr)
         sys.exit(1)
 
-    target = job.get("target") or ""
-    checker = getattr(core.scope, "check_for_execution", None)
-    scope_ok = checker(target) if callable(checker) else core.scope.check(target)
-    if not scope_ok:
-        print(f"error: target '{target}' is not in active authorized scope", file=sys.stderr)
+    try:
+        result = core.requeue_job_as_workflow_plan(job_id)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    import asyncio
-    import uuid
-    tool = job.get("tool") or ""
-    new_job_id = f"job-{uuid.uuid4().hex[:12]}"
-    core.store.create(new_job_id)
-    asyncio.run(core.runner.run_tool(
-        tool_id=tool,
-        target=target,
-        job_id=new_job_id,
-    ))
-
     print(json.dumps({
-        "status": "ok",
-        "job_id": job_id,
-        "new_job_id": new_job_id,
-        "target": target,
-        "tool": tool,
-        "in_scope": True,
-        "requeued": True,
-        "execution_submitted": True,
+        "status": "proposed",
+        "requeued": False,
+        **result,
     }, indent=2))
 
 

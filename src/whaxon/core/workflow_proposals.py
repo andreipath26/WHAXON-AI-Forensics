@@ -490,14 +490,14 @@ def propose_tool_workflow_plan(
     if manifest.capability_id != capability_id:
         return {"status": "blocked", "reason": "provider capability does not match the requested tool"}
     if (
-        manifest.impact != "moderate"
+        manifest.impact not in {"read_only", "low", "moderate"}
         or manifest.input_schema.get("properties") != {}
         or bool(manifest.input_schema.get("required"))
         or manifest.input_schema.get("additionalProperties") is not False
     ):
         return {
             "status": "blocked",
-            "reason": "V2 plan proposals support only fixed-argument moderate-impact providers",
+            "reason": "V2 plan proposals support only fixed-argument read-only, low, or moderate-impact providers",
         }
 
     readiness = next((

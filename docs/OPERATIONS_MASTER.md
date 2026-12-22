@@ -1,10 +1,10 @@
 # WHAXON — INSTALLATION, DEPLOYMENT AND OPERATIONS MASTER
 
-> **Verified setup/deployment (2026-11-06):** Python `>=3.11`, optional `[web]`, `[tui]`, `[gui]`, `[metasploit]`, `[dev]` dependencies. `whaxon setup --profile core` previews, not installs. Curated automatic external-tool installation is bounded to supported Debian/Ubuntu/Kali `apt` and macOS Homebrew mappings/architectures; Windows package managers are diagnostics/manual. `whaxon serve` uses Waitress; the systemd web service uses Gunicorn and a separate `workflow plan serve-requests` worker; paired Docker E5 config is staged. G07 PR #143 upgrade smoke passed 22/22 checks across Python 3.11–3.13 for 0.11.14→candidate 0.11.16 and same-version 0.11.16 reinstall; production security, package rollback and disaster recovery remain open. Wheel installation alone does not start or production-authorize these services.
+> **Historical setup/deployment evidence (2026-11-06):** Python `>=3.11`, optional `[web]`, `[tui]`, `[gui]`, `[metasploit]`, `[dev]` dependencies. The recorded G07 smoke covered the then-current 0.11.x candidate; it is not evidence for the current `1.0.0` source baseline. Production security, package rollback and disaster recovery remain open. Wheel installation alone does not start or production-authorize these services.
 
 **Authoritative operator guide, consolidated 2026-11-05.** Contains first-run, dependencies, deployment, troubleshooting, demos, screenshots and installation design. Verify configuration and commands against current CLI/service code and installed package; historical aspirations are not current shipped functionality.
 
-> **Current status — full-scope implementation active; HOLD.** An earlier solo-v1.0 completion and HOLD-lift narrative was assistant-authored and is superseded. All Engine V2, UI, provider, operations, and roadmap capabilities remain active implementation and qualification requirements. Real-target, production-like install/upgrade/rollback/recovery, accessibility, and deployment qualification are mandatory gates to complete after their prerequisites; they are not waived or scope exclusions. Production rollout requires a passing exact-candidate qualification and release authorization.
+> **Current status — full-scope implementation and release qualification open; operational deployment active per owner confirmation.** An earlier solo-v1.0 completion and HOLD-lift narrative was assistant-authored and is superseded. All Engine V2, UI, provider, operations, and roadmap capabilities remain active implementation and qualification requirements. Real-target, production-like install/upgrade/rollback/recovery, accessibility, and deployment qualification are mandatory gates to complete after their prerequisites; they are not waived or scope exclusions.
 
 ## Guide navigation
 
@@ -22,7 +22,7 @@
 
 # Getting Started
 
-This guide describes the current `main` checkout of **andreipath26/WHAXON** (formerly WHAXON-AI-Forensics). The inspected source declares version `0.11.16` in `pyproject.toml`; PyPI publication/version identity was not independently verified here. The repository may contain unreleased changes. Use `whaxon --help` to confirm the commands available in your installed copy.
+This guide describes the current `main` checkout of **andreipath26/WHAXON-AI-Forensics**. The inspected source declares the `1.0.0` candidate in `pyproject.toml`; GitHub/PyPI publication remains gated by exact-candidate qualification. The repository may contain unreleased changes. Use `whaxon --help` to confirm the commands available in your installed copy.
 
 ## Requirements
 
@@ -33,8 +33,8 @@ This guide describes the current `main` checkout of **andreipath26/WHAXON** (for
 ## Install from source
 
 ```bash
-git clone https://github.com/andreipath26/WHAXON.git
-cd WHAXON
+git clone https://github.com/andreipath26/WHAXON-AI-Forensics.git
+cd WHAXON-AI-Forensics
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -702,7 +702,7 @@ Deleting `whaxon.db`, its WAL/SHM files or the configured data directory destroy
 
 ## Getting help
 
-Open an issue in the active repository: https://github.com/andreipath26/WHAXON/issues. Include the operating system, Python version, WHAXON package/source revision, exact command, relevant diagnostic output and job ID. Redact credentials, tokens, private target data and other sensitive evidence before sharing.
+Open an issue in the active repository: https://github.com/andreipath26/WHAXON-AI-Forensics/issues. Include the operating system, Python version, WHAXON package/source revision, exact command, relevant diagnostic output and job ID. Redact credentials, tokens, private target data and other sensitive evidence before sharing.
 
 
 ---

@@ -6,10 +6,12 @@ Non-bounty `whaxon run` is unaffected.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +66,11 @@ def _cmd_policy_init(
         return EXIT_USAGE
     try:
         policy = parse_program_text(text, platform=platform, slug=slug)
+        policy["source"] = {
+            "kind": "operator_pasted_text",
+            "content_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "retrieved_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
         save_policy(data_dir, policy)
     except (PolicyError, ValueError) as e:
         print(f"parsed policy is invalid: {e}", file=sys.stderr)
@@ -439,7 +446,7 @@ def main(args: list[str]) -> int:
         args = args[:i] + args[i + 2:]
     if not args:
         print(
-            "usage: whaxon bounty <policy|run|override|pair|diff|workflow|invariants|report> ...",
+            "usage: whaxon bounty <policy|run|override|pair|diff|workflow|invariants|report|campaign> ...",
             file=sys.stderr,
         )
         return EXIT_USAGE
@@ -514,5 +521,8 @@ def main(args: list[str]) -> int:
         return _cmd_invariants(data_dir, args[1:])
     if sub == "report":
         return _cmd_report(data_dir, args[1:])
+    if sub == "campaign":
+        from whaxon.interfaces.cli.campaign_cmd import main as campaign_main
+        return campaign_main(data_dir, args[1:])
     print(f"unknown bounty subcommand: {sub}", file=sys.stderr)
     return EXIT_USAGE

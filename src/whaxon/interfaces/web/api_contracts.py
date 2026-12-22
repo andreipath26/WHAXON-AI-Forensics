@@ -251,6 +251,7 @@ class WorkflowRunAccepted(BaseModel):
     durable_progress_url: str
     run_request_url: str
     run_snapshot_url: str
+    deduplicated: bool = False
 
 
 class WorkflowEventAcknowledgement(BaseModel):

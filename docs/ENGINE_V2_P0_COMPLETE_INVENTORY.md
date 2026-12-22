@@ -1,4 +1,8 @@
-# Engine V2 P0 — Current capability, caller, and deployment inventory
+# Engine V2 P0 — Historical capability, caller, and deployment inventory
+
+> **Historical record:** This inventory is a 2026-11-28 snapshot. It is not the
+> current operating status. Use `docs/BASELINE_INVENTORY_CURRENT.md` and the
+> current roadmap ledger for the 2026-12-22 source baseline.
 
 **Review date:** 2026-11-28  
 **Repository:** `andreipath26/WHAXON-AI-Forensics`  
@@ -6,7 +10,7 @@
 **P0 refresh branch base:** `08ef67f83c695cc8acbe94c8bb8b208e1c7ec8ae` (documentation-only readiness-audit merge)  
 **Latest code commit reviewed:** `2de40a7d6ca7a9ef6c842635295e0393713c8f47`  
 **Evidence cutoff:** 2026-11-28 16:20 UTC. Latest code commit reviewed in this pass: `2de40a7d6ca7a9ef6c842635295e0393713c8f47`; the documentation-only readiness-audit merge `08ef67f83c695cc8acbe94c8bb8b208e1c7ec8ae` was the branch base observed for this refresh. Since the prior inventory cutoff at `9b4b2417fa37557e7d726905dec39d93716234d8`, merged PRs #286–#288 changed approval-record validation, optional-install diagnostics, and Gobuster output normalization/loopback evidence. Review of those deltas found no new top-level CLI mode, API binding, UI control, worker, transport, deployment mode, catalog ID, or V2 provider admission, so the census counts below remain the same. The Gobuster provider now normalizes real relative directory output; PR #288's bounded loopback assertion is not full provider qualification. The exact 21/21 main CI run #46157672540 and README freeze #46157672587 are for the prior candidate `9b4b2417fa37557e7d726905dec39d93716234d8`; the combined-status lookup returned no checks for `2de40a7d6ca7a9ef6c842635295e0393713c8f47`, so exact-current-head CI is not established by this inventory refresh. No runtime, target, deployment-host, or operator sign-off was performed.  
-**Disposition:** P0 static inventory is complete at its stated census cutoff, while runtime readiness, target authorization, and release sign-off remain open. This is not approval to execute against a target or a release decision. Repository status remains **HOLD**.
+**Disposition at that historical cutoff:** P0 static inventory was complete at its stated census cutoff, while runtime readiness, target authorization, and release sign-off remained open. This is not a current operating decision or release decision.
 
 ## P0-01–P0-06 requirement reconciliation
 

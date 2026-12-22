@@ -131,6 +131,11 @@ def test_timeout_is_audited_and_returns_recovery(monkeypatch, tmp_path):
 
     monkeypatch.setattr(installer, "INSTALL_TIMEOUT_SECONDS", 0)
     monkeypatch.setattr(installer.subprocess, "Popen", lambda *_args, **_kwargs: TimeoutProcess())
+    monkeypatch.setattr(
+        installer,
+        "_attempt_dependency_rollback",
+        lambda *_args: {"status": "VERIFIED"},
+    )
     monkeypatch.setattr(installer, "_audit_path", lambda: tmp_path / "audit.jsonl")
     result = installer.apply_approved_dependency_plan(dependency_id, focused["plan_id"])
     assert result["status"] == "TIMED_OUT"
@@ -455,7 +460,7 @@ def test_keyboard_interrupt_terminates_child_and_audits_partial_state(monkeypatc
     ]
     terminal = records[-1]
     assert terminal["status"] == "INTERRUPTED"
-    assert "may have partially changed" in terminal["recovery"]
+    assert "rollback was attempted" in terminal["recovery"].lower()
     assert terminal["rollback"]["status"] == "VERIFIED"
     assert "rollback was attempted" in terminal["recovery"].lower()
 

@@ -1,5 +1,9 @@
 # Engine V2 Phase 6 Client Parity Verification Record — 2026-11-29
 
+> **Historical qualification record:** The release hold language in this dated
+> verification applies to that candidate only. Current operational status is
+> active/deployed per owner confirmation; release qualification remains open.
+
 **Scope:** Phase 6: Complete Client Parity (G01 / G05)  
 **Disposition:** **RELEASE HOLD — NOT READY TO DEPLOY** (Internal implementation and verification complete; qualification deferred per `AGENTS.md`).
 

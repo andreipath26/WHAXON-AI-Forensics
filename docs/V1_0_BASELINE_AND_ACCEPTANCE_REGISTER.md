@@ -1,6 +1,6 @@
 # WHAXON — V1 RELEASE AND ACCEPTANCE MASTER
 
-> **Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry. This register tracks implementation and acceptance evidence; open items do not pause the deployed engine.
+> **Current status — 2026-12-22:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and this register records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Current package identity and release state are maintained in `roadmap/implementation-ledger.json`; open items do not pause the deployed engine.
 
 **Consolidated 2026-11-05.** This is the single V1 baseline, 75-requirement and release acceptance narrative. The product roadmap remains authoritative for priorities. Older checkpoint assertions have their original dates and SHAs, and must not be treated as live deployment approval. CSV ledgers and CI remain machine-checkable underlying evidence.
 
@@ -26,7 +26,7 @@ This register's source inspection, tracked-file counts and CI evidence are histo
 | Item | Observed baseline |
 |---|---|
 | Source commit | `6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b` — `test: restore complete MSF tracker coverage and fix lint` |
-| Package metadata | `0.11.16`, Beta, Python `>=3.11` in `pyproject.toml`; matching runtime version in `src/whaxon/__init__.py` |
+| Package metadata at the inspected 2026-11-02 baseline | `0.11.16`, Beta, Python `>=3.11` in `pyproject.toml`; matching runtime version in `src/whaxon/__init__.py`. Current metadata is recorded separately in the current ledger. |
 | Tracked files | 534, including 82 Markdown and 294 Python files |
 | Test modules | 147 files matching `tests/test_*.py`; 23 matching `tests/test_web_ui_v2*.py` |
 | Production supplied UI | 22 `ui_v2_*.html` templates and 22 page destinations; dashboard has a route alias |
@@ -155,7 +155,7 @@ All assertions are anchored to the source baseline and its successful CI; releva
 - **71/75 NOT_ACCEPTED** remain in the ledger.
 - **Historical mapping:** 54 entries were previously labeled solo-v1-applicable and 21 P6–P8/E7–E9 entries were labeled deferred. These classifications are assistant-authored historical snapshots, superseded for current authorization and status.
 - **Current scope:** P0–P8, E0–E9, G01–G10 and all 282 roadmap requirements remain active. Do not mark any of the 282 complete without code evidence and criterion-specific acceptance.
-- **G01–G10: 0/10 closed.** G08 has exact-main CI success but still requires full exact-candidate browser, supported-platform acceptance and documented skips; current `0.11.16` Beta is not the approved v1 candidate.
+- **G01–G10: 0/10 closed.** G08 has exact-main CI success but still requires full exact-candidate browser, supported-platform acceptance and documented skips; current package metadata is `1.0.0` Production/Stable, but no qualifying final publication is recorded.
 - **E0–E9: 0/10 whole-engine gates formally closed**; no whole phase is inferred from bounded acceptance.
 
 ## Stale statement correction

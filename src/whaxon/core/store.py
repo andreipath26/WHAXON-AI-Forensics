@@ -1885,6 +1885,30 @@ class JobStore:
         finally:
             conn.close()
 
+    def workflow_plan_for_execution_job(self, job_id: str) -> str | None:
+        """Return the unique plan owning sealed evidence for an execution job.
+
+        The Automator may only bridge to V2 after a persisted
+        evidence-seal -> attempt -> task -> plan chain exists. Missing or
+        ambiguous provenance returns ``None`` so the caller fails closed.
+        """
+        if not isinstance(job_id, str) or not job_id.strip():
+            return None
+        conn = self._conn()
+        try:
+            rows = conn.execute(
+                "SELECT DISTINCT p.id "
+                "FROM workflow_evidence_seals s "
+                "JOIN task_attempts a ON a.id=s.attempt_id "
+                "JOIN workflow_tasks t ON t.id=a.task_id "
+                "JOIN workflow_plans p ON p.id=t.plan_id "
+                "WHERE s.job_id=? ORDER BY p.id LIMIT 2",
+                (job_id,),
+            ).fetchall()
+            return rows[0][0] if len(rows) == 1 else None
+        finally:
+            conn.close()
+
     def create(self, job_id):
         with self._lock:
             c = self._conn()
@@ -3184,6 +3208,10 @@ class JobStore:
             try:
                 c.execute("BEGIN EXCLUSIVE")
                 now = time.time()
+                if c.execute(
+                    "SELECT 1 FROM workflow_plans WHERE id=?", (plan_id,)
+                ).fetchone() is None:
+                    raise ValueError(f"unknown workflow plan: {plan_id}")
                 c.execute(
                     "INSERT INTO workflow_auth_epochs (plan_id, auth_epoch, revocation_in_flight, updated_at) "
                     "VALUES (?, 1, 1, ?) ON CONFLICT(plan_id) DO UPDATE SET "

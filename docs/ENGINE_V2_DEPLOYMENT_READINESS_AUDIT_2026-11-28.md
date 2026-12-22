@@ -1,10 +1,15 @@
 # Engine V2 deployment readiness audit — 2026-11-28
 
+> **Historical qualification record:** The hold below applied to the dated
+> 2026-11-28 candidate. It does not describe current operational deployment.
+> Current status is active/deployed per owner confirmation; release
+> qualification and publication remain open.
+
 ## Decision
 
 **HOLD — NOT READY TO DEPLOY.** The code candidate is `9b4b2417fa37557e7d726905dec39d93716234d8`. Exact main CI [run #46157672540](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/46157672540) passed **21/21 jobs**, and README freeze [run #46157672587](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/46157672587) passed. This is strong internal engineering evidence, not release qualification.
 
-No real target was tested. No independent security/evidence reviewer, manual UI acceptance, production operator-host exercise, or operator deployment authorization is recorded. No V2 release tag or PyPI publication exists. Keep the release held.
+No real target was tested. No independent security/evidence reviewer, manual UI acceptance, production operator-host exercise, or operator deployment authorization is recorded. No V2 release tag or PyPI publication was recorded for that candidate. The release was held for that candidate pending qualification.
 
 ## G01–G10 disposition
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from whaxon.core.findings import Finding
 from whaxon.core.recon import ReconRunner
+from whaxon.core.workflow import WorkflowPlan, WorkflowTask
 
 
 def _make_core(tmp_path, monkeypatch):
@@ -11,6 +12,133 @@ def _make_core(tmp_path, monkeypatch):
     from tests.test_server import _make_app  # same fixture shape used elsewhere
     _app, core = _make_app(tmp_path, monkeypatch)
     return core
+
+
+def _v2_recon_proposal(mission_id="mission-1"):
+    task = WorkflowTask(
+        id="task-dns", capability_id="dns.recon.passive", target="127.0.0.1",
+        inputs={}, permissions=("network.dns_query",), impact="moderate",
+        timeout_s=30, idempotency_key="recon-test-key",
+    )
+    plan = WorkflowPlan(
+        mission_id=mission_id,
+        tasks=(task,),
+        metadata={
+            "proposal_type": "passive_recon",
+            "provider_bindings": {"task-dns": {
+                "provider_id": "provider.dns",
+                "provider_version": "1",
+                "manifest_fingerprint": "a" * 64,
+            }},
+        },
+    )
+    return {
+        "status": "proposed", "plan": plan.to_dict(), "digest": plan.digest,
+        "included_checks": ["dns"], "omitted_checks": [],
+        "execution_submitted": False, "approval_granted": False,
+    }
+
+
+def test_recon_v2_proposal_persists_without_running_legacy_checks(monkeypatch):
+    runner = ReconRunner(
+        scope=type("Scope", (), {
+            "check": lambda self, target: type("Match", (), {"allowed": True})(),
+        })(),
+        bus=object(), resolver=lambda findings: findings,
+    )
+    proposal = _v2_recon_proposal()
+    saved = []
+    created = []
+
+    class _Store:
+        def get_mission(self, mission_id):
+            return None
+
+    class _Core:
+        scope = runner._scope
+        store = _Store()
+
+        def create_mission(self, mission_id, objective):
+            created.append((mission_id, objective))
+
+        def save_workflow_plan(self, plan_id, plan):
+            saved.append((plan_id, plan))
+            return True
+
+    monkeypatch.setattr(
+        "whaxon.core.workflow_proposals.propose_passive_recon_plan",
+        lambda core, **kwargs: proposal,
+    )
+    runner.register("dns", lambda target: (_ for _ in ()).throw(
+        AssertionError("legacy recon check must not run during V2 proposal")
+    ))
+
+    result = runner.propose_v2(
+        _Core(), "127.0.0.1", mission_id="mission-1", plan_id="plan-1",
+    )
+
+    assert result["status"] == "proposed"
+    assert result["execution_submitted"] is False
+    assert created == [("mission-1", "Passive reconnaissance of 127.0.0.1")]
+    assert [item[0] for item in saved] == ["plan-1"]
+
+
+def test_recon_v2_proposal_blocks_out_of_scope_before_workflow_service(monkeypatch):
+    runner = ReconRunner(
+        scope=type("Scope", (), {
+            "check": lambda self, target: type(
+                "Match", (), {"allowed": False, "reason": "not authorized"}
+            )(),
+        })(),
+        bus=object(), resolver=lambda findings: findings,
+    )
+    called = []
+    monkeypatch.setattr(
+        "whaxon.core.workflow_proposals.propose_passive_recon_plan",
+        lambda *args, **kwargs: called.append(True),
+    )
+
+    result = runner.propose_v2(
+        type("Core", (), {"scope": runner._scope})(), "203.0.113.5",
+    )
+
+    assert result["status"] == "blocked"
+    assert "outside current scope" in result["reason"]
+    assert called == []
+
+
+def test_recon_v2_queue_accepts_only_passive_recon_and_delegates(monkeypatch):
+    request = {"id": "request-1", "status": "queued", "plan_id": "plan-1"}
+    calls = []
+
+    class _Core:
+        def workflow_plan_details(self, plan_id):
+            return {"plan": {"metadata": {"proposal_type": "passive_recon"}}}
+
+        def enqueue_workflow_run(self, plan_id, *, principal_id=None):
+            calls.append((plan_id, principal_id))
+            return request
+
+    runner = ReconRunner(object(), object(), lambda findings: findings)
+    result = runner.queue_v2(_Core(), "plan-1", principal_id="operator-1")
+
+    assert result["status"] == "queued"
+    assert result["request_id"] == "request-1"
+    assert calls == [("plan-1", "operator-1")]
+
+
+def test_recon_v2_queue_rejects_non_recon_plan():
+    class _Core:
+        def workflow_plan_details(self, plan_id):
+            return {"plan": {"metadata": {"proposal_type": "tool"}}}
+
+    runner = ReconRunner(object(), object(), lambda findings: findings)
+    try:
+        runner.queue_v2(_Core(), "plan-1")
+    except ValueError as exc:
+        assert "not a passive recon V2 plan" in str(exc)
+    else:
+        raise AssertionError("non-recon plan must not enter the recon lifecycle")
 
 
 def test_recon_out_of_scope_emits_one_finding_and_touches_nothing(tmp_path, monkeypatch):

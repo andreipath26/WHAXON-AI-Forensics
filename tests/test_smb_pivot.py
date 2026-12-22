@@ -11,6 +11,7 @@ from whaxon.core.events import EventBus
 from whaxon.core.routes import Route, resolve, rewrite_target
 from whaxon.core.runner import ToolRunner
 from whaxon.core.scope import ScopeMatch
+from whaxon.core.workflow import WorkflowTask
 
 
 class _FakeCatalog:
@@ -33,6 +34,16 @@ def _smb_catalog():
         {"id": "smb_shares", "category": "session", "transport": "smb",
          "command": "shares", "binary": "", "args": ""},
     ])
+
+
+def _session_task(capability_id: str) -> WorkflowTask:
+    task = WorkflowTask(
+        id="task-session", capability_id=capability_id, target="10.0.0.5",
+        inputs={}, permissions=("session.command",), impact="critical",
+    )
+    object.__setattr__(task, "_plan_id", "plan-session")
+    object.__setattr__(task, "_attempt_id", "attempt-session")
+    return task
 
 
 # ---------- route resolver ----------
@@ -65,7 +76,9 @@ def test_rewrite_target():
 def test_smb_requires_smb_prefix():
     r = ToolRunner(EventBus(), catalog=_smb_catalog(), scope=_AllowV2Scope())
     with pytest.raises(ValueError, match="smb:user@host"):
-        asyncio.run(r.run_in_session("smb_shares", "3"))
+        asyncio.run(r.run_in_session(
+            "smb_shares", "3", task_context=_session_task("session.smb.shares"),
+        ))
 
 
 def test_smb_requires_password_env(monkeypatch):
@@ -455,7 +468,9 @@ def test_msf_session_dispatch_rejects_live_identity_drift(monkeypatch):
     )
 
     with pytest.raises(ValueError, match="identity changed"):
-        asyncio.run(runner.run_in_session("msf_sysinfo", "3"))
+        asyncio.run(runner.run_in_session(
+            "msf_sysinfo", "3", task_context=_session_task("session.msf.sysinfo"),
+        ))
 
     assert calls == []
 
@@ -488,5 +503,7 @@ def test_msf_session_dispatch_accepts_matching_live_identity(monkeypatch):
         lambda sid: {"status": "open", "host": "10.0.0.5"} if sid == "3" else None
     )
 
-    asyncio.run(runner.run_in_session("msf_sysinfo", "3"))
+    asyncio.run(runner.run_in_session(
+        "msf_sysinfo", "3", task_context=_session_task("session.msf.sysinfo"),
+    ))
     assert calls == [("3", "sysinfo")]

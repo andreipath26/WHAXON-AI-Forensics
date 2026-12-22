@@ -1,6 +1,6 @@
 # WHAXON documentation — canonical index
 
-> **Current status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; exact-head CI run #48840199106 passed after a Python 3.11 retry. This is operational status; qualification work is tracked separately.
+> **Current status — 2026-12-22:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. The current source baseline and qualification state are maintained in `roadmap/implementation-ledger.json`; this index does not make a release claim.
 
 | Area | Single authoritative document | Scope |
 |---|---|---|

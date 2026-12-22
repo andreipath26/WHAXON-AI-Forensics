@@ -1,10 +1,18 @@
 # Changelog
 
+## 1.0.0 — release candidate metadata (unpublished)
+
+- Synchronized package and runtime version metadata at `1.0.0` and changed the
+  package classifier to `Production/Stable`.
+- This metadata change does not create a Git tag, GitHub Release, or PyPI
+  publication. Publication remains blocked until the exact-candidate
+  production-qualification workflow passes and release authorization is given.
+
 ## 2026-12-11 — Merge PR #326 and reconcile repository status
 
 - Merged PR #326 at `bba4594cee832dda597a7bbd22f30d81709a7250` after its exact PR-head CI run #3768 passed.
 - Post-merge CI #3769 exposed a supervised-AI UI readiness race and a scheduler timeout test whose 0.3-second budget could expire before synchronous dispatch under load. The follow-up reorders the UI success state after session refresh and increases the test timeout budget so the synchronous timeout case exercises an in-flight provider.
-- Reconciled the root README, roadmap, canonical documentation index, Engine V2 release/acceptance records, and current implementation inventories with the merged source and active gaps. Full roadmap implementation remains active; release remains on HOLD. CI on the follow-up exact head is authoritative.
+- Reconciled the root README, roadmap, canonical documentation index, Engine V2 release/acceptance records, and current implementation inventories with the merged source and active gaps. Full roadmap implementation and release qualification remain active/open; operational deployment is a separate owner-confirmed status. CI on the follow-up exact head is authoritative for that dated candidate.
 
 ## 2026-11-20 — Restore omitted and truncated documentation
 

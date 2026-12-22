@@ -562,7 +562,16 @@ def test_v2_api_run_submits_bounded_core_execution_without_claiming_success(
     assert response.status_code == 202
     assert response.get_json()["execution_submitted"] is True
     assert response.get_json()["execution_completed"] is False
+    assert response.get_json()["deduplicated"] is False
     assert response.get_json()["durable_progress_url"] == "/api/v2/workflows/p/progress"
+    assert len(captured) == 1
+    duplicate = client.post(
+        "/api/v2/workflows/p/run",
+        json={"max_tasks": 1, "max_attempts": 1, "max_concurrency": 1},
+    )
+    assert duplicate.status_code == 202
+    assert duplicate.get_json()["run_request_id"] == response.get_json()["run_request_id"]
+    assert duplicate.get_json()["deduplicated"] is True
     assert len(captured) == 1
     assert core.workflow_progress("p")["total_tasks"] == 1
     assert client.post("/api/v2/workflows/missing/run", json={}).status_code == 404
@@ -635,6 +644,25 @@ def test_v2_api_approval_and_reconciliation_parity(tmp_path, monkeypatch):
         "/api/v2/workflows/p/approvals", json={},
         headers={"Origin": "https://attacker.invalid"},
     ).status_code == 403
+
+
+def test_v2_lifecycle_unknown_identities_are_not_reported_as_bad_requests(
+    tmp_path, monkeypatch,
+):
+    client, _ = _client(tmp_path, monkeypatch)
+    assert client.get("/api/v2/workflows/missing/approvals").status_code == 404
+    assert client.post("/api/v2/workflows/missing/approvals", json={
+        "task_key": "task", "approval_id": "approval", "expires_at": 4_000_000_000,
+    }).status_code == 404
+    assert client.post(
+        "/api/v2/workflows/missing/approvals/approval/revoke",
+    ).status_code == 404
+    assert client.post("/api/v2/workflows/missing/reconcile", json={
+        "stale_after_s": 60,
+    }).status_code == 404
+    assert client.post(
+        "/api/v2/workflows/missing/attempts/0123456789abcdef0123456789abcdef/recover-provider-result",
+    ).status_code == 404
 
 
 def test_v2_api_event_consumer_parity_and_validation(tmp_path, monkeypatch):

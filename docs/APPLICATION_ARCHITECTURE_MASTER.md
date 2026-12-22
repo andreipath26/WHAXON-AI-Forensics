@@ -1,6 +1,6 @@
 # WHAXON — APPLICATION ARCHITECTURE, AGENTS, TOOLS AND API MASTER
 
-> **Current source / CI reconciliation — 2026-12-11.** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed. Post-merge CI #3769 found a supervised-AI UI readiness race and a timing-sensitive scheduler timeout test; the current follow-up addresses both. The full roadmap remains active and Engine V2 release status remains HOLD. Current code, test evidence, and the Engine V2 gate ledger determine what is implemented and accepted; all earlier source heads below are historical snapshots.
+> **Current source / CI reconciliation — 2026-12-22.** The full roadmap and Engine V2 release qualification remain open; operational status is active/deployed per owner confirmation. Current code, test evidence, and the Engine V2 gate ledger determine what is implemented and accepted; all earlier source heads below are historical snapshots.
 
 **Canonical shared application and developer reference, consolidated 2026-11-05.** This master covers the application outside the separately governed Engine V2 and UI V2 contracts. Operational and implementation assertions in original snapshots must be checked against current code/tests. Security authorization remains deterministic; AI proposals never grant execution permission. The root roadmap controls priorities.
 

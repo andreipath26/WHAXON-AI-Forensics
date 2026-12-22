@@ -1,6 +1,6 @@
 # WHAXON — PRODUCT ROADMAP MASTER
 
-> **Current implementation and operating status — 2026-12-11.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; its exact-head checks passed in [CI run #48840199106](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/48840199106) after a Python 3.11 retry.
+> **Current implementation and operating status — 2026-12-22.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. The current source baseline, package identity and qualification state are maintained in `docs/roadmap/implementation-ledger.json`; no qualifying final publication is recorded.
 >
 > **Active implementation gaps (not exclusions or deferrals):** finish Nemesis upstream mode/field parity and qualify end-to-end L2/L3 policy and BPF enforcement on target hosts; verify WMI DCOM/RPC negotiated-port behavior within the plan-bound per-attempt range; complete Hydra module/option and credential-source parity and establish enforceable or conclusively bounded remote HTTP proxy effects; integrate remaining roadmap-advertised Impacket/catalog capabilities; close UI/client lifecycle and control parity; finish sensitive-field rotation and safe query shapes; reconcile every roadmap requirement to implementation, review, regressions, and exact-candidate qualification. Systemd/BPF attachment and provider controls are present on supported paths; target-host qualification remains open.
 >
@@ -37,8 +37,9 @@ Existing bounded lab and CI results remain historical engineering evidence. Comp
 > **Integration update — 2026-11-02, supersedes affected baseline statements below:** Four one-shot CLI commands now use `initialize(drain=False)` with regression coverage. Desktop startup targets `/ui-v2`. Test catalog consumers use the packaged seed; the duplicate tracked root catalog and unused qasync requirement/manifest entry are removed, while operator catalogs and protected legacy designs remain preserved. See [UI control inventory](docs/V2_UI_MANDATORY_CROSSWALK.md) for 793 source controls across 22 templates; static coverage does not establish complete runtime wiring, visual fidelity, accessibility or service parity. Local browser execution is blocked by unavailable Chromium downloads. The earlier CI/source records below describe their stated baseline, not acceptance of this integration.
 
 
-**Reviewed:** 2026-11-02 · **Repository:** `andreipath26/WHAXON-AI-Forensics`
-**Inspected baseline:** `6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b` · **Package:** `0.11.16`, Beta
+**Historical reviewed snapshot:** 2026-11-02 · **Repository:** `andreipath26/WHAXON-AI-Forensics`
+**Historical inspected baseline:** `6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b` · **Package at that snapshot:** `0.11.16`, Beta
+**Current package identity:** `1.0.0`, Production/Stable metadata; no qualifying final publication is recorded. Current source identity is maintained by `docs/roadmap/implementation-ledger.json`.
 **Decision:** implement and qualify the complete roadmap scope. **Full-scope acceptance is OPEN; no roadmap phase or requirement is excluded or deferred.**
 
 This is the single active work order. It replaces the accumulated schedules, session diaries, tool-count targets and contradictory status snapshots in the previous roadmap. It does not turn implemented components into accepted product workflows; every requested capability remains active until verified complete. Current source/tests establish behavior; this file establishes priorities and acceptance; operator guides explain use. [Due diligence](docs/PROJECT_GOVERNANCE_MASTER.md) records removal and retirement decisions; [baseline register](docs/V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md) records source/test/CI evidence.
@@ -231,7 +232,7 @@ Safe removal is distinct from product retirement. The [disposition register](doc
 
 ## 38. Solo v1.0 release acceptance — OPEN
 
-This section retains the established release-gate number so references to §38 remain meaningful. Every item requires exact-candidate evidence; prior implementation markers or green CI alone do not close it.
+This section retains the established release-gate number so references to §38 remain meaningful. Every item requires exact-candidate evidence; prior implementation markers or green CI alone do not close it. The candidate evidence below is historical; current operating status and release qualification are maintained in the current gate ledger.
 
 > **Current main evidence — 2026-11-21:** PR #226's tested source head `65cae35059934a6032cb250bca3752152c88d918` passed CI [44833852913](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852913) (20/20 jobs), README freeze [44833852900](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833852900), and dashboard acceptance [44833853031](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/44833853031), then merged to main as `f32ce0913d460f046f6d984ec54a1f7f5d775409`. The merge tree is identical to the tested PR tree; no separate main-commit check run is recorded yet. This is engineering evidence, not exact release-candidate qualification. G10 remains **HOLD — NOT READY TO DEPLOY** until implementation and qualification are complete.
 
@@ -870,12 +871,12 @@ For assurance and consulting competitors, implement evidence matrices, engagemen
 
 **Reviewed:** 2026-11-02
 **Repository / inspected branch:** `andreipath26/WHAXON-AI-Forensics` / `main`
-**Source baseline:** `6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b`
+**Historical source baseline:** `6fa1fa5f9bcff9b7afffb87ca908b0f78562fa3b`
 **Authority:** [Product trajectory](#part-i--authoritative-product-roadmap), especially P0–P5 and §38. This is a dated summary; [the baseline register](docs/V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md) holds detailed evidence.
 
 ## Release and verification
 
-The package is **0.11.16, Beta** in source and metadata. **v1.0 acceptance is OPEN.** Package-index/tag publication was not independently rechecked for this review; do not repeat an old publication claim as a current verification.
+This dated project-state snapshot recorded the package as **0.11.16, Beta**. Current package metadata is **1.0.0, Production/Stable**; **v1.0 acceptance and release qualification remain OPEN**, and no qualifying final publication is recorded.
 
 Exact-baseline [CI #41488450899](https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/41488450899) passed all nine jobs. Python 3.11, 3.12 and 3.13 each reported **1,408 passed, 14 skipped**, with Ruff, mypy and distribution builds passing. Python 3.12 also passed sdist-resource and clean-wheel checks. Ubuntu/macOS/Windows setup smoke, headless Linux Waitress startup and curated apt/Homebrew installation/scanner smoke passed.
 

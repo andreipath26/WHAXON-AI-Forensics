@@ -18,8 +18,8 @@ This guide describes how to install and configure WHAXON for local evaluation, d
 ### Clone Repository
 
 ```bash
-git clone https://github.com/andreipath26/WHAXON.git
-cd WHAXON
+git clone https://github.com/andreipath26/WHAXON-AI-Forensics.git
+cd WHAXON-AI-Forensics
 ```
 
 ### Create Virtual Environment
