@@ -663,6 +663,26 @@ def test_engagement_load_deduplicates_findings_per_normalized_target():
     assert findings["other.test"]["count"] == 1
 
 
+def test_engagement_load_discloses_paginated_history_fallback():
+    class Store:
+        def history_page(self, **_kwargs):
+            raise RuntimeError("database cursor unavailable")
+
+        def history(self, limit=500):
+            return [{"id": "fallback", "tool": "nmap", "target": "example.test"}]
+
+        def get_findings(self, _job_id):
+            return []
+
+    report = _load(Store(), "engagement")
+
+    assert report["load_warnings"]
+    assert "database cursor unavailable" in report["load_warnings"][0]
+    markdown = to_markdown(report, lookup=False)
+    assert "Evidence loading warning" in markdown
+    assert "fallback snapshot may be incomplete" in markdown
+
+
 def test_engagement_report_target_counts_use_canonical_host_identity():
     report = _report_dict()
     report["job_count"] = 2
