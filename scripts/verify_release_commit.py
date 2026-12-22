@@ -62,6 +62,23 @@ def has_green_workflows_for_exact_commit(
     }
 
 
+def has_green_g08_for_exact_commit(
+    repository: str,
+    commit_sha: str,
+    token: str,
+    *,
+    opener=urlopen,
+) -> bool:
+    """Require the dedicated exact-candidate G08 workflow for this SHA."""
+    return has_green_workflows_for_exact_commit(
+        repository,
+        commit_sha,
+        token,
+        ("G08 exact-candidate qualification",),
+        opener=opener,
+    )["G08 exact-candidate qualification"]
+
+
 def main() -> None:
     repository = os.environ["GITHUB_REPOSITORY"]
     commit_sha = os.environ["GITHUB_SHA"]
@@ -74,6 +91,7 @@ def main() -> None:
         "Production qualification evidence",
         "Offline installation qualification",
         "Upgrade and rollback qualification",
+        "G08 exact-candidate qualification",
     )
     results = has_green_workflows_for_exact_commit(repository, commit_sha, token, required)
     missing = [name for name, passed in results.items() if not passed]
