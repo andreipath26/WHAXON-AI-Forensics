@@ -1,0 +1,80 @@
+{
+  "gate": "G08",
+  "title": "Exact final release-candidate CI qualification",
+  "status": "OPEN",
+  "acceptance_requires_exact_candidate": true,
+  "candidate": {
+    "commit_sha": null,
+    "version": null,
+    "ci_run": null,
+    "workflow_run": null,
+    "artifact_sha256": null
+  },
+  "required_jobs": [
+    {
+      "id": "identity",
+      "required": true,
+      "checks": [
+        "candidate_sha_matches_checked_out_commit",
+        "candidate_is_on_main",
+        "version_is_recorded"
+      ]
+    },
+    {
+      "id": "python_matrix",
+      "required": true,
+      "checks": [
+        "python_3.11",
+        "python_3.12",
+        "python_3.13",
+        "ruff",
+        "mypy",
+        "pytest"
+      ]
+    },
+    {
+      "id": "packaging",
+      "required": true,
+      "checks": [
+        "wheel_build",
+        "sdist_build",
+        "twine_metadata",
+        "clean_wheel_smoke",
+        "sha256_manifest"
+      ]
+    },
+    {
+      "id": "browser",
+      "required": true,
+      "checks": [
+        "playwright_chromium_install",
+        "browser_tests_or_explicit_recorded_skip"
+      ]
+    },
+    {
+      "id": "platform",
+      "required": true,
+      "checks": [
+        "linux_headless",
+        "windows_setup_smoke",
+        "systemd_or_recorded_limit",
+        "docker_or_recorded_limit"
+      ]
+    }
+  ],
+  "evidence": {
+    "exact_commit_sha": null,
+    "exact_version": null,
+    "workflow_run_url": null,
+    "job_run_urls": [],
+    "artifact_location": null,
+    "artifact_sha256": null,
+    "skips_or_limits": []
+  },
+  "limitations": [
+    "A historical green run on a different commit does not qualify the candidate.",
+    "A skipped job must name the environment, reason, impact and compensating evidence.",
+    "CI staging does not authorize deployment against real targets.",
+    "No row may be marked accepted until exact SHA, workflow run and artifact digest are populated."
+  ]
+}
