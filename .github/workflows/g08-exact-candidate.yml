@@ -1,0 +1,238 @@
+name: G08 exact-candidate qualification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: "Exact commit SHA to qualify"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g08-${{ github.event_name }}-${{ github.ref }}-${{ inputs.candidate_sha || github.sha }}
+  cancel-in-progress: false
+
+env:
+  CANDIDATE_SHA: ${{ inputs.candidate_sha || github.sha }}
+
+jobs:
+  identity:
+    name: Exact candidate identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.identity.outputs.sha }}
+      version: ${{ steps.identity.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          fetch-depth: 0
+      - id: identity
+        name: Verify candidate ancestry and version
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$CANDIDATE_SHA"
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$actual" origin/main
+          version="$(python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          print(tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"])
+          PY
+          )"
+          printf 'sha=%s\nversion=%s\n' "$actual" "$version" >> "$GITHUB_OUTPUT"
+          {
+            echo "candidate_sha=$actual"
+            echo "version=$version"
+            echo "ref=$GITHUB_REF"
+          } > g08-candidate-identity.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g08-candidate-identity
+          path: g08-candidate-identity.txt
+
+  service-evidence:
+    name: G07 service evidence for exact candidate
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require successful G07 qualification for the same SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ needs.identity.outputs.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          repo = os.environ["REPOSITORY"]
+          sha = os.environ["CANDIDATE_SHA"]
+          request = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/actions/runs?head_sha={sha}&event=push&per_page=100",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              },
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              runs = json.load(response)["workflow_runs"]
+          matches = [
+              run for run in runs
+              if run.get("name") == "G07 installation and deployment qualification"
+              and run.get("head_sha") == sha
+              and run.get("status") == "completed"
+              and run.get("conclusion") == "success"
+          ]
+          if not matches:
+              raise SystemExit(
+                  f"No successful G07 qualification exists for exact candidate {sha}"
+              )
+          run = matches[0]
+          evidence = {
+              "candidate_sha": sha,
+              "workflow": run["name"],
+              "run_id": run["id"],
+              "run_url": run["html_url"],
+              "conclusion": run["conclusion"],
+          }
+          with open("g07-service-evidence.json", "w", encoding="utf-8") as stream:
+              json.dump(evidence, stream, indent=2, sort_keys=True)
+              stream.write("\\n")
+          print(json.dumps(evidence, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g08-g07-service-evidence
+          path: g07-service-evidence.json
+
+  python-matrix:
+    name: Python ${{ matrix.python-version }} qualification
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install development dependencies
+        run: python -m pip install --upgrade pip && python -m pip install ".[tui,web,dev]"
+      - name: Ruff
+        run: ruff check src tests scripts
+      - name: Mypy
+        run: mypy src
+      - name: Pytest
+        run: python -m pytest tests/ -q
+
+  packaging:
+    name: Build and verify distributions
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build wheel and sdist
+        run: python -m pip install --upgrade pip build twine && python -m build
+      - name: Validate metadata and write checksums
+        run: |
+          set -euo pipefail
+          python -m twine check dist/*
+          sha256sum dist/* | tee g08-artifact-sha256.txt
+      - name: Clean wheel smoke
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/whaxon-g08-smoke
+          /tmp/whaxon-g08-smoke/bin/python -m pip install dist/*.whl
+          /tmp/whaxon-g08-smoke/bin/whaxon --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g08-distributions
+          path: |
+            dist/*
+            g08-artifact-sha256.txt
+
+  browser:
+    name: Browser/web qualification
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install web dependencies and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[web,dev]"
+          python -m playwright install --with-deps chromium
+      - name: Run web smoke
+        run: python -m pytest tests/test_web_smoke.py -q
+
+  platform:
+    name: ${{ matrix.os }} setup qualification
+    needs: identity
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install core and web extras
+        run: python -m pip install --upgrade pip && python -m pip install ".[web]"
+      - name: CLI and headless setup smoke
+        run: |
+          python -m whaxon --help
+          whaxon --help
+
+  qualification-gate:
+    name: G08 qualification gate
+    if: always()
+    needs: [identity, service-evidence, python-matrix, packaging, browser, platform]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every G08 qualification job to succeed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          results = json.loads(os.environ["NEEDS_JSON"])
+          failed = [name for name, job in results.items() if job["result"] != "success"]
+          if failed:
+              raise SystemExit(f"G08 qualification failed: {failed}")
+          print("Every G08 qualification job succeeded.")
+          PY
