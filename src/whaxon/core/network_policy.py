@@ -60,6 +60,16 @@ def validate_network_policy(value: Any) -> dict[str, Any]:
     raw_remote_targets = value.get("remote_effect_targets", [])
     if not isinstance(raw_remote_targets, list) or len(raw_remote_targets) > 256:
         raise NetworkPolicyError("remote effect target list is invalid")
+    # A local task namespace can constrain the proxy server connection, but it
+    # cannot constrain requests emitted by a remote HTTP proxy.  Do not accept
+    # a policy that merely records those destinations as if nftables/BPF could
+    # enforce them.  A future receipt-capable proxy transport must introduce a
+    # new policy version and an explicit provider contract.
+    if raw_remote_targets:
+        raise NetworkPolicyError(
+            "remote proxy effects require a receipt-capable provider contract; "
+            "the current local network policy cannot enforce them"
+        )
     remote_effect_targets = []
     for entry in raw_remote_targets:
         if not isinstance(entry, dict) or set(entry) != {"url", "port", "target_ips"}:
@@ -459,6 +469,11 @@ def derive_approved_task_network_policy(
         raw_urls = task.inputs.get("secondary_targets", [])
         if not isinstance(raw_urls, list) or len(raw_urls) > 256:
             raise NetworkPolicyError("Hydra secondary target list is invalid")
+        if raw_urls:
+            raise NetworkPolicyError(
+                "Hydra proxy-side effects are not executable: the local network "
+                "policy cannot constrain requests emitted by the remote proxy"
+            )
         if raw_urls and service_name not in {"http-proxy", "http-proxy-urlenum"}:
             raise NetworkPolicyError("Hydra secondary target URLs are only valid for proxy services")
         for remote_url in raw_urls:

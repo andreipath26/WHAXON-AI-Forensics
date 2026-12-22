@@ -1,0 +1,7630 @@
+{
+  "adapters": [
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/arjun.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/base.py",
+      "parse_methods": 1,
+      "registered": false,
+      "tests": [
+        "tests/test_p0_baseline_inventory.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/bbot.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapter_bbot.py",
+        "tests/test_bbot_adapter.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/burp.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/commix.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/dig.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_whois_dig_whatweb.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/dnsrecon.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_theharvester_dnsrecon.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/echo.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/ffuf.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/gobuster.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/har.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapter_har.py",
+        "tests/test_adapters_theharvester_dnsrecon.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/hashcat.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/hydra.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapter_hydra.py",
+        "tests/test_hydra_service_parity.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/impacket.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_impacket_adapter.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/msf.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_msf.py",
+        "tests/test_msf_adapter.py",
+        "tests/test_msf_inventory.py",
+        "tests/test_msf_tracker.py",
+        "tests/test_server_msf.py"
+      ]
+    },
+    {
+      "classes": 0,
+      "module": "src/whaxon/adapters/msf_parsers.py",
+      "parse_methods": 0,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/nemesis.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_nemesis.py",
+        "tests/test_nemesis_upstream_parity.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/netexec.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/nikto.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_e1_nikto_regressions.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/nmap.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/nuclei.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py"
+      ]
+    },
+    {
+      "classes": 0,
+      "module": "src/whaxon/adapters/registry.py",
+      "parse_methods": 0,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/sarif.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_sarif_adapter.py",
+        "tests/test_sarif_cmd.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/session.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_executor_session.py",
+        "tests/test_report_session_findings.py",
+        "tests/test_required_session_type.py",
+        "tests/test_rules_session.py",
+        "tests/test_session_adapter.py",
+        "tests/test_web_ui_v2_session_workflows.py"
+      ]
+    },
+    {
+      "classes": 3,
+      "module": "src/whaxon/adapters/session_command.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/smb_session.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/sqlmap.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/theharvester.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_theharvester_dnsrecon.py"
+      ]
+    },
+    {
+      "classes": 3,
+      "module": "src/whaxon/adapters/wapiti.py",
+      "parse_methods": 2,
+      "registered": true,
+      "tests": [
+        "tests/test_wapiti_input_safety.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/whatweb.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_whois_dig_whatweb.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/whois.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_whois_dig_whatweb.py"
+      ]
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/wmi_session.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": []
+    },
+    {
+      "classes": 1,
+      "module": "src/whaxon/adapters/wpscan.py",
+      "parse_methods": 1,
+      "registered": true,
+      "tests": [
+        "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py"
+      ]
+    }
+  ],
+  "api": [
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/operation-mode",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/mode",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/rate-limit",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/cost",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/budget",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/runtime-budget",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/approvals",
+      "source": "src/whaxon/interfaces/web/server.py"
+    }
+  ],
+  "cli": [
+    {
+      "parser": "ai-propose",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "approval",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "attempts",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "audit",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "audit-snapshot",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "audit-verify",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "budget",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "cancel",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "cancel-request",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "capabilities",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "cost",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "cost-limit",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "create",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "deadline",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "drain-requests",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "event-ack",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "event-inbox",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "events",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "evidence",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "followups",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "grant",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "history",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "limits",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "list",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "mission",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "mode",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "plan",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "plans",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "portfolio-audit",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "progress",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-capability",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-dns-full",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-dns-recon",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-headers-recon",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-https-recon",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-nemesis",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-redirect-recon",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-robots-recon",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-security-txt-recon",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-session-command",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-tls-recon",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-tool",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-verification",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "providers",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "queue",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "queue-summary",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "rate",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "rate-limit",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "readiness",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "reconcile",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "reconciliation-report",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "record-cost",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "recover-provider-result",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "report",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "resolve-attempt",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "resources",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "revoke",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "run",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "run-request",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "run-snapshot",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "runtime-limit",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "save",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "select-provider",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "serve-requests",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "show",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "submit-run",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    }
+  ],
+  "dependencies": {
+    "interpretation": "Blank dependency edges remain unresolved; phase prerequisites are sequencing guidance, not invented row-level claims.",
+    "mapped_rows": 0,
+    "phase_order": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6",
+      "S7",
+      "S8",
+      "S9",
+      "S10",
+      "S11",
+      "S12",
+      "S13",
+      "S14",
+      "S15",
+      "S16",
+      "S17"
+    ],
+    "rows": [
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A001",
+        "label": "Asset graph",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A002",
+        "label": "Exploration graph",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A003",
+        "label": "Shared worker memory",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A004",
+        "label": "Hypothesis ledger",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A005",
+        "label": "Goal ledger",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A006",
+        "label": "Fact provenance",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A007",
+        "label": "Confidence model",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A008",
+        "label": "Historical knowledge",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A009",
+        "label": "Asset context retrieval",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A010",
+        "label": "Knowledge lifecycle",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A011",
+        "label": "Graph visualization",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Persistent intelligence and asset models",
+        "id": "A012",
+        "label": "Assessment context snapshots",
+        "needs_row_level_reconciliation": true,
+        "phase": "S1",
+        "phase_prerequisites": [],
+        "workstreams": [
+          "S1"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A013",
+        "label": "Specialized AI roles",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A014",
+        "label": "Dedicated objective reasoning",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A015",
+        "label": "Persistent planner context",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A016",
+        "label": "Shared worker context",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A017",
+        "label": "Finding review and triage assistance",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A018",
+        "label": "Evidence-based retest assistance",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A019",
+        "label": "Operator questions during workflows",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A020",
+        "label": "Suspended task and answer resumption",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A021",
+        "label": "Stagnation detection",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A022",
+        "label": "Explicit termination reasons",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A023",
+        "label": "Controlled cancellation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A024",
+        "label": "Final assessment synthesis",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A025",
+        "label": "Context-aware task briefing",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A026",
+        "label": "Persistent conversation context",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A027",
+        "label": "Context digest generation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "AI orchestration",
+        "id": "A028",
+        "label": "Read-only operator intervention",
+        "needs_row_level_reconciliation": true,
+        "phase": "S2",
+        "phase_prerequisites": [
+          "S1"
+        ],
+        "workstreams": [
+          "S2"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A029",
+        "label": "Positive lessons from verified findings",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A030",
+        "label": "Negative lessons from false positives",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A031",
+        "label": "Cautionary lessons from inconclusive retests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A032",
+        "label": "Evidence-linked lesson extraction",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A033",
+        "label": "Lesson confidence and relevance scoring",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A034",
+        "label": "Historical lesson retrieval",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A035",
+        "label": "Lesson withdrawal and correction",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A036",
+        "label": "Lesson evidence history",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A037",
+        "label": "Engagement-specific memory isolation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A038",
+        "label": "Shadow-mode evaluation before AI integration",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Learning and adaptation",
+        "id": "A039",
+        "label": "Measurement of memory usefulness",
+        "needs_row_level_reconciliation": true,
+        "phase": "S3",
+        "phase_prerequisites": [
+          "S1",
+          "S2"
+        ],
+        "workstreams": [
+          "S3"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A040",
+        "label": "Context size telemetry",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A041",
+        "label": "Token attribution by context category",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A042",
+        "label": "Bounded context windows",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A043",
+        "label": "Evidence-preserving context compaction",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A044",
+        "label": "Prompt cache prefix stabilization",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A045",
+        "label": "Retrieval of relevant historical context",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A046",
+        "label": "Large-output external storage",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A047",
+        "label": "Structured tool-result envelopes",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A048",
+        "label": "Context-aware tool selection",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A049",
+        "label": "Dynamic tool catalog retrieval",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A050",
+        "label": "Hierarchical token budgets",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A051",
+        "label": "Hierarchical inference-turn budgets",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A052",
+        "label": "Reserved final-response budget",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A053",
+        "label": "Per-agent inference usage accounting",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Context optimization",
+        "id": "A054",
+        "label": "Tool usage analytics",
+        "needs_row_level_reconciliation": true,
+        "phase": "S4",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "workstreams": [
+          "S4"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A055",
+        "label": "Provider pooling",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A056",
+        "label": "Provider health monitoring",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A057",
+        "label": "Provider failure classification",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A058",
+        "label": "Controlled inference retry",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A059",
+        "label": "Provider quota monitoring",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A060",
+        "label": "Role-specific model selection",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A061",
+        "label": "Provider compatibility testing",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A062",
+        "label": "Inference request telemetry",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A063",
+        "label": "Configurable diagnostic retention",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A064",
+        "label": "AWS Bedrock integration",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A065",
+        "label": "MCP server discovery",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A066",
+        "label": "MCP HTTP/SSE connectivity",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Provider integrations",
+        "id": "A067",
+        "label": "Provider configuration management",
+        "needs_row_level_reconciliation": true,
+        "phase": "S5",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4"
+        ],
+        "workstreams": [
+          "S5"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A068",
+        "label": "Untrusted AI input isolation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A069",
+        "label": "Untrusted tool-output boundaries",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A070",
+        "label": "Structured command-policy validation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A071",
+        "label": "Compound-command policy enforcement",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A072",
+        "label": "Fail-closed approval decisions",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A073",
+        "label": "Stateful security guards",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A074",
+        "label": "Destination authorization rechecks",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A075",
+        "label": "DNS rebinding protection",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A076",
+        "label": "Redirect authorization",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A077",
+        "label": "Network egress enforcement",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A078",
+        "label": "Filesystem confinement",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A079",
+        "label": "Agent process isolation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A080",
+        "label": "Execution privilege separation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A081",
+        "label": "Environment-variable sanitization",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A082",
+        "label": "Protected credential handling",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A083",
+        "label": "Encryption of secrets at rest",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A084",
+        "label": "Startup isolation self-tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A085",
+        "label": "Login rate limiting",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A086",
+        "label": "HTTP security headers",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A087",
+        "label": "MCP endpoint security",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A088",
+        "label": "Approval decision provenance",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A089",
+        "label": "Approval execution traceability",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A090",
+        "label": "Request rate and concurrency controls",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A091",
+        "label": "Adaptive backoff on server overload",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Security and execution isolation",
+        "id": "A092",
+        "label": "Secure file upload validation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S6",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "workstreams": [
+          "S6"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A093",
+        "label": "Integrated HTTP traffic capture",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A094",
+        "label": "Request and response inspection",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A095",
+        "label": "Traffic evidence binding",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A096",
+        "label": "HAR import and export",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A097",
+        "label": "External traffic ingestion",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A098",
+        "label": "Traffic streaming",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A099",
+        "label": "Searchable traffic index",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A100",
+        "label": "Traffic body compression",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A101",
+        "label": "Traffic archival",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A102",
+        "label": "Persistent finding-to-traffic relationships",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A103",
+        "label": "Evidence export",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A104",
+        "label": "Evidence retention during archival",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A105",
+        "label": "Host-controlled atomic evidence recording",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A106",
+        "label": "Evidence reference existence checks",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A107",
+        "label": "Evidence integrity validation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A108",
+        "label": "Credential and sensitive-data redaction",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A109",
+        "label": "Traffic evidence inspection interface",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Network traffic and evidence",
+        "id": "A110",
+        "label": "Browser-generated assessment evidence",
+        "needs_row_level_reconciliation": true,
+        "phase": "S7",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6"
+        ],
+        "workstreams": [
+          "S7"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A111",
+        "label": "Structured asset inventory",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A112",
+        "label": "Organization-level asset ownership",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A113",
+        "label": "Organization-level scope management",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A114",
+        "label": "Assessment-specific asset inventories",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A115",
+        "label": "Asset context summaries",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A116",
+        "label": "Advanced asset filtering",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A117",
+        "label": "Finding-to-asset relationships",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A118",
+        "label": "Asset change history",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A119",
+        "label": "Target identity fingerprinting",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A120",
+        "label": "External asset inventory synchronization",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A121",
+        "label": "Structured scanner-result ingestion",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A122",
+        "label": "BBOT data ingestion",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A123",
+        "label": "Reusable assessment templates",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A124",
+        "label": "Assessment categorization",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A125",
+        "label": "Assessment metadata management",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Assets and assessment",
+        "id": "A126",
+        "label": "Assessment outcome tracking",
+        "needs_row_level_reconciliation": true,
+        "phase": "S8",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7"
+        ],
+        "workstreams": [
+          "S8"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A127",
+        "label": "Structured coverage ledger",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A128",
+        "label": "Evidence-backed negative results",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A129",
+        "label": "Coverage gap identification",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A130",
+        "label": "Assessment completeness tracking",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A131",
+        "label": "Asset coverage visualization",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A132",
+        "label": "Stable finding fingerprints",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A133",
+        "label": "Finding deduplication pools",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A134",
+        "label": "Structured finding reasoning",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A135",
+        "label": "Finding review workflows",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A136",
+        "label": "Finding grouping",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A137",
+        "label": "Evidence quality checks",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A138",
+        "label": "Structured retest histories",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A139",
+        "label": "Finding verification state",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A140",
+        "label": "Finding lifecycle history",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A141",
+        "label": "Report readiness state",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A142",
+        "label": "Goal-to-evidence relationships",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Coverage and findings",
+        "id": "A143",
+        "label": "Unresolved assessment outcome tracking",
+        "needs_row_level_reconciliation": true,
+        "phase": "S9",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8"
+        ],
+        "workstreams": [
+          "S9"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A144",
+        "label": "MITRE ATT&CK knowledge integration",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A145",
+        "label": "CWE weakness classification",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A146",
+        "label": "OWASP WSTG reference integration",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A147",
+        "label": "Structured security knowledge retrieval",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A148",
+        "label": "Source and version tracking",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A149",
+        "label": "Modular skill definitions",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A150",
+        "label": "Skill registry",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A151",
+        "label": "Skill usage analytics",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A152",
+        "label": "Skill-gap identification",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A153",
+        "label": "Skill version management",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A154",
+        "label": "Third-party skill review and approval",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A155",
+        "label": "Evidence interpretation skills",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A156",
+        "label": "Source-code review assistance",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A157",
+        "label": "Patch comparison assistance",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A158",
+        "label": "Remediation validation guidance",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Knowledge and skills",
+        "id": "A159",
+        "label": "Secure knowledge package import",
+        "needs_row_level_reconciliation": true,
+        "phase": "S10",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9"
+        ],
+        "workstreams": [
+          "S10"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A160",
+        "label": "Integrated browser workspace",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A161",
+        "label": "Operator and AI shared browser context",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A162",
+        "label": "Browser session isolation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A163",
+        "label": "Browser MCP connectivity",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A164",
+        "label": "Browser evidence recording",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A165",
+        "label": "Screenshot evidence management",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A166",
+        "label": "Browser activity audit",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A167",
+        "label": "Browser session lifecycle management",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A168",
+        "label": "Browser extension integration",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Browser workspace",
+        "id": "A169",
+        "label": "Browser credential protection",
+        "needs_row_level_reconciliation": true,
+        "phase": "S11",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10"
+        ],
+        "workstreams": [
+          "S11"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A170",
+        "label": "Interactive exploration graph",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A171",
+        "label": "Interactive asset graph",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A172",
+        "label": "Real-time assessment activity",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A173",
+        "label": "AI conversation workspace",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A174",
+        "label": "Agent execution visualization",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A175",
+        "label": "Resource usage dashboard",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A176",
+        "label": "Assessment progress breakdown",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A177",
+        "label": "Operator questions inbox",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A178",
+        "label": "Approval history inspection",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A179",
+        "label": "Evidence-linked finding inspection",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A180",
+        "label": "Traffic search interface",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A181",
+        "label": "Assessment context viewer",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A182",
+        "label": "Historical lesson viewer",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A183",
+        "label": "Skill management interface",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A184",
+        "label": "Model configuration dashboard",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A185",
+        "label": "Provider health dashboard",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A186",
+        "label": "Live backend diagnostics",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A187",
+        "label": "Assessment archive browser",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A188",
+        "label": "Structured task intervention controls",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A189",
+        "label": "Internationalization architecture",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Operator interface",
+        "id": "A190",
+        "label": "Reusable frontend state management",
+        "needs_row_level_reconciliation": true,
+        "phase": "S12",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11"
+        ],
+        "workstreams": [
+          "S12"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A191",
+        "label": "Central notification service",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A192",
+        "label": "Event-based notification rules",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A193",
+        "label": "Email notifications",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A194",
+        "label": "Telegram notifications",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A195",
+        "label": "Generic webhook notifications",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A196",
+        "label": "Optional enterprise messaging integrations",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A197",
+        "label": "Notification filtering",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A198",
+        "label": "Sensitive-information masking",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A199",
+        "label": "Notification templates",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A200",
+        "label": "Delivery history",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A201",
+        "label": "Durable delivery retries",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A202",
+        "label": "Notification deduplication",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A203",
+        "label": "Operator chat bridge",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A204",
+        "label": "Pending approval notifications",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A205",
+        "label": "Assessment completion notifications",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Notifications and automation",
+        "id": "A206",
+        "label": "Provider failure notifications",
+        "needs_row_level_reconciliation": true,
+        "phase": "S13",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12"
+        ],
+        "workstreams": [
+          "S13"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A207",
+        "label": "Complete assessment archival",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A208",
+        "label": "Compressed evidence packages",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A209",
+        "label": "S3-compatible archival storage",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A210",
+        "label": "Encrypted remote archives",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A211",
+        "label": "Archive integrity checksums",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A212",
+        "label": "Upload verification",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A213",
+        "label": "Durable archive transaction journals",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A214",
+        "label": "Interrupted upload recovery",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A215",
+        "label": "Interrupted restoration recovery",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A216",
+        "label": "Orphan archive cleanup",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A217",
+        "label": "Idempotent archive deletion",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A218",
+        "label": "Archive metadata search",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A219",
+        "label": "Archived assessment statistics",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A220",
+        "label": "Storage consumption monitoring",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A221",
+        "label": "Archive storage connectivity diagnostics",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A222",
+        "label": "Configurable retention policies",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Archive and storage",
+        "id": "A223",
+        "label": "Disaster recovery qualification",
+        "needs_row_level_reconciliation": true,
+        "phase": "S14",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13"
+        ],
+        "workstreams": [
+          "S14"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A224",
+        "label": "More modular persistence services",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A225",
+        "label": "Versioned database migrations",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A226",
+        "label": "Database schema compatibility tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A227",
+        "label": "Dedicated graph persistence",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A228",
+        "label": "Database query performance telemetry",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A229",
+        "label": "Targeted database indexing",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A230",
+        "label": "Encrypted sensitive columns",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A231",
+        "label": "Durable notification outbox",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A232",
+        "label": "Database operation fault-injection tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A233",
+        "label": "Optional PostgreSQL backend for enterprise deployments",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A234",
+        "label": "Database backup and restoration validation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Database",
+        "id": "A235",
+        "label": "Per-engagement data isolation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S15",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14"
+        ],
+        "workstreams": [
+          "S15"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A236",
+        "label": "One-command installation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A237",
+        "label": "Automated upgrade management",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A238",
+        "label": "Cross-platform release archives",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A239",
+        "label": "Prebuilt container images",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A240",
+        "label": "Docker Desktop compatibility",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A241",
+        "label": "Native systemd deployment",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A242",
+        "label": "Graceful process shutdown",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A243",
+        "label": "Startup configuration validation",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A244",
+        "label": "Startup security self-tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A245",
+        "label": "Service readiness diagnostics",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A246",
+        "label": "Release artifact verification",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A247",
+        "label": "Pinned container dependencies",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A248",
+        "label": "Protected runtime key directories",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A249",
+        "label": "Offline installation qualification",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A250",
+        "label": "Reverse proxy deployment profiles",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A251",
+        "label": "Version and build revision reporting",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A252",
+        "label": "Controlled update checks",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Deployment and operations",
+        "id": "A253",
+        "label": "External database deployment profiles",
+        "needs_row_level_reconciliation": true,
+        "phase": "S16",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15"
+        ],
+        "workstreams": [
+          "S16"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A254",
+        "label": "Adversarial prompt-injection regression tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A255",
+        "label": "Untrusted-content boundary tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A256",
+        "label": "Authorization bypass regression tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A257",
+        "label": "Destination-validation tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A258",
+        "label": "Redirect and DNS security tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A259",
+        "label": "Filesystem confinement tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A260",
+        "label": "Secret exposure tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A261",
+        "label": "Evidence provenance tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A262",
+        "label": "Evidence reference integrity tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A263",
+        "label": "Finding deduplication regression tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A264",
+        "label": "Coverage completeness tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A265",
+        "label": "Agent memory isolation tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A266",
+        "label": "Historical lesson correctness tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A267",
+        "label": "AI context budget tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A268",
+        "label": "Hierarchical budget enforcement tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A269",
+        "label": "Provider failure and quota tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A270",
+        "label": "Concurrent worker coordination tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A271",
+        "label": "Cancellation and timeout tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A272",
+        "label": "Archive interruption tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A273",
+        "label": "Migration integrity tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A274",
+        "label": "Browser integration tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A275",
+        "label": "Notification delivery tests",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A276",
+        "label": "Ground-truth benchmark fixtures",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A277",
+        "label": "False-positive measurement",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A278",
+        "label": "Assessment coverage measurement",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A279",
+        "label": "AI inference cost measurement",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A280",
+        "label": "Context consumption measurement",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A281",
+        "label": "Regression benchmark reporting",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      },
+      {
+        "declared_depends_on": [],
+        "dependency_status": "unmapped",
+        "domain": "Quality, Nemesis and verification",
+        "id": "A282",
+        "label": "Scoped, approval-bound Nemesis IPv4 TCP SYN, UDP and ICMP echo probes",
+        "needs_row_level_reconciliation": true,
+        "phase": "S17",
+        "phase_prerequisites": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16"
+        ],
+        "workstreams": [
+          "S17"
+        ]
+      }
+    ],
+    "schema_version": "whaxon.p0-dependency-map.v1",
+    "unresolved_rows": 282
+  },
+  "deployment": {
+    "files": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/g07-install-qualification.yml",
+      ".github/workflows/offline-install-qualification.yml",
+      ".github/workflows/production-qualification.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/upgrade-rollback-qualification.yml",
+      "Dockerfile",
+      "Dockerfile.g01-lab-runner",
+      "docker-compose.e5.yml",
+      "docker-compose.g01-lab.yml",
+      "docker-compose.yml",
+      "whaxon-network-confinement.service",
+      "whaxon-provider-egress.service",
+      "whaxon-workflow-worker.service",
+      "whaxon.service"
+    ],
+    "workflow_count": 6
+  },
+  "generated_at": "2026-12-22T11:22:37Z",
+  "interpretation": {
+    "existence_is_not_acceptance": true,
+    "historical_documents_are_not_current_evidence": true,
+    "missing_evidence_paths_require_ledger_repair": true
+  },
+  "known_unimplemented_markers": [
+    {
+      "line": 44,
+      "path": "src/whaxon/ai/scope_policy.py",
+      "text": "\"WHAXON_AI_SCOPE_EXPANSION=%r is not implemented in v1; using strict\","
+    },
+    {
+      "line": 134,
+      "path": "src/whaxon/core/program_policy.py",
+      "text": "f\"reward_model.type '{rtype}' is not implemented in v1 \""
+    },
+    {
+      "line": 76,
+      "path": "src/whaxon/core/provenance.py",
+      "text": "raise NotImplementedError"
+    },
+    {
+      "line": 92,
+      "path": "src/whaxon/interfaces/tui/app.py",
+      "text": "# TODO: fix splash.py on_mount and re-enable."
+    },
+    {
+      "line": 393,
+      "path": "src/whaxon/tools/state.py",
+      "text": "todo = _run([\"grep\", \"-rn\", \"-E\", \"TODO|FIXME|XXX|HACK\", \"src/\", \"tests/\"])"
+    },
+    {
+      "line": 394,
+      "path": "src/whaxon/tools/state.py",
+      "text": "todo_count = len([l for l in todo.strip().splitlines() if l])"
+    },
+    {
+      "line": 395,
+      "path": "src/whaxon/tools/state.py",
+      "text": "_kv(out, \"TODO/FIXME/XXX/HACK count\", str(todo_count))"
+    },
+    {
+      "line": 396,
+      "path": "src/whaxon/tools/state.py",
+      "text": "if todo_count:"
+    },
+    {
+      "line": 397,
+      "path": "src/whaxon/tools/state.py",
+      "text": "_code(out, todo.strip())"
+    }
+  ],
+  "ledger": {
+    "acceptance_status": {
+      "in_progress": 53,
+      "open": 229
+    },
+    "crosswalk_status": {
+      "Bounded present": 4,
+      "NOT LOCATED": 12,
+      "Needs proof": 1,
+      "Not located": 63,
+      "Not located / not satisfied": 1,
+      "Not located as adaptive behavior": 1,
+      "Not located as an integrated capture service": 1,
+      "Not located for an assessment browser workspace": 1,
+      "Not located for traffic": 1,
+      "PARTIAL": 16,
+      "PRESENT (bounded)": 3,
+      "Partial": 103,
+      "Partial; bounded HAR redaction implemented": 1,
+      "Present (bounded)": 6,
+      "Present, bounded": 66,
+      "Present, bounded for reviewed request paths": 1,
+      "Present, bounded; runtime qualification open": 1
+    },
+    "dependency_status": {
+      "unmapped": 282
+    },
+    "implementation_status": {
+      "needs_proof": 1,
+      "not_located": 80,
+      "partial": 120,
+      "present_bounded": 81
+    },
+    "missing_evidence_examples": [],
+    "rows": 282,
+    "rows_with_missing_evidence_paths": 0
+  },
+  "repository": "andreipath26/WHAXON-AI-Forensics",
+  "schema_version": "whaxon.p0-baseline.v1",
+  "source_revision": "edf27d1e9991b0830fdcc07517ee50e8200db986",
+  "tests": {
+    "test_modules": 313,
+    "tests": [
+      "tests/test_adapter_bbot.py",
+      "tests/test_adapter_har.py",
+      "tests/test_adapter_hydra.py",
+      "tests/test_adapter_severity.py",
+      "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py",
+      "tests/test_adapters_parse.py",
+      "tests/test_adapters_theharvester_dnsrecon.py",
+      "tests/test_adapters_whois_dig_whatweb.py",
+      "tests/test_ai_boundary.py",
+      "tests/test_ai_bridge.py",
+      "tests/test_ai_cli_legacy_retired.py",
+      "tests/test_ai_cmd_approvals.py",
+      "tests/test_ai_cmd_ask_human.py",
+      "tests/test_ai_cmd_resume.py",
+      "tests/test_ai_runs.py",
+      "tests/test_ai_source_auto.py",
+      "tests/test_approvals.py",
+      "tests/test_assessment_execution_bindings.py",
+      "tests/test_assessment_records.py",
+      "tests/test_assessment_source_bindings.py",
+      "tests/test_assessment_store.py",
+      "tests/test_assessment_store_jobstore.py",
+      "tests/test_assessment_store_stage1_fixes.py",
+      "tests/test_attach_chains.py",
+      "tests/test_autochain_durable.py",
+      "tests/test_automation.py",
+      "tests/test_bbot_adapter.py",
+      "tests/test_bounty_cmd.py",
+      "tests/test_bounty_full.py",
+      "tests/test_bounty_ingest.py",
+      "tests/test_bounty_parse.py",
+      "tests/test_capabilities.py",
+      "tests/test_catalog_bootstrap.py",
+      "tests/test_catalog_provider_readiness_truthfulness.py",
+      "tests/test_ci_tier_selection.py",
+      "tests/test_cli_initialization_isolation.py",
+      "tests/test_cli_service_lifecycle.py",
+      "tests/test_command_injection.py",
+      "tests/test_core_smoke.py",
+      "tests/test_correlator.py",
+      "tests/test_correlator_extra.py",
+      "tests/test_costs.py",
+      "tests/test_coverage.py",
+      "tests/test_cve_cmd.py",
+      "tests/test_dependencies.py",
+      "tests/test_dependency_history.py",
+      "tests/test_dependency_installer.py",
+      "tests/test_dependency_jobs.py",
+      "tests/test_dns_full_v2.py",
+      "tests/test_doctor_cmd.py",
+      "tests/test_documentation_integrity.py",
+      "tests/test_e1_nikto_regressions.py",
+      "tests/test_engine_v2_acceptance_runner.py",
+      "tests/test_engine_v2_added_capabilities.py",
+      "tests/test_engine_v2_ai_advisory.py",
+      "tests/test_engine_v2_cli_mode_inventory.py",
+      "tests/test_engine_v2_cli_plan_proposal.py",
+      "tests/test_engine_v2_cli_surface.py",
+      "tests/test_engine_v2_core_providers_qualification.py",
+      "tests/test_engine_v2_e1_boundary.py",
+      "tests/test_engine_v2_e1_queue_lease_privacy.py",
+      "tests/test_engine_v2_e2_json_contracts.py",
+      "tests/test_engine_v2_e3_audit_cli.py",
+      "tests/test_engine_v2_e3_audit_semantic_integrity.py",
+      "tests/test_engine_v2_e3_audit_snapshot_anchor.py",
+      "tests/test_engine_v2_e3_catalog_provider_crash.py",
+      "tests/test_engine_v2_e3_completion_identity.py",
+      "tests/test_engine_v2_e3_dispatch_crash_lab.py",
+      "tests/test_engine_v2_e3_dispatch_gate_classification.py",
+      "tests/test_engine_v2_e3_e5_queue_integrity.py",
+      "tests/test_engine_v2_e3_external_effect_crash.py",
+      "tests/test_engine_v2_e3_lease_loss_watch.py",
+      "tests/test_engine_v2_e3_manual_reconciliation.py",
+      "tests/test_engine_v2_e3_mission_deadline_active.py",
+      "tests/test_engine_v2_e3_outbox_delivery.py",
+      "tests/test_engine_v2_e3_parallel_worker_failure.py",
+      "tests/test_engine_v2_e3_process_boundaries.py",
+      "tests/test_engine_v2_e3_provider_job_recovery.py",
+      "tests/test_engine_v2_e3_queue_atomicity.py",
+      "tests/test_engine_v2_e3_recovery_boundaries.py",
+      "tests/test_engine_v2_e3_run_request_audit_events.py",
+      "tests/test_engine_v2_e3_runtime_terminal_fence.py",
+      "tests/test_engine_v2_e3_scheduler_shutdown_fencing.py",
+      "tests/test_engine_v2_e4_live_adapter_fencing.py",
+      "tests/test_engine_v2_e4_provider_reconciliation.py",
+      "tests/test_engine_v2_e4_provider_substitution.py",
+      "tests/test_engine_v2_e4_selected_provider_inventory.py",
+      "tests/test_engine_v2_e5_backup_restore.py",
+      "tests/test_engine_v2_e5_core_readiness.py",
+      "tests/test_engine_v2_e5_docker_compose.py",
+      "tests/test_engine_v2_e5_process_claims.py",
+      "tests/test_engine_v2_e5_queue_head_recovery.py",
+      "tests/test_engine_v2_e5_request_lease_ownership.py",
+      "tests/test_engine_v2_e5_state_snapshot.py",
+      "tests/test_engine_v2_e5_systemd_deployment.py",
+      "tests/test_engine_v2_e6_client_parity.py",
+      "tests/test_engine_v2_e6_completion_truth.py",
+      "tests/test_engine_v2_e6_contract_preflight.py",
+      "tests/test_engine_v2_e6_mutation_guards.py",
+      "tests/test_engine_v2_finding_verification.py",
+      "tests/test_engine_v2_followups.py",
+      "tests/test_engine_v2_g01_capability_crosswalk.py",
+      "tests/test_engine_v2_g01_crosswalk_manifest.py",
+      "tests/test_engine_v2_g01_lab_compose.py",
+      "tests/test_engine_v2_g01_surface_inventory.py",
+      "tests/test_engine_v2_g02_ai_authorization_races.py",
+      "tests/test_engine_v2_g02_authorization_boundaries.py",
+      "tests/test_engine_v2_g02_concurrent_dispatch_fence.py",
+      "tests/test_engine_v2_g02_lifecycle.py",
+      "tests/test_engine_v2_g02_pr310_finalization.py",
+      "tests/test_engine_v2_g02_qualification_manifest.py",
+      "tests/test_engine_v2_g02_redirect_storage.py",
+      "tests/test_engine_v2_g03_validation_manifest.py",
+      "tests/test_engine_v2_g04_report_evidence_manifest.py",
+      "tests/test_engine_v2_g05_lifecycle_manifest.py",
+      "tests/test_engine_v2_g07_acceptance_manifest.py",
+      "tests/test_engine_v2_lab_access.py",
+      "tests/test_engine_v2_legacy_callsite_inventory.py",
+      "tests/test_engine_v2_legacy_verification_store.py",
+      "tests/test_engine_v2_phase4_durable_execution.py",
+      "tests/test_engine_v2_provider_authorization_capability.py",
+      "tests/test_engine_v2_provider_channel_binding.py",
+      "tests/test_engine_v2_provider_core_grant.py",
+      "tests/test_engine_v2_provider_egress_broker.py",
+      "tests/test_engine_v2_provider_planner_disclosure_gate.py",
+      "tests/test_engine_v2_provider_proxy_isolation.py",
+      "tests/test_engine_v2_provider_standalone_sandbox.py",
+      "tests/test_engine_v2_recon_plan_proposal.py",
+      "tests/test_engine_v2_scanner_scope_sandbox.py",
+      "tests/test_engine_v2_semantic_evidence_identity.py",
+      "tests/test_engine_v2_smoke_fixture.py",
+      "tests/test_evidence_cmd.py",
+      "tests/test_evidence_http_lifecycle.py",
+      "tests/test_executor_ask_human.py",
+      "tests/test_executor_exit_code.py",
+      "tests/test_executor_session.py",
+      "tests/test_executor_target_lock.py",
+      "tests/test_findings.py",
+      "tests/test_findings_by_target.py",
+      "tests/test_findings_cmd.py",
+      "tests/test_g02_cli_api_provider_parity.py",
+      "tests/test_g03_verification_capability_routing.py",
+      "tests/test_g07_offline_failure.py",
+      "tests/test_g07_service_platform_matrix.py",
+      "tests/test_google_backend.py",
+      "tests/test_gui_entrypoint.py",
+      "tests/test_headers_v2.py",
+      "tests/test_headers_v2_cli.py",
+      "tests/test_http_recon_v2.py",
+      "tests/test_http_recon_v2_cli.py",
+      "tests/test_hydra_service_parity.py",
+      "tests/test_impacket_adapter.py",
+      "tests/test_init_preflight.py",
+      "tests/test_initialize_drain.py",
+      "tests/test_legacy_gui_execution_gate.py",
+      "tests/test_lesson_records.py",
+      "tests/test_llm_payload.py",
+      "tests/test_llm_provider.py",
+      "tests/test_lookup_cmd.py",
+      "tests/test_lookup_hint_21_8.py",
+      "tests/test_msf.py",
+      "tests/test_msf_adapter.py",
+      "tests/test_msf_inventory.py",
+      "tests/test_msf_tracker.py",
+      "tests/test_nemesis.py",
+      "tests/test_nemesis_upstream_parity.py",
+      "tests/test_operation_modes.py",
+      "tests/test_override_log_integrity.py",
+      "tests/test_p0_baseline_inventory.py",
+      "tests/test_phase_f.py",
+      "tests/test_phase_flow.py",
+      "tests/test_phase_gating.py",
+      "tests/test_phase_h_logic.py",
+      "tests/test_phase_transitions.py",
+      "tests/test_plugin_discovery.py",
+      "tests/test_prior_runs.py",
+      "tests/test_provenance.py",
+      "tests/test_provider_mypy_contracts.py",
+      "tests/test_providers.py",
+      "tests/test_pypi_release_verification.py",
+      "tests/test_recon.py",
+      "tests/test_recon_v2.py",
+      "tests/test_recon_v2_cli.py",
+      "tests/test_redirect_recon_v2.py",
+      "tests/test_redirect_recon_v2_cli.py",
+      "tests/test_release_preflight.py",
+      "tests/test_remediation.py",
+      "tests/test_report.py",
+      "tests/test_report_ai_runs.py",
+      "tests/test_report_business_impact.py",
+      "tests/test_report_cmd.py",
+      "tests/test_report_ergonomics.py",
+      "tests/test_report_pdf.py",
+      "tests/test_report_session_findings.py",
+      "tests/test_request_context.py",
+      "tests/test_required_session_type.py",
+      "tests/test_roadmap_ledger.py",
+      "tests/test_robots_recon_v2.py",
+      "tests/test_robots_recon_v2_cli.py",
+      "tests/test_rules_enumeration.py",
+      "tests/test_rules_prior_runs.py",
+      "tests/test_rules_provider.py",
+      "tests/test_rules_session.py",
+      "tests/test_run_cmd.py",
+      "tests/test_run_cmd_v2_bridge.py",
+      "tests/test_runner.py",
+      "tests/test_runner_severity.py",
+      "tests/test_runner_ssh.py",
+      "tests/test_sarif_adapter.py",
+      "tests/test_sarif_cmd.py",
+      "tests/test_schema_migrations.py",
+      "tests/test_scope.py",
+      "tests/test_scope_audit_failclosed.py",
+      "tests/test_scope_failclosed.py",
+      "tests/test_scope_policy.py",
+      "tests/test_security_txt_recon_v2.py",
+      "tests/test_security_txt_recon_v2_cli.py",
+      "tests/test_server.py",
+      "tests/test_server_ai.py",
+      "tests/test_server_msf.py",
+      "tests/test_server_portfwd.py",
+      "tests/test_server_workflow_v2.py",
+      "tests/test_session_adapter.py",
+      "tests/test_setup_batch.py",
+      "tests/test_setup_cmd.py",
+      "tests/test_setup_environment.py",
+      "tests/test_setup_installers.py",
+      "tests/test_severity.py",
+      "tests/test_signature.py",
+      "tests/test_smb_ls_template.py",
+      "tests/test_smb_pivot.py",
+      "tests/test_state.py",
+      "tests/test_store.py",
+      "tests/test_suggester.py",
+      "tests/test_target_identity.py",
+      "tests/test_tls_cert_v2.py",
+      "tests/test_truncate_preserving_urls.py",
+      "tests/test_tui_main.py",
+      "tests/test_tui_report_format.py",
+      "tests/test_tui_workflows.py",
+      "tests/test_v2_dashboard_backend_wiring.py",
+      "tests/test_v2_finding_cli_aliases.py",
+      "tests/test_v2_scope_backend_wiring.py",
+      "tests/test_v2_ui_mandatory_crosswalk.py",
+      "tests/test_v2_ui_variant_crosswalk.py",
+      "tests/test_validate_cmd.py",
+      "tests/test_validator_blind.py",
+      "tests/test_validator_engine.py",
+      "tests/test_validator_observation.py",
+      "tests/test_validator_request_context_contract.py",
+      "tests/test_validator_retest.py",
+      "tests/test_validator_security_regressions.py",
+      "tests/test_vulndb.py",
+      "tests/test_vulndb_cmd.py",
+      "tests/test_wapiti_input_safety.py",
+      "tests/test_web_approvals.py",
+      "tests/test_web_auth_fail_closed.py",
+      "tests/test_web_bounty_full.py",
+      "tests/test_web_bounty_ingest.py",
+      "tests/test_web_console.py",
+      "tests/test_web_evidence_contracts.py",
+      "tests/test_web_findings.py",
+      "tests/test_web_navigation.py",
+      "tests/test_web_pages_unwired.py",
+      "tests/test_web_rate_limit_configuration.py",
+      "tests/test_web_run.py",
+      "tests/test_web_scope.py",
+      "tests/test_web_smoke.py",
+      "tests/test_web_trust_layer.py",
+      "tests/test_web_ui_v2_adapters.py",
+      "tests/test_web_ui_v2_advanced_truthfulness.py",
+      "tests/test_web_ui_v2_ai.py",
+      "tests/test_web_ui_v2_audit.py",
+      "tests/test_web_ui_v2_auxiliary_controls_g06.py",
+      "tests/test_web_ui_v2_auxiliary_pages.py",
+      "tests/test_web_ui_v2_bug_bounty.py",
+      "tests/test_web_ui_v2_chains.py",
+      "tests/test_web_ui_v2_control_accessibility.py",
+      "tests/test_web_ui_v2_control_inventory.py",
+      "tests/test_web_ui_v2_dashboard.py",
+      "tests/test_web_ui_v2_dashboard_accessibility.py",
+      "tests/test_web_ui_v2_dashboard_visual.py",
+      "tests/test_web_ui_v2_diagnostics.py",
+      "tests/test_web_ui_v2_evidence.py",
+      "tests/test_web_ui_v2_findings.py",
+      "tests/test_web_ui_v2_findings_visual.py",
+      "tests/test_web_ui_v2_history.py",
+      "tests/test_web_ui_v2_monitoring.py",
+      "tests/test_web_ui_v2_navigation.py",
+      "tests/test_web_ui_v2_ptaas.py",
+      "tests/test_web_ui_v2_report.py",
+      "tests/test_web_ui_v2_reports.py",
+      "tests/test_web_ui_v2_retest.py",
+      "tests/test_web_ui_v2_route_matrix.py",
+      "tests/test_web_ui_v2_run.py",
+      "tests/test_web_ui_v2_run_visual.py",
+      "tests/test_web_ui_v2_scope.py",
+      "tests/test_web_ui_v2_scope_interactions.py",
+      "tests/test_web_ui_v2_scope_visual.py",
+      "tests/test_web_ui_v2_session_workflows.py",
+      "tests/test_web_ui_v2_settings.py",
+      "tests/test_web_ui_v2_sidebar_keyboard.py",
+      "tests/test_wmi_rpc_network_policy.py",
+      "tests/test_worker.py",
+      "tests/test_workflow.py",
+      "tests/test_workflow_cli.py",
+      "tests/test_workflow_client_parity.py",
+      "tests/test_workflow_continuous_worker.py",
+      "tests/test_workflow_frozen_json_arrays.py",
+      "tests/test_workflow_mission_report.py",
+      "tests/test_workflow_network_approval.py",
+      "tests/test_workflow_report.py",
+      "tests/test_workflow_run_requests.py"
+    ],
+    "workflow_files": 6,
+    "workflows": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/g07-install-qualification.yml",
+      ".github/workflows/offline-install-qualification.yml",
+      ".github/workflows/production-qualification.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/upgrade-rollback-qualification.yml"
+    ]
+  },
+  "ui": [
+    {
+      "actions": 0,
+      "buttons": 29,
+      "controls": 48,
+      "forms": 0,
+      "ids": 27,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_adapters.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 11,
+      "controls": 31,
+      "forms": 1,
+      "ids": 30,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_ai.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 18,
+      "controls": 26,
+      "forms": 0,
+      "ids": 46,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_approvals.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 20,
+      "controls": 40,
+      "forms": 0,
+      "ids": 21,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_audit.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 12,
+      "controls": 32,
+      "forms": 0,
+      "ids": 4,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_bas.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 15,
+      "controls": 39,
+      "forms": 0,
+      "ids": 18,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_bug_bounty.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 12,
+      "controls": 28,
+      "forms": 0,
+      "ids": 9,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_chains.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 16,
+      "controls": 40,
+      "forms": 0,
+      "ids": 3,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_compliance.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 13,
+      "controls": 35,
+      "forms": 0,
+      "ids": 8,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_dashboard.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 30,
+      "controls": 52,
+      "forms": 0,
+      "ids": 47,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_diagnostics.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 22,
+      "controls": 43,
+      "forms": 2,
+      "ids": 15,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_evidence.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 24,
+      "controls": 30,
+      "forms": 0,
+      "ids": 52,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_findings.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 12,
+      "controls": 30,
+      "forms": 0,
+      "ids": 30,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_history.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 28,
+      "controls": 46,
+      "forms": 0,
+      "ids": 11,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_monitoring.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 17,
+      "controls": 39,
+      "forms": 0,
+      "ids": 13,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_ptaas.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 10,
+      "controls": 25,
+      "forms": 0,
+      "ids": 17,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_report.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 15,
+      "controls": 27,
+      "forms": 0,
+      "ids": 21,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_reports.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 17,
+      "controls": 39,
+      "forms": 0,
+      "ids": 15,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_retest.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 27,
+      "controls": 52,
+      "forms": 0,
+      "ids": 40,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_run.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 27,
+      "controls": 40,
+      "forms": 0,
+      "ids": 42,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_scope.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 34,
+      "controls": 64,
+      "forms": 0,
+      "ids": 22,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_settings.html"
+    },
+    {
+      "actions": 0,
+      "buttons": 25,
+      "controls": 49,
+      "forms": 0,
+      "ids": 20,
+      "inline_script": true,
+      "template": "src/whaxon/interfaces/web/templates/ui_v2_threat_intel.html"
+    }
+  ]
+}

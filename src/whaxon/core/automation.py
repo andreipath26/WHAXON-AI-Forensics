@@ -1,8 +1,7 @@
-"""Deterministic auto-chain rules.
+"""Legacy execution fence retained for compatibility.
 
-Watches JobFindings. When a job finishes and matches a rule condition,
-queues a follow-up job — no AI involved. Disabled via
-WHAXON_AUTOCHAIN=false.
+Automatic Nmap-to-Nikto execution is retired. Engine V2 workflow runs use
+``EvidenceFollowupPlanner`` to create durable, reviewable follow-up plans.
 
 Rule 1 (web_port_fanout):
   After an nmap job, for each open_port finding with an HTTP-ish
@@ -27,12 +26,27 @@ def _autochain_enabled() -> bool:
 
 
 class Automator:
-    """Fires deterministic follow-up jobs. Attaches to JobFindings."""
+    """Fence V2-origin jobs; never execute legacy follow-ups."""
 
-    def __init__(self, bus: EventBus, store, runner) -> None:
+    def __init__(
+        self,
+        bus: EventBus,
+        store,
+        runner,
+        *,
+        v2_followup_proposer=None,
+        v2_followup_saver=None,
+        v2_source_plan_resolver=None,
+    ) -> None:
         self.bus = bus
         self.store = store
         self.runner = runner
+        # Optional bridge for hosts that want the Automator event boundary to
+        # hand sealed V2 provenance to EvidenceFollowupPlanner. The legacy
+        # three-argument constructor remains compatible.
+        self._v2_followup_proposer = v2_followup_proposer
+        self._v2_followup_saver = v2_followup_saver
+        self._v2_source_plan_resolver = v2_source_plan_resolver
         self._inflight: set[tuple[str, int]] = set()
         self._followups_by_source: dict[str, set[str]] = {}
         self._source_by_followup: dict[str, str] = {}
@@ -50,47 +64,42 @@ class Automator:
         self.bus.subscribe(JobFailed, self._on_followup_terminal)
 
     def _on_findings(self, e: JobFindings) -> None:
-        # Missing durable ownership metadata must not be guessed from a
-        # transient callback. If provenance storage is unavailable, do not
-        # initiate legacy follow-up work.
+        # V2 follow-ups are compiled only from sealed workflow evidence by
+        # Core.propose_workflow_followups. Legacy event-driven execution is
+        # intentionally inert, even if WHAXON_AUTOCHAIN is still set.
+        self._try_v2_followup(e.job_id)
+        del e
+
+    def _try_v2_followup(self, job_id: str) -> None:
+        """Persist a planner proposal when durable provenance is available.
+
+        This is deliberately a no-op for legacy jobs, ambiguous provenance,
+        incomplete evidence, planner failures, or malformed proposals. It
+        never approves or submits a plan, and it never falls back to the old
+        pending-job auto-chain.
+        """
+        if not all(callable(callback) for callback in (
+            self._v2_followup_proposer,
+            self._v2_followup_saver,
+            self._v2_source_plan_resolver,
+        )):
+            return
         try:
-            if self.store.is_engine_v2_execution_job(e.job_id):
+            if not self.store.is_engine_v2_execution_job(job_id):
                 return
+            source_plan_id = self._v2_source_plan_resolver(job_id)
+            if not isinstance(source_plan_id, str) or not source_plan_id.strip():
+                return
+            proposal = self._v2_followup_proposer(source_plan_id)
+            plan = getattr(proposal, "plan", None)
+            plan_id = getattr(proposal, "plan_id", None)
+            if plan is None or not isinstance(plan_id, str) or not plan_id.strip():
+                return
+            self._v2_followup_saver(plan_id, plan)
         except Exception:
+            # Follow-up discovery is secondary review work. A failure must not
+            # alter or reclassify the source execution.
             return
-        if not _autochain_enabled():
-            return
-        try:
-            job = self.store.get(e.job_id)
-        except Exception:
-            return
-        if not job or job.get('tool') != 'nmap':
-            return
-        target = job.get('target') or ''
-        if not target:
-            return
-
-        web_ports: list[tuple[str, int, str]] = []
-        for f in e.findings or ():
-            if f.get('kind') != 'open_port':
-                continue
-            d = f.get('data') or {}
-            port = d.get('port')
-            svc = str(d.get('service') or '').lower()
-            if not isinstance(port, int):
-                continue
-            if port in _WEB_PORTS or svc in _WEB_SERVICES:
-                web_ports.append((target, port, svc))
-
-        for tgt, port, svc in web_ports:
-            key = (tgt, port)
-            with self._lock:
-                if key in self._inflight:
-                    continue
-                if self._already_ran_nikto(tgt, port):
-                    continue
-                self._inflight.add(key)
-            self._queue_nikto(tgt, port, svc, source_job_id=e.job_id)
 
     def _on_followup_terminal(self, event: JobFinished | JobFailed) -> None:
         """Drop source tracking once a queued follow-up reaches a terminal state."""

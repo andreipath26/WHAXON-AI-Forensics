@@ -1241,6 +1241,37 @@ class ToolRunner:
         if not command and not is_template:
             raise ValueError(f"session tool {tool_id} has no command")
 
+        # Public session dispatch is an Engine V2 execution seam.  The typed
+        # session providers own admission, scope, approval, leases, and
+        # evidence; a bare legacy call must not be able to reach a remote
+        # transport.  Scheduler-owned identifiers are injected only after the
+        # exact approved task is claimed.
+        from .workflow import WorkflowTask
+
+        if not isinstance(task_context, WorkflowTask):
+            raise RuntimeError(
+                "session transport execution requires a scheduler-owned Engine V2 task"
+            )
+        expected_capability = {
+            "msf_session": None,
+            "ssh": "session.ssh.command",
+            "smb": None,
+            "wmi": "session.wmi.command",
+        }[transport]
+        capability_id = task_context.capability_id
+        if transport == "msf_session" and not capability_id.startswith("session.msf."):
+            raise RuntimeError("Metasploit session execution requires a typed Engine V2 session capability")
+        if transport == "smb" and not capability_id.startswith("session.smb."):
+            raise RuntimeError("SMB session execution requires a typed Engine V2 session capability")
+        if expected_capability is not None and capability_id != expected_capability:
+            raise RuntimeError(
+                f"{transport.upper()} session execution requires {expected_capability}"
+            )
+        self._scheduler_attempt_ids(
+            task_context,
+            "session transport execution requires an active workflow attempt",
+        )
+
         if job_id is None:
             job_id = uuid.uuid4().hex[:12]
         target_label = f"session:{session_id}"

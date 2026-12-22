@@ -500,7 +500,8 @@ Recorded stdout / stderr
       const res = await fetch("/api/v2/jobs/" + encodeURIComponent(selectedJob.id) + "/requeue", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
-      alert("Success: " + data.message);
+      const link = data.review_url ? "\nReview plan: " + data.review_url : "";
+      alert("Reviewable V2 plan created: " + data.message + link);
     } catch (err) {
       alert("Re-queue failed: " + err.message);
     }

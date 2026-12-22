@@ -165,3 +165,25 @@ def test_provider_resolves_typed_l2_packet_modes():
             timeout_s=provider.manifest.timeout_s,
         )
         assert provider.resolve_task(task, require_installed=False).manifest == provider.manifest
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("ospf_source_router_id", "192.0.2.9"),
+        ("ospf_router_id", "192.0.2.9"),
+    ],
+)
+def test_ospf_source_router_id_is_emitted_once(field, value):
+    """The two typed source-router aliases share Nemesis' single -R option."""
+    argv = build_nemesis_argv(
+        target="192.0.2.10",
+        packet_spec={
+            "protocol": "ospf",
+            "ospf_type": "H",
+            field: value,
+        },
+    )
+
+    assert argv.count("-R") == 1
+    assert argv[argv.index("-R") + 1] == value

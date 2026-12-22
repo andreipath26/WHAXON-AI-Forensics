@@ -1,0 +1,84 @@
+{
+  "schema_version": "whaxon.production-qualification.v1",
+  "title": "Production qualification evidence manifest",
+  "status": "open",
+  "purpose": "Fail-closed checklist for exact-candidate production qualification.",
+  "evidence_contract": {
+    "format": "JSON",
+    "required_fields": ["candidate.commit_sha", "candidate.version", "checks"],
+    "check_fields": ["id", "status", "evidence"],
+    "statuses": ["passed", "failed", "blocked"],
+    "identity_rule": "Every evidence file must identify the same candidate SHA and package version."
+  },
+  "categories": [
+    {
+      "id": "coverage",
+      "label": "Coverage and limitations",
+      "checks": [
+        {"id": "coverage_matrix", "title": "Required test and platform matrix is complete"},
+        {"id": "coverage_runtime", "title": "Runtime paths and supported entry points have retained evidence"},
+        {"id": "coverage_limits", "title": "Known gaps, exclusions, and residual risks are reviewed"}
+      ]
+    },
+    {
+      "id": "package_metadata",
+      "label": "Package metadata",
+      "checks": [
+        {"id": "package_metadata", "title": "Project metadata is valid and internally consistent"},
+        {"id": "package_version", "title": "Candidate version matches every retained package"},
+        {"id": "package_entry_points", "title": "Console entry points and supported Python range are present"}
+      ]
+    },
+    {
+      "id": "install",
+      "label": "Clean installation",
+      "checks": [
+        {"id": "install_wheel", "title": "Wheel installs in a fresh non-root environment"},
+        {"id": "install_sdist", "title": "Source distribution installs in a fresh environment"},
+        {"id": "install_extras", "title": "Supported extras install and start their documented entry points"},
+        {"id": "install_offline", "title": "Offline or dependency-failure behavior is audited and recoverable"},
+        {"id": "install_resources", "title": "Catalog, payload, and service resources are present"}
+      ]
+    },
+    {
+      "id": "upgrade",
+      "label": "Upgrade and state preservation",
+      "checks": [
+        {"id": "upgrade_supported", "title": "Documented prior versions upgrade on the supported matrix"},
+        {"id": "upgrade_reinstall", "title": "Same-version reinstall is safe and deterministic"},
+        {"id": "upgrade_state", "title": "Catalog, scope, history, secrets, and durable state are preserved"}
+      ]
+    },
+    {
+      "id": "rollback",
+      "label": "Rollback and recovery",
+      "checks": [
+        {"id": "rollback_failed_upgrade", "title": "Interrupted or failed upgrade leaves an actionable audited state"},
+        {"id": "rollback_restore", "title": "Rollback or rebuild from the documented recovery procedure succeeds"},
+        {"id": "rollback_backup", "title": "Backup/restore and post-restore reconciliation are verified"}
+      ]
+    },
+    {
+      "id": "release_artifacts",
+      "label": "Release artifact evidence",
+      "checks": [
+        {"id": "artifact_inventory", "title": "Wheel and source archive inventory is complete"},
+        {"id": "artifact_hashes", "title": "Artifact SHA-256 digests are retained"},
+        {"id": "artifact_metadata", "title": "Built artifacts pass distribution metadata validation"},
+        {"id": "artifact_candidate", "title": "Artifacts bind to the exact candidate SHA and version"}
+      ]
+    }
+  ],
+  "decision": {
+    "qualifying_status": "passed",
+    "required_rule": "All checks in every category must be passed for QUALIFIED.",
+    "failed_rule": "Any failed or conflicting check produces HOLD.",
+    "missing_rule": "Absent evidence is blocked and produces HOLD; --allow-missing is inventory-only."
+  },
+  "limitations": [
+    "CI installation smoke is not production-host authorization.",
+    "The validator aggregates retained evidence; it does not claim that a test was run merely because a source or test name exists.",
+    "A rollback claim must describe the actual recovery action. WHAXON does not promise that arbitrary package-manager changes are automatically reversible.",
+    "Qualification remains separate from release publication and operator authorization."
+  ]
+}

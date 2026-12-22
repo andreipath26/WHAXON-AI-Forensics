@@ -85,6 +85,41 @@ def test_ai_run_cannot_be_enabled_by_stale_env_opt_in(tmp_path, monkeypatch):
     assert submitted == []
 
 
+def test_ai_run_proposal_only_bridge_never_submits_execution(tmp_path, monkeypatch):
+    app, core = _make_app(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        core.store, "get_mission", lambda _mission_id: {"id": "ai-bridge-mission"},
+    )
+    calls = []
+
+    def proposal(*_args, **kwargs):
+        calls.append(kwargs)
+        return {
+            "status": "proposed",
+            "plan_id": "ai-bridge-plan",
+            "execution_submitted": False,
+            "approval_granted": False,
+        }
+
+    monkeypatch.setattr("whaxon.core.ai_bridge.propose_v2_workflow_plan", proposal)
+    response = app.test_client().post(
+        "/api/ai/run",
+        json={
+            "proposal_only": True,
+            "mission_id": "ai-bridge-mission",
+            "id": "ai-bridge-plan",
+            "goal": "assess the authorized target",
+            "target": "127.0.0.1",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["execution_submitted"] is False
+    assert response.get_json()["approval_granted"] is False
+    assert calls and calls[0]["mission_id"] == "ai-bridge-mission"
+    assert core.store.list_ai_runs() == []
+
+
 def test_ai_run_requires_a_resolvable_target(tmp_path, monkeypatch):
     app, core = _make_app(tmp_path, monkeypatch)
     response = app.test_client().post(

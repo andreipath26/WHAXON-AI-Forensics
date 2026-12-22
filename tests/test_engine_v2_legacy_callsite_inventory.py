@@ -97,10 +97,7 @@ EXPECTED_RUNNER_CALLS = Counter(
         ("core/ai_bridge.py", "build_executor._run_in_session", "run_in_session"): 1,
         ("core/providers.py", "dispatch", "run_tool"): 1,
         ("core/session_v2.py", "dispatch", "run_in_session"): 1,
-        ("core/worker.py", "drain_async", "run_tool"): 1,
-        ("interfaces/cli/jobs_cmd.py", "_requeue", "run_tool"): 1,
         ("interfaces/gui/main_window.py", "_run_tool", "run_tool"): 2,
-        ("interfaces/web/server.py", "create_app.api_v2_job_requeue", "run_tool"): 1,
     }
 )
 
@@ -139,13 +136,13 @@ EXPECTED_EXTERNAL_SINKS = Counter(
         ("core/provider_egress_broker.py", "open", "socket.socket"): 2,
         ("core/provider_egress_broker.py", "terminate", "socket.socket"): 1,
         ("security_launcher.py", "run_hardened_entrypoint", "subprocess.run"): 1,
-        ("adapters/impacket.py", "_run", "subprocess.run"): 1,
         ("core/bounty_ingest.py", "_public_ip", "socket.getaddrinfo"): 1,
         ("core/bounty_ingest.py", "connect", "socket.create_connection"): 1,
         ("core/bounty_ingest.py", "_request", "conn.request"): 1,
         ("core/bounty/invariants.py", "_default_http_sender", "conn.request"): 1,
         ("core/dependencies.py", "collect_dependency_report", "subprocess.run"): 1,
         ("core/installer.py", "apply_approved_dependency_plan", "subprocess.Popen"): 1,
+        ("core/installer.py", "_attempt_dependency_rollback", "subprocess.run"): 1,
         ("core/msf.py", "_verified_rpc_post", "requests.post"): 1,
         ("core/msf.py", "_probe_or_raise", "socket.create_connection"): 1,
         ("core/msf.py", "_probe_or_raise", "sock.sendall"): 1,

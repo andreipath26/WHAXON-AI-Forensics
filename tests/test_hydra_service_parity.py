@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from whaxon.core.network_policy import NetworkPolicyError, validate_network_policy
 from whaxon.core.providers import (
     _HYDRA_CREDENTIAL_SOURCE_ENV,
     _HYDRA_INPUT_SCHEMA,
@@ -88,6 +89,85 @@ def test_hydra_secure_service_aliases_enable_tls():
 
     assert not _hydra_service_uses_tls("telnet")
     assert _hydra_service_uses_tls("telnet", force_tls=True)
+
+
+def test_hydra_credential_source_kind_is_bound_to_the_selected_mode(tmp_path, monkeypatch):
+    source = tmp_path / "passwords.txt"
+    source.write_text("secret\n", encoding="utf-8")
+    source.chmod(0o600)
+    monkeypatch.setenv(
+        _HYDRA_CREDENTIAL_SOURCE_ENV,
+        json.dumps({"passwords": {"kind": "username_file", "path": str(source)}}),
+    )
+
+    with pytest.raises(ValueError, match="wrong source type"):
+        pin_hydra_credential_sources("tool.hydra", {
+            "credential_mode": "single_user_password_list",
+            "username": "operator",
+            "password_source_id": "passwords",
+            "service": "ssh",
+            "port": 22,
+            "max_runtime_s": 30,
+            "max_attempts": 10,
+            "attempt_interval_s": 1,
+        })
+
+
+def test_hydra_module_options_are_rendered_as_typed_argv(tmp_path, monkeypatch):
+    source = tmp_path / "passwords.txt"
+    source.write_text("secret\n", encoding="utf-8")
+    source.chmod(0o600)
+    monkeypatch.setenv(
+        _HYDRA_CREDENTIAL_SOURCE_ENV,
+        json.dumps({"passwords": {"kind": "password_file", "path": str(source)}}),
+    )
+    inputs = pin_hydra_credential_sources("tool.hydra", {
+        "credential_mode": "single_user_password_list",
+        "username": "operator",
+        "password_source_id": "passwords",
+        "service": "http-post-form",
+        "port": 80,
+        "max_runtime_s": 30,
+        "max_attempts": 10,
+        "attempt_interval_s": 1,
+        "module_options": {
+            "http_path": "/login",
+            "http_form_fields": "user=^USER^&pass=^PASS^",
+            "http_failure_marker": "invalid",
+        },
+    })
+    staging = tmp_path / "staging"
+    staging.mkdir(mode=0o700)
+
+    command, _paths, _evidence = _hydra_prepare_credentials(inputs, object(), staging)
+
+    assert shlex.split(command)[-1] == "/login:user=^USER^&pass=^PASS^:F=invalid"
+
+
+def test_hydra_proxy_effect_policy_is_fail_closed_before_privileged_setup():
+    with pytest.raises(NetworkPolicyError, match="remote proxy effects"):
+        validate_network_policy({
+            "version": 1,
+            "mode": "l3",
+            "plan_id": "plan-hydra",
+            "task_id": "task-hydra",
+            "attempt_id": "attempt-hydra",
+            "capability_id": "tool.hydra",
+            "target_ips": ["192.0.2.10"],
+            "tcp_ports": [3128],
+            "tcp_port_ranges": [],
+            "udp_ports": [],
+            "remote_effect_targets": [{
+                "url": "http://192.0.2.20:80/health",
+                "port": 80,
+                "target_ips": ["192.0.2.20"],
+            }],
+            "icmp_types": [],
+            "ip_protocols": [],
+            "packet_budget": 1,
+            "interval_s": 0.0,
+            "timeout_s": 30.0,
+        })
 
 def test_oracle_sid_list_uses_pinned_sid_candidates_without_password_retries(tmp_path, monkeypatch):
     source = tmp_path / "sid-candidates.txt"

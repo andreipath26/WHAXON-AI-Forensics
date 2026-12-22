@@ -619,7 +619,7 @@ def build_nemesis_argv(
             ("ospf_attached_router", "-h"), ("ospf_lsa_age", "-G"),
             ("ospf_authorization_type", "-a"), ("ospf_options", "-o"),
             ("ospf_sequence", "-s"), ("ospf_advertising_router", "-r"),
-            ("ospf_source_router_id", "-R"), ("ospf_summary_cost", "-c"),
+            ("ospf_summary_cost", "-c"),
         ):
             _append(argv, flag, spec.get(field))
         source_router_id = spec.get("ospf_source_router_id", spec.get("ospf_router_id"))

@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from whaxon.core.automation import Automator
-from whaxon.core.events import EventBus, JobFailed, JobFindings, JobFinished
+from whaxon.core.events import EventBus, JobFindings
 from whaxon.core.store import JobStore
 
 
@@ -19,7 +20,27 @@ def _mk_automator(tmp_path: Path):
     return a, bus, store, runner
 
 
-def test_legacy_autochain_requires_explicit_opt_in(tmp_path, monkeypatch):
+def test_v2_followup_bridge_only_saves_reviewable_proposal(tmp_path):
+    bus = EventBus()
+    store = JobStore(tmp_path / "db.sqlite")
+    store.mark_engine_v2_execution_job("v2-job")
+    saved = []
+    proposal = type("Proposal", (), {"plan_id": "followup-plan", "plan": object()})()
+    auto = Automator(
+        bus, store, MagicMock(),
+        v2_followup_proposer=lambda source: proposal,
+        v2_followup_saver=lambda plan_id, plan: saved.append((plan_id, plan)),
+        v2_source_plan_resolver=lambda job_id: "source-plan",
+    )
+    auto.attach()
+
+    bus.publish(JobFindings(job_id="v2-job", findings=()))
+
+    assert len(saved) == 1
+    assert saved[0][0] == "followup-plan"
+
+
+def test_legacy_autochain_is_retired_even_with_explicit_opt_in(tmp_path, monkeypatch):
     monkeypatch.setenv('WHAXON_AUTOCHAIN', 'true')
     _a, bus, store, _runner = _mk_automator(tmp_path)
     store.create('nmapjob')
@@ -34,10 +55,7 @@ def test_legacy_autochain_requires_explicit_opt_in(tmp_path, monkeypatch):
     bus.publish(JobFindings(job_id='nmapjob', findings=findings))
 
     pending = store.list_pending()
-    assert len(pending) == 2
-    assert {row['target'] for row in pending} == {
-        '127.0.0.1:8080', '127.0.0.1:8090',
-    }
+    assert pending == []
 
 
 def test_legacy_autochain_is_disabled_by_default(tmp_path, monkeypatch):
@@ -52,6 +70,54 @@ def test_legacy_autochain_is_disabled_by_default(tmp_path, monkeypatch):
     )))
 
     assert store.list_pending() == []
+
+
+def test_v2_findings_bridge_only_persists_unapproved_reviewable_plan(tmp_path):
+    bus = EventBus()
+    store = JobStore(tmp_path / "db.sqlite")
+    runner = MagicMock()
+    store.mark_engine_v2_execution_job("v2-job")
+    saved = []
+    proposal = SimpleNamespace(plan_id="followup-plan", plan=object())
+    automator = Automator(
+        bus,
+        store,
+        runner,
+        v2_source_plan_resolver=lambda job_id: "source-plan" if job_id == "v2-job" else None,
+        v2_followup_proposer=lambda source_id: proposal if source_id == "source-plan" else None,
+        v2_followup_saver=lambda plan_id, plan: saved.append((plan_id, plan)),
+    )
+    automator.attach()
+
+    bus.publish(JobFindings(job_id="v2-job", findings=()))
+
+    assert saved == [("followup-plan", proposal.plan)]
+    assert store.list_pending() == []
+
+
+def test_v2_followup_bridge_fails_closed_for_legacy_or_incomplete_provenance(tmp_path):
+    bus = EventBus()
+    store = JobStore(tmp_path / "db.sqlite")
+    runner = MagicMock()
+    calls = []
+    automator = Automator(
+        bus,
+        store,
+        runner,
+        v2_source_plan_resolver=lambda _job_id: "source-plan",
+        v2_followup_proposer=lambda _source_id: calls.append("proposed"),
+        v2_followup_saver=lambda *_args: calls.append("saved"),
+    )
+    automator.attach()
+
+    # No durable V2 ownership means the event cannot reach the planner.
+    bus.publish(JobFindings(job_id="legacy-job", findings=()))
+    assert calls == []
+
+    store.mark_engine_v2_execution_job("v2-job")
+    bus.publish(JobFindings(job_id="v2-job", findings=()))
+    # A proposal without a plan is not persisted and is not executable.
+    assert calls == ["proposed"]
 
 
 def test_autochain_disabled_env(tmp_path):
@@ -153,7 +219,7 @@ def test_engine_v2_findings_do_not_trigger_legacy_auto_chain(tmp_path, monkeypat
     store.create('legacyjob')
     store.set_started('legacyjob', 'nmap', '127.0.0.1')
     bus.publish(JobFindings(job_id='legacyjob', findings=(finding,)))
-    assert any(row['tool'] == 'nikto' for row in store.list_pending())
+    assert store.list_pending() == []
 
 
 def test_engine_v2_followup_fence_persists_across_events_and_restart(tmp_path):
@@ -205,10 +271,6 @@ def test_terminal_followup_releases_source_tracking(tmp_path, monkeypatch):
         'kind': 'open_port', 'severity': 'info', 'source': 'nmap',
         'data': {'port': 8080, 'service': 'http'}, 'raw_line': '',
     },)))
-    followup_id = store.list_pending()[0]['id']
-
-    bus.publish(JobFinished(job_id=followup_id, exit_code=0, duration_s=0.1))
-
     assert auto.take_queued_followups('nmapjob') == set()
     assert auto._followups_by_source == {}
     assert auto._source_by_followup == {}
@@ -223,10 +285,6 @@ def test_failed_followup_releases_source_tracking(tmp_path, monkeypatch):
         'kind': 'open_port', 'severity': 'info', 'source': 'nmap',
         'data': {'port': 8443, 'service': 'https'}, 'raw_line': '',
     },)))
-    followup_id = store.list_pending()[0]['id']
-
-    bus.publish(JobFailed(job_id=followup_id, error='worker failed'))
-
     assert auto.take_queued_followups('nmapjob') == set()
     assert auto._followups_by_source == {}
     assert auto._source_by_followup == {}

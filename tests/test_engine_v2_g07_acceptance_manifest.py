@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-
 MANIFEST = Path(__file__).parents[1] / "docs" / "ENGINE_V2_G07_ACCEPTANCE_MANIFEST.json"
 REQUIRED_CATEGORIES = {
     "clean_install",

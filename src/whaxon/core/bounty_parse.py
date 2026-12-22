@@ -99,6 +99,9 @@ def parse_yeswehack(text: str, slug: str = "") -> dict:
                                           "max_collaborators": 5}},
         "population": "clipboard_parse",
         "override_log": {"path": "", "append_only": True, "cross_check_at_report": True},
+        "policy_version": 1,
+        "review": {"status": "pending"},
+        "audit": {"schema_version": 1, "complete": False, "coverage": []},
     }
 
 

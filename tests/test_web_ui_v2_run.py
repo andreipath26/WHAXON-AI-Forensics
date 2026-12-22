@@ -539,3 +539,81 @@ def test_replacing_reviewed_plan_invalidates_dispatch_until_new_plan_is_loaded(p
         request for request in requests if request[0] == "POST" and request[1].endswith("/run")
     ]
     assert run_requests_after_disabled_click == run_requests_before_disabled_click == []
+
+
+def test_run_page_surfaces_blocked_dispatch_without_claiming_a_run_started(page, live_server):
+    page.route("**/api/v2/missions?limit=100", lambda route: route.fulfill(
+        status=200, content_type="application/json", body="[]",
+    ))
+    page.route("**/api/v2/capabilities", lambda route: route.fulfill(
+        status=200, content_type="application/json", body="[]",
+    ))
+    page.route("**/api/v2/providers", lambda route: route.fulfill(
+        status=200, content_type="application/json", body="[]",
+    ))
+    page.route("**/api/v2/workflows/blocked-plan", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=json.dumps({
+            "plan": {"mission_id": "m", "tasks": [{"id": "task"}]},
+            "tasks": [{"id": "task", "task_key": "task", "impact": "low", "target": "example.test"}],
+        }),
+    ))
+    page.route("**/api/v2/workflows/blocked-plan/approvals", lambda route: route.fulfill(
+        status=200, content_type="application/json", body="[]",
+    ))
+    page.route("**/api/v2/workflows/blocked-plan/attempts?limit=1000", lambda route: route.fulfill(
+        status=200, content_type="application/json", body="[]",
+    ))
+    page.route("**/api/v2/workflows/blocked-plan/run", lambda route: route.fulfill(
+        status=403, content_type="application/json", body=json.dumps({
+            "error": "exact task approval is required",
+        }),
+    ))
+    page.goto(f"{live_server}/ui-v2/run")
+    page.locator("#v2-plan-id").fill("blocked-plan")
+    page.locator("#v2-load-plan").click()
+    page.wait_for_function(
+        "() => !document.querySelector('#v2-submit-run').disabled",
+        timeout=8000,
+    )
+    page.locator("#v2-submit-run").click()
+    page.wait_for_function(
+        "() => document.querySelector('#v2-state')?.dataset.state === 'blocked'",
+        timeout=8000,
+    )
+    assert "blocked" in page.locator("#v2-state").inner_text().lower()
+    assert page.locator("#run-job-id").inner_text() == "No V2 request submitted"
+
+
+def test_run_page_accepts_live_boolean_approval_contract(page, live_server):
+    _stub_v2_plan_authoring(page)
+    approval_calls = []
+    page.route("**/api/v2/workflows/ui-plan/approvals", lambda route: (
+        approval_calls.append(route.request.post_data_json) or route.fulfill(
+            status=200, content_type="application/json", body='{"granted":true}',
+        )
+    ) if route.request.method == "POST" else route.fulfill(
+        status=200, content_type="application/json", body="[]",
+    ))
+    page.goto(f"{live_server}/ui-v2/run")
+    page.locator("#v2-plan-id").fill("ui-plan")
+    page.route("**/api/v2/workflows/ui-plan", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=json.dumps({
+            "plan": {"mission_id": "m", "tasks": [{"id": "task"}]},
+            "tasks": [{"id": "task", "task_key": "task", "impact": "moderate", "target": "example.test"}],
+        }),
+    ))
+    page.route("**/api/v2/workflows/ui-plan/attempts?limit=1000", lambda route: route.fulfill(
+        status=200, content_type="application/json", body="[]",
+    ))
+    page.locator("#v2-load-plan").click()
+    page.wait_for_function(
+        "() => document.querySelector('#v2-plan-tasks')?.innerText.includes('Grant 1-hour approval')",
+        timeout=8000,
+    )
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.get_by_role("button", name="Grant 1-hour approval").click()
+    page.wait_for_function(
+        "() => document.querySelector('#v2-run-message')?.textContent.includes('was granted')",
+        timeout=8000,
+    )
+    assert approval_calls and approval_calls[0]["task_key"] == "task"

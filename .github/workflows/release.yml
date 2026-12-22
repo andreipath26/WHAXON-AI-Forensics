@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
-      contents: read
+      contents: write
       id-token: write
     timeout-minutes: 20
     steps:
@@ -73,14 +73,51 @@ jobs:
       - name: Install Playwright Chromium
         run: python -m playwright install --with-deps chromium
 
-      - name: Run test suite
-        run: python -m pytest tests/ -q
+      - name: Provision ephemeral sensitive-vault key for release tests
+        run: |
+          set -euo pipefail
+          vault_key="$RUNNER_TEMP/whaxon-release-vault.key"
+          umask 077
+          openssl rand 32 > "$vault_key"
+          chmod 0400 "$vault_key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$vault_key" >> "$GITHUB_ENV"
+
+      - name: Run test suite with coverage
+        run: python -m pytest tests/ -q --cov --cov-report=term-missing --cov-report=xml:release-coverage.xml --cov-report=json:release-coverage.json
+
+      - name: Upload release test coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-coverage-${{ github.sha }}
+          path: |
+            release-coverage.xml
+            release-coverage.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Build wheel and source distribution
         run: python -m build
 
+      - name: Verify exact candidate artifacts and retain release manifest
+        run: |
+          set -euo pipefail
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          python scripts/verify_release_artifacts.py \
+            --artifact-dir dist \
+            --candidate-sha "${GITHUB_SHA}" \
+            --version "${version}" \
+            --manifest "${RUNNER_TEMP}/release-artifact-manifest.json"
+
       - name: Validate distribution metadata
         run: python -m twine check dist/*
+
+      - name: Upload release evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/release-artifact-manifest.json
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Smoke-test the built wheel in a clean environment
         run: |
@@ -161,3 +198,17 @@ jobs:
       - name: Verify exact artifacts on PyPI
         timeout-minutes: 10
         run: python -m scripts.verify_pypi_release "${GITHUB_REF_NAME#v}"
+
+      - name: Publish GitHub release with exact artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --title "WHAXON ${GITHUB_REF_NAME#v}" \
+              --generate-notes \
+              --verify-tag
+          fi

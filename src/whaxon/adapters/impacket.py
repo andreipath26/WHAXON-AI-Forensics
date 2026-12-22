@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import re
-import shutil
-import subprocess
 
 from ..core.findings import Finding
 from .base import Adapter
@@ -17,16 +15,6 @@ _BARE_RX = re.compile(
     r"^(?P<user>[^:\\]+):(?P<uid>\d+):"
     r"(?P<lm>[0-9a-fA-F]{32}):(?P<nt>[0-9a-fA-F]{32}):::"
 )
-
-
-def _run(cmd, timeout=120):
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
-        return (r.stdout or "") + (("\n" + r.stderr) if r.stderr else "")
-    except FileNotFoundError:
-        return ""
-    except Exception as e:
-        return f"[impacket] {type(e).__name__}: {e}"
 
 
 def _parse_secretsdump(out):
@@ -118,34 +106,16 @@ class ImpacketAdapter(Adapter):
                 return r
         return []
     def run_module(self, tool_id, extra_args, ctx=None):
-        ctx = ctx or {}
-        toks = (extra_args or "").strip().split()
-        if not toks:
-            return [Finding(kind="impacket_error", severity="info", source="impacket",
-                            raw_line="usage: <subtool> <args...>")]
-        subtool, rest = toks[0], toks[1:]
-        bn = "impacket-" + subtool
-        bp = shutil.which(bn)
-        if not bp:
-            return [Finding(kind="impacket_error", severity="info", source="impacket",
-                            raw_line=f"{bn} not found in PATH")]
-        target = ctx.get("target") or "127.0.0.1"
-        cmd = [bp, *rest]
-        if target and target not in rest:
-            cmd.append(target)
-        out = _run(cmd)
-        if subtool == "secretsdump":
-            r = _parse_secretsdump(out)
-        elif subtool == "smbclient":
-            r = _parse_smbclient(out)
-        elif subtool == "wmiexec":
-            r = _parse_wmiexec(out)
-        else:
-            r = []
-        if not r:
-            return [Finding(kind="impacket_error", severity="info", source="impacket",
-                            raw_line=f"impacket-{subtool}: no findings")]
-        return r
+        """Reject the retired legacy execution entry point.
+
+        Impacket execution is owned by the typed Engine V2 SMB/WMI providers,
+        which enforce plan approval, scope, credentials, leases, cancellation,
+        and evidence sealing.  Keeping a subprocess-capable adapter here would
+        provide an alternate execution authority outside that lifecycle.
+        """
+        raise RuntimeError(
+            "Impacket execution requires a task-specific, approved Engine V2 workflow"
+        )
 
 
 register(ImpacketAdapter())

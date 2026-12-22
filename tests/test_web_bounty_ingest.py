@@ -54,6 +54,15 @@ def test_program_import_requires_exactly_one_source(page, live_server):
     assert response.status == 400
     assert "either url or text" in response.json()["error"]
 
+
+def test_program_import_rejects_oversized_json_before_ingestion(page, live_server):
+    response = page.request.post(
+        f"{live_server}/api/bounty/import",
+        data={"text": "x" * (3 * 1024 * 1024)},
+    )
+    assert response.status == 413
+    assert "3 MiB" in response.json()["error"]
+
 def test_bug_bounty_page_can_import_and_review_pasted_program(page, live_server):
     page.goto(f"{live_server}/ui-v2/bug-bounty")
     page.wait_for_selector("#bounty-import-url", timeout=5000)

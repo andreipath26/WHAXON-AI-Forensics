@@ -79,7 +79,14 @@ class Core:
 
         # Deterministic auto-chain rules (nmap -> nikto per web port).
         from .automation import Automator
-        self.automator = Automator(self.bus, self.store, self.runner)
+        self.automator = Automator(
+            self.bus,
+            self.store,
+            self.runner,
+            v2_followup_proposer=self.propose_workflow_followups,
+            v2_followup_saver=self.save_workflow_plan,
+            v2_source_plan_resolver=self.store.workflow_plan_for_execution_job,
+        )
         self.automator.attach()
         # Recon: passive checks that flow through the same event pipeline.
         from . import recon_checks as _rc
@@ -1611,6 +1618,61 @@ class Core:
     def save_workflow_plan(self, plan_id: str, plan):
         """Validate and persist a versioned mission DAG."""
         return self.store.save_workflow_plan(plan_id, plan)
+
+    def requeue_job_as_workflow_plan(self, job_id: str) -> dict:
+        """Convert a historical job into an unapproved Engine V2 plan.
+
+        Requeue is a proposal operation only. It deliberately does not create
+        a legacy job, call ``ToolRunner``, grant approval, or enqueue a run.
+        The caller must take the returned plan through the normal review,
+        approval and durable-run-request lifecycle.
+        """
+        import uuid
+
+        job = self.store.get(job_id)
+        if job is None:
+            raise LookupError(f"unknown job: {job_id}")
+        tool_id = str(job.get("tool") or "").strip()
+        target = str(job.get("target") or "").strip()
+        if not tool_id or not target:
+            raise ValueError("historical job has no requeueable tool and target")
+
+        suffix = uuid.uuid4().hex[:16]
+        mission_id = f"requeue-mission-{suffix}"
+        plan_id = f"requeue-plan-{suffix}"
+        self.create_mission(
+            mission_id,
+            f"Review requeue of historical job {job_id} ({tool_id})",
+            metadata={"source_job_id": job_id, "requeue": True},
+        )
+        from .workflow_proposals import propose_tool_workflow_plan
+
+        proposal = propose_tool_workflow_plan(
+            self,
+            mission_id=mission_id,
+            plan_id=plan_id,
+            tool_id=tool_id,
+            target=target,
+        )
+        if proposal.get("status") != "proposed":
+            raise ValueError(proposal.get("reason") or "historical job cannot be requeued through V2")
+        from .workflow import WorkflowPlan
+
+        self.save_workflow_plan(plan_id, WorkflowPlan.from_dict(proposal["plan"]))
+        return {
+            "source_job_id": job_id,
+            "mission_id": mission_id,
+            "plan_id": plan_id,
+            "plan": proposal["plan"],
+            "digest": proposal["digest"],
+            "tool": tool_id,
+            "target": target,
+            "execution_submitted": False,
+            "approval_granted": False,
+            "review_url": f"/ui-v2/run?plan_id={plan_id}",
+            "approval_url": f"/api/v2/workflows/{plan_id}/approvals",
+            "run_url": f"/api/v2/workflows/{plan_id}/run",
+        }
 
     def workflow_plan_details(self, plan_id: str):
         """Return the same persisted plan/task snapshot to CLI and API."""

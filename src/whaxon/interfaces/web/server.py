@@ -52,7 +52,6 @@ from whaxon.interfaces.web.api_contracts import (
     WorkflowToolProposalRequest,
 )
 
-
 # Authoritative production UI V2 route-to-template crosswalk. Every canonical
 # page route is rendered through this mapping so stale source variants cannot
 # silently become the live page.
@@ -114,6 +113,15 @@ def _request_actor() -> str:
 def _legacy_msf_execution_enabled() -> bool:
     """Legacy Metasploit command dispatch is retired in every configuration."""
     return False
+
+
+def _workflow_lifecycle_error_status(exc: Exception) -> int:
+    """Map missing lifecycle identities to 404 without hiding bad requests."""
+    message = str(exc).lower()
+    return 404 if (
+        "unknown workflow plan" in message
+        or "unknown workflow attempt" in message
+    ) else 400
 
 
 def _redact_sensitive_settings(value: Any) -> Any:
@@ -471,6 +479,11 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     )
     app.config["RATELIMIT_STORAGE_URI"] = "memory://"
 
+    # Bounded supervised bounty campaigns are isolated in their own adapter;
+    # they record lifecycle state only and never dispatch external actions.
+    from whaxon.interfaces.web.bounty_campaign_api import register_bounty_campaign_routes
+    register_bounty_campaign_routes(app, core)
+
     @app.before_request
     def _auth_gate():
         """Protect state-changing routes from cross-origin browser requests.
@@ -632,14 +645,11 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     def workflow_v2_portfolio_audit():
         return jsonify(core.capability_portfolio_audit())
 
-    @app.post("/api/v2/ai/proposals")
-    @limiter.limit("10 per minute")
-    def workflow_v2_ai_proposal():
-        """Compile one bounded AI action into a reviewable V2 workflow plan."""
+    def _compile_ai_proposal(payload):
+        """Compile an AI request through the single proposal-only V2 path."""
         from whaxon.core.ai_bridge import propose_v2_workflow_plan
         from whaxon.core.workflow import WorkflowPlan
 
-        payload = request.get_json(silent=True)
         required = ("mission_id", "id", "goal", "target")
         if not isinstance(payload, dict) or any(
             not isinstance(payload.get(key), str) or not payload[key].strip()
@@ -674,9 +684,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 for error in errors
             ):
                 message = "AI proposal step must follow the supplied history"
-            elif any(
-                error.get("loc") == ("step",) for error in errors
-            ):
+            elif any(error.get("loc") == ("step",) for error in errors):
                 message = "step must be a positive integer"
             else:
                 message = "AI proposal history must be an array of objects"
@@ -708,6 +716,12 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             return jsonify({"error": message}), (
                 404 if message.startswith("unknown mission:") else 400
             )
+
+    @app.post("/api/v2/ai/proposals")
+    @limiter.limit("10 per minute")
+    def workflow_v2_ai_proposal():
+        """Compile one bounded AI action into a reviewable V2 workflow plan."""
+        return _compile_ai_proposal(request.get_json(silent=True))
 
     @app.post("/api/v2/workflow-proposals")
     @limiter.limit("20 per minute")
@@ -1198,7 +1212,11 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             )
         # The request persists even if web exits. Only the supervised worker
         # drains it in paired E5 deployments, never another web process.
-        if not _v2_worker_externally_supervised():
+        # A duplicate durable intent is already owned by the existing queue
+        # row. Do not enqueue another process-local drain wakeup; the unique
+        # queue fence already protects execution, and this keeps repeated UI
+        # clicks from creating needless scheduler work.
+        if not queued.get("deduplicated", False) and not _v2_worker_externally_supervised():
             try:
                 runner.submit(lambda: asyncio.run(core.drain_workflow_run_requests()))
             except Exception:
@@ -1213,6 +1231,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             "durable_progress_url": f"/api/v2/workflows/{plan_id}/progress",
             "run_request_url": f"/api/v2/workflow-runs/{queued['id']}",
             "run_snapshot_url": f"/api/v2/workflow-runs/{queued['id']}/snapshot",
+            "deduplicated": bool(queued.get("deduplicated", False)),
         })
         return jsonify(accepted.model_dump(mode="json")), 202
 
@@ -1500,7 +1519,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 )
                 return jsonify({"plan_id": plan_id, "granted": bool(granted)}), 200
             except (ValueError, TypeError, KeyError) as exc:
-                return jsonify({"error": str(exc)}), 400
+                return jsonify({"error": str(exc)}), _workflow_lifecycle_error_status(exc)
         try:
             return jsonify(core.workflow_approvals(plan_id))
         except ValueError as exc:
@@ -1562,7 +1581,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "termination": result["termination"],
             })
         except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": str(exc)}), _workflow_lifecycle_error_status(exc)
 
     @app.post("/api/v2/workflows/<plan_id>/reconcile")
     def workflow_v2_reconcile(plan_id):
@@ -1581,7 +1600,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                     plan_id, recovery.attempt_id,
                 ))
             except (ValueError, TypeError) as exc:
-                return jsonify({"error": str(exc)}), 400
+                return jsonify({"error": str(exc)}), _workflow_lifecycle_error_status(exc)
         if "attempt_id" in payload:
             required = {"attempt_id", "disposition", "evidence_ref", "note"}
             if not required.issubset(payload) or set(payload) - required - {"actor"}:
@@ -1607,7 +1626,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 )
                 return jsonify(result)
             except (ValueError, TypeError) as exc:
-                return jsonify({"error": str(exc)}), 400
+                return jsonify({"error": str(exc)}), _workflow_lifecycle_error_status(exc)
         try:
             reconciliation = WorkflowPlanReconciliationRequest.model_validate(payload)
         except ValidationError:
@@ -1618,7 +1637,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             )
             return jsonify({"plan_id": plan_id, "attempts_marked_uncertain": changed})
         except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": str(exc)}), _workflow_lifecycle_error_status(exc)
 
     @app.post("/api/v2/workflows/<plan_id>/attempts/<attempt_id>/recover-provider-result")
     def workflow_v2_recover_provider_result(plan_id, attempt_id):
@@ -1636,7 +1655,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 plan_id, attempt_id,
             ))
         except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": str(exc)}), _workflow_lifecycle_error_status(exc)
 
     @app.get("/api/v2/workflows/<plan_id>/event-inbox")
     def workflow_v2_event_inbox(plan_id):
@@ -1968,6 +1987,11 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return {"error": "request body must be a JSON object; AI run was not started"}, 400
+        # Explicit compatibility bridge only. Ordinary legacy requests remain
+        # retired below; this flag can create a V2 proposal but never approves
+        # or submits execution.
+        if data.get("proposal_only") is True:
+            return _compile_ai_proposal(data)
         goal_value = data.get("goal")
         if not isinstance(goal_value, str) or not goal_value.strip():
             return {"error": "goal required; AI run was not started"}, 400
@@ -2603,6 +2627,11 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @limiter.limit("10 per minute")
     def import_bounty_program():
         """Return an unapproved YesWeHack policy draft; never persist or execute it."""
+        # Reject oversized JSON before Flask parses it. The ingestion module's
+        # 2 MiB source cap is intentionally separate from this small envelope
+        # allowance for JSON keys and UTF-8 escaping.
+        if request.content_length is not None and request.content_length > (3 * 1024 * 1024):
+            return {"error": "bounty import request exceeds the 3 MiB limit"}, 413
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return {"error": "JSON object required"}, 400
@@ -3858,40 +3887,22 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.post("/api/v2/jobs/<job_id>/requeue")
     def api_v2_job_requeue(job_id: str):
-        import asyncio
-        import uuid
-        job = registry.get(job_id)
-        if job is None:
-            return jsonify({"error": "unknown job"}), 404
-        target = job.get("target") or ""
-        scope_ok = _check_execution_scope(registry.core.scope, target)
-        if not scope_ok:
-            return jsonify({
-                "error": f"Target '{target}' is not in active authorized scope",
-                "in_scope": False,
-            }), 403
-
-        tool = job.get("tool") or ""
-        new_job_id = f"job-{uuid.uuid4().hex[:12]}"
-        registry.ensure(new_job_id)
-
-        # Enqueue and trigger real tool execution through runner
-        runner.submit(lambda: asyncio.run(registry.core.runner.run_tool(
-            tool_id=tool,
-            target=target,
-            job_id=new_job_id,
-        )))
-
+        try:
+            result = registry.core.requeue_job_as_workflow_plan(job_id)
+        except LookupError as exc:
+            return jsonify({"error": str(exc)}), 404
+        except ValueError as exc:
+            message = str(exc)
+            status = 403 if "scope" in message.lower() else 409
+            return jsonify({"error": message, "execution_submitted": False}), status
         return jsonify({
-            "status": "ok",
-            "job_id": job_id,
-            "new_job_id": new_job_id,
-            "target": target,
-            "tool": tool,
-            "in_scope": True,
-            "requeued": True,
-            "execution_submitted": True,
-            "message": f"Job {job_id} ({tool}) re-queued as {new_job_id} for execution against {target}",
+            "status": "proposed",
+            "requeued": False,
+            **result,
+            "message": (
+                f"Job {job_id} was converted to reviewable Engine V2 plan "
+                f"{result['plan_id']}; approval and execution remain separate."
+            ),
         })
 
     @app.get("/api/report")

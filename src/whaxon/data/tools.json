@@ -146,7 +146,8 @@
       "available": true,
       "package": "pip install impacket",
       "v2_capability_ids": [
-        "tool.impacket"
+        "tool.impacket",
+        "session.smb.secretsdump"
       ]
     },
     {

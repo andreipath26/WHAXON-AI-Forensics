@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 — release candidate metadata (unpublished)
+
+- Synchronized package and runtime version metadata at `1.0.0` and changed the
+  package classifier to `Production/Stable`.
+- This metadata change does not create a Git tag, GitHub Release, or PyPI
+  publication. Publication remains blocked until the exact-candidate
+  production-qualification workflow passes and release authorization is given.
+
 ## 2026-12-11 — Merge PR #326 and reconcile repository status
 
 - Merged PR #326 at `bba4594cee832dda597a7bbd22f30d81709a7250` after its exact PR-head CI run #3768 passed.

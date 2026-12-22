@@ -1,9 +1,13 @@
 """G07 service-mode and supported-platform qualification matrix."""
 from __future__ import annotations
+
 import shlex
 from pathlib import Path
+
 import pytest
+
 from whaxon.core.setup_environment import detect_setup_environment
+
 ROOT = Path(__file__).resolve().parents[1]
 
 def _unit(path: str) -> dict[str, dict[str, str]]:

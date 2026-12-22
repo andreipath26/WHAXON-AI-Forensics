@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from whaxon.core.program_policy import review_policy
 from whaxon.interfaces.cli import bounty_cmd
 
 _PAGE = """Public programs
@@ -39,6 +40,13 @@ def _init(tmp: Path, monkeypatch) -> int:
                             "moneybox", "--from-clipboard"])
 
 
+def _active_init(tmp: Path, monkeypatch) -> int:
+    rc = _init(tmp, monkeypatch)
+    assert rc == 0
+    review_policy(tmp, "moneybox", reviewer="test-operator")
+    return rc
+
+
 def test_policy_init_writes_valid_file(tmp_path: Path, monkeypatch, capsys) -> None:
     rc = _init(tmp_path, monkeypatch)
     assert rc == 0
@@ -48,7 +56,7 @@ def test_policy_init_writes_valid_file(tmp_path: Path, monkeypatch, capsys) -> N
 
 
 def test_policy_list_and_validate(tmp_path: Path, monkeypatch, capsys) -> None:
-    _init(tmp_path, monkeypatch)
+    _active_init(tmp_path, monkeypatch)
     assert bounty_cmd.main(["--data", str(tmp_path), "policy", "list"]) == 0
     out = capsys.readouterr().out
     assert "moneybox" in out
@@ -68,7 +76,7 @@ def test_run_refuses_without_policy(tmp_path: Path, capsys) -> None:
 
 
 def test_run_allows_permitted_tool(tmp_path: Path, monkeypatch, capsys) -> None:
-    _init(tmp_path, monkeypatch)
+    _active_init(tmp_path, monkeypatch)
     rc = bounty_cmd.main(["--data", str(tmp_path), "run", "api.moneyboxapp.com",
                           "--", "curl"])
     assert rc == 0
@@ -78,7 +86,7 @@ def test_run_allows_permitted_tool(tmp_path: Path, monkeypatch, capsys) -> None:
 
 
 def test_run_refuses_denylisted_tool(tmp_path: Path, monkeypatch, capsys) -> None:
-    _init(tmp_path, monkeypatch)
+    _active_init(tmp_path, monkeypatch)
     rc = bounty_cmd.main(["--data", str(tmp_path), "run", "api.moneyboxapp.com",
                           "--", "nmap"])
     assert rc == bounty_cmd.EXIT_POLICY
@@ -86,11 +94,12 @@ def test_run_refuses_denylisted_tool(tmp_path: Path, monkeypatch, capsys) -> Non
 
 
 def test_run_refuses_tool_missing_from_allowlist(tmp_path: Path, monkeypatch, capsys) -> None:
-    _init(tmp_path, monkeypatch)
+    _active_init(tmp_path, monkeypatch)
     path = tmp_path / "programs" / "moneybox.json"
     policy = json.loads(path.read_text(encoding="utf-8"))
     policy["tools"] = {"mode": "allowlist", "allowlist": [], "denylist": []}
     path.write_text(json.dumps(policy), encoding="utf-8")
+    review_policy(tmp_path, "moneybox", reviewer="test-operator")
     rc = bounty_cmd.main(["--data", str(tmp_path), "run", "api.moneyboxapp.com",
                           "--", "curl"])
     assert rc == bounty_cmd.EXIT_POLICY
@@ -98,11 +107,12 @@ def test_run_refuses_tool_missing_from_allowlist(tmp_path: Path, monkeypatch, ca
 
 
 def test_run_allows_only_tools_in_allowlist(tmp_path: Path, monkeypatch, capsys) -> None:
-    _init(tmp_path, monkeypatch)
+    _active_init(tmp_path, monkeypatch)
     path = tmp_path / "programs" / "moneybox.json"
     policy = json.loads(path.read_text(encoding="utf-8"))
     policy["tools"] = {"mode": "allowlist", "allowlist": ["curl"], "denylist": []}
     path.write_text(json.dumps(policy), encoding="utf-8")
+    review_policy(tmp_path, "moneybox", reviewer="test-operator")
     rc = bounty_cmd.main(["--data", str(tmp_path), "run", "api.moneyboxapp.com",
                           "--", "curl"])
     assert rc == 0

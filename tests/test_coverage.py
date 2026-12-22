@@ -5,14 +5,19 @@ from whaxon.core import Core
 from whaxon.core.events import CoverageSkipped
 
 
-def test_record_and_list_coverage(tmp_path):
+def test_record_and_list_coverage(tmp_path, monkeypatch):
+    key_file = tmp_path / "vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
     core = Core(tmp_path / "data")
     asyncio.run(core.initialize())
     core.store.create("job1")
+    core.store.set_started("job1", "nmap", "example.com")
 
     core.bus.publish(CoverageSkipped(
         job_id="job1", tool_id="nmap", target="example.com",
-        kind="scope_blocked", detail="out of scope: example.com",
+        kind="scope_blocked", detail="out of scope: example.com", phase="recon",
     ))
     core.bus.publish(CoverageSkipped(
         job_id="job1", tool_id="nikto", target="example.com",
@@ -22,11 +27,16 @@ def test_record_and_list_coverage(tmp_path):
     rows = core.store.list_coverage("job1")
     assert len(rows) == 2
     assert rows[0]["kind"] == "scope_blocked"
+    assert rows[0]["phase"] == "recon"
     assert rows[1]["kind"] == "binary_missing"
 
 
-def test_run_tool_records_scope_block(tmp_path):
+def test_run_tool_records_scope_block(tmp_path, monkeypatch):
     """A tool run against an out-of-scope target records a coverage row."""
+    key_file = tmp_path / "vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
     core = Core(tmp_path / "data")
     asyncio.run(core.initialize())
     # Scope is strict by default; example.com is not in it.
@@ -47,3 +57,30 @@ def test_coverage_cmd_reports_missing_job(tmp_path, monkeypatch, capsys):
     asyncio.run(core.initialize())
     rc = coverage_cmd.main(["nonexistent"])
     assert rc == coverage_cmd.EXIT_NOT_FOUND
+
+
+def test_coverage_cmd_reports_empty_and_recorded_gaps(tmp_path, monkeypatch, capsys):
+    key_file = tmp_path / "vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+    monkeypatch.chdir(tmp_path)
+
+    core = Core(tmp_path / "data")
+    asyncio.run(core.initialize())
+    core.store.create("job1")
+    core.store.set_started("job1", "nmap", "example.com")
+
+    from whaxon.interfaces.cli import coverage_cmd
+
+    assert coverage_cmd.main(["job1"]) == coverage_cmd.EXIT_OK
+    assert "No coverage gaps recorded for job1." in capsys.readouterr().out
+
+    core.store.record_coverage(
+        "job1", "nmap", "example.com", "scope_blocked", "out of scope", phase="recon"
+    )
+    assert coverage_cmd.main(["job1"]) == coverage_cmd.EXIT_OK
+    output = capsys.readouterr().out
+    assert "Coverage gaps for job1 (nmap against example.com):" in output
+    assert "scope_blocked" in output
+    assert "out of scope" in output

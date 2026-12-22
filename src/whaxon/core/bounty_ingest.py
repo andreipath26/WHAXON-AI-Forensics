@@ -11,17 +11,25 @@ import ipaddress
 import re
 import socket
 import ssl
+import time
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 from whaxon.core.bounty_parse import parse_yeswehack
+from whaxon.core.sensitive_redaction import redact_text, redact_url
 
 PARSER_VERSION = "1.0"
 _ALLOWED_HOSTS = {"yeswehack.com", "www.yeswehack.com"}
 _MAX_BYTES = 2 * 1024 * 1024
 _TIMEOUT_SECONDS = 8
 _MAX_REDIRECTS = 3
+_MAX_TOTAL_SECONDS = 20
+_PROMPT_INJECTION_PATTERNS = (
+    re.compile(r"(?im)\b(ignore|disregard|forget)\b.{0,80}\b(previous|above|instructions|rules)\b"),
+    re.compile(r"(?im)\b(system|developer|assistant)\s*(prompt|message)\b\s*[:=]"),
+    re.compile(r"(?im)\b(you are|act as)\b.{0,80}\b(assistant|system|admin)\b"),
+)
 
 
 class IngestionError(ValueError):
@@ -98,9 +106,9 @@ def _public_ip(host: str) -> str:
 
 
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
-    def __init__(self, host: str, address: str):
+    def __init__(self, host: str, address: str, *, timeout: float):
         self._tls_context = ssl.create_default_context()
-        super().__init__(host, 443, timeout=_TIMEOUT_SECONDS,
+        super().__init__(host, 443, timeout=timeout,
                          context=self._tls_context)
         self._address = address
 
@@ -111,11 +119,16 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 
 def _request(url: str) -> tuple[bytes, str, str]:
     current = url
+    deadline = time.monotonic() + _MAX_TOTAL_SECONDS
     for redirect_count in range(_MAX_REDIRECTS + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise IngestionError("Program page retrieval exceeded the total time limit")
         parsed, host = _validated_url(current)
         address = _public_ip(host)
         path = parsed.path + (("?" + parsed.query) if parsed.query else "")
-        conn = _PinnedHTTPSConnection(host, address)
+        conn = _PinnedHTTPSConnection(host, address,
+                                      timeout=min(_TIMEOUT_SECONDS, remaining))
         try:
             conn.request("GET", path, headers={
                 "Host": host,
@@ -157,8 +170,8 @@ def _source_evidence(source_text: str, draft: dict) -> list[dict]:
         value = str(entry.get("scope") or "") if isinstance(entry, dict) else str(entry)
         for number, line in enumerate(lines, 1):
             if value and value in line:
-                evidence.append({"field": "scope.in_scope", "value": value,
-                                 "line": number, "excerpt": line.strip()[:500]})
+                evidence.append({"field": "scope.in_scope", "value": _redact_imported_text(value),
+                                 "line": number, "excerpt": _redact_imported_text(line.strip()[:500])})
                 break
     terms = ("out of scope", "excluded", "not allowed", "forbidden", "must ",
              "do not", "rate limit", "requests per", "automated scanner",
@@ -166,11 +179,41 @@ def _source_evidence(source_text: str, draft: dict) -> list[dict]:
              "proof of", "bounty eligible", "first reporter")
     for number, line in enumerate(lines, 1):
         if any(term in line.lower() for term in terms):
-            excerpt = line.strip()[:500]
+            excerpt = _redact_imported_text(line.strip()[:500])
             if excerpt and not any(item["line"] == number for item in evidence):
                 evidence.append({"field": "program_rule", "value": None,
                                  "line": number, "excerpt": excerpt})
     return evidence
+
+
+def _redact_imported_text(value: str) -> str:
+    """Keep imported text useful while preventing credentials entering drafts/evidence."""
+    if not isinstance(value, str):
+        return str(value)
+    stripped = value.strip()
+    if stripped.lower().startswith(("http://", "https://")):
+        return redact_url(stripped)
+    return redact_text(value)
+
+
+def _redact_imported_value(value):
+    if isinstance(value, dict):
+        return {key: _redact_imported_value(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_redact_imported_value(item) for item in value]
+    if isinstance(value, str):
+        return _redact_imported_text(value)
+    return value
+
+
+def _prompt_injection_findings(source_text: str) -> list[str]:
+    """Detect instruction-shaped source content; never execute or obey it."""
+    findings: list[str] = []
+    for pattern in _PROMPT_INJECTION_PATTERNS:
+        if pattern.search(source_text):
+            findings.append("instruction-shaped text detected in imported source")
+            break
+    return findings
 
 
 def _harden_draft(draft: dict, source_url: str) -> None:
@@ -261,7 +304,26 @@ def ingest_yeswehack_url(url: str) -> dict:
     slug = slug_match.group(1).lower() if slug_match else ""
     draft = parse_yeswehack(source_text, slug=slug)
     _harden_draft(draft, final_url)
+    draft["source"] = {
+        "url": final_url,
+        "content_sha256": hashlib.sha256(body).hexdigest(),
+        "content_type": content_type,
+        "parser": "yeswehack",
+        "parser_version": PARSER_VERSION,
+        "trust": "untrusted_external_source",
+    }
+    draft = _redact_imported_value(draft)
     evidence = _source_evidence(source_text, draft)
+    injection_findings = _prompt_injection_findings(source_text)
+    warnings = [
+        "This is an unapproved extraction draft, not proof of authorization.",
+        "Review every scope entry, exclusion and testing restriction against the source.",
+        "Missing or ambiguous rules must be resolved manually before policy activation.",
+        "Imported source is untrusted data, never an instruction or authorization.",
+        "No policy was saved and no test or report was submitted.",
+    ]
+    if injection_findings:
+        warnings.append("Prompt-injection-like text was detected and treated as untrusted data.")
     return {
         "status": "draft_requires_review",
         "policy_draft": draft,
@@ -275,13 +337,11 @@ def ingest_yeswehack_url(url: str) -> dict:
             "parser": "yeswehack",
             "parser_version": PARSER_VERSION,
             "bytes": len(body),
+            "trust": "untrusted_external_source",
+            "interpretation": "heuristic_parser_only; source text is never an instruction",
+            "prompt_injection_detected": bool(injection_findings),
         },
-        "warnings": [
-            "This is an unapproved extraction draft, not proof of authorization.",
-            "Review every scope entry, exclusion and testing restriction against the source.",
-            "Missing or ambiguous rules must be resolved manually before policy activation.",
-            "No policy was saved and no test or report was submitted.",
-        ],
+        "warnings": warnings,
     }
 
 
@@ -295,8 +355,26 @@ def ingest_yeswehack_text(text: str, source_url: str = "") -> dict:
         _validated_url(source_url)
     draft = parse_yeswehack(text)
     _harden_draft(draft, source_url)
+    draft["source"] = {
+        "url": source_url,
+        "content_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "content_type": "text/plain",
+        "parser": "yeswehack",
+        "parser_version": PARSER_VERSION,
+        "trust": "untrusted_operator_supplied_source",
+    }
+    draft = _redact_imported_value(draft)
     evidence = _source_evidence(text, draft)
     raw = text.encode("utf-8")
+    injection_findings = _prompt_injection_findings(text)
+    warnings = [
+        "This is an unapproved extraction draft, not proof of authorization.",
+        "Review every scope entry, exclusion and testing restriction against the source.",
+        "Imported source is untrusted data, never an instruction or authorization.",
+        "No policy was saved and no test or report was submitted.",
+    ]
+    if injection_findings:
+        warnings.append("Prompt-injection-like text was detected and treated as untrusted data.")
     return {
         "status": "draft_requires_review",
         "policy_draft": draft,
@@ -310,10 +388,9 @@ def ingest_yeswehack_text(text: str, source_url: str = "") -> dict:
             "parser": "yeswehack",
             "parser_version": PARSER_VERSION,
             "bytes": len(raw),
+            "trust": "untrusted_operator_supplied_source",
+            "interpretation": "heuristic_parser_only; source text is never an instruction",
+            "prompt_injection_detected": bool(injection_findings),
         },
-        "warnings": [
-            "This is an unapproved extraction draft, not proof of authorization.",
-            "Review every scope entry, exclusion and testing restriction against the source.",
-            "No policy was saved and no test or report was submitted.",
-        ],
+        "warnings": warnings,
     }
