@@ -22,3 +22,8 @@ A green run for another commit does not qualify the current candidate. The workf
 A required environment may be unavailable, but it may not be silently skipped. Any exception must be recorded in the manifest with the environment, reason, impact, and compensating evidence. A limitation is not a pass and does not authorize deployment.
 
 G08 evidence also does not replace G07 installation/deployment evidence or G09 release identity verification.
+
+
+## Service-boundary evidence
+
+G08 does not silently treat absent service checks as passed. The systemd and Docker service checks are authoritative in the G07 installation/deployment qualification workflow and must be run successfully for the same candidate SHA. A G08 record must link the exact G07 run and retain its artifacts; if either check is unavailable, the candidate remains OPEN and the limitation must name the environment, affected capability, mitigation, and owner decision.
