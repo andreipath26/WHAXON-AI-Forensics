@@ -81,6 +81,7 @@ def _load(
 
     # Paginate through history to retrieve all records without arbitrary 500-job ceiling
     all_jobs: list[dict] = []
+    load_warnings: list[str] = []
     offset = 0
     batch_size = 500
     while True:
@@ -96,8 +97,13 @@ def _load(
                 break
             if offset >= total or not page_entries:
                 break
-        except Exception:
-            # Fallback to store.history if history_page is unavailable
+        except Exception as exc:
+            # Keep the compatibility fallback, but disclose that the
+            # paginated evidence path failed instead of presenting a
+            # potentially incomplete snapshot as complete.
+            load_warnings.append(
+                f"history pagination unavailable: {type(exc).__name__}: {exc}"
+            )
             all_jobs = store.history(limit=limit or 5000)
             break
 
@@ -164,6 +170,7 @@ def _load(
         "loot": loot_items,
         "session_findings": session_findings,
         "ai_runs": ai_runs,
+        "load_warnings": load_warnings,
     }
 
 
@@ -446,6 +453,16 @@ def to_markdown(report: dict[str, Any], chains: list | None = None,
         f"Jobs: {_safe_count(report.get('job_count'))}  "
         f"Findings: {_safe_count(report.get('finding_count'))}\n"
     )
+    warnings = report.get("load_warnings") or []
+    if warnings:
+        md.append(
+            "> **Evidence loading warning:** the paginated history path failed; "
+            "the fallback snapshot may be incomplete.\\n"
+        )
+        md.append("### Evidence loading warnings\\n")
+        for warning in warnings:
+            md.append(f"- {_md_inline(warning)}")
+        md.append("")
     if status != "complete":
         md.append(
             "> **This report is not a complete assessment result.** It contains only "
