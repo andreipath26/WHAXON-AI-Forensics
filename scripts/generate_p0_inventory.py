@@ -190,11 +190,20 @@ def test_inventory() -> dict[str, Any]:
     return {"test_modules": len(tests), "workflow_files": len(workflows), "tests": tests, "workflows": workflows}
 
 
+def baseline_revision() -> str:
+    """Use the ledger's declared source baseline for every generated artifact."""
+    ledger = json.loads(read(ROOT / "docs/roadmap/implementation-ledger.json"))
+    commit = ledger.get("baseline", {}).get("commit")
+    if not commit:
+        raise ValueError("roadmap ledger has no declared baseline commit")
+    return commit
+
+
 def build() -> dict[str, Any]:
     return {
         "schema_version": "whaxon.p0-baseline.v1",
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "source_revision": __import__("subprocess").check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "source_revision": baseline_revision(),
         "repository": "andreipath26/WHAXON-AI-Forensics",
         "package": package_inventory(),
         "working_tree": working_tree_inventory(),

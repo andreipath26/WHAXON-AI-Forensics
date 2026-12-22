@@ -27,11 +27,14 @@ def test_acceptance_ledgers_reference_existing_repository_files():
     assert not missing, "Stale file references in acceptance ledgers:\n" + "\n".join(missing)
 
 
-def test_roadmap_ledger_has_75_unique_entries():
+def test_roadmap_ledger_has_76_unique_entries():
     with LEDGERS[0].open(newline="", encoding="utf-8") as handle:
         entries = list(csv.DictReader(handle))
     ids = [row["requirement_id"] for row in entries]
-    assert len(ids) == len(set(ids)) == 75
+    # P8-11 is a current, explicitly not-accepted optional roadmap item.
+    # Keep the count synchronized with the authoritative CSV rather than
+    # silently treating that roadmap requirement as nonexistent.
+    assert len(ids) == len(set(ids)) == 76
     assert all(row["acceptance"] in {"ACCEPTED", "NOT_ACCEPTED"} for row in entries)
 
 

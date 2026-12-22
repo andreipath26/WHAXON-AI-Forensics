@@ -1,6 +1,6 @@
 # WHAXON — FINDINGS, REPORTS, EVIDENCE AND RETENTION MASTER
 
-> **Current status — 2026-12-11:** PR #326 merged at `bba4594cee832dda597a7bbd22f30d81709a7250` after exact PR-head CI #3768 passed; post-merge run #3769 found two regressions addressed in the current follow-up. Full G04 evidence/reporting requirements remain open. See the [deployment gate ledger](ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) for current acceptance status.
+> **Current status — 2026-12-22:** Findings, evidence and reporting implementation remains active, while full G04 evidence/reporting acceptance remains open. See the [deployment gate ledger](ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md) and current roadmap ledger for the authoritative acceptance state.
 >
 > **Historical code/acceptance boundary — 2026-11-06:** The source and bounded G04 evidence summarized below describe their stated baseline only; they do not prove current full-scope evidence custody, independent anchoring, or production readiness.
 

@@ -1,8 +1,8 @@
 # Engine V2 execution-path inventory — current main snapshot after PR #331 (2026-12-11)
 
-> **Status — 2026-12-11:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation and qualification work remain active. No catalog, adapter, transport, protocol mode, or workflow capability is owner-approved for exclusion or deferral; open gaps do not put the engine on hold.
+> **Status — 2026-12-22:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation and qualification work remain active. No catalog, adapter, transport, protocol mode, or workflow capability is owner-approved for exclusion or deferral; open gaps do not put the engine on hold. The detailed callsite census below is historical evidence and must be reconciled against the current source before being treated as current acceptance.
 
-> **Merged source state:** Main includes PR #331 at `87ea42745585a9892642ba6642821d4011378fff`; exact-head CI run #48840199106 passed after a Python 3.11 retry. PR #330 added Stage 1 assessment persistence; PR #331 integrated reviewed lessons into AI planning. The detailed implementation inventory must be reconciled against this current source.
+> **Current source state:** The current source identity and qualification state are maintained in `docs/roadmap/implementation-ledger.json`. The detailed implementation inventory must be reconciled against that source before being treated as current acceptance.
 
 > **Historical execution-path snapshot — 2026-11-23, PR #268, source 27faf26ecb20f5b22dad33fab031c240fbfcf47e:** The following route and CLI dispositions describe that source snapshot only. At that time, the listed web compatibility endpoints returned HTTP 410, the human-resolution endpoint returned HTTP 409, and legacy CLI dispatch paths were classified as stated below. Preserve these records as historical behavior; recheck current PR #326 source before using them to assert current route behavior or acceptance.
 

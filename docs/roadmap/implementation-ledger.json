@@ -5,7 +5,7 @@
   "reviewed_at": "2026-12-22",
   "baseline": {
     "branch": "main",
-    "commit": "8096570168a4c9a8f89c797c0f27613e9fb89e13",
+    "commit": "a8ec3b07ff6bbecbcdd578215db7fc981354a89a",
     "ci_run": null
   },
   "status_definitions": {

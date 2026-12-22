@@ -1,6 +1,6 @@
 # Current P0 Baseline Inventory
 
-> Generated from source at `da973a0a349aafd9414b224e73bd18ca0230a105` on 2026-12-22T16:23:04Z.
+> Generated from source at `a8ec3b07ff6bbecbcdd578215db7fc981354a89a` on 2026-12-22T16:41:02Z.
 > This report records existence and evidence references; it does not convert implementation into acceptance.
 
 ## Inventory counts

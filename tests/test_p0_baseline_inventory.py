@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +33,8 @@ def test_inventory_is_source_derived_and_complete_for_batch_one():
     assert report["package"]["version"] == "1.0.0"
     assert report["package"]["repository"] == "https://github.com/andreipath26/WHAXON-AI-Forensics"
     assert isinstance(report["working_tree"]["clean_at_generation"], bool)
+    ledger = json.loads((ROOT / "docs/roadmap/implementation-ledger.json").read_text())
+    assert report["source_revision"] == ledger["baseline"]["commit"]
 
 
 def test_inventory_does_not_confuse_existence_with_acceptance():
