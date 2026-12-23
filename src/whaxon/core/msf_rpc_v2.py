@@ -17,7 +17,7 @@ from .json_schema import SchemaContractError, validate_instance
 from .provider_execution import provider_execution_job_id
 from .providers import _target_type
 from .workflow import WorkflowTask
-from .metasploit_contract import _clean as _safe_msf_value
+from .metasploit_contract import _safe as _safe_msf_value
 
 PROVIDER_ID = "whaxon.session.msf.rpc"
 PROVIDER_VERSION = "v2-msf-rpc.1"

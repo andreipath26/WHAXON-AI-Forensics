@@ -75,6 +75,7 @@ def test_agent_audit_defaults_to_feasible():
 
 def test_executor_rejects_out_of_scope():
     from whaxon.ai import Action, Agent, Executor, ExecutorLimits, NullProvider
+    from whaxon.ai.actions import ActionResult
 
     class ScriptedProvider(NullProvider):
         name = "scripted"
@@ -91,11 +92,15 @@ def test_executor_rejects_out_of_scope():
         ran.append((tool_id, target, extra_args, job_id))
         return "real-job-1"
 
+    class TypedService:
+        async def submit_action(self, action, *, goal, job_id_prefix, step, phase):
+            return ActionResult(action=action, ok=True, pending_approval=True)
+
     ex = Executor(
         agent=agent,
         catalog_lookup=lambda tid: {"id": tid} if tid == "nmap" else None,
         scope_check=lambda t: (False, "not in scope"),
-        run_tool=fake_run,
+        execution_service=TypedService(),
         get_findings=lambda jid: [],
         catalog_all=lambda: [{"id": "nmap"}],
         scope_summary=lambda: {"enabled": True},
@@ -110,6 +115,7 @@ def test_executor_rejects_out_of_scope():
 
 def test_executor_rejects_unknown_tool():
     from whaxon.ai import Action, Agent, Executor, ExecutorLimits, NullProvider
+    from whaxon.ai.actions import ActionResult
 
     class ScriptedProvider(NullProvider):
         name = "scripted"
@@ -126,11 +132,15 @@ def test_executor_rejects_unknown_tool():
         ran.append((tool_id, target, extra_args, job_id))
         return "real-job-1"
 
+    class TypedService:
+        async def submit_action(self, action, *, goal, job_id_prefix, step, phase):
+            return ActionResult(action=action, ok=True, pending_approval=True)
+
     ex = Executor(
         agent=agent,
         catalog_lookup=lambda tid: None,
         scope_check=lambda t: (True, ""),
-        run_tool=fake_run,
+        execution_service=TypedService(),
         get_findings=lambda jid: [],
         catalog_all=list,
         scope_summary=lambda: {"enabled": True},
