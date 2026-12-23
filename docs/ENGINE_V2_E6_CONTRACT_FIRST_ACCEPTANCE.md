@@ -1,5 +1,12 @@
 # Engine V2 E6 — contract-first integration and UI readiness boundary
 
+> **Status reconciliation:** This dated E6 phase record is retained for audit
+> history. The active E6/D1–D6 classification is maintained in
+> `docs/RELEASE_ACCEPTANCE_STATUS.json`; do not use the historical branch,
+> implementation-in-progress, or UI-readiness wording below as the current
+> release decision. Run `python scripts/release_acceptance_audit.py` for the
+> current local evidence report.
+
 **Status:** E6 implementation in progress; **NOT engineering-accepted, NOT UI-ready, NOT release-ready**.
 **Branch:** `engine-v2/e6-contract-first-integration` (one E6 branch, one phase PR, no partial merge).
 **Base:** E5 squash merge `80c3ca566ecdaef1181209fab90fc23184796251`.

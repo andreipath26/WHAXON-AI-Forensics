@@ -122,9 +122,17 @@ def _load(
     seen: dict[tuple, int] = {}
     for j in jobs:
         findings = store.get_findings(j["id"]) or []
+        try:
+            coverage = store.list_coverage(j["id"])
+        except Exception as exc:
+            coverage = []
+            load_warnings.append(
+                f"coverage history unavailable for {j['id']} ({type(exc).__name__}):{exc}"
+            )
         entries.append({
             "job": j,
             "findings": findings,
+            "coverage": coverage,
         })
         for f in findings:
             sev = (f.get("severity") or "info").lower()
@@ -158,6 +166,7 @@ def _load(
     if wanted_ids is not None:
         job_targets = {j.get("target") for j in jobs if j.get("target")}
         ai_runs = [r for r in ai_runs if r.get("target") in job_targets]
+    total_coverage_gaps = sum(len(entry["coverage"]) for entry in entries)
     return {
         "unique_findings": unique_findings,
         "engagement": engagement or "default",
@@ -171,6 +180,15 @@ def _load(
         "session_findings": session_findings,
         "ai_runs": ai_runs,
         "load_warnings": load_warnings,
+        "coverage_disclosure": {
+            "status": "recorded_gaps" if total_coverage_gaps else "no_runtime_gaps_recorded",
+            "gap_count": total_coverage_gaps,
+            "statement": (
+                f"{total_coverage_gaps} persisted coverage gap(s) are disclosed below."
+                if total_coverage_gaps else
+                "No runtime coverage gaps were recorded for the selected jobs; this does not establish exhaustive assessment coverage."
+            ),
+        },
     }
 
 
@@ -418,6 +436,11 @@ def _md_coverage(md, report):
             phase = (c.get("phase") or "unphased").strip() or "unphased"
             by_phase[phase].append(c)
             total += 1
+    disclosure = report.get("coverage_disclosure")
+    if isinstance(disclosure, dict):
+        md.append("## Coverage Statement\n")
+        md.append(_md_inline(disclosure.get("statement") or "Coverage completeness was not established.") + "\n")
+        md.append("")
     if total == 0:
         return
 

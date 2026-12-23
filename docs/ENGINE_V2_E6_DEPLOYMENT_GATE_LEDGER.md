@@ -1,5 +1,11 @@
 # Current full-scope delivery and deployment status — 2026-12-22
 
+> **Active release classification:** `docs/RELEASE_ACCEPTANCE_STATUS.json` is
+> authoritative for E1–E9/D1–D6. This ledger contains dated implementation and
+> qualification evidence. Any older `PARTIAL`, `CANDIDATE`, or `HOLD` wording
+> in this ledger is historical evidence, not the active release classification.
+> The automated auditor is `scripts/release_acceptance_audit.py`.
+
 **Operating status: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed).** This supersedes any stale statement that the engine is on hold or not deployed. The bug-bounty module is separately owner-confirmed active and deployed; this ledger update makes no change to that subsystem.
 
 **Implementation and qualification: OPEN.** The product roadmap remains the completion scope, with no owner-approved feature exclusion or deferral. G01–G10 record outstanding implementation, acceptance, evidence, and qualification work; they do not mean Engine V2 is paused or undeployed. The current package identity is `whaxon` `1.0.0` and the canonical repository is `andreipath26/WHAXON-AI-Forensics`. No qualifying final publication is recorded by this ledger. The current source baseline and dependency map are `docs/BASELINE_INVENTORY_CURRENT.md`, `docs/BASELINE_INVENTORY_CURRENT.json` and `docs/BASELINE_DEPENDENCY_MAP_CURRENT.json` at the revision recorded in the roadmap ledger.

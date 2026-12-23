@@ -714,28 +714,16 @@
         }
         // Engine V2 owns cancellation by durable workflow request ID. Its job rows
         // are represented by workflow requests and must not hit the legacy job API.
-        const legacyJobs = jobsPayload.filter(job => job.engine_v2_owned === false);
         const activeRuns = summary.active_requests.filter(run =>
           ["queued", "running", "uncertain"].includes(String(run.status || "").toLowerCase())
         );
-        if (!legacyJobs.length && !activeRuns.length) {
-          setHaltStatus("No running legacy jobs or durable workflow requests were found. Nothing was cancelled.");
+        if (!activeRuns.length) {
+          setHaltStatus("No durable workflow requests are running. Nothing was cancelled.");
           return;
         }
-        if (!window.confirm("Request cancellation for " + legacyJobs.length + " legacy job(s) and "
-            + activeRuns.length + " durable workflow run(s)? A running or uncertain external effect may continue.")) return;
-        const [jobResults, workflowResults] = await Promise.all([
-          Promise.all(legacyJobs.map(async job => {
-            try {
-              const id = job.id || job.job_id;
-              if (typeof id !== "string" || !id.trim()) return false;
-              const response = await fetch("/api/jobs/" + encodeURIComponent(id) + "/cancel", {method: "POST"});
-              if (!response.ok) return false;
-              const result = await response.json();
-              return result && result.ok === true;
-            } catch (_) { return false; }
-          })),
-          Promise.all(activeRuns.map(async run => {
+        if (!window.confirm("Request cancellation for " + activeRuns.length
+            + " durable workflow run(s)? A running or uncertain external effect may continue.")) return;
+        const workflowResults = await Promise.all(activeRuns.map(async run => {
             try {
               if (typeof run.id !== "string" || !run.id.trim()) return false;
               const response = await fetch("/api/v2/workflow-runs/" + encodeURIComponent(run.id) + "/cancel", {method: "POST"});
@@ -743,12 +731,9 @@
               const result = await response.json();
               return result && result.cancellation_requested === true;
             } catch (_) { return false; }
-          }))
-        ]);
-        const requestedJobs = jobResults.filter(Boolean).length;
+          }));
         const requestedRuns = workflowResults.filter(Boolean).length;
-        setHaltStatus("Cancellation requested for " + requestedJobs + " of " + legacyJobs.length
-          + " legacy job(s) and " + requestedRuns + " of " + activeRuns.length
+        setHaltStatus("Cancellation requested for " + requestedRuns + " of " + activeRuns.length
           + " durable workflow run(s). A running or uncertain external effect is not confirmed stopped.");
       } catch (error) {
         setHaltStatus("Emergency halt failed: " + error.message);

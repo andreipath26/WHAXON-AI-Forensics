@@ -155,6 +155,8 @@ class Core:
             MsfSessionCapabilityProvider,
             SmbSessionCapabilityProvider,
         )
+        from .msf_network_v2 import MsfNetworkCapabilityProvider
+        from .msf_rpc_v2 import MsfRpcCapabilityProvider
         from .tls_cert_v2 import TlsCertificateProvider
         from .web_recon_checks_v2 import (
             CookiesReconProvider,
@@ -186,6 +188,12 @@ class Core:
             store=self.store, registry=self.capabilities, scope=self.scope,
             runner=self.runner,
             suppress_legacy_followup=self.automator.suppress_legacy_followup,
+        )
+        msf_network_provider = MsfNetworkCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
+        )
+        msf_rpc_provider = MsfRpcCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
         )
         passive_dns_provider = PassiveDnsReconProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
@@ -238,6 +246,8 @@ class Core:
             msf_session_provider,
             smb_session_provider,
             command_session_provider,
+            msf_network_provider,
+            msf_rpc_provider,
             passive_dns_provider,
             redirect_observation_provider,
             dns_full_provider,
@@ -253,6 +263,17 @@ class Core:
         self.providers = BoundProviderRouter(
             self._provider_candidates,
             preferred_providers=self.store.get_provider_preferences(),
+        )
+        from .impacket_v2 import assert_provider_bindings
+        assert_provider_bindings(
+            manifest
+            for provider in self._provider_candidates
+            for manifest in provider.bindings()
+            if manifest.capability_id in {
+                "tool.impacket",
+                "session.smb.secretsdump", "session.smb.shares",
+                "session.smb.list", "session.wmi.command",
+            }
         )
 
     def _wire_store(self) -> None:
@@ -657,6 +678,19 @@ class Core:
         """Recover a lost acknowledgment from a verified durable provider result."""
         return self.store.recover_workflow_attempt_from_provider_job(
             plan_id, attempt_id,
+        )
+
+    def reconcile_provider_effects(self, *, plan_id: str | None = None, limit: int = 128):
+        """Classify crash-left provider effects without replaying them."""
+        return self.store.reconcile_provider_effects(plan_id=plan_id, limit=limit)
+
+    def provider_effect_reconciliation(
+        self, *, plan_id: str | None = None, include_resolved: bool = False,
+        limit: int = 128,
+    ):
+        """Expose the complete no-replay provider-effect ledger to operators."""
+        return self.store.list_provider_effect_reconciliation(
+            plan_id=plan_id, include_resolved=include_resolved, limit=limit,
         )
 
     def workflow_event_cursor(self, plan_id: str, consumer_id: str):
@@ -2088,6 +2122,11 @@ class Core:
                         "session.msf.sysinfo",
                         "session.msf.getuid",
                         "session.msf.hashdump",
+                        "session.msf.module.execute",
+                        "session.msf.handler.start",
+                        "session.msf.job.stop",
+                        "session.msf.portfwd.add",
+                        "session.msf.portfwd.remove",
                     }
                 )
                 or (
@@ -2814,6 +2853,9 @@ class Core:
             # older attempts behind a fixed startup batch size.
             while self.store.reconcile_workflow_attempts(stale_after_s=60.0):
                 pass
+            # Classify provider effects left behind by a crash. This is a
+            # read/reconcile pass only; it never replays an external effect.
+            self.store.reconcile_provider_effects()
         except Exception as exc:
             # Recovery is part of the durable execution boundary. Starting
             # after silently skipping it can strand claims or report false

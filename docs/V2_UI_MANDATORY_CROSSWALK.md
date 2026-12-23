@@ -1,5 +1,12 @@
 # WHAXON — UI V2 DESIGN, INTERACTION AND ACCEPTANCE MASTER
 
+> **Active classification authority:** `docs/RELEASE_ACCEPTANCE_STATUS.json` and
+> `scripts/release_acceptance_audit.py` are the current D1–D6 status source.
+> Dated checkpoints in this document are historical evidence, not current
+> `PARTIAL`, `CANDIDATE`, or accepted classifications. The active
+> classification remains **OPEN** until exact-candidate automated and required
+> manual evidence is retained.
+
 > **Current UI implementation status — 2026-12-22.** The repository contains 22 V2 page templates and their routes, but all-page control behavior, runtime/service parity, responsive behavior, accessibility, visual review and exact-candidate browser qualification remain open for full acceptance. The source-derived inventory is recorded in `docs/BASELINE_INVENTORY_CURRENT.json`; prior PR and CI snapshots below are historical evidence.
 >
 > **Historical UI / delivery reconciliation — 2026-11-14, main code head `272245e700dfa89835f44886f370b011c1786cf1`.** UI safety and reliability PRs #203 (Adapters), #204 (Run), #206 (AI), #213 (disconnected Adapter configuration controls), #214 (deterministic Findings browser data), and #215 (truthful Reports unavailable state) are merged. The exact source candidate tree `75880425cdaf4857989f229638e59c5b65de099f` passed all 20 CI jobs in run #43624338670, including the isolated G01 chain. The dated inventory contains 808 controls across 22 templates; refresh this count against the current branch. All 22 route rows and per-control behavior remain open. Responsive/mobile work in roadmap P8-09 and D1–D6 visual, accessibility, security, and deployment qualification remain active requirements.

@@ -216,6 +216,19 @@ def _parser() -> argparse.ArgumentParser:
     capability_propose.add_argument("--save", action="store_true",
                                     help="persist only; approval and execution remain separate")
 
+    impacket_propose = plan_commands.add_parser(
+        "propose-impacket", help="prepare one admitted Impacket operation",
+    )
+    impacket_propose.add_argument("--mission-id", required=True)
+    impacket_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    impacket_propose.add_argument("--operation", required=True)
+    impacket_propose.add_argument("--target", required=True)
+    impacket_inputs = impacket_propose.add_mutually_exclusive_group()
+    impacket_inputs.add_argument("--inputs-json", default="{}")
+    impacket_inputs.add_argument("--inputs-file", type=Path)
+    impacket_propose.add_argument("--save", action="store_true",
+                                 help="persist only; approval and execution remain separate")
+
     nemesis_propose = plan_commands.add_parser(
         "propose-nemesis", help="prepare one bounded, approved Nemesis packet probe",
     )
@@ -690,6 +703,29 @@ def main(args: list[str] | None = None) -> int:
                 core, mission_id=options.mission_id, plan_id=options.id,
                 capability_id=options.capability_id, target=options.target,
                 inputs=inputs,
+            )
+            created = False
+            if options.save and proposal.get("status") == "proposed":
+                created = core.save_workflow_plan(
+                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
+                )
+            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
+            return 0 if proposal.get("status") == "proposed" else 1
+
+        if options.command == "plan" and options.plan_command == "propose-impacket":
+            from whaxon.core.workflow_proposals import propose_impacket_workflow_plan
+            try:
+                raw_inputs = (
+                    options.inputs_file.read_text(encoding="utf-8")
+                    if options.inputs_file is not None else options.inputs_json
+                )
+                inputs = json.loads(raw_inputs)
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                print(json.dumps({"status": "blocked", "reason": f"invalid Impacket inputs: {exc}"}, indent=2))
+                return 1
+            proposal = propose_impacket_workflow_plan(
+                core, mission_id=options.mission_id, plan_id=options.id,
+                operation=options.operation, target=options.target, inputs=inputs,
             )
             created = False
             if options.save and proposal.get("status") == "proposed":

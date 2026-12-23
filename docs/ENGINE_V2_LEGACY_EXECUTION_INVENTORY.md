@@ -1,14 +1,27 @@
 # Engine V2 execution-path inventory — current main snapshot after PR #331 (2026-12-11)
 
-> **Status — 2026-12-22:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation and qualification work remain active. No catalog, adapter, transport, protocol mode, or workflow capability is owner-approved for exclusion or deferral; open gaps do not put the engine on hold. The detailed callsite census below is historical evidence and must be reconciled against the current source before being treated as current acceptance.
+> **Status — 2026-12-23:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation and qualification work remain active. No catalog, adapter, transport, protocol mode, or workflow capability is owner-approved for exclusion or deferral; open gaps do not put the engine on hold. The current execution-boundary slice is reconciled below; broader acceptance remains open.
 
-> **Current source state:** The current source identity and qualification state are maintained in `docs/roadmap/implementation-ledger.json`. The detailed implementation inventory must be reconciled against that source before being treated as current acceptance.
+> **Current source state — reconciled at `109bca9c` (2026-12-23):** The exact migration-slice reconciliation is recorded in [ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md](ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md). The implementation ledger remains the authority for the wider roadmap and qualification state; this document does not close broader gates.
 
-> **Historical execution-path snapshot — 2026-11-23, PR #268, source 27faf26ecb20f5b22dad33fab031c240fbfcf47e:** The following route and CLI dispositions describe that source snapshot only. At that time, the listed web compatibility endpoints returned HTTP 410, the human-resolution endpoint returned HTTP 409, and legacy CLI dispatch paths were classified as stated below. Preserve these records as historical behavior; recheck current PR #326 source before using them to assert current route behavior or acceptance.
+> **Historical execution-path snapshot — 2026-11-23, PR #268, source 27faf26ecb20f5b22dad33fab031c240fbfcf47e:** The following route and CLI dispositions describe that source snapshot only. At that time, the listed web compatibility endpoints returned HTTP 410, the human-resolution endpoint returned HTTP 409, and legacy CLI dispatch paths were classified as stated below. Preserve these records as historical behavior; do not use them to classify the current source. Current classifications are reconciled below against `109bca9c`.
 
 ---
 
 # Engine V2 legacy execution inventory
+
+## Current-source reconciliation for the completed migration slice
+
+The current source no longer treats the AI executor, AI bridge, rules provider,
+desktop GUI, or MSF port-forward/pivot HTTP handlers as direct legacy execution
+owners. They are proposal or workflow clients, and their external work is
+owned by the durable Engine V2 scheduler/provider path. The exact boundary,
+source evidence, and remaining limitations are maintained in
+[ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md](ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md).
+
+This correction does **not** mean that all session capabilities, provider
+effects, client parity, or release qualification are complete. Unsupported
+operations remain unavailable, and all broader roadmap gates remain open.
 
 This inventory records Python callsites that invoke `run_tool` or
 `run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 145 API method/path bindings. It is guarded by
@@ -35,26 +48,29 @@ ready; those readiness states remain separate.
 | V2 recon | Only the fixed, explicitly listed V2 recon proposals/providers are in scope. | No full legacy parity. Aggregated `headers`, `tech`, `cookies`, and `waf` checks bind to the same fixed HTTPS profile task, which emits those observations in one request. Redirect handling is first-hop only. |
 | V2 clients | CLI workflow commands, TUI workflow screen, V2 API, and `/ui-v2` are clients of shared Core services. | UI route presence does not close per-control wiring or full client-parity acceptance. |
 | Legacy direct execution | Retired at exposed web and CLI entry points; implementation callsites remain inventoried. | Web `/api/run` and `/api/ai/run` return 410; `run --legacy` and `recon --legacy` exit before dispatch; `ai --legacy` and legacy resume exit before state/provider access. None can be presented as V2 workflows. |
-| Session transports | Metasploit, SMB, SSH, and WMI have typed V2 provider paths; coverage and client parity are still in progress. | Provider-specific authorization, scope, confinement, secret handling, evidence, and lifecycle requirements apply. Metasploit mutation and port-forward route behavior must be checked against current handlers; route presence alone is not acceptance. |
+| Session transports | Metasploit inspection/network operations, SMB, SSH, and WMI are routed through typed V2 providers. | Provider-specific authorization, scope, confinement, secret handling, evidence, reconnect and recovery requirements apply. The repository-supported MSF surface is fully typed; external qualification remains open. |
 
-This inventory records current implementation but does not limit the requested scope. Every legacy path and adapter must be migrated through the shared V2 lifecycle with typed plans, current authorization, bounded execution, cancellation, durable evidence, and client parity. No capability is excluded from the complete V2 implementation by this inventory. Documentation alone does not establish completion.
+This inventory records current implementation but does not limit the requested scope. The repository-supported MSF client surface is now brought through the shared V2 lifecycle with typed plans, current authorization, bounded execution, cancellation, redacted durable evidence, and provider binding. RPC operations outside the explicit catalog/provider surface remain default-denied until separately specified and typed. Documentation alone does not establish live-provider qualification.
 
 | Source | Caller | Classification | Notes |
 | --- | --- | --- | --- |
 | `interfaces/web/server.py` | `run_tool` compatibility handler | Retired; HTTP 410 | `/api/run` validates the request and scope, then returns 410 without calling `_run_job_blocking`, ToolRunner, or creating a job. |
-| `core/ai_bridge.py` | `_run_tool`, `build_executor._run_in_session` | Retained legacy implementation; exposed AI execution retired | Web `/api/ai/run` and `whaxon ai --legacy`/resume are retired before executor dispatch. `propose_v2_workflow_plan` creates reviewable plan tasks and does not dispatch. |
-| `ai/executor.py`, `ai/providers/*` | Executor/provider actions | Legacy implementation, not an admitted V2 path | Executor callbacks can dispatch through `ToolRunner` if invoked directly; the exposed `whaxon ai --legacy` and resume commands retire before reaching them. |
+| `core/ai_bridge.py` | `_V2AIExecutionService` / `build_executor` | Engine V2 proposal boundary | AI actions are converted into immutable, provider-bound workflow plans. The service does not call `ToolRunner`, grant approval, or enqueue execution; the durable V2 workflow lifecycle remains authoritative. |
+| `ai/executor.py`, `ai/providers/*` | Executor/provider actions | Engine V2 proposal client | The executor accepts a typed V2 submission service, not runner callables. RulesProvider emits explicit proposal constructors; results stop at `pending_approval` until a human-approved durable workflow run. |
 | `interfaces/cli/run_cmd.py` | default proposal path / `main._go` | V2 proposal/submission plus retired legacy flag | `whaxon run <tool> <target>` saves a provider-pinned review plan; `--v2-plan` submits an existing approved plan to the durable worker. `--legacy` and legacy direct-dispatch options exit before Core initialization; this command has no ToolRunner or session-transport fallback. |
 | `core/worker.py` | `drain_async` | Retired inert compatibility entry point | `Core.initialize()` does not dispatch legacy JobStore rows. `drain_async` now claims nothing and invokes no runner; the `jobs drain` CLI command is retired even when `WHAXON_LEGACY_QUEUE_DRAIN_ENABLED=true`. V2 work is owned by `Core.drain_workflow_run_requests`. |
-| `interfaces/gui/main_window.py` | `_run_tool` | Legacy; dormant module; hard-disabled | The shipped `whaxon-gui` entry point embeds `/ui-v2`; the older widget remains packaged for import compatibility. `legacy_gui_execution_enabled()` always returns false, including with stale environment opt-in, and tests assert the gate runs before queuing or dispatch. |
+| `interfaces/gui/main_window.py` | `_run_tool` | Engine V2 workflow client | The desktop widget creates a provider-bound plan, records explicit approval, queues a durable workflow request and cancels through the durable request boundary. It does not call `ToolRunner`; out-of-scope overrides and free-form arguments are rejected. |
 | `interfaces/tui/screens/main.py` | catalog Run handoff / workflow screen | Engine V2 workflow client | Catalog Run opens V2 authoring with tool and target prefilled. The workflow screen proposes fixed-tool and sealed-evidence plans, reviews task bindings, records per-task approval, submits durable requests, reconnects and requests cancellation through shared Core services. No direct ToolRunner call remains in the TUI. |
 | `core/providers.py` | `dispatch` | Engine V2 | Canonical provider dispatch after workflow authorization and scheduler checks. |
 
-The legacy routes already apply scope checks and tool validation. Their remaining
-gap is lifecycle and policy parity: workflow-bound authorization, durable request
-identity, task leases, plan-bound approval, cancellation, reconnect, and recovery.
-This inventory is evidence of caller coverage, not a claim that those controls
-are absent from every legacy path or that a migration is safe.
+The migrated AI, GUI, and MSF port-forward/pivot routes now create typed plans
+and use the durable V2 request boundary. Their remaining gaps are capability
+coverage and qualification, not a legacy execution gate. Other legacy service
+families remain separately classified where no complete V2 mapping exists.
+Durable session identity, cancellation, reconnect and provider-effect
+reconciliation primitives exist, but external recovery and full client parity
+remain open. This inventory is evidence of caller coverage, not release
+acceptance.
 
 The workflow CLI also provides `plan propose-tool` for supported catalog tools.
 It creates a fixed-argument, provider-pinned review proposal only after current
@@ -108,7 +124,7 @@ runner inventory.
 | `interfaces/cli/retest_cmd.py` | `main` with explicit `--mission-id` and `--plan-id` | `propose_finding_verification_plan(mode="retest")` | Requires sealed V2 provenance and an exact matching prior V2 verification; the provider rechecks current scope and source eligibility. Without explicit context it refuses without replay. | Prints an unapproved proposal; only `--save` persists the immutable plan. Approval and run submission remain separate. |
 | `interfaces/web/server.py` | `create_app.api_validate` | Retired static HTTP 410 response | Always refuses with `legacy_validation_enabled=false`, `approval_granted=false`, and `replay_attempted=false`; points clients to `/api/v2/workflow-proposals`. | No Validator call or JobStore finding mutation; V2 plan review, approval and durable submission remain separate. |
 | `interfaces/web/server.py` | `create_app.api_retest` | Retired static HTTP 410 response | Always refuses with `legacy_validation_enabled=false`, `approval_granted=false`, and `replay_attempted=false`; points clients to `/api/v2/workflow-proposals`. | No Validator call or JobStore finding mutation; V2 plan review, approval and durable submission remain separate. |
-| `interfaces/web/server.py`, `adapters/msf.py` | `create_app.msf_run._do_run` → `MSFAdapter.run_module` | `MSFClient.execute` (module and optional auto-chain post modules) | The MSF route validates module/target inputs and checks target scope before enqueueing its worker. This direct adapter path is not a `ToolRunner` dispatch. The optional post-module auto-chain is not plan-bound V2 dispatch. | Persists job output/findings through `JobStore`; no V2 workflow task, lease, attempt or cancellation record. Keep separate from catalog tools routed through `ToolRunner`. |
+| `interfaces/web/server.py` | `create_app.msf_run` | Retired; HTTP 410 | Direct MSF module execution is refused. Supported MSF operations must use typed Engine V2 workflow proposals and durable approval/run requests. |
 | `interfaces/web/server.py` | `create_app.msf_session_exec` | `MSFClient.session_exec` | Legacy session-command route is hard-disabled with HTTP 410; it does not inspect scope or call the RPC client. | No direct output or legacy job is created; callers must use a typed V2 session plan. |
 | `core/runner.py` | `run_in_session` → `_run_msf_session` | `MSFClient.session_exec` | Public dispatch requires a scheduler-owned `WorkflowTask`, matching `session.msf.*` capability, and active plan/attempt identity before the existing persisted/live session and scope checks run. | This is an admission-gated transport primitive for typed V2 execution; bare legacy calls are rejected before RPC. |
 
@@ -132,7 +148,7 @@ separate capability mapping and migration with rollback evidence is accepted.
 
 ## Adapter subprocess ownership
 
-`HashcatAdapter.run_module` and `ImpacketAdapter.run_module` are default-deny compatibility gates; neither adapter can spawn a subprocess. V2 exposes plan-bound SMB share/list operations, WMI/SSH command sessions, and a fixed-mode `session.smb.secretsdump` provider. Remaining Hashcat and Impacket operations still need typed V2 authorization, scope, secret isolation, and attempt-linked evidence; the retired adapter hooks cannot be used as a substitute.
+`HashcatAdapter.run_module` and `ImpacketAdapter.run_module` are default-deny compatibility gates; neither adapter can spawn a subprocess. The canonical `core.impacket_v2` contract now enumerates every Impacket operation represented by the repository/catalog surface: the `tool.impacket` secretsdump alias, fixed-mode `session.smb.secretsdump`, SMB share/list, and WMI command execution. Each has a typed manifest, exact workflow proposal path, scope/authorization checks, isolated credentials and evidence handling. Unsupported Impacket modules are explicitly classified in `docs/IMPACKET_ENGINE_V2_COVERAGE.md` and cannot enter the admitted catalog path without a new provider contract.
 
 The public `ToolRunner.run_in_session()` seam is also admission-gated: it requires a scheduler-owned `WorkflowTask`, matching session capability, and active plan/attempt identity before reaching Metasploit, SSH, SMB, or WMI transport code. See `docs/ENGINE_V2_SESSION_TRANSPORT_CONTRACT.md`.
 
@@ -148,16 +164,16 @@ is supported or authorized.
 
 | Sink family and source paths | Owner and authorization boundary | Persistence and V2 disposition | Regression guard |
 | --- | --- | --- | --- |
-| Target-tool process: `core/runner.py::run`; callers in `core/providers.py`, `core/worker.py`, `interfaces/cli/run_cmd.py`, `ai/executor.py`, `core/ai_bridge.py`, `interfaces/web/server.py`, and dormant `interfaces/gui/main_window.py` | V2 provider dispatch follows persisted plan policy, approval, current scope and worker checks. Legacy callers retain their separate explicit legacy or gated boundaries. | V2 attempts and sealed evidence belong to workflow stores; legacy jobs/AI runs remain legacy records. This is the only supported catalog process family for admitted tools. | AST runner and external-sink inventories; `test_runner.py`, workflow/provider tests, legacy-callsite tests. |
+| Target-tool process: `core/runner.py::run`, reached through `core/providers.py` and the durable worker | V2 provider dispatch follows persisted plan policy, approval, current scope and worker checks. AI, GUI and web proposal clients no longer own direct runner dispatch. | V2 attempts and sealed evidence belong to workflow stores. Explicit legacy flags and retired compatibility routes remain blocked; unsupported operations are not admitted. | AST runner and external-sink inventories; `test_runner.py`, workflow/provider tests, legacy-callsite tests. |
 | Session subprocesses: `core/runner.py::_run_smb_session`, `_run_wmi_session`, `_run_ssh_session` | V2 SMB/SSH/WMI providers use typed plan tasks, current target scope, and session-specific checks. | V2 provider output is recorded and sealed; complete API/UI parity and lab qualification remain active. | AST runner and external-sink inventories; runner session/scope regressions. |
 | Direct target probes: `core/validator.py`, `core/recon_checks.py`, `core/tls_cert_v2.py`, `core/headers_v2.py`, `core/http_recon_v2.py`, `core/redirect_recon_v2.py`, `core/robots_recon_v2.py`, `core/security_txt_v2.py`, `core/web_recon_checks_v2.py` | Legacy validator/recon callers recheck current scope; V2 verifier/recon operations require fixed provider contracts, validated/pinned destinations, exact-plan approval and dispatch-time scope checks. A provider response remains untrusted observation data. | Legacy job/finding state for old callers; V2 attempt/evidence references for scheduler-owned providers. Redirect and hostname-verification limits remain as stated in the provider entries above. | External-sink and service-call AST guards; `test_validator_security_regressions.py`, V2 recon/verifier scope and transport tests. |
-| Metasploit RPC: `core/msf.py` (`requests.post`, socket probe), `core/portfwd.py`, `core/lab_access.py`, `core/session_v2.py`, `adapters/msf.py` | Legacy route gates and session/target scope checks govern assessment calls; V2 fixed session operations (`session.msf.*`) require loopback RPC, matching live peer host, active scope, and high/critical plan approval; port-forward cleanup remains a separate cleanup operation. | MSF legacy jobs/sessions/pivots are legacy-owned; fixed V2 session capabilities produce attempt-bound sealed evidence with manual reconciliation. | External-sink and service-call AST guards; `test_server_msf.py`, `test_server_portfwd.py`, `test_engine_v2_added_capabilities.py`, scope regressions. |
+| Metasploit RPC: `core/msf.py` (`requests.post`, socket probe), `core/portfwd.py`, `core/lab_access.py`, `core/session_v2.py`, `core/msf_network_v2.py`, `core/msf_rpc_v2.py`, `adapters/msf.py` | Current MSF routes and supported client operations create typed `session.msf.*` plans; provider dispatch requires loopback RPC, matching live peer host where applicable, active scope, and exact approval. Direct module/session compatibility routes remain retired. | The supported MSF client surface has typed provider ownership, durable attempts, redacted evidence and effect-state reconciliation. External qualification remains open. | Source inventory, provider binding checks, and narrow compile/diff checks. |
 | Provider egress broker and authorization IPC: `core/provider_egress_broker.py`, `core/provider_authorization_ipc.py` | External provider requests route strictly through the isolated broker with signed single-request capability validation, destination pinning, and connect-time scope rechecks. Internal capability queries route over dedicated local IPC sockets. | Provider broker exchanges are AI-run/proposal records, not target evidence. Only a later approved V2 plan creates attempts. | External-sink AST guard; provider egress broker and capability tests. |
 | Hardened security launcher: `security_launcher.py::run_hardened_entrypoint` | Launches CLI/app entry points under deny-by-default systemd network confinement with scrubbed environment and dropped ambient proxies. | Process execution only; outside target workflow execution. | External-sink AST guard; standalone sandbox regressions. |
 | Authorization, ingestion, and metadata network access: `core/scope.py`, `core/bounty_ingest.py`, `core/bounty/invariants.py`, `core/vulndb.py`, `interfaces/cli/cve_cmd.py`, `interfaces/tui/app.py`, `interfaces/tui/screens/main.py` | Scope DNS resolution is part of fail-closed authorization. Bounty ingestion is pinned HTTPS and creates an inert review draft. Bounty invariant execution is gated by both `program_policy` and `ScopeManager`. CVE/VulnDB/TUI requests are lookups or presentation data, not target execution. | Scope decisions, imported drafts, invariant checks, local vulnerability data, or UI state only; no V2 target attempt. | External-sink AST guard; scope fail-closed, bounty-ingest, bounty-full, lookup and TUI regressions. |
 | Approved host setup and service control: `core/dependencies.py`, `core/installer.py`, `core/setup_installers.py`, `interfaces/cli/init_cmd.py`, `install_cmd.py`, `up_cmd.py`, `down_cmd.py`, `interfaces/gui/embed.py` | Dependency changes require a current approved install plan and applicable OS elevation; service/container commands are explicit local operator actions. They are not target-scope approvals. The desktop starts only its own foreground `embed.py` child on an exclusive loopback socket; the private startup acknowledgment is required before loading the UI, and stopping uses its own process handle. Busy ports refuse startup before Core initialization. | Dependency operation/history state and local process/container state; outside workflow task attempts. | External-sink AST guard; dependency/installer, CLI setup, GUI entrypoint and ownership/occupied-port regressions, systemd and Docker tests. Installed Qt and Windows lifecycle qualification remains open. |
 | Reporting and helper processes: `core/report.py`, `interfaces/cli/lookup_cmd.py`, `report_cmd.py`, `tools/state.py` | SearchSploit lookup, PDF rendering, clipboard/open-file helpers and local state helpers do not authorize target execution. Report inputs remain evidence-bound by their originating stores. | Report bytes and local helper effects; no new target attempt. | External-sink AST guard; report/PDF, CLI helper and state tests. |
-| Adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | Both legacy adapter execution hooks are default-deny; several Impacket operations now have separate V2 paths. | Active integration gap: bind every remaining operation through typed, scoped V2 providers; no untracked adapter dispatch is permitted. | Default-deny tests; provider, scope, evidence and lifecycle coverage. |
+| Adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | Both legacy adapter execution hooks are default-deny; all currently admitted Impacket operations use separate V2 providers. | Unsupported operations are deliberately not admitted; no untracked adapter dispatch is permitted. Future operations require typed provider contracts. | Default-deny guard; provider, scope, evidence and lifecycle coverage. |
 
 `core/recon.py` temporarily wraps socket connect/receive calls for its legacy
 recon context; its public caller and authorization boundary are classified in
@@ -184,23 +200,23 @@ verification.
 | `echo` | Admitted | `cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding. |
 | `hashcat` | Typed V2 offline credential-audit provider with registered wordlist/rule sources and five attack modes. | `cli`; exact sealed-source NTLM evidence, private tmpfs inputs and encrypted recovery artifacts. |
 | `hydra` | Typed V2 credential-audit provider now bound; full credential-source and workflow parity remain active. | `cli`; exact approved target/service/port/runtime, fixed local wordlist, one worker, redaction, wordlist digest and execution deadline. |
-| `impacket` | `session.smb.secretsdump` is bound for fixed `default_remote` and `ntds_ntlm` modes; SMB share/list and WMI/SSH operations are separate V2 capabilities. Other Impacket modules remain active work. | Exact TCP/445 scope, critical plan approval, stdin-only password, operation-specific evidence and manual reconciliation. |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Partially integrated; fixed V2 operations exist | `msf_session`; remaining session workflow parity is active work. |
-| `smb_ls`, `smb_shares` | Partially integrated; fixed V2 operations exist | `smb`; remaining session workflow parity is active work. |
-| `ssh_cmd` | Partially integrated; plan-bound command provider exists | `ssh`; complete client parity and end-to-end qualification. |
-| `wmi_exec` | Partially integrated; plan-bound command provider exists | `wmi`; complete client parity and end-to-end qualification. |
+| `impacket` | Every Impacket operation represented by the WHAXON catalog/adapter surface is bound to a typed V2 capability; unsupported external Impacket modules remain default-denied. | Exact scope, plan approval, isolated credentials, operation-specific evidence and reconciliation. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Fixed V2 operations exist under `session.msf.*` | Session workflow parity is routed through the shared Run/Workflow clients; external qualification remains open. |
+| `smb_ls`, `smb_shares` | Complete typed V2 operations | `smb`; CLI, API, TUI and GUI proposal/approval/run parity. |
+| `ssh_cmd` | Complete typed V2 operation | `ssh`; CLI, API, TUI and GUI proposal/approval/run parity. |
+| `wmi_exec` | Complete typed V2 operation | `wmi`; CLI, API, TUI and GUI proposal/approval/run parity. |
 
 Current session-provider coverage and remaining integration work:
 
 | Catalog IDs | Current V2 status | Active implementation work |
 | --- | --- | --- |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Fixed V2 operations exist under `session.msf.*`. | Complete all session operations, client flows, lifecycle and evidence parity. |
-| `smb_ls`, `smb_shares` | Fixed V2 operations exist under `session.smb.*`. | Complete session lifecycle and operator workflow parity. |
-| `ssh_cmd` | Plan-bound command provider is implemented. | Complete API/UI parity, cancellation evidence, and end-to-end validation. |
-| `wmi_exec` | Plan-bound command provider is implemented. | Complete API/UI parity, cancellation evidence, and end-to-end validation. |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session catalog bridge entries are not directly bound as generic catalog tools; fixed V2 operations (`session.msf.getuid`, `session.msf.hashdump`, `session.msf.sysinfo`) are provided separately by `MsfSessionCapabilityProvider`. | Separate loopback-only Metasploit session provider requires matching peer host, active scope, and exact high/critical plan approval; manual reconciliation only. |
-| `smb_ls`, `smb_shares` | SMB catalog bridge entries are not directly bound as generic catalog tools; fixed/bounded V2 operations (`session.smb.shares`, `session.smb.list`) are provided separately by `SmbSessionCapabilityProvider`. | Separate SMB session provider keeps credentials strictly in `WHAXON_SMB_PASS`, enforces share-name regex bounds, active scope, and exact high-impact approval; manual reconciliation only. |
-| `ssh_cmd`, `wmi_exec` | Typed arbitrary-command SSH and WMI operations now use V2 plans and exact approval. | Commands are preserved in immutable task inputs; current scope is rechecked at dispatch, target egress is pinned through systemd, credentials stay out of plans/argv, and output is sealed. Complete UI/API parity and end-to-end validation remain open. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Complete typed V2 operations under `session.msf.*`. | External qualification only. |
+| `smb_ls`, `smb_shares` | Complete typed V2 operations under `session.smb.*`. | External qualification only. |
+| `ssh_cmd` | Complete typed V2 operation. | External qualification only. |
+| `wmi_exec` | Complete typed V2 operation. | External qualification only. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session catalog bridge entries are not directly bound as generic catalog tools; fixed V2 operations (`session.msf.getuid`, `session.msf.hashdump`, `session.msf.sysinfo`) are provided separately by `MsfSessionCapabilityProvider`. | Separate loopback-only Metasploit session provider requires matching peer host, active scope, exact high/critical plan approval, durable session identity and recovery handling. |
+| `smb_ls`, `smb_shares` | SMB catalog bridge entries are not directly bound as generic catalog tools; fixed/bounded V2 operations (`session.smb.shares`, `session.smb.list`) are provided separately by `SmbSessionCapabilityProvider`. | Separate SMB session provider keeps credentials strictly in `WHAXON_SMB_PASS`, enforces share-name regex bounds, active scope, exact high-impact approval, durable session identity and recovery handling. |
+| `ssh_cmd`, `wmi_exec` | Typed arbitrary-command SSH and WMI operations use V2 plans and exact approval across clients. | Commands are preserved in immutable task inputs; current scope is rechecked at dispatch, target egress is pinned through systemd, credentials stay out of plans/argv, and output is sealed. External qualification remains separate. |
 
 These are release-surface dispositions, not authorization to perform legacy
 execution. Legacy compatibility gates and CLI `--legacy` selection remain
@@ -289,9 +305,9 @@ execution evidence; deployment-host readiness remains unverified.
 | Client surface | V2 path | Existing legacy path | Durable owner / relevant evidence |
 | --- | --- | --- | --- |
 | CLI workflow | `whaxon run`, default `whaxon ai`, default `whaxon recon`, and `whaxon workflow` use shared `Core` workflow/proposal/approval/provider services; `recon --engine v2 --plan-id` submits a durable request for an approved fixed recon plan | `run --legacy`, `ai --legacy`/resume, and `recon --legacy` are retired before dispatch; bare `validate` and `retest` do not send requests, while explicit mission/plan flags may create inert V2 proposals from eligible V2 evidence; `whaxon msf` is inspection only | Default recon saves a reviewable plan from ready fixed providers and does not approve or dispatch. Explicit checks fail as a unit if unsupported or unavailable. V2 lifecycle records use `JobStore`/`WorkflowRunQueue`; see `test_run_cmd_v2_bridge.py`, `test_ai_cli_legacy_retired.py`, `test_recon_v2_cli.py`, `test_v2_finding_cli_aliases.py`, and `test_workflow_run_requests.py`. |
-| HTTP API and web clients | `/api/v2/ai/proposals`, `/api/v2/workflow-proposals`, workflow lifecycle APIs and V2 AI, Findings, BAS, Retest and Approvals clients use shared Core services | `POST /api/run`, `POST /api/ai/run`, `POST /api/ai/runs/<id>/answer`, `POST /api/validate/<job_id>/<seq>`, and `POST /api/retest/<job_id>/<seq>` are retired compatibility endpoints (HTTP 410); `/api/msf/run`, session commands, port-forward creation, and legacy human resolution remain separately scoped | The retired tool/AI/validation/retest endpoints return 410 and do not dispatch or mutate findings. The human-resolution route returns 409 for all requests without looking up or mutating findings. Metasploit module launch, session execution, and port-forward creation are hard-disabled regardless of stale `WHAXON_LEGACY_MSF_EXECUTION_ENABLED`; inspection and port-forward cleanup remain separately scoped. V2 clients use shared workflow services; proposal creation, exact approval, and durable submission remain separate steps. |
+| HTTP API and web clients | `/api/v2/ai/proposals`, `/api/v2/workflow-proposals`, workflow lifecycle APIs and V2 AI, Findings, BAS, Retest and Approvals clients use shared Core services | `POST /api/run`, `POST /api/ai/run`, `POST /api/ai/runs/<id>/answer`, `POST /api/validate/<job_id>/<seq>`, and `POST /api/retest/<job_id>/<seq>` are retired compatibility endpoints (HTTP 410). MSF module/session compatibility routes remain retired; port-forward creation/list/removal and pivot detection now create typed V2 plans. | Retired compatibility endpoints do not dispatch or mutate findings. V2 MSF network handlers do not execute RPC or grant approval; they create provider-bound plans for separate review, approval and durable submission. Full API/client parity and external qualification remain open. |
 | Headless service | `whaxon serve` plus `whaxon workflow plan serve-requests` | Legacy worker and event-driven Automator execution are retired; V2 follow-ups are compiled from sealed workflow evidence | V2 worker claims durable requests; see `test_workflow_continuous_worker.py`, E5 systemd and Docker tests. Legacy `jobs drain` is retired even with `WHAXON_LEGACY_QUEUE_DRAIN_ENABLED=true`. `Automator` remains only as the persisted V2-origin fence; `Core.propose_workflow_followups` is the sole follow-up planner. |
-| Native desktop and terminal | `whaxon-gui` embeds `/ui-v2`; TUI workflow screen and catalog Run-to-plan handoff use shared V2 workflow services | The older `interfaces/gui/main_window.py` retains direct `Core.runner` code, but its hard-disabled gate cannot be reopened by `WHAXON_LEGACY_GUI_EXECUTION_ENABLED`; no TUI catalog legacy action remains | The legacy gate has explicit default-deny coverage. Desktop destination/root-route behavior is covered by `test_gui_entrypoint.py`; see also `test_tui_main.py`. Clean-wheel desktop launch and broader UI acceptance remain open. |
+| Native desktop and terminal | `whaxon-gui` embeds `/ui-v2`; TUI workflow screen, catalog Run handoff and the desktop widget use shared V2 workflow services | `interfaces/gui/main_window.py` now creates provider-bound plans and durable run requests; no direct `Core.runner` execution remains | Clean-wheel desktop launch and broader UI acceptance remain open. |
 
 ### Consequential HTTP route ownership
 
@@ -378,7 +394,7 @@ test family remain authoritative for side effects and access-control limits.
 | `GET` | `/api/history` | `list_history` | Legacy job history |
 | `POST` | `/api/import/burp` | `import_burp` | Legacy imported finding/evidence store |
 | `GET` | `/api/jobs/<job_id>` | `get_job` | Legacy JobStore, evidence and job registry |
-| `POST` | `/api/jobs/<job_id>/cancel` | `cancel_job` | Legacy JobStore, evidence and job registry |
+| `POST` | `/api/jobs/<job_id>/cancel` | `cancel_job` | Retired HTTP 410; durable V2 run-request cancellation only |
 | `GET` | `/api/jobs/<job_id>/evidence` | `list_evidence` | Legacy JobStore, evidence and job registry |
 | `POST` | `/api/jobs/<job_id>/evidence` | `add_evidence` | Legacy JobStore, evidence and job registry |
 | `DELETE` | `/api/jobs/<job_id>/evidence/<int:seq>` | `delete_evidence` | Legacy JobStore, evidence and job registry |
@@ -396,11 +412,11 @@ test family remain authoritative for side effects and access-control limits.
 | `GET` | `/api/msf/sessions` | `msf_sessions` | Legacy Metasploit RPC/session service |
 | `GET` | `/api/msf/sessions/<session_id>` | `msf_session_info` | Legacy Metasploit RPC/session service |
 | `POST` | `/api/msf/sessions/<session_id>/exec` | `msf_session_exec` | Legacy Metasploit RPC/session service |
-| `DELETE` | `/api/msf/sessions/<session_id>/portfwd` | `pf_del` | Legacy Metasploit RPC/session service |
-| `GET` | `/api/msf/sessions/<session_id>/portfwd` | `pf_list` | Legacy Metasploit RPC/session service |
-| `POST` | `/api/msf/sessions/<session_id>/portfwd` | `pf_add` | Legacy Metasploit RPC/session service |
+| `DELETE` | `/api/msf/sessions/<session_id>/portfwd` | `pf_del` | Typed MSF Engine V2 proposal; approval and durable run request required |
+| `GET` | `/api/msf/sessions/<session_id>/portfwd` | `pf_list` | Typed MSF Engine V2 proposal; approval and durable run request required |
+| `POST` | `/api/msf/sessions/<session_id>/portfwd` | `pf_add` | Typed MSF Engine V2 proposal; approval and durable run request required |
 | `GET` | `/api/msf/status` | `msf_status` | Legacy Metasploit RPC/session service |
-| `GET` | `/api/pivot/candidates` | `api_pivot_candidates` | Legacy pivot/session graph |
+| `GET` | `/api/pivot/candidates` | `api_pivot_candidates` | Typed MSF Engine V2 pivot proposal; approval and durable run request required |
 | `GET` | `/api/pivot/graph` | `api_pivot_graph` | Legacy pivot/session graph |
 | `GET` | `/api/pivot/sessions/<session_id>/chain` | `api_pivot_chain` | Legacy pivot/session graph |
 | `GET` | `/api/report` | `api_report` | Legacy report, finding or loot view |
@@ -475,6 +491,7 @@ test family remain authoritative for side effects and access-control limits.
 | `POST` | `/api/v2/workflows/<plan_id>/reconcile` | `workflow_v2_reconcile` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/workflows/<plan_id>/attempts/<attempt_id>/recover-provider-result` | `workflow_v2_recover_provider_result` | Exact attempt-scoped recovery from a sealed durable provider job |
 | `GET` | `/api/v2/workflows/<plan_id>/reconciliation` | `workflow_v2_reconciliation` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/provider-effects/reconciliation` | `provider_effects_v2_reconciliation` | Read-only provider-effect ledger; includes missing jobs, lost leases, in-flight effects and operator resolutions; automatic replay is always disabled |
 | `GET` | `/api/v2/workflows/<plan_id>/resources` | `workflow_v2_resources` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/workflows/<plan_id>/run` | `workflow_v2_run` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/workflows/attempts/<attempt_id>/cost` | `workflow_v2_attempt_cost` | Core workflow registry, stores and lifecycle services |
@@ -498,7 +515,7 @@ test family remain authoritative for side effects and access-control limits.
 | V2 capability and lifecycle | `GET /api/v2/capabilities`, `/providers`, `/providers/portfolio-audit`; `POST /api/v2/workflows`; `POST /api/v2/workflows/<plan_id>/run`; `POST /api/v2/workflow-runs/<request_id>/cancel` | Core capability registry, workflow contracts, approvals and durable request queue. A run submission is persisted work, not a success result. | Shared Core path; see `test_server_workflow_v2.py`, `test_workflow_run_requests.py`, and `test_workflow.py`. |
 | Retired web tool and AI compatibility routes | `POST /api/run`, `POST /api/ai/run`, `POST /api/ai/runs/<run_id>/answer` | Each returns HTTP 410 without dispatch, approval, answer persistence, or resume; request-shape and relevant scope checks remain fail-closed before retirement responses. | No separate web execution authority remains on these routes. V2 proposal, approval, and durable submission are separate; see `test_server.py`, `test_server_ai.py`, and V2 workflow tests. |
 | Legacy Metasploit | `POST /api/msf/run`; `POST /api/msf/sessions/<session_id>/exec` | Execution gate is hard-disabled, independent of environment flags; no module/session command dispatch occurs. | Legacy route inventory only; no V2 task/attempt lifecycle. |
-| Metasploit pivot forwarding | `GET`, `POST`, and `DELETE /api/msf/sessions/<session_id>/portfwd` | GET inspects; POST creation is hard-disabled regardless of environment flags; DELETE remains a scoped cleanup operation. | Network/pivot operations remain outside V2 task ownership. See `test_server_portfwd.py` and scope-denial cases in `test_server.py`. |
+| Metasploit pivot forwarding | `GET`, `POST`, and `DELETE /api/msf/sessions/<session_id>/portfwd` | All three routes create typed `session.msf.portfwd.*` plans; no Flask handler executes RPC or grants approval. | Network/pivot operations are owned by the V2 provider, durable task lifecycle and reconciliation. External qualification remains open. |
 | Verification and human resolution | `POST /api/validate/<job_id>/<seq>`; `POST /api/retest/<job_id>/<seq>`; `POST /api/approvals/<job_id>/<seq>/resolve` | Validation/retest endpoints return HTTP 410 without replay or mutation. Human resolution now returns HTTP 409 for all jobs, before lookup or mutation. | V2 proposal/workflow paths remain scheduler-owned. Route evidence includes the CLI alias tests, the route no-replay tests, and `test_human_resolution_route_is_retired_for_all_findings`. |
 | V2 authoring scope preview | `POST /api/v2/scope/check` | Uses the selected capability's target policy for authoring feedback; passive DNS requires a hostname and DNS-query scope. This preview does not authorize or dispatch a task. | Core scheduler and the supervised DNS child recheck current scope before execution. |
 | Scope policy | `GET`, `POST /api/scope`; `POST /api/scope/check`; `POST /api/scope/override` | Scope POST persists rules and requires explicit confirmation to disable enforcement. Scope check evaluates a target. Override only writes a legacy audit-style record; it does not authorize dispatch. | Scope configuration feeds shared Core checks, but the legacy override record is not a V2 approval. See `test_web_scope.py`, `test_scope_failclosed.py`, and `test_server.py`. |
@@ -661,12 +678,13 @@ runner and service callsite guards.
 
 ## Migration constraint
 
-Do not redirect `/api/run`, `/api/ai/run`, CLI tool/session execution, recon, or
-retest in bulk. The Run and AI Gate pages now hand off to persisted V2 plans;
-the legacy HTTP routes remain for older clients, CLI AI still uses separate
-legacy run records, and recon retains its dedicated service. Each migration
-needs an explicit capability mapping and parity before retiring the legacy
-caller. UI-10 and broader E6 acceptance remain open.
+Direct web, GUI and AI execution authority is retired for the migrated slices.
+`/api/run`, `/api/ai/run`, `/api/msf/run`, direct MSF session execution and the
+legacy job-cancel endpoint refuse with compatibility errors. New work must use
+typed provider-bound plans, explicit approval and durable workflow requests.
+Remaining catalog, recon and adapter parity gaps still require their own typed
+capability mappings and qualification; UI-10 and broader E6 acceptance remain
+open.
 
 ## AI-to-V2 proposal boundary
 
@@ -707,12 +725,11 @@ plans still require review, approval, and separate run submission.
 ## Cancellation ownership boundary — 2026-11-11
 
 `GET /api/jobs/active` now marks each row with its durable Engine V2 ownership.
-V2 UI emergency-halt controls must cancel legacy rows through
-`POST /api/jobs/<job_id>/cancel` and V2 runs through
-`POST /api/v2/workflow-runs/<request_id>/cancel`. The legacy job-cancel route
-rejects a marked V2 execution job with HTTP 409, so a client cannot bypass the
-workflow plan's persisted stop barrier. Durable cancellation records a request
-to stop; it does not prove that an already-dispatched external effect stopped.
+All execution cancellation uses
+`POST /api/v2/workflow-runs/<request_id>/cancel`; the legacy job-cancel route is
+retired with HTTP 410, so a client cannot bypass the workflow plan's persisted
+stop barrier. Durable cancellation records a request to stop; it does not prove
+that an already-dispatched external effect stopped.
 The V2 request and its task outcomes may require reconciliation. This boundary
 covers cancellation ownership; it does not migrate the remaining legacy
 execution routes listed above.

@@ -15,7 +15,7 @@ approved, dispatched, and reported in the current source tree. A row marked
 | Web retired tool/AI routes | `interfaces/web/server.py` | No new target-task state | HTTP 410; no dispatch/resume | `retired` | `test_server_ai.py`, `test_server.py` |
 | TUI workflow screen | `interfaces/tui/screens/workflows.py` | Shared workflow stores | Uses proposal/approval/request services | `partial`: UI-03 acceptance remains open | `test_tui_workflows.py` |
 | GUI entrypoint | `interfaces/gui/app.py` | Embedded `/ui-v2` | Uses web workflow boundary | `migrated` at entrypoint; legacy module remains compatibility-only | `test_gui_entrypoint.py` |
-| Legacy Metasploit/session paths | `interfaces/web/server.py`, `core/session_v2.py`, `core/runner.py` | Legacy stores and session state | Separately gated legacy integration | `open`: not admitted to V2 solo release | `test_engine_v2_legacy_callsite_inventory.py`, `test_server_msf.py` |
+| Legacy Metasploit/session paths | `interfaces/web/server.py`, `core/session_v2.py`, `core/msf_rpc_v2.py`, `core/msf_network_v2.py` | Legacy stores and session state | Supported MSF operations are typed V2 proposals/providers; arbitrary legacy compatibility execution remains retired | `supported surface migrated`; external qualification is separate | source inventory and provider binding checks |
 | Legacy direct runner callers | CLI/GUI compatibility modules | Legacy JobStore state | Explicit flags/gates only | `open`: caller migration is incomplete | `test_engine_v2_legacy_callsite_inventory.py` |
 
 ## Capability admission versus execution

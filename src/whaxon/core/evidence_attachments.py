@@ -102,3 +102,38 @@ def store_evidence_attachment(
         if destination is not None:
             destination.unlink(missing_ok=True)
         raise
+
+
+def validate_evidence_attachment(data_dir: Path, relative_path: str) -> Path | None:
+    """Validate an attachment path and return it, without mutating storage."""
+    if not isinstance(relative_path, str) or not relative_path or "\x00" in relative_path:
+        raise ValueError("evidence path must be a non-empty relative string")
+    root = data_dir.resolve(strict=True)
+    candidate = root / relative_path
+    try:
+        candidate.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("evidence path escapes the data directory") from exc
+    current = candidate.parent
+    while current != root:
+        if current.is_symlink():
+            raise ValueError("symlinked evidence path is not supported")
+        current = current.parent
+    if candidate.is_symlink():
+        raise ValueError("symlinked evidence path is not supported")
+    try:
+        info = candidate.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("evidence attachment must be a regular file")
+    return candidate
+
+
+def remove_evidence_attachment(data_dir: Path, relative_path: str) -> bool:
+    """Remove one stored attachment without following a symlink."""
+    candidate = validate_evidence_attachment(data_dir, relative_path)
+    if candidate is None:
+        return True
+    os.unlink(candidate)
+    return True

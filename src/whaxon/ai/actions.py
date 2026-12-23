@@ -30,6 +30,8 @@ class Action:
     ai_source: str = ""
     proposed_phase: str | None = None
     session_id: str | None = None
+    capability_id: str | None = None
+    inputs: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -42,6 +44,8 @@ class Action:
             "ai_source": self.ai_source,
             "proposed_phase": self.proposed_phase,
             "session_id": self.session_id,
+            "capability_id": self.capability_id,
+            "inputs": self.inputs,
         }
 
     @classmethod
@@ -50,6 +54,30 @@ class Action:
                  ai_source: str = "") -> Action:
         return cls(kind="run_tool", tool_id=tool_id, target=target,
                    extra_args=extra_args, rationale=rationale,
+                   confidence=confidence, ai_source=ai_source)
+
+    @classmethod
+    def propose_tool(cls, tool_id: str, target: str, extra_args: str = "",
+                     rationale: str = "", confidence: float = 0.0,
+                     ai_source: str = "") -> Action:
+        """Create a V2 tool proposal.
+
+        ``run_tool`` remains as a wire-format compatibility constructor for
+        older planner payloads. New planners should use this name to make the
+        non-executable, approval-boundary semantics explicit.
+        """
+        return cls.run_tool(
+            tool_id, target, extra_args=extra_args, rationale=rationale,
+            confidence=confidence, ai_source=ai_source,
+        )
+
+    @classmethod
+    def propose_capability(cls, capability_id: str, target: str,
+                           inputs: dict[str, Any] | None = None,
+                           rationale: str = "", confidence: float = 0.0,
+                           ai_source: str = "") -> "Action":
+        return cls(kind="run_tool", tool_id=None, capability_id=capability_id,
+                   target=target, inputs=dict(inputs or {}), rationale=rationale,
                    confidence=confidence, ai_source=ai_source)
 
     @classmethod
@@ -67,6 +95,26 @@ class Action:
                    extra_args=extra_args, rationale=rationale,
                    confidence=confidence, ai_source=ai_source,
                    session_id=session_id)
+
+    @classmethod
+    def propose_session_tool(cls, tool_id: str, session_id: str,
+                             extra_args: str = "", rationale: str = "",
+                             confidence: float = 0.0,
+                             ai_source: str = "") -> Action:
+        """Create a V2 session proposal without implying direct execution."""
+        return cls.run_in_session(
+            tool_id, session_id, extra_args=extra_args, rationale=rationale,
+            confidence=confidence, ai_source=ai_source,
+        )
+
+    @classmethod
+    def propose_session_capability(cls, capability_id: str, session_id: str,
+                                   inputs: dict[str, Any] | None = None,
+                                   rationale: str = "", confidence: float = 0.0,
+                                   ai_source: str = "") -> "Action":
+        return cls(kind="run_tool", capability_id=capability_id,
+                   session_id=session_id, inputs=dict(inputs or {}),
+                   rationale=rationale, confidence=confidence, ai_source=ai_source)
 
     @classmethod
     def ask_human(cls, rationale: str, confidence: float = 1.0,
@@ -98,6 +146,7 @@ class ActionResult:
     summary: str = ""
     findings: list[dict[str, Any]] = field(default_factory=list)
     error: str = ""
+    pending_approval: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -107,4 +156,5 @@ class ActionResult:
             "summary": self.summary,
             "findings": self.findings,
             "error": self.error,
+            "pending_approval": self.pending_approval,
         }

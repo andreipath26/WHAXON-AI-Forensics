@@ -35,6 +35,7 @@ class Provider(ABC):
         max_steps: int,
         phase: str = "recon",
         prior_runs=None,
+        planner_context=None,
     ) -> Action:
         """Return exactly one Action for the next step.
 
@@ -73,7 +74,8 @@ class NullProvider(Provider):
 
     name = "null"
 
-    def plan_step(self, goal, history, catalog, scope_summary, step, max_steps, phase="recon", prior_runs=None):
+    def plan_step(self, goal, history, catalog, scope_summary, step, max_steps,
+                  phase="recon", prior_runs=None, planner_context=None):
         return Action.stop(
             rationale="No AI provider configured. Set WHAXON_AI_ENABLED=true "
                       "and configure a provider to enable autonomous planning.",

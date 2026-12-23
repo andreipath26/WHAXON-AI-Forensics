@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
+from typing import Protocol
 
 from .actions import Action, ActionResult
 from .agent import DEFAULT_MAX_STEPS, DEFAULT_MIN_CONFIDENCE, Agent
@@ -30,17 +31,30 @@ class ExecutorError(RuntimeError):
     pass
 
 
+class EngineV2ExecutionService(Protocol):
+    """The only execution boundary available to the AI executor.
+
+    Implementations live at the Core boundary and must create an immutable
+    WorkflowPlan. They must not execute a provider, grant approval, or enqueue
+    a run. The durable workflow scheduler owns those operations.
+    """
+
+    async def submit_action(
+        self, action: Action, *, goal: str, job_id_prefix: str, step: int,
+        phase: str,
+    ) -> ActionResult: ...
+
+
 class Executor:
     """Drives the plan/validate/run loop.
 
-    The Executor holds *callables*, not objects from core. That keeps
-    this file free of core imports and lets tests inject fakes. The
-    wiring is done at the interface layer (CLI, web route).
+    The Executor never receives a runner callable. It receives one typed V2
+    submission service. The service creates an unapproved WorkflowPlan and
+    returns a pending result; only the durable workflow scheduler can execute.
 
-    Callables expected:
+    Read-only planner callbacks remain injectable:
         catalog_lookup(tool_id) -> dict | None
         scope_check(target) -> tuple[bool, str]
-        run_tool(tool_id, target, extra_args, job_id) -> str  (job id)
         get_findings(job_id) -> list[dict]
     """
 
@@ -49,7 +63,7 @@ class Executor:
         agent: Agent,
         catalog_lookup: Callable[[str], dict | None],
         scope_check: Callable[[str], tuple[bool, str]],
-        run_tool: Callable[[str, str, str, str], Awaitable[str]],
+        execution_service: EngineV2ExecutionService,
         get_findings: Callable[[str], list[dict]],
         catalog_all: Callable[[], Iterable[dict]],
         scope_summary: Callable[[], dict],
@@ -64,14 +78,15 @@ class Executor:
         phase_set: Callable[[str], None] | None = None,
         scope_policy: str = "strict",
         session_check: Callable[[str], bool] | None = None,
-        run_in_session: Callable[[str, str, str], Awaitable[str]] | None = None,
         prior_runs_get: Callable[[str], dict] | None = None,
         on_consecutive_failures: Callable[[int], None] | None = None,
     ) -> None:
         self.agent = agent
         self.catalog_lookup = catalog_lookup
         self.scope_check = scope_check
-        self.run_tool = run_tool
+        if not hasattr(execution_service, "submit_action"):
+            raise TypeError("execution_service must expose submit_action")
+        self.execution_service = execution_service
         self.get_findings = get_findings
         self.get_job = get_job or (lambda jid: None)
         self.catalog_all = catalog_all
@@ -84,7 +99,6 @@ class Executor:
         self.phase_set = phase_set or (lambda p: None)
         self.scope_policy = scope_policy
         self.session_check = session_check or (lambda sid: True)
-        self.run_in_session = run_in_session
         self.prior_runs_get = prior_runs_get or (lambda g: {})
         self.on_consecutive_failures = on_consecutive_failures or (lambda n: None)
         self.max_consecutive_failures = 2
@@ -95,8 +109,10 @@ class Executor:
                   target_lock: str | None = None,
                   initial_history: list[ActionResult] | None = None,
                   resume_state: dict | None = None,
+                  planner_context: dict | None = None,
                   ) -> list[ActionResult]:
         """Execute the loop until stop, ask_human, budget, or error."""
+        self._current_goal = goal
         audit = self.agent.audit(goal)
         if not audit.get("feasible", False):
             return [ActionResult(
@@ -121,6 +137,7 @@ class Executor:
                 step=step,
                 phase=self.phase_get(),
                 prior_runs=self._prior_runs_for(goal),
+                planner_context=planner_context,
             )
             self.on_action(action)
 
@@ -195,6 +212,8 @@ class Executor:
             result = await self._validate_and_run(action, job_id_prefix, step, history)
             history.append(result)
             self.on_result(result)
+            if result.pending_approval:
+                return history
             if result.ok:
                 consecutive_failures = 0
                 self._persist_failures(consecutive_failures)
@@ -243,11 +262,11 @@ class Executor:
 
     async def _validate_and_run(self, action: Action, job_id_prefix: str,
                                 step: int, history) -> ActionResult:
-        if not action.tool_id:
+        if not action.tool_id and not action.capability_id:
             return ActionResult(action=action, ok=False,
-                                error="run_tool without tool_id")
-        tool = self.catalog_lookup(action.tool_id)
-        if tool is None:
+                                error="typed proposal without tool_id or capability_id")
+        tool = self.catalog_lookup(action.tool_id) if action.tool_id else None
+        if action.tool_id and tool is None:
             return ActionResult(action=action, ok=False,
                                 error=f"tool not in catalog: {action.tool_id}")
         # Session path: target is None, session_id is set.
@@ -257,15 +276,12 @@ class Executor:
                     action=action, ok=False,
                     error="session action must not also set target",
                 )
-            if (tool.get("transport") or "cli") != "msf_session":
+            if tool is not None and (tool.get("transport") or "cli") not in {
+                "msf_session", "ssh", "smb", "wmi", "msf_rpc_loopback",
+            }:
                 return ActionResult(
                     action=action, ok=False,
                     error=f"tool {action.tool_id} is not session-scoped",
-                )
-            if self.run_in_session is None:
-                return ActionResult(
-                    action=action, ok=False,
-                    error="executor has no run_in_session callable",
                 )
             if not self.session_check(action.session_id):
                 return ActionResult(
@@ -277,42 +293,12 @@ class Executor:
                     action=action, ok=False,
                     error="repeated session action; already run successfully",
                 )
-            # Re-check session liveness immediately before running — a
-            # session may have closed between the proposal and this step.
-            if not self.session_check(action.session_id):
-                return ActionResult(
-                    action=action, ok=False,
-                    error=f"session {action.session_id} closed before execution",
-                )
-            # Re-check session liveness immediately before running — a
-            # session may have closed between the proposal and this step.
-            if not self.session_check(action.session_id):
-                return ActionResult(
-                    action=action, ok=False,
-                    error=f"session {action.session_id} closed before execution",
-                )
-            job_id = f"{job_id_prefix}-{step}-{action.tool_id}"
-            try:
-                real_job_id = await self.run_in_session(
-                    action.tool_id, action.session_id, job_id,
-                )
-            except Exception as e:
-                return ActionResult(
-                    action=action, ok=False,
-                    error=f"run_in_session raised: {e!r}",
-                )
-            try:
-                findings = self.get_findings(real_job_id) or []
-            except Exception:
-                findings = []
-            job = self.get_job(real_job_id) or {}
-            ec = job.get("exit_code")
-            ok = (ec in (None, 0))
-            return ActionResult(
-                action=action, ok=ok, job_id=real_job_id,
-                summary=f"{action.tool_id} ran in session {action.session_id}",
-                error="" if ok else f"tool exited {ec}",
-                findings=findings,
+            # Session actions are submitted as typed V2 proposals. The
+            # scheduler, not this planner loop, owns session authorization and
+            # transport execution.
+            return await self.execution_service.submit_action(
+                action, goal=self._current_goal, job_id_prefix=job_id_prefix, step=step,
+                phase=self.phase_get() or "",
             )
         if not action.target:
             return ActionResult(action=action, ok=False,
@@ -354,26 +340,7 @@ class Executor:
                 action=action, ok=False,
                 error='repeated action; already run successfully',
             )
-        job_id = f"{job_id_prefix}-{step}-{action.tool_id}"
-        try:
-            real_job_id = await self.run_tool(action.tool_id, action.target,
-                                              action.extra_args or "", job_id,
-                                              phase=(self.phase_get() or "") if self.phase_get is not None else "")  # type: ignore[call-arg]
-        except Exception as e:
-            return ActionResult(action=action, ok=False,
-                                error=f"run_tool raised: {e!r}")
-        try:
-            findings = self.get_findings(real_job_id) or []
-        except Exception:
-            findings = []
-        job = self.get_job(real_job_id) or {}
-        ec = job.get("exit_code")
-        ok = (ec in (None, 0))
-        return ActionResult(
-            action=action,
-            ok=ok,
-            job_id=real_job_id,
-            summary=f"{action.tool_id} ran against {action.target}",
-            error="" if ok else f"tool exited {ec}",
-            findings=findings,
+        return await self.execution_service.submit_action(
+            action, goal=self._current_goal, job_id_prefix=job_id_prefix, step=step,
+            phase=self.phase_get() or "",
         )

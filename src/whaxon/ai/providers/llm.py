@@ -107,7 +107,8 @@ class LLMProvider(Provider):
 
     def plan_step(self, goal, history, catalog, scope_summary, step,
                   max_steps, phase="recon", prior_runs=None,
-                  authorization_context=None, workflow_task=None):
+                  authorization_context=None, workflow_task=None,
+                  planner_context=None):
         if authorization_context is None and workflow_task is not None:
             authorization_context = getattr(
                 workflow_task, "_provider_authorization_context", None,
@@ -121,6 +122,7 @@ class LLMProvider(Provider):
             "MAX_STEPS": max_steps,
             "PHASE": phase,
             "PRIOR_RUNS": prior_runs or {},
+            "PLANNER_CONTEXT": planner_context or {},
             "PHASE_RULES": (
                 "To propose moving to a new kill-chain phase, emit an "
                 "ask_human Action with proposed_phase set to one of: "
@@ -206,25 +208,41 @@ class LLMProvider(Provider):
                                     ai_source=self.name)
         if kind == "run_tool":
             tool_id = obj.get("tool_id")
+            capability_id = obj.get("capability_id")
+            inputs = obj.get("inputs") or {}
             target = obj.get("target")
             extra = obj.get("extra_args") or ""
-            if not isinstance(tool_id, str) or not tool_id.strip():
+            if (not isinstance(tool_id, str) or not tool_id.strip()) and not isinstance(capability_id, str):
                 return Action.ask_human(
-                    rationale="model produced run_tool without tool_id",
+                    rationale="model produced a typed action without tool_id or capability_id",
                     ai_source=self.name)
-            if not isinstance(target, str) or not target.strip():
+            session_id = obj.get("session_id")
+            if not isinstance(target, str):
+                target = ""
+            if not target.strip() and not isinstance(session_id, str):
                 return Action.ask_human(
-                    rationale="model produced run_tool without target",
+                    rationale="model produced an action without target or session_id",
                     ai_source=self.name)
             if not isinstance(extra, str):
                 extra = ""
+            if capability_id is not None and (
+                not isinstance(capability_id, str) or not capability_id.strip()
+                or not isinstance(inputs, dict)
+            ):
+                return Action.ask_human(
+                    rationale="model produced an invalid typed capability proposal",
+                    ai_source=self.name)
             if "{" in extra or "}" in extra:
                 extra = ""
-            return Action.run_tool(tool_id.strip(), target.strip(),
+            action = Action.run_tool((tool_id or "").strip(), target.strip(),
                                    extra_args=extra.strip()[:200],
                                    rationale=rationale,
                                    confidence=confidence,
                                    ai_source=self.name)
+            return Action(
+                **{**action.to_dict(), "capability_id": capability_id,
+                   "inputs": inputs, "session_id": session_id},
+            )
         return Action.ask_human(
             rationale="model produced unknown kind %r" % (kind,),
             ai_source=self.name)

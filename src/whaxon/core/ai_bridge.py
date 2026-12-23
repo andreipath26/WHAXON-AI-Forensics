@@ -5,15 +5,16 @@ Everything else in core and all of adapters stays clean; the
 boundary test whitelists this file explicitly.
 
 Responsibility: build a fully-wired Executor from a Core instance,
-binding the six callables the executor needs to real Core methods.
+binding read-only planner callbacks and one Engine V2 proposal service.
 """
 from __future__ import annotations
 
 import hashlib
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from whaxon.ai import Agent, Executor, ExecutorLimits, Provider
+from whaxon.ai.context import PlannerContext
 from whaxon.ai.phases import filter_catalog as _filter_catalog_by_phase
 from whaxon.ai.provider import NullProvider
 from whaxon.ai.scope_policy import read_policy as read_scope_policy
@@ -33,6 +34,7 @@ def propose_v2_workflow_plan(
     step: int = 1,
     phase: str = "recon",
     principal_id: str | None = None,
+    planner_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Turn one AI action into a reviewable, provider-pinned V2 plan.
 
@@ -182,6 +184,40 @@ def propose_v2_workflow_plan(
             "target_types": list(manifest.target_types),
             "inputs": "fixed provider defaults only; no caller-supplied arguments",
         })
+    # Expose every selected, installed typed capability to the planner.  The
+    # provider contract, schema and approval gate remain authoritative; the
+    # AI layer must not silently collapse the portfolio to the old fixed-tool
+    # subset.
+    seen_capabilities = {str(item.get("capability_id")) for item in catalog}
+    for readiness in core.capability_inventory():
+        if not isinstance(readiness, dict) or readiness.get("selected_for_execution") is not True:
+            continue
+        capability_id = str(readiness.get("capability_id") or "")
+        if not capability_id or capability_id in seen_capabilities:
+            continue
+        try:
+            manifest = core.providers.manifest_for(capability_id)
+            if any(readiness.get(key) is not True for key in ("installed", "executable")):
+                continue
+            probe = WorkflowTask(
+                id="ai-preview", capability_id=capability_id, target=target,
+                inputs={}, permissions=manifest.permissions, impact=manifest.impact,
+                timeout_s=manifest.timeout_s,
+            )
+            core.providers.resolve_task(probe, require_installed=True)
+        except (LookupError, ValueError, TypeError, RuntimeError):
+            continue
+        candidates[capability_id] = manifest
+        catalog.append({
+            "id": capability_id,
+            "name": capability_id,
+            "category": "typed-capability",
+            "capability_id": capability_id,
+            "impact": manifest.impact,
+            "target_types": list(manifest.target_types),
+            "input_schema": manifest.input_schema,
+        })
+        seen_capabilities.add(capability_id)
     if not catalog:
         return {
             "status": "blocked",
@@ -225,6 +261,7 @@ def propose_v2_workflow_plan(
         },
         step=step,
         phase=phase,
+        planner_context=planner_context or {},
     )
     if action.kind != "run_tool":
         return {
@@ -235,7 +272,14 @@ def propose_v2_workflow_plan(
             "execution_submitted": False,
             "approval_granted": False,
         }
-    selected_manifest = candidates.get(action.tool_id or "")
+    selected_manifest = None
+    if action.capability_id:
+        try:
+            selected_manifest = core.providers.manifest_for(action.capability_id)
+        except (LookupError, ValueError, TypeError, RuntimeError):
+            selected_manifest = None
+    if selected_manifest is None:
+        selected_manifest = candidates.get(action.tool_id or "")
     if selected_manifest is None:
         return {
             "status": "blocked", "action": action.to_dict(),
@@ -289,7 +333,7 @@ def propose_v2_workflow_plan(
         id=task_id,
         capability_id=selected_manifest.capability_id,
         target=target,
-        inputs={},
+        inputs=dict(action.inputs or {}),
         permissions=selected_manifest.permissions,
         impact=selected_manifest.impact,
         timeout_s=selected_manifest.timeout_s,
@@ -313,6 +357,7 @@ def propose_v2_workflow_plan(
             "mission_id": mission_id, "goal": goal, "target": target,
             "history": history, "step": step,
             "reviewed_lessons": reviewed_lessons,
+            "planner_context": planner_context or {},
         }, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
         allow_nan=False,
     ).encode("utf-8")).hexdigest()
@@ -334,8 +379,12 @@ def propose_v2_workflow_plan(
                     for item in lesson.get("source_refs", [])
                     if isinstance(item, dict)
                     and set(item) == {"record_type", "record_id", "record_digest"}
-                }.items())[:24]
-            ),
+                }.items())[:12]
+            ) + tuple(
+                reference for reference in (planner_context or {}).get("evidence_citations", [])
+                if isinstance(reference, dict)
+                and set(reference) == {"record_type", "record_id", "record_digest"}
+            )[:12],
         )
     except (TypeError, ValueError) as exc:
         return {
@@ -420,6 +469,21 @@ def _compact_sealed_findings(
                 "source": str(item.get("source") or "")[:64],
                 "data": compact_data,
             }
+            finding_job = str(item.get("job_id") or attempt.get("job_id") or "")
+            finding_seq = item.get("seq")
+            if finding_job and isinstance(finding_seq, int):
+                record = {
+                    "job_id": finding_job, "seq": finding_seq,
+                    "kind": entry["kind"], "data": compact_data,
+                }
+                entry["citations"] = [{
+                    "record_type": "finding",
+                    "record_id": f"{finding_job}:{finding_seq}",
+                    "record_digest": hashlib.sha256(json.dumps(
+                        record, sort_keys=True, separators=(",", ":"),
+                        ensure_ascii=False, allow_nan=False,
+                    ).encode("utf-8")).hexdigest(),
+                }]
             raw_line = item.get("raw_line")
             if isinstance(raw_line, str) and raw_line.strip():
                 entry["raw_line"] = raw_line.strip()[:160]
@@ -527,6 +591,7 @@ def _supervised_history_from_steps(
                 "target": target,
             },
             "findings": list(item.get("findings_summary") or []),
+            "evidence_citations": list(item.get("evidence_citations") or []),
         }
         # Guarantee each history entry stays well within the 4096-byte guard.
         while len(json.dumps(entry, ensure_ascii=False, allow_nan=False)) > 3600:
@@ -635,6 +700,9 @@ def start_supervised_ai_session(
     suffix = uuid.uuid4().hex[:10]
     session_id = f"sup-{suffix}"
     step_plan_id = plan_id or f"sup-plan-{suffix}-s1"
+    planner = PlannerContext(
+        mission_id=mission_id, goal=goal, target=target, phase="recon",
+    )
     proposal = propose_v2_workflow_plan(
         core,
         mission_id=mission_id,
@@ -646,6 +714,7 @@ def start_supervised_ai_session(
         step=1,
         phase="recon",
         principal_id=principal_id,
+        planner_context=planner.planner_payload(),
     )
 
     now = time.time()
@@ -669,6 +738,7 @@ def start_supervised_ai_session(
             "sealed_evidence_verified": False,
             "finding_count": 0,
             "findings_summary": [],
+            "evidence_citations": [],
         }
         session_state: dict[str, Any] = {
             "session_id": session_id,
@@ -686,6 +756,7 @@ def start_supervised_ai_session(
             "stop_reason": None,
             "created_at": now,
             "updated_at": now,
+            "planner_context": planner.to_dict(),
         }
         core.store.update_mission_metadata(
             mission_id, {"supervised_ai_session": session_state},
@@ -859,6 +930,11 @@ def advance_supervised_ai_session(
         raise ValueError(f"no supervised AI session for mission: {mission_id}")
 
     session = dict(raw_session)
+    planner = PlannerContext.from_dict(
+        session.get("planner_context") or {}, mission_id=mission_id,
+        goal=str(session.get("goal") or ""), target=str(session.get("target") or ""),
+        phase=str(session.get("phase") or "recon"),
+    )
     steps: list[dict[str, Any]] = [
         dict(s) for s in (session.get("steps") or []) if isinstance(s, dict)
     ]
@@ -963,6 +1039,19 @@ def advance_supervised_ai_session(
                 step_rec["sealed_evidence_verified"] = True
                 step_rec["finding_count"] = plan_state["finding_count"]
                 step_rec["findings_summary"] = plan_state["findings_summary"]
+                citations = [
+                    ref for finding in plan_state["findings_summary"]
+                    for ref in (finding.get("citations") or [])
+                    if isinstance(ref, dict)
+                ]
+                step_rec["evidence_citations"] = citations[:24]
+                planner.add_observation({
+                    "step": step_rec.get("step"),
+                    "plan_id": awaiting_plan_id,
+                    "capability_id": step_rec.get("capability_id"),
+                    "findings": plan_state["findings_summary"],
+                    "citations": citations[:24],
+                })
                 break
         session["awaiting_plan_id"] = None
 
@@ -971,6 +1060,9 @@ def advance_supervised_ai_session(
     max_steps = int(session.get("max_steps") or 6)
     history = _supervised_history_from_steps(steps, target)
     next_step = len(history) + 1
+    planner.next_step = next_step
+    planner.phase = str(session.get("phase") or "recon")
+    planner.replans += 1
 
     if next_step > max_steps:
         session["status"] = "completed"
@@ -1003,6 +1095,7 @@ def advance_supervised_ai_session(
         step=next_step,
         phase=str(session.get("phase") or "recon"),
         principal_id=principal_id,
+        planner_context=planner.planner_payload(),
     )
 
     p_status = proposal.get("status")
@@ -1053,13 +1146,17 @@ def advance_supervised_ai_session(
             "sealed_evidence_verified": False,
             "finding_count": 0,
             "findings_summary": [],
+            "evidence_citations": [],
         }
+        planner.proposed_capabilities.append(proposed_cap)
+        planner.proposed_capabilities = planner.proposed_capabilities[-32:]
         steps.append(step_record)
         plan_ids.append(next_plan_id)
         session["status"] = "awaiting_approval"
         session["current_step"] = next_step
         session["awaiting_plan_id"] = next_plan_id
         session["updated_at"] = now
+        session["planner_context"] = planner.to_dict()
         core.store.update_mission_metadata(
             mission_id, {"supervised_ai_session": session},
         )
@@ -1218,17 +1315,108 @@ def _scope_summary(core: Core) -> dict[str, Any]:
     return {"enabled": enabled}
 
 
-async def _run_tool(core: Core, tool_id: str, target: str,
-                    extra_args: str, job_id: str,
-                    phase: str = "") -> str:
-    return await core.runner.run_tool(
-        tool_id=tool_id,
-        target=target,
-        job_id=job_id,
-        extra_args=extra_args,
-        allow_out_of_scope=False,
-        phase=phase,
-    )
+@dataclass
+class _V2AIExecutionService:
+    """Translate AI actions into unapproved Engine V2 workflow plans.
+
+    This is deliberately a proposal service, not a runner adapter. It never
+    calls ToolRunner, grants approval, or starts a workflow. The normal V2
+    approval and durable-run-request lifecycle remains the only execution path.
+    """
+
+    core: Core
+    mission_id: str
+
+    async def submit_action(self, action, *, goal: str, job_id_prefix: str,
+                            step: int, phase: str):
+        import uuid
+        from whaxon.ai.actions import ActionResult
+        from .workflow import WorkflowPlan, WorkflowTask
+        from .workflow_proposals import propose_tool_workflow_plan
+
+        if action.session_id:
+            session_capabilities = {
+                "msf_sysinfo": "session.msf.sysinfo",
+                "msf_getuid": "session.msf.getuid",
+                "msf_hashdump": "session.msf.hashdump",
+            }
+            capability_id = action.capability_id or session_capabilities.get(action.tool_id or "")
+            if capability_id is None:
+                return ActionResult(
+                    action=action, ok=False,
+                    summary="Engine V2 rejected the session proposal",
+                    error=f"no typed Engine V2 provider for {action.tool_id!r}",
+                )
+            try:
+                target = ""
+                if str(action.session_id).startswith("msf:") or str(action.session_id).isdigit():
+                    sessions = self.core.msf.sessions()
+                    info = sessions.get(str(action.session_id).removeprefix("msf:")) if isinstance(sessions, dict) else None
+                    if not isinstance(info, dict):
+                        raise ValueError(f"Metasploit session {action.session_id} is not available")
+                    target = str(info.get("target_host") or info.get("session_host")
+                                 or info.get("tunnel_peer") or info.get("peer_host") or "").strip()
+                else:
+                    raw = str(action.session_id).split(":", 1)[-1]
+                    authority = raw.rsplit("@", 1)[-1]
+                    target = authority.rsplit(":", 1)[0] if authority.count(":") == 1 and authority.rsplit(":", 1)[-1].isdigit() else authority
+                if not target:
+                    raise ValueError("session has no verifiable peer host")
+                from .workflow_proposals import propose_capability_workflow_plan
+                plan_id = f"{job_id_prefix}-v2-{step}-{uuid.uuid4().hex[:12]}"
+                proposal = propose_capability_workflow_plan(
+                    self.core, mission_id=self.mission_id,
+                    plan_id=plan_id,
+                    capability_id=capability_id, target=target,
+                    inputs={**dict(action.inputs or {}), "session_id": str(action.session_id)},
+                )
+                if proposal.get("status") != "proposed":
+                    raise ValueError(str(proposal.get("reason") or "session capability rejected"))
+                plan = WorkflowPlan.from_dict(proposal["plan"])
+            except (LookupError, TypeError, ValueError, RuntimeError) as exc:
+                return ActionResult(
+                    action=action, ok=False,
+                    summary="Engine V2 rejected the session proposal",
+                    error=f"typed session provider preflight failed: {exc}",
+                )
+            self.core.save_workflow_plan(plan_id, plan)
+            return ActionResult(
+                action=action, ok=True, job_id=plan_id,
+                summary=f"Engine V2 session plan {plan_id} created; awaiting explicit human approval",
+                pending_approval=True,
+            )
+        if action.extra_args and action.extra_args.strip():
+            return ActionResult(
+                action=action, ok=False,
+                summary="dynamic AI arguments are not accepted by Engine V2",
+                error="V2 AI proposals use provider-bound catalog defaults only",
+            )
+        plan_id = f"{job_id_prefix}-v2-{step}-{uuid.uuid4().hex[:12]}"
+        if action.capability_id:
+            from .workflow_proposals import propose_capability_workflow_plan
+            proposal = propose_capability_workflow_plan(
+                self.core, mission_id=self.mission_id, plan_id=plan_id,
+                capability_id=action.capability_id, target=str(action.target or ""),
+                inputs=dict(action.inputs or {}),
+            )
+        else:
+            proposal = propose_tool_workflow_plan(
+                self.core, mission_id=self.mission_id, plan_id=plan_id,
+                tool_id=str(action.tool_id or ""), target=str(action.target or ""),
+            )
+        if proposal.get("status") != "proposed":
+            return ActionResult(
+                action=action, ok=False,
+                summary="Engine V2 rejected the AI proposal",
+                error=str(proposal.get("reason") or "V2 proposal rejected"),
+            )
+        plan = WorkflowPlan.from_dict(proposal["plan"])
+        self.core.save_workflow_plan(plan_id, plan)
+        return ActionResult(
+            action=action, ok=True, job_id=plan_id,
+            summary=f"Engine V2 plan {plan_id} created; awaiting explicit human approval",
+            pending_approval=True,
+        )
 
 
 def build_executor(
@@ -1280,11 +1468,6 @@ def build_executor(
         except Exception:
             return False
 
-    async def _run_in_session(tool_id: str, session_id: str, job_id: str) -> str:
-        return await core.runner.run_in_session(
-            tool_id=tool_id, session_id=session_id, job_id=job_id,
-        )
-
     def _prior_runs_get(goal: str) -> dict:
         try:
             from whaxon.core.targets import extract_target
@@ -1296,11 +1479,14 @@ def build_executor(
         except Exception:
             return {}
 
+    mission_id = f"ai-mission-{ai_run_id or 'interactive'}"
+    if core.store.get_mission(mission_id) is None:
+        core.create_mission(mission_id, "AI-planned Engine V2 assessment")
     return Executor(
         agent=agent,
         catalog_lookup=lambda tid: _catalog_lookup(core, tid),
         scope_check=lambda t: _scope_check(core, t),
-        run_tool=lambda tid, tgt, ea, jid, phase="": _run_tool(core, tid, tgt, ea, jid, phase),  # type: ignore[misc]
+        execution_service=_V2AIExecutionService(core, mission_id),
         get_findings=lambda jid: core.store.get_findings(jid) or [],
         get_job=lambda jid: core.store.get(jid),
         catalog_all=lambda: _catalog_all(core, phase_get=_phase_get, gating=phase_gating),
@@ -1315,7 +1501,6 @@ def build_executor(
         phase_set=_phase_set,
         scope_policy=scope_policy,
         session_check=_session_check,
-        run_in_session=_run_in_session,
         prior_runs_get=_prior_runs_get,
     )
 

@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Run release/acceptance checks safe to prove without live targets.
+
+External and manual evidence is deliberately reported as ``blocked``. This
+command does not contact targets, GitHub, PyPI, systemd, Docker, browsers, or
+providers, and never promotes source presence into release acceptance.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import re
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+STATUS_PATH = ROOT / "docs" / "RELEASE_ACCEPTANCE_STATUS.json"
+UI_ROUTE_PATTERN = re.compile(r'^\s*"(/ui-v2[^" ]*)":\s*"([^"]+)"', re.MULTILINE)
+
+
+def result(check_id: str, status: str, detail: str, evidence: list[str] | None = None) -> dict[str, Any]:
+    return {"id": check_id, "status": status, "detail": detail, "evidence": evidence or []}
+
+
+def sha() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def load_json(path: Path) -> dict[str, Any]:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"{path} is not a JSON object")
+    return value
+
+
+def check_status_manifest() -> list[dict[str, Any]]:
+    manifest = load_json(STATUS_PATH)
+    engine = manifest.get("engine_gates", [])
+    ui = manifest.get("ui_gates", [])
+    expected_engine = {f"E{i}" for i in range(1, 10)}
+    expected_ui = {f"D{i}" for i in range(1, 7)}
+    actual_engine = {row.get("id") for row in engine if isinstance(row, dict)}
+    actual_ui = {row.get("id") for row in ui if isinstance(row, dict)}
+    checks: list[dict[str, Any]] = []
+    checks.append(result("active_manifest_shape", "passed" if actual_engine == expected_engine and actual_ui == expected_ui else "failed", "active manifest contains exactly E1-E9 and D1-D6", [str(STATUS_PATH)]))
+    invalid = [row.get("id") for row in [*engine, *ui] if row.get("classification") != "OPEN"]
+    checks.append(result("active_manifest_fail_closed", "passed" if not invalid else "failed", "no active gate is classified accepted without exact evidence", [str(STATUS_PATH)]))
+    for path in [
+        ROOT / "docs" / "ENGINE_V2_G06_ACCEPTANCE_MANIFEST.json",
+        ROOT / "docs" / "ENGINE_V2_G07_ACCEPTANCE_MANIFEST.json",
+        ROOT / "docs" / "ENGINE_V2_G08_ACCEPTANCE_MANIFEST.json",
+    ]:
+        legacy = load_json(path)
+        candidate = legacy.get("candidate", {})
+        current = legacy.get("status") == "OPEN" and not candidate.get("commit_sha")
+        checks.append(result(f"{path.stem.lower()}_not_promoted", "passed" if current else "failed", "historical gate manifest remains open until exact evidence is supplied", [str(path)]))
+    return checks
+
+
+def check_ui_routes() -> list[dict[str, Any]]:
+    server = ROOT / "src" / "whaxon" / "interfaces" / "web" / "server.py"
+    text = server.read_text(encoding="utf-8")
+    marker = text.find("UI_V2_CANONICAL_TEMPLATES")
+    block = text[marker:marker + 6000] if marker >= 0 else ""
+    routes = dict(UI_ROUTE_PATTERN.findall(block))
+    missing_templates = [template for template in routes.values() if not (server.parent / "templates" / template).is_file()]
+    crosswalk = load_json(ROOT / "docs" / "V2_UI_VARIANT_CROSSWALK.json")
+    missing_refs = []
+    for screen in crosswalk.get("variants", []):
+        for variant in screen.get("variants", []):
+            if not (ROOT / variant["path"]).is_file():
+                missing_refs.append(variant["path"])
+    return [
+        result("ui_route_template_parity", "passed" if routes and not missing_templates else "failed", f"{len(routes)} canonical UI routes have templates", [str(server)]),
+        result("ui_reference_asset_integrity", "passed" if not missing_refs else "failed", "all preserved UI reference variants exist", [str(ROOT / "docs" / "V2_UI_VARIANT_CROSSWALK.json")]),
+    ]
+
+
+def check_release_assets() -> list[dict[str, Any]]:
+    pyproject = ROOT / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8")
+    required = ["whaxon.service", "whaxon-workflow-worker.service", "whaxon-provider-egress.service", "whaxon-network-confinement.service"]
+    missing = [name for name in required if not (ROOT / name).is_file()]
+    force_include = all(name in text for name in required)
+    compose = all((ROOT / name).is_file() for name in ["docker-compose.yml", "docker-compose.e5.yml"])
+    return [
+        result("deployment_descriptor_inventory", "passed" if not missing and force_include and compose else "failed", "service descriptors, packaging entries and Compose descriptors are present", [str(pyproject)]),
+        result("release_artifact_presence", "blocked", "no artifact is accepted until an exact candidate build is retained", ["external:exact-candidate-build"]),
+        result("host_deployment_qualification", "blocked", "real systemd/Docker host start, restart, upgrade and rollback were not run", ["external:deployment-host"]),
+    ]
+
+
+def check_scripts() -> list[dict[str, Any]]:
+    paths = [ROOT / "scripts" / name for name in ["release_acceptance_audit.py", "validate_production_qualification.py", "verify_release_artifacts.py", "verify_release_commit.py"]]
+    errors = []
+    for path in paths:
+        try:
+            ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        except (OSError, SyntaxError) as exc:
+            errors.append(f"{path}: {exc}")
+    return [result("release_script_syntax", "passed" if not errors else "failed", "release/acceptance scripts parse successfully", [str(p) for p in paths] if not errors else errors)]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, help="write JSON evidence to this path")
+    args = parser.parse_args()
+    checks = [*check_status_manifest(), *check_ui_routes(), *check_release_assets(), *check_scripts()]
+    checks.extend([
+        result("live_target_qualification", "blocked", "not run: no external credentials or authorized target was supplied"),
+        result("manual_ui_visual_accessibility_security", "blocked", "not run: requires manual reviewer and supported browser/device"),
+        result("exact_candidate_ci", "blocked", "not run: this local auditor does not contact CI"),
+        result("independent_evidence_anchor", "blocked", "not run: requires an independently retained witness"),
+    ])
+    report = {
+        "schema_version": "whaxon.release-acceptance-evidence.v1",
+        "generated_at": datetime.now(UTC).isoformat(),
+        "candidate": {"commit_sha": sha(), "version": "1.0.0"},
+        "checks": checks,
+        "decision": "HOLD",
+        "decision_reason": "Local checks are evidence only; blocked external/manual checks cannot be promoted to pass.",
+    }
+    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered, encoding="utf-8")
+        digest = hashlib.sha256(rendered.encode()).hexdigest()
+        args.output.with_name(args.output.name + ".sha256").write_text(f"{digest}  {args.output.name}\n", encoding="utf-8")
+    print(rendered, end="")
+    return 0 if all(check["status"] != "failed" for check in checks) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
