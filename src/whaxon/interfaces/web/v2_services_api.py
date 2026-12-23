@@ -191,7 +191,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
             tool = str(job.get("tool") or "unknown")
             status = str(job.get("status") or "")
             dur = float(job.get("duration_s") or 0.0)
-            analytics.record(tool, success=(status == "done"), duration_s=dur)
+            analytics.record(tool, ok=(status == "done"), duration_ms=dur * 1000.0)
         return jsonify({"tools": analytics.summary()})
 
     @app.get("/api/v2/analytics/coverage")

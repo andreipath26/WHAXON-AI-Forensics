@@ -44,6 +44,18 @@ def main(args: list[str]) -> None:
         _lookup(rest)
     elif sub == "update":
         _update(rest)
+    elif sub == "crosswalk":
+        import json as _json
+
+        from ...core.security_knowledge import SecurityKnowledgeBase
+
+        kind = rest[0].strip() if rest else ""
+        if not kind:
+            print("Usage: whaxon vulndb crosswalk <kind>")
+            sys.exit(EXIT_USAGE)
+        kb = SecurityKnowledgeBase()
+        entries = [e.__dict__ for e in kb.crosswalk_for_kind(kind)]
+        print(_json.dumps({"kind": kind, "entries": entries}, indent=2, default=str))
     else:
         print(f"Unknown vulndb subcommand: {sub}")
         _usage()

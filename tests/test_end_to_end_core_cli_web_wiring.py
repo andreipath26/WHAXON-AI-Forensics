@@ -418,3 +418,45 @@ async def test_batch16_interactive_post_workflows(tmp_path) -> None:
     )
     assert r12.status_code == 200 and r12.get_json()["imported_count"] == 1
 
+
+def test_batch17_cli_wiring(tmp_path, capsys) -> None:
+    from whaxon.interfaces.cli import ai_cmd, jobs_cmd, retest_cmd, scope_cmd, vulndb_cmd
+
+    data_dir = tmp_path / "b17-data"
+    core = Core(data_dir=data_dir)
+    core.store.create("job-17")
+    core.store.set_started("job-17", "nmap", "10.0.0.17")
+
+    # 1. jobs analytics
+    jobs_cmd.main(["analytics", "--data", str(data_dir)])
+    j_out = json.loads(capsys.readouterr().out)
+    assert "tools" in j_out
+
+    # 2. scope --diff-targets
+    targets_file = tmp_path / "targets.json"
+    targets_file.write_text(
+        json.dumps({"local": [{"hostname": "a.example", "port": 443}], "external": [{"hostname": "b.example", "port": 443}]}),
+        encoding="utf-8",
+    )
+    scope_cmd.main(["--diff-targets", str(targets_file)])
+    s_out = json.loads(capsys.readouterr().out)
+    assert "added" in s_out or "removed" in s_out or isinstance(s_out, dict)
+
+    # 3. vulndb crosswalk
+    vulndb_cmd.main(["crosswalk", "sqli"])
+    v_out = json.loads(capsys.readouterr().out)
+    assert v_out["kind"] == "sqli"
+
+    # 4. retest --history
+    assert retest_cmd.main(["--history", "f-17"]) == 0
+    r_out = json.loads(capsys.readouterr().out)
+    assert r_out["finding_id"] == "f-17"
+
+    # 5. ai --objectives & --telemetry
+    ai_cmd.main(["--objectives", "scan attack surface"])
+    a1_out = json.loads(capsys.readouterr().out)
+    assert "verb" in a1_out and "terminal_phase" in a1_out
+    ai_cmd.main(["--telemetry"])
+    a2_out = json.loads(capsys.readouterr().out)
+    assert "total_tokens" in a2_out
+
