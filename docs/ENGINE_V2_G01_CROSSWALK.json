@@ -17,7 +17,7 @@
     "api_routes": {
       "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
       "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
-      "count": 146
+      "count": 147
     },
     "ui_routes": {
       "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
@@ -37,12 +37,12 @@
     "runner_calls": {
       "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
       "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
-      "count": 18
+      "count": 15
     },
     "service_calls": {
       "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
       "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
-      "count": 9
+      "count": 7
     },
     "external_sinks": {
       "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",

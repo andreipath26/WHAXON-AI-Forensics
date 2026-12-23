@@ -1255,6 +1255,11 @@ class CatalogAdapterProvider:
         self._suppress_legacy_followup = suppress_legacy_followup
         self._tool_by_provider: dict[str, str] = {}
         self._manifest_by_provider: dict[str, CapabilityManifest] = {}
+        # A durable attempt is a correlation identity, never a retry token.
+        # Keep a process-local fence as a second line of defense for callers
+        # that accidentally invoke the same provider instance twice.
+        self._durable_dispatch_lock = threading.Lock()
+        self._durable_dispatches: set[str] = set()
         from ..adapters import get_adapter
 
         for tool in catalog.list():
@@ -1267,6 +1272,23 @@ class CatalogAdapterProvider:
             provider_id = f"whaxon.adapter.{tool.id}"
             fixture = tool.id == "echo"
             hydra = tool.id == "hydra"
+            wapiti = tool.id == "wapiti"
+            wapiti_getcookie = tool.id == "wapiti_getcookie"
+            if wapiti or wapiti_getcookie:
+                from ..adapters.wapiti import (
+                    WAPITI_GETCOOKIE_INPUT_SCHEMA,
+                    WAPITI_INPUT_SCHEMA,
+                )
+                input_schema = (
+                    WAPITI_INPUT_SCHEMA if wapiti else WAPITI_GETCOOKIE_INPUT_SCHEMA
+                )
+                # Empty inputs remain a valid backwards-compatible request for
+                # the catalog default (scan / cookie capture respectively).
+                input_schema = {**input_schema, "required": []}
+            else:
+                input_schema = _HYDRA_INPUT_SCHEMA if hydra else {
+                    "type": "object", "properties": {}, "additionalProperties": False,
+                }
             manifest = CapabilityManifest(
                 capability_id=f"tool.{tool.id}",
                 provider_id=provider_id,
@@ -1292,10 +1314,7 @@ class CatalogAdapterProvider:
                 ),
                 readiness="registered",
                 timeout_s=300.0,
-                input_schema=(
-                    _HYDRA_INPUT_SCHEMA if hydra
-                    else {"type": "object", "properties": {}, "additionalProperties": False}
-                ),
+                input_schema=input_schema,
                 output_schema={"type": "object"},
                 limitations=(
                     (
@@ -1307,6 +1326,9 @@ class CatalogAdapterProvider:
                         "A receipt-capable proxy transport is required before proxy-side target effects can execute. Proxy URL enumeration and target receipt remain unqualified; upstream proxy credentials require a transport that does not expose secrets in argv.",
                         "Complete raw tool output is encrypted before job logging; success and terminal partial output require an audited local decrypt flow.",
                     ) if hydra else (
+                        "Typed Wapiti scan options are schema-validated and mapped through the adapter; gated credentials and caller paths remain denied.",
+                        "Wapiti getcookie stores captured cookie material only as encrypted sensitive evidence.",
+                    ) if wapiti or wapiti_getcookie else (
                         "Catalog defaults only; dynamic command arguments are unsupported.",
                     )
                 ) + (
@@ -1490,7 +1512,7 @@ class CatalogAdapterProvider:
             # The getcookie output parser requires a sensitive-artifact handler,
             # but the current generic dispatcher does not supply one. Binary
             # presence must not advertise a usable evidence-capture capability.
-            output_contract_available = tool_id != "wapiti_getcookie"
+            output_contract_available = True
             executable = executable and output_contract_available
             inventory.append({
                 "capability_id": expected.capability_id,
@@ -1518,14 +1540,13 @@ class CatalogAdapterProvider:
                     else "tool_or_required_data_not_installed"
                 ),
                 **({
+                    # The execution wiring is complete, but qualification is
+                    # still bounded until a real Wapiti lab run is recorded.
                     "implementation_status": "partial",
-                    "input_contract": "fixed_catalog_defaults_only",
-                    "implementation_limitations": (
-                        ["Mapped Wapiti option builders are not wired into Engine V2 dispatch.",
-                         "The generic impact classification has not been reconciled with active scan effects."]
-                        if tool_id == "wapiti" else
-                        ["The encrypted cookie artifact callback is not wired into Engine V2 dispatch."]
-                    ),
+                    "input_contract": "typed_adapter_options",
+                    "implementation_limitations": [
+                        "Credential-bearing and caller-selected filesystem options remain fail-closed until managed secret/artifact handles are supplied."
+                    ],
                 } if tool_id in {"wapiti", "wapiti_getcookie"} else {}),
                 "required_data": (
                     {key: value for key, value in _hydra_wordlist_info(tool).items()
@@ -1552,6 +1573,14 @@ class CatalogAdapterProvider:
         tool_id = self._tool_by_provider.get(provider_id)
         if tool_id == "hydra":
             _validate_hydra_inputs(task.inputs)
+        elif tool_id == "wapiti":
+            from ..adapters.wapiti import build_wapiti_args
+            if task.inputs:
+                build_wapiti_args(task.inputs, target=task.target)
+        elif tool_id == "wapiti_getcookie":
+            from ..adapters.wapiti import build_wapiti_getcookie_args
+            if task.inputs:
+                build_wapiti_getcookie_args(task.inputs)
         elif task.inputs:
             raise ValueError(
                 "catalog adapter providers accept no dynamic inputs; use the approved catalog defaults"
@@ -1609,6 +1638,24 @@ class CatalogAdapterProvider:
         # can correlate a possibly-started external effect without replaying it.
         # Legacy/direct provider invocations retain their random job IDs.
         job_id = _provider_execution_job_id(task)
+        durable_attempt = getattr(task, "_attempt_id", None) is not None
+        if durable_attempt:
+            # The persistent marker is written before the external effect. If
+            # it already exists, this attempt has crossed the dispatch intent
+            # boundary and must be reconciled, never run again. The optional
+            # method keeps lightweight provider test doubles compatible while
+            # real JobStore instances enforce the cross-process fence.
+            is_marked = getattr(self.store, "is_engine_v2_execution_job", None)
+            if callable(is_marked) and is_marked(job_id):
+                raise RuntimeError(
+                    "durable provider execution already exists; reconcile instead of replaying"
+                )
+            with self._durable_dispatch_lock:
+                if job_id in self._durable_dispatches:
+                    raise RuntimeError(
+                        "durable provider execution already dispatched; reconcile instead of replaying"
+                    )
+                self._durable_dispatches.add(job_id)
         # Fail closed if the old Automator cannot be fenced. The fence must
         # happen before ToolRunner may publish any findings.
         if self._suppress_legacy_followup is not None:
@@ -1668,6 +1715,32 @@ class CatalogAdapterProvider:
                         self.store, task, expected, job_id,
                     )
                     run_kwargs["sensitive_output_handler"] = hydra_output_handler
+                elif tool_id == "wapiti":
+                    from ..adapters.wapiti import build_wapiti_args
+                    run_kwargs["extra_args"] = build_wapiti_args(
+                        task.inputs or {}, target=task.target,
+                    )
+                elif tool_id == "wapiti_getcookie":
+                    from ..adapters.wapiti import build_wapiti_getcookie_args
+                    run_kwargs["extra_args"] = build_wapiti_getcookie_args(task.inputs or {})
+                    from .sensitive_vault import SensitiveEvidenceVault
+                    vault = SensitiveEvidenceVault(
+                        Path(self.store.path).parent / "sensitive-evidence",
+                    )
+                    plan_id = getattr(task, "_plan_id", "")
+                    attempt_id = getattr(task, "_attempt_id", "")
+                    if not plan_id or not attempt_id:
+                        raise RuntimeError("Wapiti cookie capture requires a scheduler-owned attempt")
+                    def capture_cookie_artifact(raw: bytes) -> dict[str, Any]:
+                        return vault.store(
+                            raw, job_id=job_id, plan_id=plan_id, task_id=task.id,
+                            attempt_id=attempt_id, target=task.target,
+                            purpose="wapiti-cookie-capture",
+                            provider_id=expected.provider_id,
+                            provider_version=expected.provider_version,
+                            manifest_fingerprint=expected.fingerprint,
+                        )
+                    run_kwargs["outfile_handler"] = capture_cookie_artifact
                 returned_id = await self.runner.run_tool(**run_kwargs)
             finally:
                 if credential_stage_dir is not None:

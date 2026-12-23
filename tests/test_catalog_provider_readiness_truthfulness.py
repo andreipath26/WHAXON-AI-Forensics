@@ -78,13 +78,13 @@ def test_wapiti_partial_contracts_are_explicit_even_when_binary_present(monkeypa
         scan, cookie = rows[scan_id], rows[cookie_id]
         assert scan["installed"] is True
         assert scan["implementation_status"] == "partial"
-        assert scan["input_contract"] == "fixed_catalog_defaults_only"
+        assert scan["input_contract"] == "typed_adapter_options"
         assert scan["qualification_status"] == "not_qualified"
         assert cookie["registered"] is True
         assert cookie["installed"] is True
-        assert cookie["executable"] is False
+        assert cookie["executable"] is True
         assert cookie["implementation_status"] == "partial"
         assert cookie["qualification_status"] == "not_qualified"
-        assert cookie["reason"] == "output_evidence_contract_not_wired"
-        assert cookie["readiness"] == "blocked"
+        assert cookie["reason"] == "installed_unverified"
+        assert cookie["readiness"] == "installed"
     assert registry.digest == before

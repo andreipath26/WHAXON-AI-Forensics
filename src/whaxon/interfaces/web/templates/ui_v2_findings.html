@@ -479,7 +479,7 @@ async function load(reset){
   setFindingsState("loading",append?"Loading older findings…":hasLoadedReport?"Refreshing live findings…":"Loading live findings…",false);
   findingsMore.disabled=true;
   try{
-    const r=await fetch("/api/ui-v2/findings?limit=100&offset="+offset,{headers:{"Accept":"application/json"}});
+    const r=await fetch("/api/v2/findings?limit=100&offset="+offset,{headers:{"Accept":"application/json"}});
     if(!r.ok){const error=new Error(r.status===401||r.status===403?"Findings are unavailable: access denied (HTTP "+r.status+").":"Findings could not be loaded (HTTP "+r.status+").");error.state=r.status===401||r.status===403?"unavailable":"error";throw error;}
     let d;
     try{d=await r.json();}catch(_){const error=new Error("The findings service returned an invalid JSON response.");error.state="error";throw error;}

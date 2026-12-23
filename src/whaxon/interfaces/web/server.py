@@ -19,7 +19,6 @@ from pydantic import ValidationError
 from whaxon.core import Core
 from whaxon.core.events import (
     JobFailed,
-    JobFindings,
     JobFinished,
     JobOutput,
     JobStarted,
@@ -2393,182 +2392,24 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.post("/api/msf/run")
     def msf_run():
-        if not _legacy_msf_execution_enabled():
-            return {
-                "error": (
-                    "Legacy Metasploit execution is disabled. Supported lab operations "
-                    "must use an approved Engine V2 plan."
-                ),
-                "legacy_execution_enabled": False,
-                "approval_granted": False,
-                "execution_submitted": False,
-            }, 410
-        import re as _re
-        import uuid as _uuid
-        data = request.get_json(silent=True)
-        if not isinstance(data, dict):
-            return {"error": "request body must be a JSON object"}, 400
-        module_type = data.get("module_type", "exploit")
-        module_path = data.get("module_path", "")
-        options = data.get("options") or {}
-        target_value = data.get("target") or ""
-        if not isinstance(module_type, str) or not isinstance(module_path, str):
-            return {"error": "module_type and module_path must be strings"}, 400
-        if not isinstance(options, dict):
-            return {"error": "options must be a JSON object"}, 400
-        module_type = module_type.strip()
-        module_path = module_path.strip()
-        if not module_path:
-            return {"error": "module_path required"}, 400
-        if module_type not in ("exploit", "auxiliary", "post"):
-            return {"error": f"bad module_type: {module_type}"}, 400
-        if (
-            module_path.startswith("/")
-            or any(part in {"", ".", ".."} for part in module_path.split("/"))
-            or not _re.fullmatch(r"[A-Za-z0-9_/-]+", module_path)
-        ):
-            return {"error": "invalid Metasploit module path"}, 400
-        if not isinstance(target_value, str):
-            return {"error": "target must be a string"}, 400
-        for key, value in options.items():
-            if not isinstance(key, str) or not _re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", key):
-                return {"error": "invalid Metasploit option name"}, 400
-            if value is None or isinstance(value, (dict, list, tuple)):
-                return {"error": f"option {key} must be a scalar value"}, 400
-            value_text = str(value)
-            if len(value_text) > 2048 or any(ch in value_text for ch in ("\r", "\n", "\x00")):
-                return {"error": f"option {key} contains invalid or oversized data"}, 400
-        for key in ("RHOSTS", "RHOST"):
-            if options.get(key) is not None and not isinstance(options[key], str):
-                return {"error": f"{key} must be a string"}, 400
-
-        target = target_value.strip() or str(options.get("RHOSTS") or options.get("RHOST") or "").strip()
-        session_host = ""
-        if module_type == "post":
-            session_id = options.get("SESSION")
-            if session_id is None or not str(session_id).strip():
-                return {"error": "post modules require a SESSION option"}, 400
-            session_error = _msf_session_scope_error(str(session_id).strip())
-            if session_error:
-                return session_error
-            try:
-                session_info = registry.core.msf.sessions().get(str(session_id).strip()) or {}
-            except Exception:
-                app.logger.exception("Could not read Metasploit session for post module")
-                return {"error": "could not verify post-module session"}, 503
-            session_host = str(session_info.get("target_host") or session_info.get("tunnel_peer") or "").strip()
-            if not session_host:
-                return {"error": "post-module session host is unknown"}, 403
-            if not target:
-                target = session_host
-
-        # Scope enforcement is server-side and cannot be disabled by request data.
-        candidates = []
-        if target:
-            candidates.extend(h.strip() for h in target.split(",") if h.strip())
-        rhosts = options.get("RHOSTS") or options.get("RHOST") or ""
-        if rhosts:
-            for host in rhosts.split(","):
-                host = host.strip()
-                if host and host not in candidates:
-                    candidates.append(host)
-        if not candidates:
-            return {"error": "an explicit in-scope target (RHOST/RHOSTS) is required"}, 400
-        for cand in candidates:
-            try:
-                match = _check_execution_scope(registry.core.scope, cand)
-            except Exception:
-                app.logger.exception("Scope evaluation failed for Metasploit target")
-                return {"error": "scope evaluation failed; no job was started"}, 503
-            if match is None or not getattr(match, "allowed", False):
-                reason = getattr(match, "reason", "target could not be confirmed in scope")
-                matched_rule = getattr(match, "matched_rule", None)
-                return {"error": f"target out of scope: {reason}",
-                        "matched_rule": matched_rule,
-                        "target": cand}, 403
-
-        # Build the extra args
-        extra_parts = [f"{k}={v}" for k, v in options.items()]
-        extra_args = " ".join(extra_parts)
-
-        from whaxon.adapters import get_adapter
-        adapter = get_adapter("msf")
-        if adapter is None:
-            return {"error": "msf adapter not registered"}, 500
-
-        job_id = _uuid.uuid4().hex[:12]
-        registry.core.store.create(job_id)
-        registry.core.store.set_started(job_id, "msf", target or "?")
-
-        # Run in a thread, publish findings like the runner does
-        def _do_run():
-            import traceback
-
-            from whaxon.core.events import JobFailed, JobFinished
-            try:
-                tool_id = f"msf:{module_type}:{module_path}"
-                registry.core.store.append_line(job_id, "stdout",
-                    f"running {tool_id} with {extra_args}")
-                findings = adapter.run_module(tool_id, extra_args, ctx={"target": target, "store": registry.core.store, "job_id": job_id})
-                for f in findings:
-                    if f.kind == "msf_module_started" or f.kind == "msf_session":
-                        registry.core.store.append_line(job_id, "stdout", f.raw_line)
-                    elif f.kind == "msf_error":
-                        registry.core.store.append_line(job_id, "stderr", f.raw_line)
-                if findings:
-                    registry.core.store.set_finished(job_id, 0, 0.0)
-                    registry.core.bus.publish(JobFindings(
-                        job_id=job_id,
-                        findings=tuple(f.to_dict() for f in findings),
-                    ))
-                else:
-                    registry.core.store.set_finished(job_id, 0, 0.0)
-                registry.core.bus.publish(JobFinished(
-                    job_id=job_id, exit_code=0, duration_s=0.0,
-                ))
-            except Exception as e:
-                traceback.print_exc()
-                registry.core.store.set_failed(job_id, str(e))
-                registry.core.bus.publish(JobFailed(job_id=job_id, error=str(e)))
-
-        import threading as _t
-        _t.Thread(target=_do_run, daemon=True).start()
-
-        return {"job_id": job_id}, 202
+        return {
+            "error": (
+                "Legacy Metasploit execution is disabled. Supported lab operations "
+                "must use an approved Engine V2 plan."
+            ),
+            "legacy_execution_enabled": False,
+            "approval_granted": False,
+            "execution_submitted": False,
+        }, 410
 
     @app.post("/api/msf/sessions/<session_id>/exec")
     def msf_session_exec(session_id: str):
-        if not _legacy_msf_execution_enabled():
-            return {
-                "error": "Legacy Metasploit session command execution is disabled.",
-                "legacy_execution_enabled": False,
-                "approval_granted": False,
-                "execution_submitted": False,
-            }, 410
-        data = request.get_json(silent=True)
-        if not isinstance(data, dict):
-            return {"error": "request body must be a JSON object"}, 400
-        command = data.get("command", "")
-        if not isinstance(command, str) or not command.strip():
-            return {"error": "command required"}, 400
-        command = command.strip()
-        if len(command) > 4096 or "\x00" in command:
-            return {"error": "command must be at most 4096 characters and contain no NUL"}, 400
-        session_error = _msf_session_scope_error(session_id)
-        if session_error:
-            return session_error
-
-        client = registry.core.msf
-        try:
-            output = client.session_exec(session_id, command, timeout=15.0)
-        except Exception as e:
-            return {"error": str(e)}, 500
-
-        return jsonify({
-            "session_id": session_id,
-            "command": command,
-            "output": output,
-        })
+        return {
+            "error": "Legacy Metasploit session command execution is disabled.",
+            "legacy_execution_enabled": False,
+            "approval_granted": False,
+            "execution_submitted": False,
+        }, 410
 
     @app.get("/api/msf/sessions/<session_id>")
     def msf_session_info(session_id: str):
@@ -3699,6 +3540,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             results.append({"session_id": str(sid), "candidates": cands})
         return jsonify({"sessions": results})
 
+    @app.get("/api/v2/findings")
     @app.get("/api/ui-v2/findings")
     def api_ui_v2_findings():
         """Return a stable bounded page of persisted jobs/findings for V2 UI.

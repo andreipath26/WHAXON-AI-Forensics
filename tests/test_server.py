@@ -253,7 +253,7 @@ def test_ui_v2_findings_endpoint_returns_stable_pages_without_report_enrichment(
     monkeypatch.setattr("whaxon.core.report._load", report_must_not_run)
     monkeypatch.setattr(core.store, "get_findings", separate_findings_read_must_not_run)
     client = app.test_client()
-    first = client.get("/api/ui-v2/findings?limit=2&offset=0")
+    first = client.get("/api/v2/findings?limit=2&offset=0")
     assert first.status_code == 200
     first_data = first.get_json()
     assert [entry["job"]["id"] for entry in first_data["jobs"]] == [
@@ -265,18 +265,24 @@ def test_ui_v2_findings_endpoint_returns_stable_pages_without_report_enrichment(
         "next_offset": 2,
     }
 
-    second = client.get("/api/ui-v2/findings?limit=2&offset=2")
+    second = client.get("/api/v2/findings?limit=2&offset=2")
     assert second.status_code == 200
     second_data = second.get_json()
     assert [entry["job"]["id"] for entry in second_data["jobs"]] == ["page-job-0"]
     assert second_data["page"]["has_more"] is False
     assert second_data["page"]["next_offset"] is None
 
+    # The pre-migration path remains a read-only compatibility alias, while
+    # V2 clients use the canonical /api/v2/findings contract.
+    legacy = client.get("/api/ui-v2/findings?limit=2&offset=0")
+    assert legacy.status_code == 200
+    assert legacy.get_json() == first_data
+
     for query in (
         "limit=0", "limit=501", "limit=1&limit=2", "offset=-1", "offset=1&offset=2",
         "limit=" + "9" * 5000, "offset=" + "9" * 11,
     ):
-        assert client.get("/api/ui-v2/findings?" + query).status_code == 400
+        assert client.get("/api/v2/findings?" + query).status_code == 400
 
 def test_report_md(tmp_path, monkeypatch):
     app, core = _make_app(tmp_path, monkeypatch)

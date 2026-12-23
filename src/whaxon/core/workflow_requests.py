@@ -14,6 +14,10 @@ import uuid
 
 
 class WorkflowRunQueue:
+    _EXECUTION_CONTEXT_FIELDS = frozenset({
+        "assessment_id", "organization_id", "mission_id", "principal_id",
+    })
+
     def __init__(self, store):
         self.store = store
         with store._lock:
@@ -138,15 +142,48 @@ class WorkflowRunQueue:
             raise ValueError("workflow execution limits must be positive and bounded")
 
     @classmethod
+    def _decode_execution_context(cls, raw, request_id: str) -> dict | None:
+        """Decode the private context, rejecting shape drift before dispatch.
+
+        Queue rows are durable input, not a trust root.  A malformed or
+        extended context must never be treated as an unauthenticated legacy
+        request, because the worker would otherwise run it without the
+        assessment authorization that was captured at enqueue time.
+        """
+        if raw is None:
+            return None
+        try:
+            context = json.loads(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("invalid persisted assessment execution context") from exc
+        if (
+            not isinstance(context, dict)
+            or set(context) != cls._EXECUTION_CONTEXT_FIELDS
+            or any(
+                not isinstance(context.get(key), str) or not context[key].strip()
+                for key in cls._EXECUTION_CONTEXT_FIELDS
+            )
+        ):
+            raise ValueError("invalid persisted assessment execution context")
+        context = dict(context)
+        context["run_request_id"] = request_id
+        return context
+
+    @classmethod
     def _format(cls, row):
         data = dict(row)
         context_raw = data.pop("execution_context_json", None)
-        if context_raw:
-            context = json.loads(context_raw)
-            context["run_request_id"] = data["id"]
-            data["assessment_execution_context"] = context
+        try:
+            context = cls._decode_execution_context(context_raw, data["id"])
+        except ValueError:
+            # Inspection must remain available for operator reconciliation,
+            # while the claim path below quarantines the request before any
+            # scheduler/provider work can start.
+            context = None
+            data["execution_context_integrity"] = "invalid"
         else:
-            data["assessment_execution_context"] = None
+            data["execution_context_integrity"] = "valid"
+        data["assessment_execution_context"] = context
         raw = data.pop("limits_json")
         try:
             limits = json.loads(raw)
@@ -198,6 +235,38 @@ class WorkflowRunQueue:
             "mission_id": plan["mission_id"],
             "principal_id": principal_id,
         }
+
+    @classmethod
+    def _execution_context_is_current(cls, connection, plan_id: str, context: dict) -> bool:
+        """Recheck assessment identity and membership at request claim time."""
+        if (
+            not isinstance(context, dict)
+            or set(context) != cls._EXECUTION_CONTEXT_FIELDS | {"run_request_id"}
+        ):
+            return False
+        plan = connection.execute(
+            "SELECT mission_id FROM workflow_plans WHERE id=?", (plan_id,),
+        ).fetchone()
+        if plan is None or plan["mission_id"] != context["mission_id"]:
+            return False
+        assessments = connection.execute(
+            "SELECT id,organization_id FROM assessments WHERE mission_id=?",
+            (context["mission_id"],),
+        ).fetchall()
+        if len(assessments) != 1:
+            return False
+        assessment = assessments[0]
+        if (
+            assessment["id"] != context["assessment_id"]
+            or assessment["organization_id"] != context["organization_id"]
+        ):
+            return False
+        membership = connection.execute(
+            "SELECT role FROM organization_memberships "
+            "WHERE organization_id=? AND principal_id=?",
+            (context["organization_id"], context["principal_id"]),
+        ).fetchone()
+        return membership is not None and membership["role"] in ("owner", "admin", "member")
 
     def enqueue(
         self, plan_id: str, *, limits: dict, principal_id: str | None = None,
@@ -451,6 +520,31 @@ class WorkflowRunQueue:
                             "completed_at=?,error='plan cancelled before run claim' "
                             "WHERE id=? AND status='queued'",
                             (time.time(), row["id"]),
+                        )
+                        continue
+                    try:
+                        context = self._decode_execution_context(
+                            row["execution_context_json"], row["id"],
+                        )
+                        if context is not None and not self._execution_context_is_current(
+                            conn, row["plan_id"], context,
+                        ):
+                            raise ValueError("assessment execution context is no longer authorized")
+                    except ValueError as exc:
+                        now = time.time()
+                        conn.execute(
+                            "UPDATE workflow_run_requests SET status='uncertain', "
+                            "completed_at=?,error=? WHERE id=? AND status='queued'",
+                            (now, str(exc), row["id"]),
+                        )
+                        conn.execute(
+                            "INSERT INTO workflow_events "
+                            "(plan_id,event_type,detail_json,at) VALUES (?,?,?,?)",
+                            (row["plan_id"], "workflow_run_uncertain",
+                             json.dumps({
+                                 "request_id": row["id"],
+                                 "reason": "invalid_assessment_execution_context",
+                             }, sort_keys=True), now),
                         )
                         continue
                     try:

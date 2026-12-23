@@ -20,6 +20,9 @@ _MANAGER_CANDIDATES = {
         ("apk", ("apk",)),
     ),
     "Darwin": (("brew", ("brew",)),),
+    # FreeBSD is intentionally unsupported for installation, but probing its
+    # native manager keeps the setup report truthful and deterministic.
+    "FreeBSD": (("pkg", ("pkg",)),),
     "Windows": (
         ("winget", ("winget",)),
         ("choco", ("choco",)),

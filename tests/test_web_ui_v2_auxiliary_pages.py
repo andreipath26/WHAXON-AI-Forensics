@@ -59,7 +59,7 @@ def test_bas_validation_hands_off_to_v2_plan_authoring(page, live_server):
                  '{"seq":null,"kind":"missing sequence","severity":"high","verification_status":"candidate"}]}]}',
         )
 
-    page.route("**/api/ui-v2/findings", findings)
+    page.route("**/api/v2/findings", findings)
     page.route("**/api/validate/**", lambda route: legacy_calls.append(route.request.url))
     page.goto(f"{live_server}/ui-v2/bas")
     page.wait_for_function(
@@ -183,7 +183,7 @@ def test_bug_bounty_workspace_filters_live_jobs_and_refreshes(page, live_server)
 
 def test_compliance_crosswalk_filters_and_exports_only_recorded_mappings(page, live_server):
     page.route(
-        "**/api/ui-v2/findings",
+        "**/api/v2/findings",
         lambda route: route.fulfill(
             status=200,
             content_type="application/json",

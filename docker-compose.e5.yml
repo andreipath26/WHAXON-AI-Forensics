@@ -31,9 +31,9 @@ services:
       WHAXON_DATA: /data
       WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key
       HOME: /tmp
-      WHAXON_V2_EXTERNAL_WORKER: "1"
       WHAXON_AUTH_USER: ${WHAXON_AUTH_USER:?Set a non-default WHAXON_AUTH_USER}
       WHAXON_AUTH_PASS: ${WHAXON_AUTH_PASS:?Set a strong unique WHAXON_AUTH_PASS}
+      WHAXON_V2_EXTERNAL_WORKER: "1"
     volumes:
       - e5-state:/data
       - "${WHAXON_E5_TLS_DIR:?Provide E5 TLS directory}/cert.pem:/run/e5-cert.pem:ro"
@@ -41,6 +41,11 @@ services:
       - "${WHAXON_E5_SENSITIVE_KEY_FILE:?Set operator-managed 32-byte key path}:/run/whaxon-sensitive-vault.key:ro"
     ports:
       - "127.0.0.1:5001:5001"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"https://127.0.0.1:5001/health\", timeout=3)'" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   workflow-worker:
     cpus: ${WHAXON_WORKER_CPUS:-2.0}
@@ -61,6 +66,8 @@ services:
       WHAXON_DATA: /data
       WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key
       HOME: /tmp
+      WHAXON_AUTH_USER: ${WHAXON_AUTH_USER:?Set a non-default WHAXON_AUTH_USER}
+      WHAXON_AUTH_PASS: ${WHAXON_AUTH_PASS:?Set a strong unique WHAXON_AUTH_PASS}
     volumes:
       - e5-state:/data
       - "${WHAXON_E5_SENSITIVE_KEY_FILE:?Set operator-managed 32-byte key path}:/run/whaxon-sensitive-vault.key:ro"
@@ -75,6 +82,11 @@ services:
       - "1"
       - --max-runs-per-batch
       - "20"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import pathlib,sys; sys.exit(0 if pathlib.Path(\"/data/whaxon.db\").is_file() else 1)'" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
 volumes:
   e5-state:

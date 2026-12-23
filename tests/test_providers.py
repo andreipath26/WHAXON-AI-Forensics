@@ -127,6 +127,43 @@ def test_catalog_provider_uses_durable_v2_execution_identity(monkeypatch):
     assert runner.calls[0]["job_id"] == "a" * 32
 
 
+def test_catalog_provider_never_replays_a_marked_durable_attempt(monkeypatch):
+    import asyncio
+
+    import whaxon.adapters
+
+    monkeypatch.setattr(whaxon.adapters, "get_adapter", lambda tool_id: object())
+
+    class FencedStore(_Store):
+        def __init__(self):
+            self.marked = set()
+
+        def is_engine_v2_execution_job(self, job_id):
+            return job_id in self.marked
+
+        def mark_engine_v2_execution_job(self, job_id, manifest=None):
+            self.marked.add(job_id)
+            super().mark_engine_v2_execution_job(job_id, manifest)
+
+    runner = _Runner()
+    store = FencedStore()
+    provider = CatalogAdapterProvider(
+        catalog=_Catalog([_tool()]), runner=runner, store=store,
+        registry=CapabilityRegistry(),
+    )
+    task = WorkflowTask(
+        "scan", "tool.nmap", "192.0.2.10",
+        permissions=("network.scan",), impact="moderate",
+    )
+    object.__setattr__(task, "_attempt_id", "a" * 32)
+    object.__setattr__(task, "_provider_execution_id", "a" * 32)
+
+    asyncio.run(provider.dispatch(task))
+    with pytest.raises(RuntimeError, match="reconcile instead of replaying"):
+        asyncio.run(provider.dispatch(task))
+    assert len(runner.calls) == 1
+
+
 def test_catalog_provider_rejects_mismatched_durable_execution_identity(monkeypatch):
     import whaxon.adapters
 

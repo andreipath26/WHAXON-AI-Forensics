@@ -126,6 +126,16 @@ class SensitiveEvidenceVault:
             expected_digest = None
         if not isinstance(artifact_id, str) or not _ID_RE.fullmatch(artifact_id):
             raise SensitiveVaultError("Invalid sensitive evidence artifact ID")
+        # Snapshot restoration preserves encrypted metadata, including the
+        # source absolute path. Rebase by the immutable artifact ID when the
+        # recorded path belongs to the source vault, but never accept an
+        # arbitrary outside path.
+        canonical_path = self.root_dir / f"{artifact_id}.wsv"
+        if path != canonical_path:
+            if canonical_path.is_file():
+                path = canonical_path
+            else:
+                raise SensitiveVaultError("Artifact path is outside the configured sensitive evidence root")
         if path.parent != self.root_dir or path.name != f"{artifact_id}.wsv":
             raise SensitiveVaultError("Artifact path is outside the configured sensitive evidence root")
         try:

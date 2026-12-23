@@ -142,6 +142,49 @@ def test_existing_queue_schema_upgrades_without_losing_requests(tmp_path):
     assert claimed["assessment_execution_context"] is None
 
 
+def test_corrupt_assessment_context_is_inspectable_but_never_claimed(tmp_path):
+    core = _core(tmp_path)
+    request = core.enqueue_workflow_run("p")
+    connection = core.store._conn()
+    try:
+        connection.execute(
+            "UPDATE workflow_run_requests SET execution_context_json=? WHERE id=?",
+            ("not-json", request["id"]),
+        )
+    finally:
+        connection.close()
+
+    public = core.workflow_run_request(request["id"])
+    assert public["execution_context_integrity"] == "invalid"
+    assert "assessment_execution_context" not in public
+    assert core.workflow_requests.claim("worker") is None
+    assert core.workflow_run_request(request["id"])["status"] == "uncertain"
+    assert core.store.list_workflow_events("p")[-1]["detail"] == {
+        "request_id": request["id"],
+        "reason": "invalid_assessment_execution_context",
+    }
+
+
+def test_revoked_assessment_membership_quarantines_queued_request(tmp_path):
+    core = _core(tmp_path)
+    core.assessment_store.create_organization(Organization("org", "Org"), "owner")
+    core.assessment_store.create_assessment(
+        Assessment("assessment", "org", "Assessment"), "owner", mission_id="m",
+    )
+    request = core.enqueue_workflow_run("p", principal_id="owner")
+    connection = core.store._conn()
+    try:
+        connection.execute(
+            "DELETE FROM organization_memberships WHERE organization_id=? AND principal_id=?",
+            ("org", "owner"),
+        )
+    finally:
+        connection.close()
+
+    assert core.workflow_requests.claim("worker") is None
+    assert core.workflow_run_request(request["id"])["status"] == "uncertain"
+
+
 def test_stale_run_is_uncertain_not_automatically_replayed(tmp_path):
     core = _core(tmp_path)
     request = core.enqueue_workflow_run("p")

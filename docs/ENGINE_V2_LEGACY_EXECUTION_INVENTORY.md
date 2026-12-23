@@ -417,6 +417,7 @@ test family remain authoritative for side effects and access-control limits.
 | `GET` | `/api/tools` | `list_tools` | Packaged catalog advertisement |
 | `GET` | `/api/tree` | `get_tree` | Legacy report, finding or loot view |
 | `GET` | `/api/ui-v2/findings` | `api_ui_v2_findings` | Legacy finding/evidence API adapter |
+| `GET` | `/api/v2/findings` | `api_ui_v2_findings` | Engine V2 finding/evidence API adapter |
 | `GET` | `/api/v2/capabilities` | `workflow_v2_capabilities` | Core workflow registry, stores and lifecycle services |
 | `POST` | `/api/v2/ai/proposals` | `workflow_v2_ai_proposal` | AI Action to V2 workflow proposal; optional immutable plan persistence; no approval or execution |
 | `POST` | `/api/v2/workflow-proposals` | `workflow_v2_workflow_proposal` | Fixed-argument tool or evidence-bound verification plan proposal; optional immutable plan persistence; no approval or execution |

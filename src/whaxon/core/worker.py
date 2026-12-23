@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 
 _log = logging.getLogger(__name__)
 _DEFAULT_LEASE_TTL_S = 120.0
@@ -10,6 +11,13 @@ _DEFAULT_LEASE_TTL_S = 120.0
 
 async def _renew_lease(store, runner, job_id: str, token: str, interval_s: float) -> None:
     """Keep a live job owned; terminate its process if its fencing token is lost."""
+    if (
+        isinstance(interval_s, bool)
+        or not isinstance(interval_s, (int, float))
+        or not math.isfinite(interval_s)
+        or interval_s <= 0
+    ):
+        raise ValueError("lease heartbeat interval must be finite and positive")
     while True:
         await asyncio.sleep(interval_s)
         try:
@@ -37,8 +45,15 @@ async def drain_async(
     ToolRunner execution, so this compatibility function is deliberately
     inert and returns zero.
     """
-    if lease_ttl_s < 3:
-        raise ValueError("lease_ttl_s must be at least 3 seconds")
+    if (
+        isinstance(lease_ttl_s, bool)
+        or not isinstance(lease_ttl_s, (int, float))
+        or not math.isfinite(lease_ttl_s)
+        or lease_ttl_s < 3
+    ):
+        raise ValueError("lease_ttl_s must be finite and at least 3 seconds")
+    if type(max_jobs) is not int or not 1 <= max_jobs <= 1000:
+        raise ValueError("max_jobs must be an integer in [1, 1000]")
     del store, runner, max_jobs, exclude_ids, include_ids, worker_id
     return 0
 

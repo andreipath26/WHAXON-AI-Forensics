@@ -102,7 +102,7 @@ def _load(
             # paginated evidence path failed instead of presenting a
             # potentially incomplete snapshot as complete.
             load_warnings.append(
-                f"history pagination unavailable: {type(exc).__name__}: {exc}"
+                f"history pagination unavailable ({type(exc).__name__}):{exc}"
             )
             all_jobs = store.history(limit=limit or 5000)
             break

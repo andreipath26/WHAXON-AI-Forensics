@@ -13,11 +13,11 @@ StateDirectoryMode=0700
 RuntimeDirectory=whaxon-core
 RuntimeDirectoryMode=0750
 RuntimeDirectoryPreserve=restart
-EnvironmentFile=-/etc/whaxon.env
+EnvironmentFile=-/etc/whaxon/whaxon.env
 Environment=WHAXON_DATA=/var/lib/whaxon/data
 Environment=WHAXON_V2_EXTERNAL_WORKER=1
 Environment=XDG_RUNTIME_DIR=/run/whaxon-core
-Environment=WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key
+Environment=WHAXON_SENSITIVE_VAULT_KEY_FILE=/var/lib/whaxon/keys/sensitive-vault.key WHAXON_V2_EXTERNAL_WORKER=1
 ExecStart=/opt/whaxon/.venv/bin/gunicorn \
     --bind 127.0.0.1:5001 \
     --workers 2 \
@@ -27,6 +27,7 @@ ExecStart=/opt/whaxon/.venv/bin/gunicorn \
 Restart=on-failure
 RestartSec=5
 # Hardening
+UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
