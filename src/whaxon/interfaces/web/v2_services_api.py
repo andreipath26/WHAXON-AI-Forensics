@@ -73,3 +73,27 @@ def register_v2_services_routes(app: Flask) -> None:
     @app.get("/api/v2/archives")
     def api_v2_archives():
         return jsonify({"archives": [], "statistics": {"archive_count": 0, "total_bytes": 0}})
+
+    @app.get("/api/v2/providers/health")
+    def api_v2_providers_health():
+        from whaxon.ai.provider_health import ProviderHealthMonitor
+
+        return jsonify({"providers": ProviderHealthMonitor().snapshot()})
+
+    @app.get("/api/v2/providers/compat")
+    def api_v2_providers_compat():
+        from whaxon.ai.provider_compat import verify_registered_backends_contract
+
+        return jsonify({"backends": verify_registered_backends_contract()})
+
+    @app.get("/api/v2/reports/readiness")
+    def api_v2_reports_readiness():
+        from whaxon.core.report_readiness import evaluate_report_readiness
+
+        return jsonify(
+            evaluate_report_readiness(
+                unresolved_uncertain_attempts=0,
+                missing_evidence_refs=[],
+                coverage_omissions_disclosed=True,
+            )
+        )
