@@ -32,6 +32,32 @@ def _next_plan_commands(plan_id: str, task_id: str, suffix: str,
     return commands
 
 
+
+def _stdin_ask_human(action) -> str:
+    """Collect a human answer without dispatching or executing a tool."""
+    try:
+        return input(f"{action.rationale} [y/n or response] ").strip() or "skip"
+    except EOFError:
+        return "skip"
+
+
+def _run_show_approvals(run_id: str, data_dir: Path) -> None:
+    """Display persisted approval records; this is read-only."""
+    core = Core(data_dir=data_dir)
+    if core.store.get_ai_run(run_id) is None:
+        raise SystemExit(f"AI run not found: {run_id}")
+    rows = core.store.list_approvals(run_id)
+    if not rows:
+        print("no approvals")
+        return
+    for row in rows:
+        print(
+            f"step={row.get('step')} user={row.get('user')} "
+            f"answer={row.get('answer')} rationale={row.get('rationale', '')}"
+        )
+
+
+
 def _mode(arg: str, data_dir: Path) -> int:
     core = Core(data_dir=data_dir)
     if arg in ("", "show", "get"):
