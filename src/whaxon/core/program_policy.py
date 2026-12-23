@@ -182,7 +182,7 @@ def review_policy(
     version = int(data.get("policy_version", 1))
     if expected_version is not None and version != expected_version:
         raise PolicyError(f"policy version mismatch: expected {expected_version}, found {version}")
-    source = data.get("source") if isinstance(data.get("source"), dict) else {}
+    source: dict[str, Any] = data["source"] if isinstance(data.get("source"), dict) else {}
     actual_source = str(source.get("content_sha256") or "")
     if source_sha256 is not None and source_sha256 != actual_source:
         raise PolicyError("source digest does not match the saved policy provenance")
