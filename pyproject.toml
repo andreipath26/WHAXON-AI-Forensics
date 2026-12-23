@@ -82,7 +82,7 @@ exclude = ["src/whaxon/data/**"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-addopts = "-n auto"
+addopts = ""
 pythonpath = ["src"]
 
 [tool.coverage.run]
