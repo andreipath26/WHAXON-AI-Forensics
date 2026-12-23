@@ -8,6 +8,14 @@
   publication. Publication remains blocked until the exact-candidate
   production-qualification workflow passes and release authorization is given.
 
+## 2026-12-23 — End-to-End V2 Service, API, CLI, and UI Wiring (Batches 1–17)
+
+- Wired all remaining core, AI, evidence, traffic, archive, analytics, diagnostics, notification, security, and contract modules end-to-end into `src/whaxon/interfaces/web/v2_services_api.py` (50+ `GET` and interactive `POST` `/api/v2/*` endpoints).
+- Connected all non-frozen `/ui-v2/*` templates to live `/api/v2/*` endpoints while preserving frozen `ui_v2_dashboard.html` and existing control IDs.
+- Extended CLI commands with V2 service flags (`findings --dedup --group-by`, `report --readiness`, `coverage --measure`, `evidence --export-bundle`, `jobs analytics`, `scope --diff-targets`, `vulndb crosswalk`, `retest --history`, `ai --objectives`, `ai --telemetry`).
+- Preserved the strict `whaxon.core`/`whaxon.ai` architectural boundary (`tests/test_ai_boundary.py`), added `cryptography>=42.0` to the G07 offline core wheelhouse, and separated Playwright (`chromium`) vs. non-Chromium pytest runs in `.github/workflows/ci.yml` to prevent worker event-loop collisions.
+- Overhauled `README.md` and updated canonical documentation index/status.
+
 ## 2026-12-11 — Merge PR #326 and reconcile repository status
 
 - Merged PR #326 at `bba4594cee832dda597a7bbd22f30d81709a7250` after its exact PR-head CI run #3768 passed.
