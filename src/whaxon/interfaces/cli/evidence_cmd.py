@@ -11,7 +11,9 @@ from pathlib import Path
 
 from whaxon.core import Core
 from whaxon.core.evidence_attachments import (
-    attachment_digest, remove_evidence_attachment, store_evidence_attachment,
+    attachment_digest,
+    remove_evidence_attachment,
+    store_evidence_attachment,
     validate_evidence_attachment,
 )
 
