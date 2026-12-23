@@ -126,6 +126,13 @@ class MsfRpcCapabilityProvider:
             allowed_fingerprints=(manifest.fingerprint,), allowed_side_effects=manifest.side_effects,
         ))
 
+    def resolve_task(self, task: WorkflowTask, *, require_installed: bool = False):
+        """Resolve an approved MSF RPC task through the typed V2 registry."""
+        resolution = self._resolve(task)
+        if require_installed and not resolution.manifest.installed:
+            raise RuntimeError("Metasploit RPC capability is not installed")
+        return resolution
+
     def _loopback(self):
         import ipaddress
         host = str(getattr(getattr(self.msf, "config", None), "host", "127.0.0.1")).strip("[]").lower()
@@ -137,7 +144,7 @@ class MsfRpcCapabilityProvider:
             return False
 
     async def dispatch(self, task: WorkflowTask) -> dict[str, Any]:
-        resolution = self._resolve(task)
+        resolution = self.resolve_task(task, require_installed=True)
         if not await asyncio.to_thread(self.msf.is_up):
             raise RuntimeError("Metasploit RPC is not reachable")
         self.scope.load()
