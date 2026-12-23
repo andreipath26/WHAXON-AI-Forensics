@@ -112,7 +112,7 @@ def test_session_provider_dispatches_gate_before_effect():
         if isinstance(node, ast.AsyncFunctionDef) and node.name == "dispatch"
     ]
     assert len(dispatches) == 3
-    effects = {"self.msf.session_exec", "self.runner._run_secretsdump_session", "self.runner.run_in_session"}
+    effects = {"self.msf.is_up", "self.runner._run_secretsdump_session", "self.runner.run_in_session"}
     for dispatch in dispatches:
         calls = [
             (_dotted(node.func), node.lineno)
@@ -132,12 +132,16 @@ def test_ai_executor_rejects_closed_session_before_injected_effect():
         calls.append((tool_id, session_id, job_id))
         return "unexpected"
 
+    class RejectingExecutionService:
+        async def submit_action(self, action, *, goal, job_id_prefix, step, phase):
+            calls.append((action.tool_id or "", action.session_id or "", job_id_prefix))
+            return ActionResult(action=action, ok=False, error="unexpected execution")
+
     executor = Executor(
         agent=Agent(provider=NullProvider()),
         catalog_lookup=lambda tool_id: {"id": tool_id, "transport": "msf_session"},
         scope_check=lambda _target: (True, ""),
-        run_tool=lambda *_args: None,
-        run_in_session=run_in_session,
+        execution_service=RejectingExecutionService(),
         session_check=lambda _session_id: False,
         get_findings=lambda _job_id: [],
         get_job=lambda _job_id: {},
