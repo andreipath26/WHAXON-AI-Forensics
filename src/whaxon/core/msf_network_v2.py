@@ -12,15 +12,18 @@ from typing import Any
 
 from .autopivot import detect
 from .capabilities import (
-    CapabilityManifest, CapabilityRegistry, CapabilityRequirements,
-    CapabilityResolution, CapabilityUnavailable,
+    CapabilityManifest,
+    CapabilityRegistry,
+    CapabilityRequirements,
+    CapabilityResolution,
+    CapabilityUnavailable,
 )
 from .json_schema import SchemaContractError, validate_instance
 from .portfwd import Forward, add_forward, list_live, remove_forward
 from .provider_execution import provider_execution_job_id
 from .providers import _target_type
-from .workflow import WorkflowTask
 from .session_v2 import _canonical_host, _session_call_with_reconnect
+from .workflow import WorkflowTask
 
 
 class MsfNetworkCapabilityProvider:
