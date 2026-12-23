@@ -139,6 +139,8 @@ class Core:
         from .headers_v2 import HeadersReconProvider
         from .http_recon_v2 import PassiveHttpsReconProvider
         from .lab_access import MetasploitableLabAccessProvider
+        from .msf_network_v2 import MsfNetworkCapabilityProvider
+        from .msf_rpc_v2 import MsfRpcCapabilityProvider
         from .nemesis_provider import NemesisProvider
         from .providers import (
             BoundProviderRouter,
@@ -155,8 +157,6 @@ class Core:
             MsfSessionCapabilityProvider,
             SmbSessionCapabilityProvider,
         )
-        from .msf_network_v2 import MsfNetworkCapabilityProvider
-        from .msf_rpc_v2 import MsfRpcCapabilityProvider
         from .tls_cert_v2 import TlsCertificateProvider
         from .web_recon_checks_v2 import (
             CookiesReconProvider,
