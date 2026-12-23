@@ -292,3 +292,41 @@ async def test_batch14_v2_ai_security_contracts_and_ui_wiring(tmp_path) -> None:
         assert r.status_code == 200
         assert hook in r.get_data(as_text=True)
 
+
+async def test_batch15_v2_remaining_services_and_ui_wiring(tmp_path) -> None:
+    core = Core(data_dir=tmp_path / "batch15-data")
+    await core.initialize(drain=False)
+    app = create_app(core, JobRegistry(core), AsyncRunner(core))
+    client = app.test_client()
+
+    endpoints = [
+        "/api/v2/ai/history",
+        "/api/v2/browser/evidence",
+        "/api/v2/notifications/dispatch",
+        "/api/v2/msf/inventory",
+        "/api/v2/chat/bridge",
+        "/api/v2/remediation/audit",
+        "/api/v2/archives/remote",
+        "/api/v2/state/snapshot",
+        "/api/v2/uploads/validate",
+        "/api/v2/wapiti/security",
+        "/api/v2/diagnostics/daemons",
+    ]
+    for ep in endpoints:
+        resp = client.get(ep)
+        assert resp.status_code == 200, f"{ep} returned {resp.status_code}"
+        assert resp.get_json() is not None
+
+    ui_hooks = {
+        "/ui-v2/approvals": "/api/v2/notifications/dispatch",
+        "/ui-v2/history": "/api/v2/archives/remote",
+        "/ui-v2/report": "/api/v2/remediation/audit",
+        "/ui-v2/bas": "/api/v2/msf/inventory",
+        "/ui-v2/bug-bounty": "/api/v2/uploads/validate",
+        "/ui-v2/threat-intel": "/api/v2/ai/history",
+    }
+    for route, hook in ui_hooks.items():
+        r = client.get(route)
+        assert r.status_code == 200
+        assert hook in r.get_data(as_text=True)
+

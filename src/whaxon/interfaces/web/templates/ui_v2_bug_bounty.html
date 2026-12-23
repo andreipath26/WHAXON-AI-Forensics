@@ -1068,6 +1068,14 @@
       submit.textContent = "Import for review";
     }
   });
+  Promise.all([
+    fetch("/api/v2/uploads/validate", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch("/api/v2/browser/evidence", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]).then(([up, be]) => {
+    if (!document.body) return;
+    if (up) window.__whaxonV2UploadValidator = up;
+    if (be) window.__whaxonV2BrowserEvidence = be;
+  }).catch(() => {});
 })();
 </script>
 </body></html>

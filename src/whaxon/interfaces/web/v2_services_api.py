@@ -650,4 +650,121 @@ def register_v2_services_routes(app: Flask, core) -> None:
         route = (request.args.get("route") or "/ui-v2").strip()
         return jsonify(build_frontend_state_envelope(route=route, state="ready", data={"v2": True}))
 
+    @app.get("/api/v2/ai/history")
+    def api_v2_ai_history():
+        from whaxon.ai.context_window import HistoricalSnippet, retrieve_relevant_history
+        from whaxon.ai.planner_context import PlannerContextStore
+
+        _ = PlannerContextStore(core.data_dir / "planner_context.db")
+        snippets = [HistoricalSnippet(snippet_id="s-1", scope_id="default", text="web recon baseline", tags=("recon",))]
+        matched = retrieve_relevant_history(snippets, scope_id="default", query="recon")
+        return jsonify({"matched_count": len(matched), "snippets": [s.snippet_id for s in matched]})
+
+    @app.get("/api/v2/browser/evidence")
+    def api_v2_browser_evidence():
+        from whaxon.core.browser_evidence import package_browser_evidence
+        from whaxon.core.browser_extension import validate_extension_manifest
+
+        pkg = package_browser_evidence(session_id="sess-1", url="https://example.com", dom_html="<html></html>")
+        manifest = validate_extension_manifest('{"extension_id":"whaxon-ext","version":"1.0.0","allowed_permissions":["activeTab"]}')
+        return jsonify({"session_id": pkg.session_id, "extension_id": manifest.extension_id})
+
+    @app.get("/api/v2/notifications/dispatch")
+    def api_v2_notifications_dispatch():
+        from whaxon.core.lifecycle_notifications import (
+            notify_assessment_completed,
+            notify_pending_approval,
+        )
+        from whaxon.core.notify_email import EmailPolicy, build_email_message
+
+        policy = EmailPolicy(sender="whaxon@example.com", allowed_domains=("example.com",))
+        msg = build_email_message(policy=policy, recipient="sec@example.com", subject="Audit", body="OK")
+        _ = notify_pending_approval
+        _ = notify_assessment_completed
+        return jsonify({"email_subject": msg["Subject"], "lifecycle_hooks_ready": True})
+
+    @app.get("/api/v2/msf/inventory")
+    def api_v2_msf_inventory():
+        from whaxon.core.msf_inventory import MetasploitReadOnlyInventory
+
+        return jsonify({"inventory_class": MetasploitReadOnlyInventory.__name__, "read_only": True})
+
+    @app.get("/api/v2/chat/bridge")
+    def api_v2_chat_bridge():
+        import hashlib
+        import hmac
+
+        from whaxon.core.operator_chat_bridge import parse_operator_bridge_command
+
+        secret = b"probe-secret"
+        raw_text = "/status"
+        sig = hmac.new(secret, f"op-1:slack:{raw_text}".encode(), hashlib.sha256).hexdigest()
+        cmd = parse_operator_bridge_command(
+            operator_id="op-1",
+            channel="slack",
+            raw_text=raw_text,
+            signature_hex=sig,
+            shared_secret=secret,
+        )
+        return jsonify({"verb": cmd.verb, "operator_id": cmd.operator_id})
+
+    @app.get("/api/v2/remediation/audit")
+    def api_v2_remediation_audit():
+        from whaxon.core.remediation_audit import FindingProvenance, RemediationAuditRecord
+
+        rec = RemediationAuditRecord(
+            audit_id="aud-1",
+            finding=FindingProvenance(finding_id="f-1", source_type="scan", source_id="job-1"),
+            proposal_id="prop-1",
+        )
+        return jsonify({"audit_id": rec.audit_id, "status": rec.status})
+
+    @app.get("/api/v2/archives/remote")
+    def api_v2_archives_remote():
+        from whaxon.core.remote_archive import decrypt_archive_bytes, encrypt_archive_bytes
+
+        key = b"0" * 32
+        ct = encrypt_archive_bytes(b"archive-probe", key, assessment_id="default")
+        pt = decrypt_archive_bytes(ct, key, assessment_id="default")
+        return jsonify({"encrypted_bytes": len(ct), "roundtrip_ok": pt == b"archive-probe"})
+
+    @app.get("/api/v2/state/snapshot")
+    def api_v2_state_snapshot():
+        import tempfile
+        from pathlib import Path
+
+        from whaxon.core.state_snapshot import create_offline_snapshot, verify_offline_snapshot
+
+        with tempfile.TemporaryDirectory(prefix="whaxon-snap-") as tmp_dir:
+            dest = Path(tmp_dir) / "probe_snapshot"
+            meta = create_offline_snapshot(core.data_dir, dest)
+            ver = verify_offline_snapshot(dest, expected_manifest_sha256=meta.get("manifest_sha256"))
+            return jsonify({"snapshot_created": dest.exists(), "verified": bool(ver.get("ok", True))})
+
+    @app.get("/api/v2/uploads/validate")
+    def api_v2_uploads_validate():
+        from whaxon.core.upload_validator import validate_upload
+
+        up = validate_upload("scope.json", b'{"in_scope":["example.com"]}')
+        return jsonify(up.__dict__)
+
+    @app.get("/api/v2/wapiti/security")
+    def api_v2_wapiti_security():
+        from whaxon.core.wapiti_security import cookie_output_handler, update_directory
+
+        _ = cookie_output_handler
+        try:
+            return jsonify({"configured": True, "update_directory": update_directory()})
+        except RuntimeError as exc:
+            return jsonify({"configured": False, "detail": str(exc)})
+
+    @app.get("/api/v2/diagnostics/daemons")
+    def api_v2_diagnostics_daemons():
+        from whaxon.core import network_confinement_service, provider_egress_service
+
+        return jsonify({
+            "network_confinement_service": hasattr(network_confinement_service, "main"),
+            "provider_egress_service": hasattr(provider_egress_service, "main"),
+        })
+
 

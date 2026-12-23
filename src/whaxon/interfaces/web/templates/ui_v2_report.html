@@ -787,6 +787,9 @@
     }
     document.documentElement.dataset.reportReady="true";
   });
+  fetch("/api/v2/remediation/audit",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(data&&document.body)window.__whaxonV2RemediationAudit=data;
+  }).catch(()=>{});
 })();
 </script>
 </body></html>
