@@ -70,11 +70,6 @@ def test_ai_and_session_effect_callsites_are_an_explicit_inventory():
          "self.runner._run_secretsdump_session", "self.msf.session_exec"},
     )
     expected = Counter({
-        ("ai/executor.py", "Executor._validate_and_run", "self.run_tool"): 1,
-        ("ai/executor.py", "Executor._validate_and_run", "self.run_in_session"): 1,
-        ("core/ai_bridge.py", "_run_tool", "core.runner.run_tool"): 1,
-        ("core/ai_bridge.py", "build_executor._run_in_session", "core.runner.run_in_session"): 1,
-        ("core/session_v2.py", "MsfSessionCapabilityProvider.dispatch", "self.msf.session_exec"): 1,
         ("core/session_v2.py", "SmbSessionCapabilityProvider.dispatch", "self.runner._run_secretsdump_session"): 1,
         ("core/session_v2.py", "CommandSessionCapabilityProvider.dispatch", "self.runner.run_in_session"): 1,
     })
@@ -85,19 +80,28 @@ def test_ai_and_session_effect_callsites_are_an_explicit_inventory():
     )
 
 
-def test_ai_bridge_legacy_runner_call_is_scope_fail_closed():
+def test_ai_bridge_has_no_direct_runner_execution_bridge():
     path = SRC / "core" / "ai_bridge.py"
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    function = next(
-        node for node in ast.walk(tree)
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and node.name == "_run_tool"
-    )
-    calls = [node for node in ast.walk(function) if isinstance(node, ast.Call)]
-    runner_call = next(node for node in calls if _dotted(node.func) == "core.runner.run_tool")
-    kwargs = {item.arg: item.value for item in runner_call.keywords}
-    assert isinstance(kwargs.get("allow_out_of_scope"), ast.Constant)
-    assert kwargs["allow_out_of_scope"].value is False
+    direct = [
+        _dotted(node.func)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and _dotted(node.func) in {"core.runner.run_tool", "core.runner.run_in_session"}
+    ]
+    assert direct == []
+
+
+def test_ai_executor_has_no_direct_runner_execution_bridge():
+    path = SRC / "ai" / "executor.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    direct = [
+        _dotted(node.func)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and _dotted(node.func) in {"self.run_tool", "self.run_in_session"}
+    ]
+    assert direct == []
 
 
 def test_session_provider_dispatches_gate_before_effect():
