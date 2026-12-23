@@ -14,10 +14,10 @@ from typing import Any
 
 from .capabilities import CapabilityManifest, CapabilityRegistry, CapabilityRequirements
 from .json_schema import SchemaContractError, validate_instance
+from .metasploit_contract import _safe as _safe_msf_value
 from .provider_execution import provider_execution_job_id
 from .providers import _target_type
 from .workflow import WorkflowTask
-from .metasploit_contract import _safe as _safe_msf_value
 
 PROVIDER_ID = "whaxon.session.msf.rpc"
 PROVIDER_VERSION = "v2-msf-rpc.1"
