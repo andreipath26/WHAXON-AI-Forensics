@@ -58,6 +58,26 @@ def _run_show_approvals(run_id: str, data_dir: Path) -> None:
 
 
 
+
+def _run_resume(
+    run_id: str, data_dir: Path, step: int, answer: str, *, user: str,
+) -> None:
+    """Record a human decision, but never resume legacy autonomous execution."""
+    core = Core(data_dir=data_dir)
+    if core.store.get_ai_run(run_id) is None:
+        raise SystemExit(f"AI run not found: {run_id}")
+    core.store.add_approval(
+        run_id, step, user, answer,
+        "legacy autonomous resume retired; use an Engine V2 workflow plan",
+    )
+    print(
+        "legacy autonomous AI resume is retired; approval recorded without "
+        "dispatch; use Engine V2 workflow proposals",
+        file=sys.stderr,
+    )
+
+
+
 def _mode(arg: str, data_dir: Path) -> int:
     core = Core(data_dir=data_dir)
     if arg in ("", "show", "get"):
