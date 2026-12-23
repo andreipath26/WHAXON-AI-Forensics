@@ -75,7 +75,7 @@ class Action:
     def propose_capability(cls, capability_id: str, target: str,
                            inputs: dict[str, Any] | None = None,
                            rationale: str = "", confidence: float = 0.0,
-                           ai_source: str = "") -> "Action":
+                           ai_source: str = "") -> Action:
         return cls(kind="run_tool", tool_id=None, capability_id=capability_id,
                    target=target, inputs=dict(inputs or {}), rationale=rationale,
                    confidence=confidence, ai_source=ai_source)
@@ -111,7 +111,7 @@ class Action:
     def propose_session_capability(cls, capability_id: str, session_id: str,
                                    inputs: dict[str, Any] | None = None,
                                    rationale: str = "", confidence: float = 0.0,
-                                   ai_source: str = "") -> "Action":
+                                   ai_source: str = "") -> Action:
         return cls(kind="run_tool", capability_id=capability_id,
                    session_id=session_id, inputs=dict(inputs or {}),
                    rationale=rationale, confidence=confidence, ai_source=ai_source)
