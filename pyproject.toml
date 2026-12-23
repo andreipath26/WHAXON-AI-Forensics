@@ -80,9 +80,9 @@ exclude = ["src/whaxon/data/**"]
 "whaxon-network-confinement.conf" = "whaxon/data/sysusers.d/whaxon-network-confinement.conf"
 
 [tool.pytest.ini_options]
-asyncio_mode = "auto"
+asyncio_mode = "strict"
 testpaths = ["tests"]
-addopts = ""
+addopts = "-n auto"
 pythonpath = ["src"]
 
 [tool.coverage.run]
