@@ -7,7 +7,7 @@ import asyncio
 from collections import Counter
 from pathlib import Path
 
-from whaxon.ai import Action, Agent, Executor, ExecutorLimits, NullProvider
+from whaxon.ai import Action, ActionResult, Agent, Executor, ExecutorLimits, NullProvider
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "whaxon"
