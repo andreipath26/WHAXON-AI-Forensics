@@ -871,6 +871,11 @@
  /* Active-job cancellation is handled on the Run page, which owns the live job list. */
  load().catch(error=>{status.textContent="AI gate failed to load: "+error.message;if(runtimeStatus)runtimeStatus.textContent="AI STATE UNAVAILABLE";});
  window.setInterval(()=>{load().catch(()=>{});},3000);
+ fetch("/api/v2/providers/health",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+   if(!data||!document.body)return;
+   window.__whaxonV2ProviderHealth=data;
+   document.body.dataset.v2ProviderHealth=String((data.providers||data.items||[]).length);
+ }).catch(()=>{});
 })();
 </script>
 </body></html>

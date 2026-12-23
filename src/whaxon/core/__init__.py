@@ -57,12 +57,15 @@ class Core:
         self.workflow_requests = WorkflowRunQueue(self.store)
         from .ai_advisory import AIAdvisoryLedger
         self.ai_advisories = AIAdvisoryLedger(self.store)
+        from whaxon.ai.agent_accounting import HierarchicalBudgetLedger
         from whaxon.ai.provider_health import ProviderHealthMonitor
+        from whaxon.ai.provider_pool import ProviderPool
 
         from .archive_journal import ArchiveTransactionJournal
         from .archive_manager import ArchiveCatalogManager
         from .asset_graph import AssetGraphStore
         from .browser_workspace import BrowserWorkspaceManager
+        from .coverage_ledger import CoverageLedger
         from .finding_traffic_links import FindingTrafficLinkStore
         from .i18n import Translator
         from .notification_outbox import NotificationOutbox
@@ -82,6 +85,14 @@ class Core:
         self.notifications = CentralNotificationService(outbox=self.notification_outbox)
         self.skill_governance = SkillGovernanceManager()
         self.provider_health = ProviderHealthMonitor()
+        self.provider_pool = ProviderPool(
+            providers=("ollama", "openai", "anthropic", "bedrock", "google"),
+            health_monitor=self.provider_health,
+        )
+        self.budget_ledger = HierarchicalBudgetLedger(
+            mission_max_tokens=100_000, mission_max_usd=10.0
+        )
+        self.coverage_ledger = CoverageLedger()
         self.knowledge_base = SecurityKnowledgeBase()
         self.translator = Translator()
         self.browser_workspaces = BrowserWorkspaceManager(self.data_dir / "browser_workspaces")
@@ -334,6 +345,20 @@ class Core:
         self.bus.subscribe(JobFindings, _on_findings)
         def _on_coverage(e):
             self.store.record_coverage(e.job_id, e.tool_id, e.target, e.kind, e.detail, getattr(e, "phase", ""))
+            try:
+                from .coverage_ledger import CoverageEntry
+
+                outcome = "blocked_by_scope" if "scope" in str(e.kind).lower() else "skipped"
+                self.coverage_ledger.record(
+                    CoverageEntry(
+                        asset_id=str(e.target or "unknown"),
+                        capability_id=str(e.tool_id or "unknown"),
+                        outcome=outcome,
+                        reason=str(e.detail or e.kind or "skipped"),
+                    )
+                )
+            except Exception:
+                pass
         self.bus.subscribe(CoverageSkipped, _on_coverage)
 
     def create_mission(self, mission_id: str, objective: str, metadata=None):

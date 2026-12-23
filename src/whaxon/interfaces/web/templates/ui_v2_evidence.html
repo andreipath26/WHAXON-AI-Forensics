@@ -816,6 +816,14 @@
     }
   }
   reflectScope();
+  Promise.all([
+    fetch("/api/v2/traffic/search",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch("/api/v2/archives",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([traffic,archives])=>{
+    if(!document.body)return;
+    if(traffic){window.__whaxonV2Traffic=traffic;document.body.dataset.v2TrafficCount=String((traffic.entries||traffic.items||[]).length);}
+    if(archives){window.__whaxonV2Archives=archives;document.body.dataset.v2ArchiveCount=String((archives.archives||archives.items||[]).length);}
+  }).catch(()=>{});
 })();
 </script>
 </body></html>

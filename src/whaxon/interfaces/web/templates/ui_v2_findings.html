@@ -636,6 +636,11 @@ document.querySelectorAll("a[data-path]").forEach(a=>{
     else{a.style.display="none";a.setAttribute("aria-hidden","true");a.setAttribute("tabindex","-1");}
   });
   load();
+  fetch("/api/v2/findings/dedup",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(!data||!document.body)return;
+    window.__whaxonV2FindingsDedup=data;
+    document.body.dataset.v2DedupCount=String((data.findings||data.items||[]).length);
+  }).catch(()=>{});
 })();
 </script>
 </div></main></div></body></html>

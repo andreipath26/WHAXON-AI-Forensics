@@ -81,6 +81,37 @@ async def test_core_eventbus_populates_graph_and_v2_endpoints_serve_live_state(t
     assert len(open_ports) == 1
     assert open_ports[0]["severity"] == "high"
 
+    # Core provider_pool, budget_ledger, and coverage_ledger wiring
+    assert core.provider_pool is not None
+    assert core.budget_ledger is not None
+    from whaxon.core.events import CoverageSkipped
+
+    core.bus.publish(
+        CoverageSkipped(
+            job_id="job-1",
+            tool_id="nmap",
+            target="10.0.0.5",
+            kind="scope_blocked",
+            detail="out of scope",
+        )
+    )
+    await asyncio.sleep(0.02)
+    assert len(core.coverage_ledger.entries()) >= 1
+
+    # All 6 newly wired V2 UI routes return 200 and include their /api/v2/* fetch hooks
+    ui_hooks = {
+        "/ui-v2/chains": "/api/v2/graph",
+        "/ui-v2/findings": "/api/v2/findings/dedup",
+        "/ui-v2/evidence": "/api/v2/traffic/search",
+        "/ui-v2/settings": "/api/v2/providers/compat",
+        "/ui-v2/adapters": "/api/v2/skills",
+        "/ui-v2/ai": "/api/v2/providers/health",
+    }
+    for route, hook in ui_hooks.items():
+        resp = client.get(route)
+        assert resp.status_code == 200, f"{route} returned {resp.status_code}"
+        assert hook in resp.get_data(as_text=True)
+
 
 def test_cli_sarif_dedup_and_doctor_isolation(tmp_path, capsys) -> None:
     sarif_file = tmp_path / "scan.sarif"
@@ -116,3 +147,33 @@ def test_cli_sarif_dedup_and_doctor_isolation(tmp_path, capsys) -> None:
     assert rc_doc == 0
     doc_json = json.loads(capsys.readouterr().out)
     assert "checks" in doc_json
+
+
+def test_cli_findings_dedup_and_report_readiness(tmp_path, capsys) -> None:
+    from whaxon.interfaces.cli import findings_cmd, report_cmd
+
+    data_dir = tmp_path / "cli-wiring-data"
+    core = Core(data_dir=data_dir)
+    core.store.create("job-cli-1")
+    core.store.set_started("job-cli-1", "nmap", "10.0.0.9")
+    core.store.append_finding(
+        "job-cli-1",
+        {"kind": "open_port", "severity": "medium", "source": "nmap", "data": {"host": "10.0.0.9", "port": 80}},
+        0,
+    )
+    core.store.append_finding(
+        "job-cli-1",
+        {"kind": "open_port", "severity": "high", "source": "masscan", "data": {"host": "10.0.0.9", "port": 80}},
+        1,
+    )
+
+    rc_find = findings_cmd.main(["--dedup", "--group-by", "severity", "--json", "--data", str(data_dir)])
+    assert rc_find in (0, None)
+    find_out = json.loads(capsys.readouterr().out)
+    assert "medium" in find_out or "high" in find_out
+
+    rc_rep = report_cmd.main(["--readiness", "--data", str(data_dir)])
+    assert rc_rep in (0, None)
+    rep_out = json.loads(capsys.readouterr().out)
+    assert "ready" in rep_out
+
