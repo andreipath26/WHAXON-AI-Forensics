@@ -353,162 +353,159 @@ is not UI acceptance or authorization to change the frozen pages.
 
 #### Exact Flask API method/path/handler census
 
-The following index lists every one of the **145** `/api/*` decorator bindings
-from the AST guard. It is a binding census, not a security approval: GET routes
-are reads/status/exports; POST and DELETE routes may mutate state or dispatch
-work, as classified in the family tables below. Handler source and the cited
-test family remain authoritative for side effects and access-control limits.
+The following index lists every Flask API decorator binding from the AST guard. It is a binding census, not an authorization approval; ownership and side-effect classification are recorded in the route-family tables below.
 
 | Method | Exact path | Handler | Owning state/service |
 | --- | --- | --- | --- |
-| `GET` | `/api/ai/pending` | `ai_pending_list` | Legacy AI run state/executor |
-| `POST` | `/api/ai/run` | `ai_run` | Retired no-dispatch compatibility response (HTTP 410) |
-| `GET` | `/api/ai/runs` | `ai_runs_list` | Legacy AI run state/executor |
-| `GET` | `/api/ai/runs/<run_id>` | `ai_run_get` | Legacy AI run state/executor |
-| `POST` | `/api/ai/runs/<run_id>/answer` | `ai_run_answer` | Retired no-dispatch compatibility response (HTTP 410) |
-| `GET` | `/api/ai/runs/<run_id>/stream` | `ai_run_stream` | Legacy AI run state/executor |
-| `POST` | `/api/approvals/<job_id>/<int:seq>/resolve` | `api_approval_resolve` | Legacy finding review state; HTTP 409 before mutation for Engine V2 jobs |
-| `POST` | `/api/bounty/diff` | `bounty_diff_sessions` | Differential session analysis (§26.2.1) against persisted program policy |
-| `POST` | `/api/bounty/import` | `import_bounty_program` | Bounty import/review draft |
-| `GET` | `/api/bounty/policies` | `bounty_policies_list` | Persisted bug-bounty program policies |
-| `POST` | `/api/bounty/policies` | `bounty_policies_save` | Validate and persist reviewed program policy (HITL enforced) |
-| `POST` | `/api/bounty/policies/<slug>/activate` | `bounty_policy_activate` | Explicitly activate/deactivate persisted program policy (HITL enforced) |
-| `GET` | `/api/bounty/policies/<slug>/overrides` | `bounty_policy_overrides` | Append-only program override log (§26.1.1) |
-| `POST` | `/api/bounty/policies/<slug>/overrides` | `bounty_policy_override_record` | Append attributed override entry (§26.1.1) |
-| `POST` | `/api/bounty/report` | `bounty_report_generate` | Redacted, override-checked submission report generator (§26.4) |
-| `POST` | `/api/bounty/workflow` | `bounty_workflow_analyze` | Observed HAR workflow state-machine inference (§26.2.3) |
-| `GET` | `/api/coverage/<job_id>` | `api_coverage` | Legacy coverage records |
-| `GET` | `/api/dependencies` | `api_dependencies_get` | Local dependency/readiness or installer service |
-| `GET` | `/api/dependencies/audit` | `api_dependencies_audit_get` | Local dependency/readiness or installer service |
-| `GET` | `/api/dependencies/drift` | `api_dependencies_drift_get` | Local dependency/readiness or installer service |
-| `GET` | `/api/dependencies/history` | `api_dependencies_history_get` | Local dependency/readiness or installer service |
-| `POST` | `/api/dependencies/install` | `api_dependencies_install` | Local dependency/readiness or installer service |
-| `POST` | `/api/dependencies/install-batch` | `api_dependencies_install_batch` | Local dependency/readiness or installer service |
-| `GET` | `/api/dependencies/install/<operation_id>` | `api_dependencies_install_status` | Local dependency/readiness or installer service |
-| `POST` | `/api/dependencies/install/<operation_id>/cancel` | `api_dependencies_install_cancel` | Local dependency/readiness or installer service |
-| `POST` | `/api/dependencies/plan` | `api_dependencies_plan` | Local dependency/readiness or installer service |
-| `POST` | `/api/dependencies/snapshots` | `api_dependencies_snapshot_post` | Local dependency/readiness or installer service |
-| `POST` | `/api/dependencies/verify` | `api_dependencies_verify_post` | Local dependency/readiness or installer service |
-| `GET` | `/api/health` | `health_probe` | Runtime diagnostics |
-| `GET` | `/api/health/simple` | `health_simple` | Runtime diagnostics |
-| `GET` | `/api/history` | `list_history` | Legacy job history |
-| `POST` | `/api/import/burp` | `import_burp` | Legacy imported finding/evidence store |
-| `GET` | `/api/jobs/<job_id>` | `get_job` | Legacy JobStore, evidence and job registry |
-| `POST` | `/api/jobs/<job_id>/cancel` | `cancel_job` | Retired HTTP 410; durable V2 run-request cancellation only |
-| `GET` | `/api/jobs/<job_id>/evidence` | `list_evidence` | Legacy JobStore, evidence and job registry |
-| `POST` | `/api/jobs/<job_id>/evidence` | `add_evidence` | Legacy JobStore, evidence and job registry |
-| `DELETE` | `/api/jobs/<job_id>/evidence/<int:seq>` | `delete_evidence` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/jobs/<job_id>/evidence/<int:seq>/download` | `download_evidence` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/jobs/<job_id>/findings` | `get_job_findings` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/jobs/<job_id>/findings.csv` | `download_findings_csv` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/jobs/<job_id>/findings.json` | `download_findings_json` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/jobs/<job_id>/output.txt` | `download_output_txt` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/jobs/<job_id>/report` | `get_report` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/jobs/<job_id>/stream` | `stream_job` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/jobs/active` | `list_active_jobs` | Legacy JobStore, evidence and job registry |
-| `GET` | `/api/loot` | `api_loot` | Legacy report, finding or loot view |
-| `GET` | `/api/msf/modules/<module_type>` | `msf_list_modules` | Legacy Metasploit RPC/session service |
-| `POST` | `/api/msf/run` | `msf_run` | Legacy Metasploit RPC/session service |
-| `GET` | `/api/msf/sessions` | `msf_sessions` | Legacy Metasploit RPC/session service |
-| `GET` | `/api/msf/sessions/<session_id>` | `msf_session_info` | Legacy Metasploit RPC/session service |
-| `POST` | `/api/msf/sessions/<session_id>/exec` | `msf_session_exec` | Legacy Metasploit RPC/session service |
-| `DELETE` | `/api/msf/sessions/<session_id>/portfwd` | `pf_del` | Typed MSF Engine V2 proposal; approval and durable run request required |
-| `GET` | `/api/msf/sessions/<session_id>/portfwd` | `pf_list` | Typed MSF Engine V2 proposal; approval and durable run request required |
-| `POST` | `/api/msf/sessions/<session_id>/portfwd` | `pf_add` | Typed MSF Engine V2 proposal; approval and durable run request required |
-| `GET` | `/api/msf/status` | `msf_status` | Legacy Metasploit RPC/session service |
-| `GET` | `/api/pivot/candidates` | `api_pivot_candidates` | Typed MSF Engine V2 pivot proposal; approval and durable run request required |
-| `GET` | `/api/pivot/graph` | `api_pivot_graph` | Legacy pivot/session graph |
-| `GET` | `/api/pivot/sessions/<session_id>/chain` | `api_pivot_chain` | Legacy pivot/session graph |
-| `GET` | `/api/report` | `api_report` | Legacy report, finding or loot view |
-| `POST` | `/api/retest/<job_id>/<int:seq>` | `api_retest` | Retired static HTTP 410; no replay, approval, Validator call, or finding mutation; points to `/api/v2/workflow-proposals` |
-| `POST` | `/api/run` | `run_tool` | Retired no-dispatch compatibility response (HTTP 410) |
-| `GET` | `/api/scope` | `get_scope` | Scope policy service/configuration |
-| `POST` | `/api/scope` | `save_scope` | Scope policy service/configuration |
-| `POST` | `/api/scope/check` | `check_scope` | Scope policy service/configuration |
-| `POST` | `/api/scope/override` | `log_override` | Scope policy service/configuration |
-| `POST` | `/api/v2/scope/check` | `check_v2_authoring_scope` | Capability-aware authoring scope preview; scheduler rechecks before execution |
-| `GET` | `/api/settings` | `api_settings_get` | Application settings store |
-| `POST` | `/api/settings` | `api_settings_post` | Application settings store |
-| `GET` | `/api/status` | `api_status` | Runtime diagnostics |
-| `GET` | `/api/tools` | `list_tools` | Packaged catalog advertisement |
-| `GET` | `/api/tree` | `get_tree` | Legacy report, finding or loot view |
-| `GET` | `/api/ui-v2/findings` | `api_ui_v2_findings` | Legacy finding/evidence API adapter |
-| `GET` | `/api/v2/findings` | `api_ui_v2_findings` | Engine V2 finding/evidence API adapter |
-| `GET` | `/api/v2/capabilities` | `workflow_v2_capabilities` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/ai/proposals` | `workflow_v2_ai_proposal` | AI Action to V2 workflow proposal; optional immutable plan persistence; no approval or execution |
-| `POST` | `/api/v2/workflow-proposals` | `workflow_v2_workflow_proposal` | Fixed-argument tool or evidence-bound verification plan proposal; optional immutable plan persistence; no approval or execution |
-| `GET` | `/api/v2/missions` | `workflow_v2_missions` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/missions` | `workflow_v2_missions` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/missions/<mission_id>/deadline` | `workflow_v2_mission_deadline` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/missions/<mission_id>/plans` | `workflow_v2_mission_plans` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/missions/<mission_id>/report` | `workflow_v2_mission_report` | Ordered mission-level, evidence-bound report; partial status is preserved |
-| `GET` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | Durable cumulative runtime budget across all plans in the mission |
-| `POST` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | Tightening-only durable runtime cap; dispatch and active async work recheck the barrier |
-| `GET` | `/api/v2/missions/<mission_id>/mode` | `workflow_v2_mission_mode` | Read effective operation mode (per-mission override or global setting) |
-| `GET` | `/api/v2/missions/<mission_id>/supervised-ai` | `workflow_v2_mission_supervised_ai` | Read durable iterative supervised AI session status and awaiting-plan evidence readiness |
-| `GET` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | Read global human-in-the-loop operation mode (`manual`, `assisted`, `supervised`) and policy catalog |
-| `POST` | `/api/v2/missions/<mission_id>/mode` | `workflow_v2_mission_mode` | Set or clear per-mission operation mode override; never approves or executes |
-| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/advance` | `workflow_v2_mission_supervised_ai_advance` | Draft the next bounded V2 plan from sealed evidence; requires explicit human approval before execution |
-| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/start` | `workflow_v2_mission_supervised_ai_start` | Start iterative supervised AI session in `supervised` mode; saves Step 1 plan without approval or execution |
-| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/stop` | `workflow_v2_mission_supervised_ai_stop` | Stop an active supervised AI session without mutating approved plans |
-| `POST` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | Persist global human-in-the-loop operation mode in `settings.json`; never approves or executes |
-| `GET` | `/api/v2/providers` | `workflow_v2_providers` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/providers/portfolio-audit` | `workflow_v2_portfolio_audit` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/providers/select` | `workflow_v2_provider_select` | Durable provider selection; existing plans stay pinned and require reproposal/reapproval after a change |
-| `GET` | `/api/v2/workflow-runs/<request_id>` | `workflow_v2_run_request_status` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflow-runs/<request_id>/cancel` | `workflow_v2_cancel_run_request` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflow-runs/<request_id>/snapshot` | `workflow_v2_run_snapshot` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflow-runs/summary` | `workflow_v2_run_queue_summary` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows` | `workflow_v2_save_plan` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>` | `workflow_v2_plan_details` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/approvals` | `workflow_v2_approvals` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/approvals` | `workflow_v2_approvals` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/approval-queue` | `workflow_v2_approval_queue` | Bounded pending/blocked moderate+ V2 tasks with exact approval state for the V2 Approvals UI |
-| `POST` | `/api/v2/workflows/<plan_id>/approvals/<approval_id>/revoke` | `workflow_v2_revoke_approval` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/attempts` | `workflow_v2_attempts` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/audit` | `workflow_v2_audit` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/cancel` | `workflow_v2_cancel` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/followups` | `workflow_v2_followups` | Evidence-sealed, scope-checked follow-up proposal; optional plan persistence without approval or execution |
-| `POST` | `/api/v2/workflows/<plan_id>/deadline` | `workflow_v2_set_deadline` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/event-ack` | `workflow_v2_event_ack` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/event-inbox` | `workflow_v2_event_inbox` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/events` | `workflow_v2_events` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/evidence` | `workflow_v2_evidence` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/limits` | `workflow_v2_limits` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/limits` | `workflow_v2_set_limits` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/progress` | `workflow_v2_progress` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/rate-limit` | `workflow_v2_set_rate_limit` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/workflows/<plan_id>/report` | `workflow_v2_plan_report` | Evidence-scoped persisted plan report; never implies release approval |
-| `GET` | `/api/v2/workflows/<plan_id>/audit-snapshot` | `workflow_v2_audit_snapshot` | Read-only lifecycle digest; not an independent anchor |
-| `GET` | `/api/v2/workflows/<plan_id>/readiness` | `workflow_v2_readiness` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/audit-verify` | `workflow_v2_audit_verify` | Compare caller-retained digest without claiming third-party anchoring |
-| `POST` | `/api/v2/workflows/<plan_id>/reconcile` | `workflow_v2_reconcile` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/attempts/<attempt_id>/recover-provider-result` | `workflow_v2_recover_provider_result` | Exact attempt-scoped recovery from a sealed durable provider job |
-| `GET` | `/api/v2/workflows/<plan_id>/reconciliation` | `workflow_v2_reconciliation` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/provider-effects/reconciliation` | `provider_effects_v2_reconciliation` | Read-only provider-effect ledger; includes missing jobs, lost leases, in-flight effects and operator resolutions; automatic replay is always disabled |
-| `GET` | `/api/v2/workflows/<plan_id>/resources` | `workflow_v2_resources` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/<plan_id>/run` | `workflow_v2_run` | Core workflow registry, stores and lifecycle services |
-| `POST` | `/api/v2/workflows/attempts/<attempt_id>/cost` | `workflow_v2_attempt_cost` | Core workflow registry, stores and lifecycle services |
-| `GET` | `/api/v2/approval-history` | `workflow_v2_approval_history` | Historical V2 approval decision records for the V2 Approvals UI |
-| `GET` | `/api/v2/approval-stats` | `workflow_v2_approval_stats` | Aggregate V2 approval statistics for the V2 Approvals UI |
-| `GET` | `/api/v2/dashboard/summary` | `workflow_v2_dashboard_summary` | Read-only V2 dashboard KPIs aggregated from Core stores |
-| `GET` | `/api/v2/findings/<job_id>/<int:seq>/export` | `api_v2_finding_export` | Evidence-sealed finding JSON export with SHA-256 integrity metadata |
-| `POST` | `/api/v2/findings/<job_id>/<int:seq>/triage` | `api_v2_finding_triage` | Triage status mutation for persisted finding without execution side effects |
-| `POST` | `/api/v2/findings/<job_id>/<int:seq>/verify-evidence` | `api_v2_finding_verify_evidence` | Read-only SHA-256 evidence seal verification for persisted findings |
-| `POST` | `/api/v2/jobs/<job_id>/requeue` | `api_v2_job_requeue` | Converts the historical job into a persisted, provider-pinned, unapproved V2 plan; no ToolRunner dispatch occurs before separate approval and durable run submission. Batch 2 qualification: `tests/test_batch2_requeue_v2.py`. |
-| `POST` | `/api/v2/jobs/<job_id>/verify-integrity` | `api_v2_job_verify_integrity` | Read-only SHA-256 integrity verification for persisted job evidence |
-| `POST` | `/api/v2/reports/generate` | `api_v2_reports_generate` | Deterministic evidence-bound report generation and SHA-256 manifest emission |
-| `POST` | `/api/v2/reports/verify-manifest` | `api_v2_reports_verify_manifest` | Deterministic SHA-256 manifest verification for generated reports |
-| `GET` | `/api/v2/scope/authorization` | `get_scope_authorization` | Read-only scope authorization epoch and persisted rule snapshot |
-| `POST` | `/api/v2/scope/authorization/epoch/advance` | `advance_scope_authorization_epoch` | Advance scope authorization epoch to invalidate stale approvals |
-| `POST` | `/api/v2/scope/canonicalize` | `canonicalize_scope_target` | Pure canonicalization helper for scope authoring without execution |
-| `POST` | `/api/validate/<job_id>/<int:seq>` | `api_validate` | Retired static HTTP 410; no replay, approval, Validator call, or finding mutation; points to `/api/v2/workflow-proposals` |
+| `DELETE` | `/api/jobs/<job_id>/evidence/<int:seq>` | `delete_evidence` | See route-family classification below. |
+| `DELETE` | `/api/msf/sessions/<session_id>/portfwd` | `pf_del` | See route-family classification below. |
+| `GET` | `/api/ai/pending` | `ai_pending_list` | See route-family classification below. |
+| `GET` | `/api/ai/runs` | `ai_runs_list` | See route-family classification below. |
+| `GET` | `/api/ai/runs/<run_id>` | `ai_run_get` | See route-family classification below. |
+| `GET` | `/api/ai/runs/<run_id>/stream` | `ai_run_stream` | See route-family classification below. |
+| `GET` | `/api/bounty/policies` | `bounty_policies_list` | See route-family classification below. |
+| `GET` | `/api/bounty/policies/<slug>/overrides` | `bounty_policy_overrides` | See route-family classification below. |
+| `GET` | `/api/coverage/<job_id>` | `api_coverage` | See route-family classification below. |
+| `GET` | `/api/dependencies` | `api_dependencies_get` | See route-family classification below. |
+| `GET` | `/api/dependencies/audit` | `api_dependencies_audit_get` | See route-family classification below. |
+| `GET` | `/api/dependencies/drift` | `api_dependencies_drift_get` | See route-family classification below. |
+| `GET` | `/api/dependencies/history` | `api_dependencies_history_get` | See route-family classification below. |
+| `GET` | `/api/dependencies/install/<operation_id>` | `api_dependencies_install_status` | See route-family classification below. |
+| `GET` | `/api/health` | `health_probe` | See route-family classification below. |
+| `GET` | `/api/health/simple` | `health_simple` | See route-family classification below. |
+| `GET` | `/api/history` | `list_history` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>` | `get_job` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>/evidence` | `list_evidence` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>/evidence/<int:seq>/download` | `download_evidence` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>/findings` | `get_job_findings` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>/findings.csv` | `download_findings_csv` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>/findings.json` | `download_findings_json` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>/output.txt` | `download_output_txt` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>/report` | `get_report` | See route-family classification below. |
+| `GET` | `/api/jobs/<job_id>/stream` | `stream_job` | See route-family classification below. |
+| `GET` | `/api/jobs/active` | `list_active_jobs` | See route-family classification below. |
+| `GET` | `/api/loot` | `api_loot` | See route-family classification below. |
+| `GET` | `/api/msf/modules/<module_type>` | `msf_list_modules` | See route-family classification below. |
+| `GET` | `/api/msf/sessions` | `msf_sessions` | See route-family classification below. |
+| `GET` | `/api/msf/sessions/<session_id>` | `msf_session_info` | See route-family classification below. |
+| `GET` | `/api/msf/sessions/<session_id>/portfwd` | `pf_list` | See route-family classification below. |
+| `GET` | `/api/msf/status` | `msf_status` | See route-family classification below. |
+| `GET` | `/api/pivot/candidates` | `api_pivot_candidates` | See route-family classification below. |
+| `GET` | `/api/pivot/graph` | `api_pivot_graph` | See route-family classification below. |
+| `GET` | `/api/pivot/sessions/<session_id>/chain` | `api_pivot_chain` | See route-family classification below. |
+| `GET` | `/api/report` | `api_report` | See route-family classification below. |
+| `GET` | `/api/scope` | `get_scope` | See route-family classification below. |
+| `GET` | `/api/settings` | `api_settings_get` | See route-family classification below. |
+| `GET` | `/api/status` | `api_status` | See route-family classification below. |
+| `GET` | `/api/tools` | `list_tools` | See route-family classification below. |
+| `GET` | `/api/tree` | `get_tree` | See route-family classification below. |
+| `GET` | `/api/ui-v2/findings` | `api_ui_v2_findings` | See route-family classification below. |
+| `GET` | `/api/v2/approval-history` | `workflow_v2_approval_history` | See route-family classification below. |
+| `GET` | `/api/v2/approval-queue` | `workflow_v2_approval_queue` | See route-family classification below. |
+| `GET` | `/api/v2/approval-stats` | `workflow_v2_approval_stats` | See route-family classification below. |
+| `GET` | `/api/v2/capabilities` | `workflow_v2_capabilities` | See route-family classification below. |
+| `GET` | `/api/v2/dashboard/summary` | `workflow_v2_dashboard_summary` | See route-family classification below. |
+| `GET` | `/api/v2/findings` | `api_ui_v2_findings` | See route-family classification below. |
+| `GET` | `/api/v2/findings/<job_id>/<int:seq>/export` | `api_v2_finding_export` | See route-family classification below. |
+| `GET` | `/api/v2/missions` | `workflow_v2_missions` | See route-family classification below. |
+| `GET` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | See route-family classification below. |
+| `GET` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | See route-family classification below. |
+| `GET` | `/api/v2/missions/<mission_id>/mode` | `workflow_v2_mission_mode` | See route-family classification below. |
+| `GET` | `/api/v2/missions/<mission_id>/plans` | `workflow_v2_mission_plans` | See route-family classification below. |
+| `GET` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | See route-family classification below. |
+| `GET` | `/api/v2/missions/<mission_id>/report` | `workflow_v2_mission_report` | See route-family classification below. |
+| `GET` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | See route-family classification below. |
+| `GET` | `/api/v2/missions/<mission_id>/supervised-ai` | `workflow_v2_mission_supervised_ai` | See route-family classification below. |
+| `GET` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | See route-family classification below. |
+| `GET` | `/api/v2/provider-effects/reconciliation` | `provider_effects_v2_reconciliation` | See route-family classification below. |
+| `GET` | `/api/v2/providers` | `workflow_v2_providers` | See route-family classification below. |
+| `GET` | `/api/v2/providers/portfolio-audit` | `workflow_v2_portfolio_audit` | See route-family classification below. |
+| `GET` | `/api/v2/scope/authorization` | `get_scope_authorization` | See route-family classification below. |
+| `GET` | `/api/v2/verification/<job_id>/<int:seq>` | `api_v2_verification_eligibility` | See route-family classification below. |
+| `GET` | `/api/v2/workflow-runs/<request_id>` | `workflow_v2_run_request_status` | See route-family classification below. |
+| `GET` | `/api/v2/workflow-runs/<request_id>/snapshot` | `workflow_v2_run_snapshot` | See route-family classification below. |
+| `GET` | `/api/v2/workflow-runs/summary` | `workflow_v2_run_queue_summary` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>` | `workflow_v2_plan_details` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/approvals` | `workflow_v2_approvals` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/attempts` | `workflow_v2_attempts` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/audit` | `workflow_v2_audit` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/audit-snapshot` | `workflow_v2_audit_snapshot` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/event-inbox` | `workflow_v2_event_inbox` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/events` | `workflow_v2_events` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/evidence` | `workflow_v2_evidence` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/limits` | `workflow_v2_limits` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/progress` | `workflow_v2_progress` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/readiness` | `workflow_v2_readiness` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/reconciliation` | `workflow_v2_reconciliation` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/report` | `workflow_v2_plan_report` | See route-family classification below. |
+| `GET` | `/api/v2/workflows/<plan_id>/resources` | `workflow_v2_resources` | See route-family classification below. |
+| `POST` | `/api/ai/run` | `ai_run` | See route-family classification below. |
+| `POST` | `/api/ai/runs/<run_id>/answer` | `ai_run_answer` | See route-family classification below. |
+| `POST` | `/api/approvals/<job_id>/<int:seq>/resolve` | `api_approval_resolve` | See route-family classification below. |
+| `POST` | `/api/bounty/diff` | `bounty_diff_sessions` | See route-family classification below. |
+| `POST` | `/api/bounty/import` | `import_bounty_program` | See route-family classification below. |
+| `POST` | `/api/bounty/policies` | `bounty_policies_save` | See route-family classification below. |
+| `POST` | `/api/bounty/policies/<slug>/activate` | `bounty_policy_activate` | See route-family classification below. |
+| `POST` | `/api/bounty/policies/<slug>/overrides` | `bounty_policy_override_record` | See route-family classification below. |
+| `POST` | `/api/bounty/report` | `bounty_report_generate` | See route-family classification below. |
+| `POST` | `/api/bounty/workflow` | `bounty_workflow_analyze` | See route-family classification below. |
+| `POST` | `/api/dependencies/install` | `api_dependencies_install` | See route-family classification below. |
+| `POST` | `/api/dependencies/install-batch` | `api_dependencies_install_batch` | See route-family classification below. |
+| `POST` | `/api/dependencies/install/<operation_id>/cancel` | `api_dependencies_install_cancel` | See route-family classification below. |
+| `POST` | `/api/dependencies/plan` | `api_dependencies_plan` | See route-family classification below. |
+| `POST` | `/api/dependencies/snapshots` | `api_dependencies_snapshot_post` | See route-family classification below. |
+| `POST` | `/api/dependencies/verify` | `api_dependencies_verify_post` | See route-family classification below. |
+| `POST` | `/api/import/burp` | `import_burp` | See route-family classification below. |
+| `POST` | `/api/jobs/<job_id>/cancel` | `cancel_job` | See route-family classification below. |
+| `POST` | `/api/jobs/<job_id>/evidence` | `add_evidence` | See route-family classification below. |
+| `POST` | `/api/msf/run` | `msf_run` | See route-family classification below. |
+| `POST` | `/api/msf/sessions/<session_id>/exec` | `msf_session_exec` | See route-family classification below. |
+| `POST` | `/api/msf/sessions/<session_id>/portfwd` | `pf_add` | See route-family classification below. |
+| `POST` | `/api/retest/<job_id>/<int:seq>` | `api_retest` | See route-family classification below. |
+| `POST` | `/api/run` | `retired_run_tool_endpoint` | See route-family classification below. |
+| `POST` | `/api/scope` | `save_scope` | See route-family classification below. |
+| `POST` | `/api/scope/check` | `check_scope` | See route-family classification below. |
+| `POST` | `/api/scope/override` | `log_override` | See route-family classification below. |
+| `POST` | `/api/settings` | `api_settings_post` | See route-family classification below. |
+| `POST` | `/api/v2/ai/proposals` | `workflow_v2_ai_proposal` | See route-family classification below. |
+| `POST` | `/api/v2/findings/<job_id>/<int:seq>/triage` | `api_v2_finding_triage` | See route-family classification below. |
+| `POST` | `/api/v2/findings/<job_id>/<int:seq>/verify-evidence` | `api_v2_finding_verify_evidence` | See route-family classification below. |
+| `POST` | `/api/v2/jobs/<job_id>/requeue` | `api_v2_job_requeue` | See route-family classification below. |
+| `POST` | `/api/v2/jobs/<job_id>/verify-integrity` | `api_v2_job_verify_integrity` | See route-family classification below. |
+| `POST` | `/api/v2/missions` | `workflow_v2_missions` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/deadline` | `workflow_v2_mission_deadline` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/mode` | `workflow_v2_mission_mode` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/advance` | `workflow_v2_mission_supervised_ai_advance` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/start` | `workflow_v2_mission_supervised_ai_start` | See route-family classification below. |
+| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/stop` | `workflow_v2_mission_supervised_ai_stop` | See route-family classification below. |
+| `POST` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | See route-family classification below. |
+| `POST` | `/api/v2/providers/select` | `workflow_v2_provider_select` | See route-family classification below. |
+| `POST` | `/api/v2/reports/generate` | `api_v2_reports_generate` | See route-family classification below. |
+| `POST` | `/api/v2/reports/verify-manifest` | `api_v2_reports_verify_manifest` | See route-family classification below. |
+| `POST` | `/api/v2/scope/authorization/epoch/advance` | `advance_scope_authorization_epoch` | See route-family classification below. |
+| `POST` | `/api/v2/scope/canonicalize` | `canonicalize_scope_target` | See route-family classification below. |
+| `POST` | `/api/v2/scope/check` | `check_v2_authoring_scope` | See route-family classification below. |
+| `POST` | `/api/v2/workflow-proposals` | `workflow_v2_workflow_proposal` | See route-family classification below. |
+| `POST` | `/api/v2/workflow-runs/<request_id>/cancel` | `workflow_v2_cancel_run_request` | See route-family classification below. |
+| `POST` | `/api/v2/workflows` | `workflow_v2_save_plan` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/approvals` | `workflow_v2_approvals` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/approvals/<approval_id>/revoke` | `workflow_v2_revoke_approval` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/attempts/<attempt_id>/recover-provider-result` | `workflow_v2_recover_provider_result` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/audit-verify` | `workflow_v2_audit_verify` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/cancel` | `workflow_v2_cancel` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/deadline` | `workflow_v2_set_deadline` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/event-ack` | `workflow_v2_event_ack` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/followups` | `workflow_v2_followups` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/limits` | `workflow_v2_set_limits` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/rate-limit` | `workflow_v2_set_rate_limit` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/reconcile` | `workflow_v2_reconcile` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/<plan_id>/run` | `workflow_v2_run` | See route-family classification below. |
+| `POST` | `/api/v2/workflows/attempts/<attempt_id>/cost` | `workflow_v2_attempt_cost` | See route-family classification below. |
+| `POST` | `/api/validate/<job_id>/<int:seq>` | `api_validate` | See route-family classification below. |
 
 | Route group | Paths and owner | Authorization/effect boundary | V2 ownership and evidence |
 | --- | --- | --- | --- |
