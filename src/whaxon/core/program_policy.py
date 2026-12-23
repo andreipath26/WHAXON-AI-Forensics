@@ -119,10 +119,10 @@ def policy_status(
     max_review_age_days: int = DEFAULT_REVIEW_MAX_AGE_DAYS,
 ) -> dict[str, object]:
     """Return the fail-closed activation/review state without mutating storage."""
-    data = policy.data if isinstance(policy, ProgramPolicy) else policy
-    ai = data.get("ai_policy") if isinstance(data.get("ai_policy"), dict) else {}
-    review = data.get("review") if isinstance(data.get("review"), dict) else {}
-    audit = data.get("audit") if isinstance(data.get("audit"), dict) else {}
+    data: dict[str, object] = policy.data if isinstance(policy, ProgramPolicy) else policy
+    ai: dict[str, object] = data["ai_policy"] if isinstance(data.get("ai_policy"), dict) else {}
+    review: dict[str, object] = data["review"] if isinstance(data.get("review"), dict) else {}
+    audit: dict[str, object] = data["audit"] if isinstance(data.get("audit"), dict) else {}
     activation = str(ai.get("activation") or "inactive")
     status: dict[str, object] = {
         "activation": activation,
