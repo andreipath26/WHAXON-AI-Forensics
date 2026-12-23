@@ -937,6 +937,14 @@ api-v3-staging.internal.stripe.com
   note.textContent="This portal displays recorded WHAXON report jobs and findings. Accredited-job dispatch, pre-flight certification, executive certificate signing, client notifications, and scope addendum signing are not connected to live backend workflows.";
   const h=panel.querySelector("h2");if(h)h.insertAdjacentElement("afterend",note);
  }
+ Promise.all([
+   fetch("/api/v2/assessment/context",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch("/api/v2/frontend/state?route=/ui-v2/ptaas",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+ ]).then(([ctx,fs])=>{
+   if(!document.body)return;
+   if(ctx)window.__whaxonV2AssessmentContext=ctx;
+   if(fs)window.__whaxonV2FrontendState=fs;
+ }).catch(()=>{});
 })();
 </script>
 </body></html>

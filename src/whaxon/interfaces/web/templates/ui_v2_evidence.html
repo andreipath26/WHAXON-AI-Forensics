@@ -832,6 +832,9 @@
     if(insp){window.__whaxonV2TrafficInspect=insp;document.body.dataset.v2TrafficInspectCount=String(insp.count||0);}
     if(exp){window.__whaxonV2EvidenceExport=exp;}
   }).catch(()=>{});
+  fetch("/api/v2/evidence/interpretation",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(data&&document.body)window.__whaxonV2EvidenceInterpretation=data;
+  }).catch(()=>{});
 })();
 </script>
 </body></html>

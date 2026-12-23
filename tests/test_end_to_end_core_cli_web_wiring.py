@@ -246,3 +246,49 @@ async def test_batch13_v2_analytics_diagnostics_and_cli_wiring(tmp_path, capsys)
     exp_out = json.loads(capsys.readouterr().out)
     assert "sha256" in exp_out and exp_out["record_count"] >= 0
 
+
+async def test_batch14_v2_ai_security_contracts_and_ui_wiring(tmp_path) -> None:
+    core = Core(data_dir=tmp_path / "batch14-data")
+    await core.initialize(drain=False)
+    app = create_app(core, JobRegistry(core), AsyncRunner(core))
+    client = app.test_client()
+
+    endpoints = [
+        "/api/v2/ai/synthesis",
+        "/api/v2/ai/roles",
+        "/api/v2/ai/safety",
+        "/api/v2/ai/catalog",
+        "/api/v2/assessment/context",
+        "/api/v2/scope/targets",
+        "/api/v2/findings/review",
+        "/api/v2/evidence/interpretation?kind=sqli",
+        "/api/v2/capabilities/admission",
+        "/api/v2/diagnostics/security",
+        "/api/v2/diagnostics/lifecycle",
+        "/api/v2/notifications/channels",
+        "/api/v2/code-review/scan",
+        "/api/v2/adapters/contracts",
+        "/api/v2/frontend/state?route=/ui-v2/ptaas",
+    ]
+    for ep in endpoints:
+        resp = client.get(ep)
+        assert resp.status_code == 200, f"{ep} returned {resp.status_code}"
+        assert resp.get_json() is not None
+
+    ui_hooks = {
+        "/ui-v2/ai": "/api/v2/ai/synthesis",
+        "/ui-v2/scope": "/api/v2/scope/targets",
+        "/ui-v2/findings": "/api/v2/findings/review",
+        "/ui-v2/evidence": "/api/v2/evidence/interpretation",
+        "/ui-v2/run": "/api/v2/capabilities/admission",
+        "/ui-v2/diagnostics": "/api/v2/diagnostics/security",
+        "/ui-v2/audit": "/api/v2/notifications/channels",
+        "/ui-v2/adapters": "/api/v2/adapters/contracts",
+        "/ui-v2/compliance": "/api/v2/code-review/scan",
+        "/ui-v2/ptaas": "/api/v2/assessment/context",
+    }
+    for route, hook in ui_hooks.items():
+        r = client.get(route)
+        assert r.status_code == 200
+        assert hook in r.get_data(as_text=True)
+

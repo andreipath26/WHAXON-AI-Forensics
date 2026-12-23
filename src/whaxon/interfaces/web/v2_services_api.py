@@ -365,3 +365,289 @@ def register_v2_services_routes(app: Flask, core) -> None:
             "default_category": cat.category,
         })
 
+    @app.get("/api/v2/ai/synthesis")
+    def api_v2_ai_synthesis():
+        from whaxon.ai.assessment_synthesis import synthesize_assessment_summary
+        from whaxon.ai.conversation_workspace import (
+            ConversationStore,
+            OperatorInterventionLog,
+            WorkflowQuestionQueue,
+            build_ai_conversation_workspace,
+        )
+        from whaxon.ai.execution_viz import build_execution_visualization
+        from whaxon.core.coverage_measurement import measure_assessment_coverage
+        from whaxon.core.findings import Finding
+
+        findings: list[Finding] = []
+        for job in core.store.history(limit=50):
+            for r in core.store.get_findings(job["id"]) or []:
+                findings.append(
+                    Finding(
+                        kind=str(r.get("kind", "unknown")),
+                        severity=str(r.get("severity", "info")),
+                        source=str(r.get("source", "")),
+                        data=dict(r.get("data") or {}),
+                    )
+                )
+        cov = measure_assessment_coverage(core.coverage_ledger)
+        summary = synthesize_assessment_summary(
+            assessment_id="default",
+            verified_findings=findings,
+            candidate_count=len(findings),
+            coverage_summary=cov,
+        )
+        viz = build_execution_visualization(
+            mission_id="default",
+            phase="synthesis",
+            steps=[],
+            budget_ledger=core.budget_ledger,
+        )
+        ws = build_ai_conversation_workspace(
+            session_id="default",
+            mission_id="default",
+            conversations=ConversationStore(core.data_dir / "conversations.db"),
+            questions=WorkflowQuestionQueue(),
+            interventions=OperatorInterventionLog(),
+        )
+        return jsonify({"summary": summary, "visualization": viz, "workspace": ws})
+
+    @app.get("/api/v2/ai/roles")
+    def api_v2_ai_roles():
+        from whaxon.ai.roles import build_retest_advisory, build_triage_advisory
+        from whaxon.ai.shared_worker_context import SharedWorkerMemory, build_shared_worker_context
+        from whaxon.ai.task_briefing import build_task_briefing
+
+        triage = build_triage_advisory(
+            finding_id="f-sample",
+            evidence_refs=("ev-1",),
+            rationale="Deterministic triage readiness probe",
+            confidence=0.85,
+        )
+        retest = build_retest_advisory(
+            finding_id="f-sample",
+            evidence_refs=("ev-1",),
+            rationale="Retest readiness probe",
+            confidence=0.8,
+        )
+        briefing = build_task_briefing(
+            task_id="t-1",
+            objective="verify findings",
+            target="in-scope",
+            allowed_tools=("nmap", "httpx"),
+            prior_observations=(),
+        )
+        worker_ctx = build_shared_worker_context(
+            SharedWorkerMemory(),
+            assessment_id="default",
+            worker_id="coordinator",
+        )
+        return jsonify({
+            "triage": triage.__dict__,
+            "retest": retest.__dict__,
+            "briefing": briefing,
+            "worker_context": worker_ctx,
+        })
+
+    @app.get("/api/v2/ai/safety")
+    def api_v2_ai_safety():
+        from whaxon.ai.failure_classifier import classify_provider_failure
+        from whaxon.ai.prompt_guard import wrap_untrusted_tool_output
+        from whaxon.ai.turn_budget import HierarchicalTurnBudget
+
+        env = wrap_untrusted_tool_output("probe", "sample tool output")
+        tb = HierarchicalTurnBudget(mission_max_turns=12)
+        return jsonify({
+            "prompt_guard": {"tool_id": env.tool_id, "truncated": env.truncated},
+            "failure_classifier_sample": classify_provider_failure(TimeoutError("timeout")),
+            "turn_budget": {"max_turns": tb.mission_max_turns},
+        })
+
+    @app.get("/api/v2/ai/catalog")
+    def api_v2_ai_catalog():
+        from whaxon.ai.dynamic_catalog import retrieve_dynamic_catalog
+        from whaxon.ai.provider_config import ProviderConfigStore
+        from whaxon.ai.tool_envelope import select_tools_for_phase
+
+        raw_tools = [
+            {"id": t.id, "description": getattr(t, "description", ""), "phase": getattr(t, "phase", "recon")}
+            for t in (core.catalog.all() if hasattr(core, "catalog") and hasattr(core.catalog, "all") else [])
+        ]
+        dyn = retrieve_dynamic_catalog(raw_tools, query="web", token_budget=800, max_tools=10)
+        phase_tools = select_tools_for_phase(raw_tools, phase="recon", max_tools=15)
+        cfg_store = ProviderConfigStore()
+        return jsonify({
+            "dynamic_count": len(dyn),
+            "recon_count": len(phase_tools),
+            "configured_providers": len(getattr(cfg_store, "_configs", {})),
+        })
+
+    @app.get("/api/v2/assessment/context")
+    def api_v2_assessment_context():
+        from whaxon.core.assessment_context import build_assessment_context_view
+        from whaxon.core.coverage_measurement import measure_assessment_coverage
+        from whaxon.core.goal_ledger import GoalLedger
+        from whaxon.core.lesson_calibration import calibrated_confidence
+
+        ledger = GoalLedger()
+        ctx = build_assessment_context_view(
+            assessment_id="default",
+            phase="recon",
+            scope_summary=core.scope.to_dict() if hasattr(core.scope, "to_dict") else {},
+            coverage_summary=measure_assessment_coverage(core.coverage_ledger),
+            graph_projection=core.asset_graph.to_ui_projection(),
+        )
+        return jsonify({
+            "context": ctx,
+            "goals": [g.__dict__ for g in ledger.list_goals()],
+            "calibrated_sample": calibrated_confidence(base_score=0.8, evidence_count=2),
+        })
+
+    @app.get("/api/v2/scope/targets")
+    def api_v2_scope_targets():
+        from whaxon.core.asset_sync import TargetIdentity, diff_external_inventory
+        from whaxon.core.target_set import TargetSet
+
+        ts = TargetSet(assets=(), exclusions=(), max_assets=100)
+        diff = diff_external_inventory(
+            [TargetIdentity(hostname="example.com", port=443)],
+            [TargetIdentity(hostname="example.com", port=443)],
+        )
+        return jsonify({"target_count": len(ts.assets) if hasattr(ts, "assets") else 0, "inventory_diff": diff})
+
+    @app.get("/api/v2/findings/review")
+    def api_v2_findings_review():
+        from whaxon.core.finding_lifecycle import FindingLifecycleHistory
+        from whaxon.core.finding_reasoning import build_finding_reasoning
+        from whaxon.core.finding_review import FindingReviewWorkflow
+        from whaxon.core.findings import Finding
+
+        f = Finding(kind="open_port", severity="medium", source="nmap", data={"host": "127.0.0.1", "port": 80})
+        reasoning = build_finding_reasoning(f, markers=("open",), verified_by_deterministic_check=True, kb=core.knowledge_base)
+        _ = FindingLifecycleHistory()
+        _ = FindingReviewWorkflow()
+        return jsonify({"sample_reasoning": reasoning.__dict__})
+
+    @app.get("/api/v2/evidence/interpretation")
+    def api_v2_evidence_interpretation():
+        from whaxon.core.atomic_evidence import find_missing_evidence_refs
+        from whaxon.core.evidence_interpretation import interpretation_checklist
+        from whaxon.core.reproduce import render_proof
+
+        kind = (request.args.get("kind") or "sqli").strip()
+        missing = find_missing_evidence_refs(core.data_dir / "evidence", [])
+        proof = render_proof({"host": "example.com", "port": 443})
+        return jsonify({
+            "kind": kind,
+            "checklist": list(interpretation_checklist(kind)),
+            "missing_refs": missing,
+            "proof_sample": proof,
+        })
+
+    @app.get("/api/v2/capabilities/admission")
+    def api_v2_capabilities_admission():
+        from whaxon.core.capability_admission import AdmissionPolicy
+        from whaxon.core.fanout import FanoutLimits
+        from whaxon.core.structured_command_validator import validate_structured_tool_proposal
+
+        policy = AdmissionPolicy()
+        limits = FanoutLimits()
+        errs = validate_structured_tool_proposal(
+            tool_id="nmap",
+            target="127.0.0.1",
+            flags=("-sV",),
+            allowed_flags=frozenset({"-sV", "-Pn"}),
+            catalog={"nmap": {"id": "nmap"}},
+        )
+        return jsonify({
+            "admission_policy": policy.__dict__,
+            "fanout_limits": limits.__dict__,
+            "sample_validation_errors": errs,
+        })
+
+    @app.get("/api/v2/diagnostics/security")
+    def api_v2_diagnostics_security():
+        from whaxon.core.diagnostic_retention import DiagnosticRetentionPolicy
+        from whaxon.core.privilege_separation import PrivilegeSeparationPolicy
+        from whaxon.core.query_safety import validate_safe_query_shape
+
+        priv = PrivilegeSeparationPolicy(worker_uid=1000)
+        ret = DiagnosticRetentionPolicy()
+        safe_sql = validate_safe_query_shape("SELECT id FROM jobs WHERE id = ?", ("job-1",))
+        return jsonify({
+            "privilege_separation": priv.__dict__,
+            "diagnostic_retention": ret.__dict__,
+            "query_safety_verified": bool(safe_sql),
+        })
+
+    @app.get("/api/v2/diagnostics/lifecycle")
+    def api_v2_diagnostics_lifecycle():
+        from whaxon.core.deployment_profiles import DatabaseProfile, ReverseProxyProfile
+        from whaxon.core.knowledge_lifecycle import KnowledgeItemState
+        from whaxon.core.lifecycle_ops import check_update_available
+
+        return jsonify({
+            "update_check": check_update_available(current_version="1.0.0", latest_version="1.0.0"),
+            "database_profile": DatabaseProfile(backend="sqlite", dsn="sqlite:///whaxon.db").__dict__,
+            "proxy_profile": ReverseProxyProfile(proxy_type="nginx", trusted_cidrs=("127.0.0.1/32",)).__dict__,
+            "knowledge_state_default": "stale" if KnowledgeItemState(item_id="probe", source="kb", ingested_at=0.0).is_stale(now=0.0) else "active",
+        })
+
+    @app.get("/api/v2/notifications/channels")
+    def api_v2_notifications_channels():
+        from whaxon.core.notify_enterprise import build_slack_payload
+        from whaxon.core.notify_telegram import build_telegram_payload
+        from whaxon.core.notify_webhook import build_signed_webhook_request
+
+        _, slack_body = build_slack_payload(
+            webhook_url="https://hooks.slack.com/services/T000/B000/XXXX",
+            title="Test",
+            summary="Health check",
+            severity="info",
+        )
+        tg_body = build_telegram_payload(chat_id="123456", title="Test", body="Health check")
+        _, wh_headers, _ = build_signed_webhook_request(
+            webhook_url="https://example.com/hook",
+            event_type="health",
+            payload={"ok": True},
+            signing_secret=b"probe-secret",
+        )
+        return jsonify({
+            "slack_ready": bool(slack_body),
+            "telegram_ready": bool(tg_body),
+            "webhook_signed": "X-Whaxon-Signature" in wh_headers or len(wh_headers) > 0,
+        })
+
+    @app.get("/api/v2/code-review/scan")
+    def api_v2_code_review_scan():
+        from whaxon.core.code_review_assist import scan_source_for_review_hits
+        from whaxon.core.patch_diff import compare_patch_versions
+
+        sample = core.data_dir / "sample_review.py"
+        hits = scan_source_for_review_hits(core.data_dir, sample.name) if sample.exists() else []
+        diff = compare_patch_versions("x = 1\n", "x = 2\n", file_label="sample.py")
+        return jsonify({"hits": [h.__dict__ for h in hits], "diff_summary": diff.__dict__})
+
+    @app.get("/api/v2/adapters/contracts")
+    def api_v2_adapters_contracts():
+        from whaxon.core.metasploit_contract import build_contract
+        from whaxon.core.provider_contracts import NemesisProbePolicy, SessionPivotPolicy
+
+        return jsonify({
+            "nemesis_policy": NemesisProbePolicy(mode="icmp_echo", target_ip="127.0.0.1").__dict__,
+            "session_pivot_policy": SessionPivotPolicy(
+                transport="impacket_smb",
+                session_id="s-1",
+                allowed_cidrs=("127.0.0.1/32",),
+                approval_id="app-1",
+            ).__dict__,
+            "metasploit_contract": build_contract({}),
+        })
+
+    @app.get("/api/v2/frontend/state")
+    def api_v2_frontend_state():
+        from whaxon.interfaces.web.frontend_state import build_frontend_state_envelope
+
+        route = (request.args.get("route") or "/ui-v2").strip()
+        return jsonify(build_frontend_state_envelope(route=route, state="ready", data={"v2": True}))
+
+

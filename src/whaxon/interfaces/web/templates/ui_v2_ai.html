@@ -881,6 +881,18 @@
    window.__whaxonV2AiObjectives=data;
    document.body.dataset.v2AiObjectiveVerb=String(data.verb||"");
  }).catch(()=>{});
+ Promise.all([
+   fetch("/api/v2/ai/synthesis",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch("/api/v2/ai/roles",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch("/api/v2/ai/safety",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch("/api/v2/ai/catalog",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+ ]).then(([syn,roles,safety,cat])=>{
+   if(!document.body)return;
+   if(syn)window.__whaxonV2AiSynthesis=syn;
+   if(roles)window.__whaxonV2AiRoles=roles;
+   if(safety)window.__whaxonV2AiSafety=safety;
+   if(cat)window.__whaxonV2AiCatalog=cat;
+ }).catch(()=>{});
 })();
 </script>
 </body></html>

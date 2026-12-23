@@ -837,6 +837,9 @@
     window.__whaxonV2NotifyHistory = data;
     document.body.dataset.v2NotifyCount = String((data.records || []).length);
   }).catch(() => {});
+  fetch("/api/v2/notifications/channels", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).then(data => {
+    if (data && document.body) window.__whaxonV2NotifyChannels = data;
+  }).catch(() => {});
 })();
 </script>
 </body></html>

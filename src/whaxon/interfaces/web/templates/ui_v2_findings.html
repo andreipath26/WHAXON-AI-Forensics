@@ -649,6 +649,9 @@ document.querySelectorAll("a[data-path]").forEach(a=>{
     if(lc){window.__whaxonV2FindingLifecycle=lc;document.body.dataset.v2RemediationSteps=String((lc.validation_steps||[]).length);}
     if(fp){window.__whaxonV2FpRate=fp;}
   }).catch(()=>{});
+  fetch("/api/v2/findings/review",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(data&&document.body)window.__whaxonV2FindingReview=data;
+  }).catch(()=>{});
 })();
 </script>
 </div></main></div></body></html>

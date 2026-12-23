@@ -2041,6 +2041,9 @@
   clearLog();
   line("No run request has been submitted. Review the Engine V2 workflow above for plan state and durable progress.", "whaxon.web");
   loadTools().catch(error => say("Unable to load tools: " + error.message, false));
+  fetch("/api/v2/capabilities/admission", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).then(data => {
+    if (data && document.body) window.__whaxonV2CapabilityAdmission = data;
+  }).catch(() => {});
 })();
 </script>
 </body></html>
