@@ -7,8 +7,6 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.asyncio
-
 from whaxon.core.events import EventBus
 from whaxon.core.findings import Finding
 from whaxon.core.runner import ToolRunner
