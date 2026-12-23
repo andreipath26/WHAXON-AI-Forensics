@@ -8,6 +8,21 @@ from whaxon.core.isolation_selftest import run_startup_isolation_selftest
 
 def register_v2_services_routes(app: Flask, core) -> None:
     """Register read-only V2 auxiliary service endpoints backed by live Core state."""
+    from whaxon.ai.agent_accounting import HierarchicalBudgetLedger
+    from whaxon.ai.provider_health import ProviderHealthMonitor
+    from whaxon.ai.provider_pool import ProviderPool
+
+    if getattr(core, "provider_health", None) is None:
+        core.provider_health = ProviderHealthMonitor()
+    if getattr(core, "provider_pool", None) is None:
+        core.provider_pool = ProviderPool(
+            providers=("ollama", "openai", "anthropic", "bedrock", "google"),
+            health_monitor=core.provider_health,
+        )
+    if getattr(core, "budget_ledger", None) is None:
+        core.budget_ledger = HierarchicalBudgetLedger(
+            mission_max_tokens=100_000, mission_max_usd=10.0
+        )
 
     @app.get("/api/v2/knowledge/crosswalk")
     def api_v2_knowledge_crosswalk():

@@ -898,7 +898,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/whaxon-wheelhouse"
           python -m pip download --only-binary=:all: --dest "$RUNNER_TEMP/whaxon-wheelhouse" \
-            "platformdirs>=4.0" "dnspython>=2.6" "defusedxml>=0.7.1"
+            "platformdirs>=4.0" "dnspython>=2.6" "defusedxml>=0.7.1" "cryptography>=42.0"
           find "$RUNNER_TEMP/whaxon-wheelhouse" -maxdepth 1 -type f -name '*.whl' -print
       - name: Install core wheel offline in a clean non-admin environment
         run: |

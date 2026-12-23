@@ -57,9 +57,6 @@ class Core:
         self.workflow_requests = WorkflowRunQueue(self.store)
         from .ai_advisory import AIAdvisoryLedger
         self.ai_advisories = AIAdvisoryLedger(self.store)
-        from whaxon.ai.agent_accounting import HierarchicalBudgetLedger
-        from whaxon.ai.provider_health import ProviderHealthMonitor
-        from whaxon.ai.provider_pool import ProviderPool
 
         from .archive_journal import ArchiveTransactionJournal
         from .archive_manager import ArchiveCatalogManager
@@ -84,14 +81,9 @@ class Core:
         self.notification_outbox = NotificationOutbox(self.data_dir / "notifications.db")
         self.notifications = CentralNotificationService(outbox=self.notification_outbox)
         self.skill_governance = SkillGovernanceManager()
-        self.provider_health = ProviderHealthMonitor()
-        self.provider_pool = ProviderPool(
-            providers=("ollama", "openai", "anthropic", "bedrock", "google"),
-            health_monitor=self.provider_health,
-        )
-        self.budget_ledger = HierarchicalBudgetLedger(
-            mission_max_tokens=100_000, mission_max_usd=10.0
-        )
+        self.provider_health: Any = None
+        self.provider_pool: Any = None
+        self.budget_ledger: Any = None
         self.coverage_ledger = CoverageLedger()
         self.knowledge_base = SecurityKnowledgeBase()
         self.translator = Translator()
