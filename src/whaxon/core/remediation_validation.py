@@ -109,8 +109,11 @@ def _snapshot(value: ImmutableRemediationSnapshot | Mapping[str, Any]) -> Immuta
     context = value.get("context")
     if not isinstance(values, Mapping) or not isinstance(context, Mapping):
         raise ValueError("snapshot requires mapping values and context")
+    raw_snapshot_id = value.get("snapshot_id")
+    raw_subject_id = value.get("subject_id")
     return ImmutableRemediationSnapshot(
-        snapshot_id=value.get("snapshot_id"), subject_id=value.get("subject_id"),
+        snapshot_id="" if raw_snapshot_id is None else str(raw_snapshot_id),
+        subject_id="" if raw_subject_id is None else str(raw_subject_id),
         values=values, context=context, digest=value.get("digest"),
     )
 

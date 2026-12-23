@@ -120,9 +120,12 @@ def policy_status(
 ) -> dict[str, object]:
     """Return the fail-closed activation/review state without mutating storage."""
     data = policy.data if isinstance(policy, ProgramPolicy) else policy
-    ai = data.get("ai_policy") if isinstance(data.get("ai_policy"), dict) else {}
-    review = data.get("review") if isinstance(data.get("review"), dict) else {}
-    audit = data.get("audit") if isinstance(data.get("audit"), dict) else {}
+    ai_raw = data.get("ai_policy")
+    ai: dict[str, object] = ai_raw if isinstance(ai_raw, dict) else {}
+    review_raw = data.get("review")
+    review: dict[str, object] = review_raw if isinstance(review_raw, dict) else {}
+    audit_raw = data.get("audit")
+    audit: dict[str, object] = audit_raw if isinstance(audit_raw, dict) else {}
     activation = str(ai.get("activation") or "inactive")
     status: dict[str, object] = {
         "activation": activation,
@@ -181,7 +184,8 @@ def review_policy(
     version = int(data.get("policy_version", 1))
     if expected_version is not None and version != expected_version:
         raise PolicyError(f"policy version mismatch: expected {expected_version}, found {version}")
-    source = data.get("source") if isinstance(data.get("source"), dict) else {}
+    source_raw = data.get("source")
+    source: dict[str, object] = source_raw if isinstance(source_raw, dict) else {}
     actual_source = str(source.get("content_sha256") or "")
     if source_sha256 is not None and source_sha256 != actual_source:
         raise PolicyError("source digest does not match the saved policy provenance")
