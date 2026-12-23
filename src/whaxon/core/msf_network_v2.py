@@ -17,8 +17,8 @@ from .capabilities import (
 )
 from .json_schema import SchemaContractError, validate_instance
 from .portfwd import Forward, add_forward, list_live, remove_forward
-from .providers import _target_type
 from .provider_execution import provider_execution_job_id
+from .providers import _target_type
 from .workflow import WorkflowTask
 from .session_v2 import _canonical_host, _session_call_with_reconnect
 
@@ -54,7 +54,7 @@ class MsfNetworkCapabilityProvider:
             self.ROUTES: {"type": "object", "properties": {"session_id": {"type": "string", "pattern": "^[0-9]{1,10}$"}}, "required": ["session_id"], "additionalProperties": False},
             self.PIVOTS: {"type": "object", "properties": {"session_id": {"type": "string", "pattern": "^[0-9]{1,10}$"}}, "required": ["session_id"], "additionalProperties": False},
         }
-        for capability, (operation, impact, permissions, effects) in self._SPECS.items():
+        for capability, (_operation, impact, permissions, effects) in self._SPECS.items():
             manifest = CapabilityManifest(
                 capability_id=capability, provider_id=self.PROVIDER_ID,
                 provider_version=self.PROVIDER_VERSION, transports=(self.TRANSPORT,),
