@@ -1540,6 +1540,14 @@
 
   $("dep-check").addEventListener("click", () => refresh(false));
   $("dep-verify").addEventListener("click", () => refresh(true));
+  fetch("/api/v2/diagnostics/isolation")
+    .then(r => r.ok ? r.json() : null)
+    .then(iso => {
+      if (iso && $("dep-history-status") && !$("dep-history-status").textContent.trim()) {
+        setText("dep-history-status", "Isolation self-test: ok=" + iso.ok + ", enforced=" + iso.enforced + " (" + (iso.checks || []).length + " checks).");
+      }
+    })
+    .catch(() => {});
   refresh(false);
 })();
 </script>

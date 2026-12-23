@@ -795,6 +795,12 @@
     }
   }
   loadReport();
+  fetch("/api/v2/reports/readiness").then(r=>r.ok?r.json():null).then(rd=>{
+    if(rd&&rd.ready===false){
+      const err=document.getElementById("live-report-error");
+      if(err){err.textContent="Report readiness blocked: "+(rd.blockers||[]).join("; ");err.classList.remove("hidden");}
+    }
+  }).catch(()=>{});
 })();
 </script>
 </body></html>
