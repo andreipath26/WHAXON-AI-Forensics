@@ -92,7 +92,7 @@ class PlannerContext:
 
     @classmethod
     def from_dict(cls, value: dict[str, Any], *, mission_id: str,
-                  goal: str, target: str, phase: str = "recon") -> "PlannerContext":
+                  goal: str, target: str, phase: str = "recon") -> PlannerContext:
         if not isinstance(value, dict) or value.get("schema_version") != SCHEMA_VERSION:
             return cls(mission_id=mission_id, goal=goal, target=target, phase=phase)
         return cls(
