@@ -224,37 +224,6 @@
       ]
     },
     {
-      "id": "msf_engine_v2",
-      "name": "Metasploit Engine V2 RPC",
-      "category": "session",
-      "transport": "msf_rpc_loopback",
-      "description": "Typed, approval-gated Metasploit sessions, modules, jobs, payloads, handlers, options, routes and pivots",
-      "binary": "",
-      "args": "",
-      "package": "pymetasploit3",
-      "v2_capability_ids": [
-        "session.msf.version",
-        "session.msf.modules",
-        "session.msf.module.list",
-        "session.msf.module.info",
-        "session.msf.module.options",
-        "session.msf.module.execute",
-        "session.msf.payloads",
-        "session.msf.sessions",
-        "session.msf.session.info",
-        "session.msf.jobs",
-        "session.msf.job.info",
-        "session.msf.job.stop",
-        "session.msf.handler.start",
-        "session.msf.portfwd.list",
-        "session.msf.portfwd.add",
-        "session.msf.portfwd.remove",
-        "session.msf.pivot.detect",
-        "session.msf.routes.list",
-        "session.msf.pivots.detect"
-      ]
-    },
-    {
       "id": "ssh_cmd",
       "name": "SSH command",
       "category": "session",
