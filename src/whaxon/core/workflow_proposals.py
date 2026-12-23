@@ -557,9 +557,10 @@ def propose_msf_network_plan(core, *, mission_id: str, plan_id: str,
                              capability_id: str, target: str,
                              inputs: dict) -> dict:
     """Create a reviewable typed MSF networking/session plan."""
+    import uuid
+
     from .msf_network_v2 import MsfNetworkCapabilityProvider
     from .workflow import WorkflowPlan, WorkflowTask
-    import uuid
 
     if core.store.get_mission(mission_id) is None:
         return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
@@ -606,8 +607,19 @@ def propose_msf_rpc_plan(core, *, mission_id: str, plan_id: str,
     the same manifest-pinned generic workflow planner used by other clients.
     """
     from .msf_rpc_v2 import (
-        VERSION, MODULES, MODULE_LIST, MODULE_INFO, OPTIONS, EXECUTE,
-        PAYLOADS, SESSIONS, SESSION_INFO, JOBS, JOB_INFO, JOB_STOP, HANDLER,
+        EXECUTE,
+        HANDLER,
+        JOB_INFO,
+        JOB_STOP,
+        JOBS,
+        MODULE_INFO,
+        MODULE_LIST,
+        MODULES,
+        OPTIONS,
+        PAYLOADS,
+        SESSION_INFO,
+        SESSIONS,
+        VERSION,
     )
     admitted = {
         VERSION, MODULES, MODULE_LIST, MODULE_INFO, OPTIONS, EXECUTE,
