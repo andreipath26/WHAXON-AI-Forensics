@@ -112,7 +112,7 @@ def test_session_provider_dispatches_gate_before_effect():
         if isinstance(node, ast.AsyncFunctionDef) and node.name == "dispatch"
     ]
     assert len(dispatches) == 3
-    effects = {"self.msf.is_up", "self.runner._run_secretsdump_session", "self.runner.run_in_session"}
+    effects = {"self.msf.is_up", "self.runner._run_secretsdump_session", "self.runner.run_in_session", "asyncio.to_thread"}
     for dispatch in dispatches:
         calls = [
             (_dotted(node.func), node.lineno)
