@@ -82,7 +82,7 @@ class MsfRpcCapabilityProvider:
                 }, "required": ["payload", "options"], "additionalProperties": False},
             ),
         }
-        for capability, (description, impact, permissions, schema) in specs.items():
+        for capability, (_description, impact, permissions, schema) in specs.items():
             manifest = CapabilityManifest(
                 capability_id=capability, provider_id=PROVIDER_ID,
                 provider_version=PROVIDER_VERSION, transports=(TRANSPORT,),
