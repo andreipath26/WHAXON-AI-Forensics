@@ -1672,8 +1672,8 @@
         body: JSON.stringify({task_key: taskKey, approval_id: approvalId, expires_at: Date.now() / 1000 + 3600}),
       });
       if (result.granted !== true) throw new Error("The server did not grant the approval.");
-      v2Say(`Approval ${approvalId} was granted for ${taskKey}. The server rechecks its exact task binding at dispatch.`);
       await v2LoadPlan();
+      v2Say(`Approval ${approvalId} was granted for ${taskKey}. The server rechecks its exact task binding at dispatch.`);
     } catch (error) {
       v2Say("Could not grant V2 approval: " + error.message, true);
     }
