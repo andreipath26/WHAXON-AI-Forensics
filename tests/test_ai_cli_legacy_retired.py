@@ -18,7 +18,8 @@ def test_legacy_ai_dispatch_and_resume_are_retired_before_state_access(
         raise AssertionError("retired AI command must stop before accessing state")
 
     monkeypatch.setattr(ai_cmd, "Core", forbidden)
-    monkeypatch.setattr(ai_cmd, "build_executor", forbidden)
+    if hasattr(ai_cmd, "build_executor"):
+        monkeypatch.setattr(ai_cmd, "build_executor", forbidden)
     monkeypatch.setenv("WHAXON_AI_AUTO_ALLOW", "true")
 
     with pytest.raises(SystemExit) as exc:
@@ -27,3 +28,5 @@ def test_legacy_ai_dispatch_and_resume_are_retired_before_state_access(
     assert exc.value.code == 2
     assert "legacy autonomous AI execution and resume are retired" in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
+
+# Engine V2 retired-command guard tolerates removed legacy symbols.
