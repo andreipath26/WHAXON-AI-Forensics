@@ -15,6 +15,7 @@ Every test that drives a page uses both fixtures.
 """
 from __future__ import annotations
 
+import asyncio
 import inspect
 import os
 import signal
@@ -289,3 +290,20 @@ def pytest_collection_modifyitems(items):
             is_async = inspect.iscoroutinefunction(function)
         if is_async:
             item.add_marker(pytest.mark.asyncio)
+
+
+def pytest_pyfunc_call(pyfuncitem):
+    """Run coroutine tests in an isolated loop without wrapping sync tests."""
+    function = getattr(pyfuncitem, "obj", None)
+    try:
+        function = inspect.unwrap(function)
+    except (ValueError, TypeError):
+        pass
+    if not inspect.iscoroutinefunction(function):
+        return None
+    testargs = {
+        name: pyfuncitem.funcargs[name]
+        for name in pyfuncitem._fixtureinfo.argnames
+    }
+    asyncio.run(function(**testargs))
+    return True
