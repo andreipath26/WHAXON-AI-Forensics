@@ -767,4 +767,230 @@ def register_v2_services_routes(app: Flask, core) -> None:
             "provider_egress_service": hasattr(provider_egress_service, "main"),
         })
 
+    @app.post("/api/v2/findings/review")
+    def api_v2_findings_review_post():
+        from whaxon.core.finding_lifecycle import FindingLifecycleHistory
+        from whaxon.core.finding_review import FindingReviewError, FindingReviewWorkflow
+
+        body = request.get_json(silent=True) or {}
+        finding_id = str(body.get("finding_id") or "").strip()
+        status = str(body.get("status") or "").strip()
+        reviewer = str(body.get("reviewer") or "operator").strip()
+        reason = str(body.get("reason") or "manual review").strip()
+        from_state = str(body.get("from_state") or "candidate").strip()
+        if not finding_id or not status:
+            return jsonify({"error": "finding_id and status are required"}), 400
+        wf = getattr(core, "finding_review_workflow", None) or FindingReviewWorkflow()
+        core.finding_review_workflow = wf
+        lc = getattr(core, "finding_lifecycle_history", None) or FindingLifecycleHistory()
+        core.finding_lifecycle_history = lc
+        try:
+            entry = wf.transition(finding_id, status=status, reviewer=reviewer, reason=reason)
+        except FindingReviewError as exc:
+            return jsonify({"error": str(exc)}), 400
+        lc_to_state = {
+            "candidate": "candidate",
+            "triaged": "verified",
+            "accepted_for_retest": "retest_pending",
+            "rejected_false_positive": "false_positive",
+        }.get(status, "verified")
+        ev = lc.record_transition(
+            finding_id=finding_id, from_state=from_state, to_state=lc_to_state, actor=reviewer, reason=reason
+        )
+        return jsonify({"entry": entry.__dict__, "lifecycle_event": ev.__dict__})
+
+    @app.post("/api/v2/retest/history")
+    def api_v2_retest_history_post():
+        from whaxon.core.retest_history import (
+            EvidenceQualityError,
+            RetestHistoryLedger,
+            validate_evidence_quality,
+        )
+
+        body = request.get_json(silent=True) or {}
+        attempt_id = str(body.get("attempt_id") or "").strip()
+        finding_id = str(body.get("finding_id") or "").strip()
+        outcome = str(body.get("outcome") or "").strip()
+        reason = str(body.get("reason") or "retest").strip()
+        evidence_ref = str(body.get("evidence_ref") or "").strip()
+        if not attempt_id or not finding_id or not outcome:
+            return jsonify({"error": "attempt_id, finding_id, and outcome are required"}), 400
+        try:
+            quality = validate_evidence_quality(
+                evidence_refs=(evidence_ref,) if evidence_ref else (),
+                has_request_context=bool(body.get("has_request_context", True)),
+                has_observation_marker=bool(body.get("has_observation_marker", True)),
+            )
+        except EvidenceQualityError as exc:
+            return jsonify({"error": str(exc)}), 400
+        ledger = getattr(core, "retest_history", None) or RetestHistoryLedger()
+        core.retest_history = ledger
+        attempt = ledger.record(
+            attempt_id=attempt_id, finding_id=finding_id, outcome=outcome, reason=reason, evidence_ref=evidence_ref
+        )
+        return jsonify({"attempt": attempt.__dict__, "quality": quality})
+
+    @app.post("/api/v2/goals")
+    def api_v2_goals_post():
+        from whaxon.core.goal_ledger import GoalLedger, GoalLedgerError
+
+        body = request.get_json(silent=True) or {}
+        goal_id = str(body.get("goal_id") or "").strip()
+        if not goal_id:
+            return jsonify({"error": "goal_id is required"}), 400
+        ledger = getattr(core, "goal_ledger", None) or GoalLedger()
+        core.goal_ledger = ledger
+        try:
+            if "status" in body and "objective" not in body:
+                rec = ledger.update_status(
+                    goal_id, status=str(body["status"]), evidence_ref=str(body.get("evidence_ref") or "")
+                )
+            else:
+                rec = ledger.create(
+                    goal_id=goal_id,
+                    objective=str(body.get("objective") or "assess scope"),
+                    owner=str(body.get("owner") or "operator"),
+                )
+        except GoalLedgerError as exc:
+            return jsonify({"error": str(exc)}), 400
+        return jsonify({"goal": rec.__dict__, "total_goals": len(ledger.list_goals())})
+
+    @app.post("/api/v2/scope/targets")
+    def api_v2_scope_targets_post():
+        from whaxon.core.asset_sync import TargetIdentity, diff_external_inventory
+
+        body = request.get_json(silent=True) or {}
+        local = [
+            TargetIdentity(hostname=str(t.get("hostname", "")), ip=str(t.get("ip", "")), port=t.get("port"))
+            for t in (body.get("local") or [])
+        ]
+        external = [
+            TargetIdentity(hostname=str(t.get("hostname", "")), ip=str(t.get("ip", "")), port=t.get("port"))
+            for t in (body.get("external") or [])
+        ]
+        return jsonify({"inventory_diff": diff_external_inventory(local, external)})
+
+    @app.post("/api/v2/uploads/validate")
+    def api_v2_uploads_validate_post():
+        from whaxon.core.upload_validator import UploadValidationError, validate_upload
+
+        body = request.get_json(silent=True) or {}
+        filename = str(body.get("filename") or "").strip()
+        content = str(body.get("content") or "")
+        if not filename:
+            return jsonify({"error": "filename is required"}), 400
+        try:
+            up = validate_upload(filename, content.encode("utf-8"))
+        except UploadValidationError as exc:
+            return jsonify({"error": str(exc)}), 400
+        return jsonify(up.__dict__)
+
+    @app.post("/api/v2/code-review/scan")
+    def api_v2_code_review_scan_post():
+        from whaxon.core.patch_diff import compare_patch_versions
+
+        body = request.get_json(silent=True) or {}
+        before_text = str(body.get("before") or "")
+        after_text = str(body.get("after") or "")
+        file_label = str(body.get("file_label") or "patch.py")
+        summary = compare_patch_versions(before_text, after_text, file_label=file_label)
+        return jsonify({"diff_summary": summary.__dict__})
+
+    @app.post("/api/v2/chat/bridge")
+    def api_v2_chat_bridge_post():
+        from whaxon.core.operator_chat_bridge import ChatBridgeError, parse_operator_bridge_command
+
+        body = request.get_json(silent=True) or {}
+        try:
+            cmd = parse_operator_bridge_command(
+                operator_id=str(body.get("operator_id") or ""),
+                channel=str(body.get("channel") or ""),
+                raw_text=str(body.get("raw_text") or ""),
+                signature_hex=str(body.get("signature_hex") or ""),
+                shared_secret=str(body.get("shared_secret") or "").encode("utf-8"),
+            )
+        except ChatBridgeError as exc:
+            return jsonify({"error": str(exc)}), 400
+        return jsonify({"verb": cmd.verb, "target_id": cmd.target_id, "operator_id": cmd.operator_id})
+
+    @app.post("/api/v2/ai/objectives")
+    def api_v2_ai_objectives_post():
+        from whaxon.ai.objectives import is_terminal, parse_verb, terminal_phase
+
+        body = request.get_json(silent=True) or {}
+        goal = str(body.get("goal") or "").strip()
+        current_phase = str(body.get("current_phase") or "recon").strip()
+        if not goal:
+            return jsonify({"error": "goal is required"}), 400
+        return jsonify({
+            "goal": goal,
+            "verb": parse_verb(goal),
+            "terminal_phase": terminal_phase(goal),
+            "is_terminal": is_terminal(goal, current_phase),
+        })
+
+    @app.post("/api/v2/capabilities/admission")
+    def api_v2_capabilities_admission_post():
+        from whaxon.core.structured_command_validator import validate_structured_tool_proposal
+
+        body = request.get_json(silent=True) or {}
+        tool_id = str(body.get("tool_id") or "").strip()
+        target = str(body.get("target") or "").strip()
+        flags = tuple(str(x) for x in (body.get("flags") or ()))
+        allowed_flags = frozenset(str(x) for x in (body.get("allowed_flags") or ()))
+        try:
+            argv = validate_structured_tool_proposal(
+                tool_id=tool_id,
+                target=target,
+                flags=flags,
+                allowed_flags=allowed_flags,
+                catalog={tool_id: {"id": tool_id}} if tool_id else {},
+            )
+        except ValueError as exc:
+            return jsonify({"valid": False, "error": str(exc)}), 400
+        return jsonify({"valid": True, "argv": argv})
+
+    @app.post("/api/v2/evidence/export")
+    def api_v2_evidence_export_post():
+        from whaxon.core.evidence_export import export_redacted_evidence_bundle
+
+        body = request.get_json(silent=True) or {}
+        assessment_id = str(body.get("assessment_id") or "default").strip()
+        records = [
+            {k: (v.decode("utf-8", errors="replace") if isinstance(v, (bytes, bytearray)) else v) for k, v in r.__dict__.items()}
+            for r in core.traffic_store.search(limit=50)
+        ]
+        out_path = core.data_dir / "exports" / f"{assessment_id}_bundle.json"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        return jsonify(export_redacted_evidence_bundle(assessment_id=assessment_id, records=records, output_path=out_path))
+
+    @app.post("/api/v2/notifications/dispatch")
+    def api_v2_notifications_dispatch_post():
+        from whaxon.core.notify_history import NotificationDeliveryHistory
+        from whaxon.core.notify_masking import mask_notification_payload
+
+        body = request.get_json(silent=True) or {}
+        outbox_id = str(body.get("outbox_id") or "out-1").strip()
+        hist = getattr(core, "notify_history", None) or NotificationDeliveryHistory()
+        core.notify_history = hist
+        rec = hist.record(
+            outbox_id=outbox_id,
+            attempt_number=int(body.get("attempt_number") or 1),
+            succeeded=bool(body.get("succeeded", True)),
+            detail=str(body.get("detail") or "dispatched"),
+        )
+        return jsonify({"record": mask_notification_payload(rec.__dict__)})
+
+    @app.post("/api/v2/sarif/import")
+    def api_v2_sarif_import_post():
+        from whaxon.core.sarif import parse_sarif_document
+
+        body = request.get_json(silent=True) or {}
+        doc = body.get("document")
+        if not isinstance(doc, (dict, str)):
+            return jsonify({"error": "document must be a SARIF JSON object or string"}), 400
+        findings = parse_sarif_document(doc, deduplicate=bool(body.get("deduplicate", True)))
+        return jsonify({"imported_count": len(findings), "findings": [f.to_dict() for f in findings]})
+
+
 
