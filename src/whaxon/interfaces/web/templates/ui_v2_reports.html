@@ -801,6 +801,14 @@
       if(err){err.textContent="Report readiness blocked: "+(rd.blockers||[]).join("; ");err.classList.remove("hidden");}
     }
   }).catch(()=>{});
+  Promise.all([
+    fetch("/api/v2/reports/charts",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch("/api/v2/analytics/coverage",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([charts,cov])=>{
+    if(!document.body)return;
+    if(charts){window.__whaxonV2ReportCharts=charts;}
+    if(cov){window.__whaxonV2CoverageStats=cov;}
+  }).catch(()=>{});
 })();
 </script>
 </body></html>

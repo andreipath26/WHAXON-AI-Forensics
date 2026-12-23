@@ -1548,6 +1548,14 @@
       }
     })
     .catch(() => {});
+  Promise.all([
+    fetch("/api/v2/diagnostics/platform", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch("/api/v2/diagnostics/confinement", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]).then(([plat, conf]) => {
+    if (!document.body) return;
+    if (plat) { window.__whaxonV2PlatformDiag = plat; document.body.dataset.v2SchemaOk = String(Boolean(plat.schema && plat.schema.ok)); }
+    if (conf) { window.__whaxonV2ConfinementDiag = conf; document.body.dataset.v2FsConfinement = String(Boolean(conf.fs_confinement && conf.fs_confinement.verified)); }
+  }).catch(() => {});
   refresh(false);
 })();
 </script>

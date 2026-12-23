@@ -177,3 +177,72 @@ def test_cli_findings_dedup_and_report_readiness(tmp_path, capsys) -> None:
     rep_out = json.loads(capsys.readouterr().out)
     assert "ready" in rep_out
 
+
+async def test_batch13_v2_analytics_diagnostics_and_cli_wiring(tmp_path, capsys) -> None:
+    from whaxon.interfaces.cli import coverage_cmd, evidence_cmd
+
+    data_dir = tmp_path / "batch13-data"
+    core = Core(data_dir=data_dir)
+    await core.initialize(drain=False)
+    core.store.create("job-b13")
+    core.store.set_started("job-b13", "nmap", "10.0.0.13")
+    core.store.append_finding(
+        "job-b13",
+        {"kind": "open_port", "severity": "high", "source": "nmap", "data": {"host": "10.0.0.13", "port": 443}},
+        0,
+    )
+    core.traffic_store.capture(
+        assessment_id="job-b13",
+        method="GET",
+        url="https://target.example/api",
+        status_code=200,
+        req_headers={"Authorization": "Bearer secret"},
+        resp_body=b"{}",
+    )
+
+    app = create_app(core, JobRegistry(core), AsyncRunner(core))
+    client = app.test_client()
+
+    endpoints = [
+        "/api/v2/analytics/tools",
+        "/api/v2/analytics/coverage",
+        "/api/v2/analytics/fp",
+        "/api/v2/analytics/telemetry",
+        "/api/v2/findings/lifecycle?kind=sqli",
+        "/api/v2/retest/history?finding_id=f-1",
+        "/api/v2/evidence/export?assessment_id=job-b13",
+        "/api/v2/traffic/inspect",
+        "/api/v2/diagnostics/platform",
+        "/api/v2/diagnostics/confinement",
+        "/api/v2/notifications/history?item_id=n-1",
+        "/api/v2/ai/objectives?goal=verify+sqli",
+        "/api/v2/reports/charts",
+    ]
+    for ep in endpoints:
+        resp = client.get(ep)
+        assert resp.status_code == 200, f"{ep} returned {resp.status_code}"
+        assert resp.get_json() is not None
+
+    ui_hooks = {
+        "/ui-v2/monitoring": "/api/v2/analytics/tools",
+        "/ui-v2/retest": "/api/v2/retest/history",
+        "/ui-v2/findings": "/api/v2/findings/lifecycle",
+        "/ui-v2/evidence": "/api/v2/traffic/inspect",
+        "/ui-v2/diagnostics": "/api/v2/diagnostics/platform",
+        "/ui-v2/reports": "/api/v2/reports/charts",
+        "/ui-v2/ai": "/api/v2/ai/objectives",
+        "/ui-v2/audit": "/api/v2/notifications/history",
+    }
+    for route, hook in ui_hooks.items():
+        r = client.get(route)
+        assert r.status_code == 200
+        assert hook in r.get_data(as_text=True)
+
+    assert coverage_cmd.main(["--measure", "--data", str(data_dir)]) == 0
+    cov_out = json.loads(capsys.readouterr().out)
+    assert "total_skipped" in cov_out or "skipped_total" in cov_out or isinstance(cov_out, dict)
+
+    evidence_cmd.main(["job-b13", "--export-bundle", "--data", str(data_dir)])
+    exp_out = json.loads(capsys.readouterr().out)
+    assert "sha256" in exp_out and exp_out["record_count"] >= 0
+

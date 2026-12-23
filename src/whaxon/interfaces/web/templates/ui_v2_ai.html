@@ -876,6 +876,11 @@
    window.__whaxonV2ProviderHealth=data;
    document.body.dataset.v2ProviderHealth=String((data.providers||data.items||[]).length);
  }).catch(()=>{});
+ fetch("/api/v2/ai/objectives",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+   if(!data||!document.body)return;
+   window.__whaxonV2AiObjectives=data;
+   document.body.dataset.v2AiObjectiveVerb=String(data.verb||"");
+ }).catch(()=>{});
 })();
 </script>
 </body></html>

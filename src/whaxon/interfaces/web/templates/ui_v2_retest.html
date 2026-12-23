@@ -192,6 +192,11 @@
   note.textContent="Only persisted finding records with identifiers are listed. Candidate findings can be proposed for V2 verification and verified findings for V2 retesting only when the server confirms sealed Engine V2 evidence. This page does not call the legacy replay endpoint; approval and run submission remain separate.";
   const h=panel.querySelector("h2");if(h)h.insertAdjacentElement("afterend",note);
  }
+ fetch("/api/v2/retest/history",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+   if(!data||!document.body)return;
+   window.__whaxonV2RetestHistory=data;
+   document.body.dataset.v2RetestAttempts=String((data.attempts||[]).length);
+ }).catch(()=>{});
 })();
 </script>
 </body></html>

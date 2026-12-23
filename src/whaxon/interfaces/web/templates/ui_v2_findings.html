@@ -641,6 +641,14 @@ document.querySelectorAll("a[data-path]").forEach(a=>{
     window.__whaxonV2FindingsDedup=data;
     document.body.dataset.v2DedupCount=String((data.findings||data.items||[]).length);
   }).catch(()=>{});
+  Promise.all([
+    fetch("/api/v2/findings/lifecycle",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch("/api/v2/analytics/fp",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([lc,fp])=>{
+    if(!document.body)return;
+    if(lc){window.__whaxonV2FindingLifecycle=lc;document.body.dataset.v2RemediationSteps=String((lc.validation_steps||[]).length);}
+    if(fp){window.__whaxonV2FpRate=fp;}
+  }).catch(()=>{});
 })();
 </script>
 </div></main></div></body></html>

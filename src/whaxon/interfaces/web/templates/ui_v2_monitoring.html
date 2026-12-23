@@ -873,6 +873,14 @@
       }
     }).catch(()=>{});
   }
+  Promise.all([
+    fetch("/api/v2/analytics/tools",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch("/api/v2/analytics/telemetry",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([tools,tel])=>{
+    if(!document.body)return;
+    if(tools){window.__whaxonV2ToolAnalytics=tools;document.body.dataset.v2ToolAnalytics=String(Object.keys(tools.tools||{}).length);}
+    if(tel){window.__whaxonV2Telemetry=tel;document.body.dataset.v2TelemetrySteps=String(tel.steps||0);}
+  }).catch(()=>{});
 })();
 </script>
 </body></html>

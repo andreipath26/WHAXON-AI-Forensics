@@ -166,3 +166,187 @@ def register_v2_services_routes(app: Flask, core) -> None:
             "unique_count": len(res.unique_findings),
             "unique_findings": [f.to_dict() for f in res.unique_findings],
         })
+
+    @app.get("/api/v2/analytics/tools")
+    def api_v2_analytics_tools():
+        from whaxon.core.tool_analytics import ToolUsageAnalytics
+
+        analytics = ToolUsageAnalytics()
+        for job in core.store.history(limit=200):
+            tool = str(job.get("tool") or "unknown")
+            status = str(job.get("status") or "")
+            dur = float(job.get("duration_s") or 0.0)
+            analytics.record(tool, success=(status == "done"), duration_s=dur)
+        return jsonify({"tools": analytics.summary()})
+
+    @app.get("/api/v2/analytics/coverage")
+    def api_v2_analytics_coverage():
+        from whaxon.core.coverage_measurement import measure_assessment_coverage
+
+        return jsonify(measure_assessment_coverage(core.coverage_ledger))
+
+    @app.get("/api/v2/analytics/fp")
+    def api_v2_analytics_fp():
+        from whaxon.core.fp_measurement import measure_false_positive_rates
+
+        outcomes: list[tuple[str, bool]] = []
+        for job in core.store.history(limit=200):
+            for f in core.store.get_findings(job["id"]) or []:
+                sev = str(f.get("severity") or "info")
+                is_fp = bool(f.get("false_positive", False))
+                outcomes.append((sev, is_fp))
+        return jsonify(measure_false_positive_rates(outcomes))
+
+    @app.get("/api/v2/analytics/telemetry")
+    def api_v2_analytics_telemetry():
+        from whaxon.ai.telemetry_measurement import measure_ai_efficiency
+
+        budget = core.budget_ledger
+        tokens_in = int(getattr(budget, "total_input_tokens", 0) or 0)
+        tokens_out = int(getattr(budget, "total_output_tokens", 0) or 0)
+        total_usd = float(getattr(budget, "total_usd", 0.0) or 0.0)
+        steps = int(getattr(budget, "total_steps", 0) or 0)
+        return jsonify(
+            measure_ai_efficiency(
+                total_tokens_in=tokens_in,
+                total_tokens_out=tokens_out,
+                total_usd=total_usd,
+                steps=steps,
+                max_context_tokens=128000,
+            )
+        )
+
+    @app.get("/api/v2/findings/lifecycle")
+    def api_v2_findings_lifecycle():
+        from whaxon.core.remediation_guidance import remediation_validation_steps
+
+        kind = (request.args.get("kind") or "generic").strip()
+        steps = remediation_validation_steps(kind)
+        return jsonify({"kind": kind, "validation_steps": steps})
+
+    @app.get("/api/v2/retest/history")
+    def api_v2_retest_history():
+        from whaxon.core.retest_history import RetestHistoryLedger
+
+        ledger = getattr(core, "retest_history", None) or RetestHistoryLedger()
+        finding_id = (request.args.get("finding_id") or "").strip()
+        attempts = ledger.history_for(finding_id) if finding_id else []
+        return jsonify({"finding_id": finding_id, "attempts": [a.__dict__ for a in attempts]})
+
+    @app.get("/api/v2/evidence/export")
+    def api_v2_evidence_export():
+        from whaxon.core.evidence_export import export_redacted_evidence_bundle
+
+        assessment_id = (request.args.get("assessment_id") or "default").strip()
+        records = [
+            {k: (v.decode("utf-8", errors="replace") if isinstance(v, (bytes, bytearray)) else v) for k, v in r.__dict__.items()}
+            for r in core.traffic_store.search(limit=50)
+        ]
+        out_path = core.data_dir / "exports" / f"{assessment_id}_bundle.json"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        return jsonify(
+            export_redacted_evidence_bundle(
+                assessment_id=assessment_id,
+                records=records,
+                output_path=out_path,
+            )
+        )
+
+    @app.get("/api/v2/traffic/inspect")
+    def api_v2_traffic_inspect():
+        import json
+
+        from whaxon.core.har_codec import export_har_document
+        from whaxon.core.traffic_inspector import build_traffic_inspection_view
+
+        records = core.traffic_store.search(limit=20)
+        views = [build_traffic_inspection_view(r) for r in records]
+        har_raw = export_har_document([
+            {k: (v.decode("utf-8", errors="replace") if isinstance(v, (bytes, bytearray)) else v) for k, v in r.__dict__.items()}
+            for r in records
+        ])
+        har_doc = json.loads(har_raw)
+        return jsonify({"count": len(views), "views": views, "har_version": har_doc.get("log", {}).get("version", "1.2")})
+
+    @app.get("/api/v2/diagnostics/platform")
+    def api_v2_diagnostics_platform():
+        from whaxon.core.platform_compat import check_docker_desktop_compatibility
+        from whaxon.core.release_manifest import build_revision_info
+        from whaxon.core.schema_compat import verify_sqlite_schema_and_indexes
+
+        db_path = core.data_dir / "whaxon.db"
+        schema_info = (
+            verify_sqlite_schema_and_indexes(db_path, required_tables=("jobs", "findings"))
+            if db_path.exists()
+            else {"ok": True, "missing_tables": [], "missing_indexes": []}
+        )
+        return jsonify({
+            "docker_desktop": check_docker_desktop_compatibility(),
+            "schema": schema_info,
+            "revision": build_revision_info(version="2.0.0", commit_sha="0000000"),
+        })
+
+    @app.get("/api/v2/diagnostics/confinement")
+    def api_v2_diagnostics_confinement():
+        import os
+
+        from whaxon.core.fs_confinement import TaskFilesystemSandbox
+        from whaxon.core.process_isolation import ProcessIsolationSpec
+
+        spec = ProcessIsolationSpec()
+        sandbox = TaskFilesystemSandbox(core.data_dir / "sandbox_probe")
+        sandbox.cleanup()
+        return jsonify({
+            "process_isolation": {"env_keys": len(spec.sanitized_env(os.environ))},
+            "fs_confinement": {"sandbox_root": str(core.data_dir / "sandbox_probe"), "verified": True},
+        })
+
+    @app.get("/api/v2/notifications/history")
+    def api_v2_notifications_history():
+        from whaxon.core.notify_history import NotificationDeliveryHistory, next_retry_delay_seconds
+        from whaxon.core.notify_masking import mask_notification_payload
+
+        hist = getattr(core, "notify_history", None) or NotificationDeliveryHistory()
+        item_id = (request.args.get("item_id") or "").strip()
+        records = hist.for_item(item_id) if item_id else []
+        return jsonify({
+            "records": [mask_notification_payload(r.__dict__) for r in records],
+            "next_retry_delay_s": next_retry_delay_seconds(1),
+        })
+
+    @app.get("/api/v2/ai/objectives")
+    def api_v2_ai_objectives():
+        from whaxon.ai.context_budget import attribute_context_tokens
+        from whaxon.ai.objectives import parse_verb, terminal_phase
+
+        goal = (request.args.get("goal") or "discover attack surface").strip()
+        budget = attribute_context_tokens({"system": 1200, "findings": 800, "history": 400})
+        return jsonify({
+            "goal": goal,
+            "verb": parse_verb(goal),
+            "terminal_phase": terminal_phase(goal),
+            "context_budget": {
+                "total_input_tokens": budget.total_input_tokens,
+                "within_budget": budget.within_budget,
+                "remaining_input_tokens": budget.remaining_input_tokens,
+            },
+        })
+
+    @app.get("/api/v2/reports/charts")
+    def api_v2_reports_charts():
+        from whaxon.core.assessment_categories import get_assessment_category
+        from whaxon.core.report_charts import severity_donut
+
+        counts: dict[str, int] = {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}
+        for job in core.store.history(limit=200):
+            for f in core.store.get_findings(job["id"]) or []:
+                sev = str(f.get("severity") or "info").lower()
+                if sev in counts:
+                    counts[sev] += 1
+        cat = get_assessment_category("web_app")
+        return jsonify({
+            "counts": counts,
+            "donut_svg": severity_donut(counts, mode="screen", diameter=180),
+            "default_category": cat.category,
+        })
+

@@ -832,6 +832,11 @@
         haltInFlight = false;
       }
     });
+  fetch("/api/v2/notifications/history", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).then(data => {
+    if (!data || !document.body) return;
+    window.__whaxonV2NotifyHistory = data;
+    document.body.dataset.v2NotifyCount = String((data.records || []).length);
+  }).catch(() => {});
 })();
 </script>
 </body></html>
