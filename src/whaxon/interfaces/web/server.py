@@ -484,7 +484,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     from whaxon.interfaces.web.bounty_campaign_api import register_bounty_campaign_routes
     from whaxon.interfaces.web.v2_services_api import register_v2_services_routes
     register_bounty_campaign_routes(app, core)
-    register_v2_services_routes(app)
+    register_v2_services_routes(app, core)
 
     @app.before_request
     def _auth_gate():

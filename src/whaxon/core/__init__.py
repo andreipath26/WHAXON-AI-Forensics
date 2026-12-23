@@ -57,6 +57,34 @@ class Core:
         self.workflow_requests = WorkflowRunQueue(self.store)
         from .ai_advisory import AIAdvisoryLedger
         self.ai_advisories = AIAdvisoryLedger(self.store)
+        from whaxon.ai.provider_health import ProviderHealthMonitor
+
+        from .archive_journal import ArchiveTransactionJournal
+        from .archive_manager import ArchiveCatalogManager
+        from .asset_graph import AssetGraphStore
+        from .browser_workspace import BrowserWorkspaceManager
+        from .finding_traffic_links import FindingTrafficLinkStore
+        from .i18n import Translator
+        from .notification_outbox import NotificationOutbox
+        from .notification_service import CentralNotificationService
+        from .security_knowledge import SecurityKnowledgeBase
+        from .skill_governance import SkillGovernanceManager
+        from .traffic_store import TrafficStore
+
+        self.asset_graph = AssetGraphStore(self.data_dir / "asset_graph.db")
+        self.traffic_store = TrafficStore(self.data_dir / "traffic.db")
+        self.finding_traffic_links = FindingTrafficLinkStore(self.data_dir / "finding_traffic.db")
+        self.archive_catalog = ArchiveCatalogManager(
+            self.data_dir / "archive_catalog.db", self.data_dir / "archives"
+        )
+        self.archive_journal = ArchiveTransactionJournal(self.data_dir / "archive_journal.db")
+        self.notification_outbox = NotificationOutbox(self.data_dir / "notifications.db")
+        self.notifications = CentralNotificationService(outbox=self.notification_outbox)
+        self.skill_governance = SkillGovernanceManager()
+        self.provider_health = ProviderHealthMonitor()
+        self.knowledge_base = SecurityKnowledgeBase()
+        self.translator = Translator()
+        self.browser_workspaces = BrowserWorkspaceManager(self.data_dir / "browser_workspaces")
         self.runner.bind_session_lookup(self.store.get_session)
         # Subscribe the persister FIRST so every other JobFindings consumer
         # (correlator, suggester, automator) sees findings already in the store.
@@ -267,6 +295,13 @@ class Core:
         def _on_started(e):
             self.store.create(e.job_id)
             self.store.set_started(e.job_id, e.tool_id, e.target, lease_token=e.lease_token)
+            try:
+                if e.target:
+                    self.asset_graph.add_node(
+                        f"asset:{e.target}", node_type="asset", label=str(e.target)
+                    )
+            except Exception:
+                pass
         def _on_output(e):
             if self.store.owns_lease(e.job_id, e.lease_token):
                 self.store.append_line(e.job_id, e.stream, e.line)
@@ -279,6 +314,18 @@ class Core:
                 return
             for i, f in enumerate(e.findings):
                 self.store.append_finding(e.job_id, f, i)
+                try:
+                    fid = f"finding:{e.job_id}:{i}"
+                    kind = str(f.get("kind", "finding")) if isinstance(f, dict) else getattr(f, "kind", "finding")
+                    self.asset_graph.add_node(fid, node_type="finding", label=str(kind))
+                    data = f.get("data", {}) if isinstance(f, dict) else getattr(f, "data", {})
+                    target = str(data.get("host") or data.get("target") or "")
+                    if target:
+                        aid = f"asset:{target}"
+                        self.asset_graph.add_node(aid, node_type="asset", label=target)
+                        self.asset_graph.add_edge(aid, fid, edge_type="exposes")
+                except Exception:
+                    pass
         self.bus.subscribe_preflight(JobStarted, _before_assessment_job_start)
         self.bus.subscribe(JobStarted, _on_started)
         self.bus.subscribe(JobOutput, _on_output)
@@ -2814,6 +2861,7 @@ class Core:
             # older attempts behind a fixed startup batch size.
             while self.store.reconcile_workflow_attempts(stale_after_s=60.0):
                 pass
+            self.archive_journal.recover_interrupted()
         except Exception as exc:
             # Recovery is part of the durable execution boundary. Starting
             # after silently skipping it can strand claims or report false
