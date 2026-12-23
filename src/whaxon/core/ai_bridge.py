@@ -1330,8 +1330,10 @@ class _V2AIExecutionService:
     async def submit_action(self, action, *, goal: str, job_id_prefix: str,
                             step: int, phase: str):
         import uuid
+
         from whaxon.ai.actions import ActionResult
-        from .workflow import WorkflowPlan, WorkflowTask
+
+        from .workflow import WorkflowPlan
         from .workflow_proposals import propose_tool_workflow_plan
 
         if action.session_id:
