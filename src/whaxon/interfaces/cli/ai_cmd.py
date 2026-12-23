@@ -135,7 +135,7 @@ def _propose(goal: str, target: str, data_dir: Path, mission_id: str | None, max
 def main(args: list[str] | None = None) -> None:
     args = list(sys.argv[2:] if args is None else args)
     if any(flag in args for flag in ("--legacy", "--resume", "--answer")):
-        print("legacy AI execution and resume commands are retired; use Engine V2 workflow proposals", file=sys.stderr)
+        print("legacy autonomous AI execution and resume are retired; use Engine V2 workflow proposals", file=sys.stderr)
         raise SystemExit(2)
     if not args or args[0] in {"-h", "--help"}:
         print('usage: whaxon ai "<goal>" [--data DIR] [--target HOST] [--mission-id ID]')
