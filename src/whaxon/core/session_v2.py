@@ -50,7 +50,7 @@ async def _session_call_with_reconnect(store, session_id, operation, *, retries=
     for attempt in range(retries + 1):
         current = store.get_session(session_id)
         if isinstance(current, dict) and current.get("status") == "cancel_requested":
-            raise asyncio.CancelledError("session operation cancellation was requested")
+            raise asyncio.CancelledError("session operation cancellation was requested") from None
         if isinstance(current, dict) and current.get("status") in {"closed", "failed"}:
             raise RuntimeError(f"session {session_id} is not available: {current['status']}")
         try:
