@@ -282,5 +282,10 @@ def pytest_collection_modifyitems(items):
     without requiring hundreds of legacy test functions to carry decorators.
     """
     for item in items:
-        if inspect.iscoroutinefunction(getattr(item, "obj", None)):
+        function = getattr(item, "function", None) or getattr(item, "obj", None)
+        try:
+            is_async = inspect.iscoroutinefunction(inspect.unwrap(function))
+        except (ValueError, TypeError):
+            is_async = inspect.iscoroutinefunction(function)
+        if is_async:
             item.add_marker(pytest.mark.asyncio)
