@@ -702,9 +702,9 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         from whaxon.core.workflow import WorkflowPlan
         from whaxon.core.workflow_proposals import (
             propose_capability_workflow_plan,
-            propose_msf_rpc_plan,
-            propose_impacket_workflow_plan,
             propose_finding_verification_plan,
+            propose_impacket_workflow_plan,
+            propose_msf_rpc_plan,
             propose_tool_workflow_plan,
         )
 
@@ -2399,6 +2399,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     def _propose_msf_network(capability_id: str, target: str, inputs: dict):
         """Create an unapproved typed MSF plan; never dispatch from Flask."""
         import uuid
+
         from whaxon.core.workflow import WorkflowPlan
         from whaxon.core.workflow_proposals import propose_msf_network_plan
 
