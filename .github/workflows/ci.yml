@@ -1480,9 +1480,17 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
+      - name: Provision sensitive vault key
+        run: |
+          set -eu
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-batch5-vault.key"
+          chmod 0400 "$RUNNER_TEMP/whaxon-batch5-vault.key"
       - name: Install Playwright Chromium
         run: python -m playwright install --with-deps chromium
       - name: Qualify UI-03 lifecycle and no-legacy-dispatch contract
+        env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-batch5-vault.key
         run: |
           python -m pytest -q \
             tests/test_batch5_slice_c_ui03_acceptance_inventory.py \
