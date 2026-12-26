@@ -23,9 +23,9 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 132,
-      "partial": 80,
-      "not_located": 69,
+      "present_bounded": 145,
+      "partial": 72,
+      "not_located": 64,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -9793,21 +9793,27 @@
       "id": "A191",
       "label": "Central notification service",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "No notification subsystem/package found. Workflow event outbox is adjacent infrastructure, not an operator notification service.",
-      "gap": "No notification subsystem/package found. Workflow event outbox is adjacent infrastructure, not an operator notification service.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Central notification service with current source or test evidence.",
-        "Run exact-candidate verification covering Central notification service and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -9828,27 +9834,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A192",
       "label": "Event-based notification rules",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "No notification routing/rule engine found.",
-      "gap": "No notification routing/rule engine found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Event-based notification rules with current source or test evidence.",
-        "Run exact-candidate verification covering Event-based notification rules and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -9869,7 +9881,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A193",
@@ -9957,21 +9969,27 @@
       "id": "A195",
       "label": "Generic webhook notifications",
       "domain": "Notifications and automation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/outbox.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "Outbox accepts a publisher callback but provides no generic webhook channel, configuration, signing or delivery policy (`core/outbox.py`).",
-      "gap": "Outbox accepts a publisher callback but provides no generic webhook channel, configuration, signing or delivery policy (`core/outbox.py`).",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Generic webhook notifications with current source or test evidence.",
-        "Run exact-candidate verification covering Generic webhook notifications and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -9992,7 +10010,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A196",
@@ -10039,21 +10057,27 @@
       "id": "A197",
       "label": "Notification filtering",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "No notification preference/filter layer found.",
-      "gap": "No notification preference/filter layer found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Notification filtering with current source or test evidence.",
-        "Run exact-candidate verification covering Notification filtering and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10074,27 +10098,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A198",
       "label": "Sensitive-information masking",
       "domain": "Notifications and automation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "Sensitive-data redaction/vault protection exists elsewhere; no notification-specific rendering/masking pipeline found.",
-      "gap": "Sensitive-data redaction/vault protection exists elsewhere; no notification-specific rendering/masking pipeline found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Sensitive-information masking with current source or test evidence.",
-        "Run exact-candidate verification covering Sensitive-information masking and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10115,27 +10145,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A199",
       "label": "Notification templates",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "No notification template system found.",
-      "gap": "No notification template system found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Notification templates with current source or test evidence.",
-        "Run exact-candidate verification covering Notification templates and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10156,27 +10192,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A200",
       "label": "Delivery history",
       "domain": "Notifications and automation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "Durable workflow events and consumer cursors exist; no notification-delivery records/history found.",
-      "gap": "Durable workflow events and consumer cursors exist; no notification-delivery records/history found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Delivery history with current source or test evidence.",
-        "Run exact-candidate verification covering Delivery history and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10197,27 +10239,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A201",
       "label": "Durable delivery retries",
       "domain": "Notifications and automation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "Outbox supports at-least-once redelivery after unacknowledged failure; no configured notification transports/retry policy. Outbox explicitly warns that exactly-once is not guaranteed.",
-      "gap": "Outbox supports at-least-once redelivery after unacknowledged failure; no configured notification transports/retry policy. Outbox explicitly warns that exactly-once is not guaranteed.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Durable delivery retries with current source or test evidence.",
-        "Run exact-candidate verification covering Durable delivery retries and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10238,27 +10286,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A202",
       "label": "Notification deduplication",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "Outbox requires receivers to deduplicate; no notification dedupe service found.",
-      "gap": "Outbox requires receivers to deduplicate; no notification dedupe service found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Notification deduplication with current source or test evidence.",
-        "Run exact-candidate verification covering Notification deduplication and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10279,7 +10333,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A203",
@@ -10326,21 +10380,27 @@
       "id": "A204",
       "label": "Pending approval notifications",
       "domain": "Notifications and automation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "Pending approval queue/API and UI exist; outbound notification on new approvals is not found.",
-      "gap": "Pending approval queue/API and UI exist; outbound notification on new approvals is not found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Pending approval notifications with current source or test evidence.",
-        "Run exact-candidate verification covering Pending approval notifications and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10361,27 +10421,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A205",
       "label": "Assessment completion notifications",
       "domain": "Notifications and automation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "Job/workflow completion events exist; notification delivery on completion is not found.",
-      "gap": "Job/workflow completion events exist; notification delivery on completion is not found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Assessment completion notifications with current source or test evidence.",
-        "Run exact-candidate verification covering Assessment completion notifications and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10402,27 +10468,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A206",
       "label": "Provider failure notifications",
       "domain": "Notifications and automation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "Failure events/statuses exist in workflow records; operator notification delivery is not found.",
-      "gap": "Failure events/statuses exist in workflow records; operator notification delivery is not found.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider failure notifications with current source or test evidence.",
-        "Run exact-candidate verification covering Provider failure notifications and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10443,7 +10515,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A207",
@@ -11870,9 +11942,9 @@
       "id": "A231",
       "label": "Durable notification outbox",
       "domain": "Database",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -11885,12 +11957,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_engine_v2_e3_outbox_delivery.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_governor.py"
         }
       ],
-      "source_assessment": "WorkflowEventOutbox delivers lifecycle events at least once with a persisted consumer cursor; receiver deduplication is required.",
-      "gap": "This is not a user notification delivery outbox with destination, transport, retry policy, deduplication and delivery status.",
+      "source_assessment": "Current source contains central notification rules, severity filtering, templates, masking, deduplication, a durable SQLite outbox with bounded retries, and NotificationGovernor composition with sender dispatch. External channel qualification and complete product-wide event wiring remain open.",
+      "gap": "Complete event-source integration, live-channel verification, exact-candidate tests, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Implement the notification delivery contract and prove durable retry, idempotency, cancellation and status across restart without duplicating effects."
+        "Run the notification governor, service, outbox, lifecycle and channel contract suites on the exact candidate and retain delivery/retry evidence before closing acceptance."
       ],
       "workstreams": [
         "S15"
@@ -11913,7 +11993,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A232",
@@ -14363,7 +14443,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context, provider, evidence and assessment-integrity governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment-integrity and notification governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
