@@ -1,0 +1,29 @@
+version: "3.9"
+
+services:
+  whaxon:
+    image: ${WHAXON_IMAGE:-ghcr.io/andreipath26/whaxon:latest}
+    environment:
+      WHAXON_BIND_HOST: 0.0.0.0
+      WHAXON_BIND_PORT: 5001
+    expose:
+      - "5001"
+    restart: unless-stopped
+
+  reverse-proxy:
+    image: nginx:1.27-alpine
+    depends_on:
+      - whaxon
+    ports:
+      - "${WHAXON_HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./deploy/nginx/whaxon.conf:/etc/nginx/conf.d/default.conf:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
