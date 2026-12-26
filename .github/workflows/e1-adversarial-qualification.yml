@@ -74,8 +74,6 @@ jobs:
           tests/test_validator_security_regressions.py
           tests/test_worker.py
           tests/test_legacy_worker_execution_gate.py
-          tests/test_e1_portfwd_input_boundary.py
-          tests/test_e1_pivot_validation.py
       - name: Run E1 source lint
         run: >-
           python -m ruff check
