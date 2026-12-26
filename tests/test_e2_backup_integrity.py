@@ -5,8 +5,8 @@ import json
 import sqlite3
 
 import pytest
-from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from whaxon.core.state_snapshot import (
     create_offline_snapshot,
