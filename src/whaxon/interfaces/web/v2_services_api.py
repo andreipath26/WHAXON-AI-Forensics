@@ -1011,14 +1011,78 @@ def register_v2_services_routes(app: Flask, core) -> None:
 
     @app.post("/api/v2/sarif/import")
     def api_v2_sarif_import_post():
-        from whaxon.core.sarif import parse_sarif_document
+        """Persist a bounded SARIF import as unverified, offline observations."""
+        import hashlib
+        import json
+        import uuid
+
+        from whaxon.core.sarif import MAX_SARIF_BYTES, parse_sarif_document
 
         body = request.get_json(silent=True) or {}
         doc = body.get("document")
         if not isinstance(doc, (dict, str)):
             return jsonify({"error": "document must be a SARIF JSON object or string"}), 400
-        findings = parse_sarif_document(doc, deduplicate=bool(body.get("deduplicate", True)))
-        return jsonify({"imported_count": len(findings), "findings": [f.to_dict() for f in findings]})
+
+        target = str(body.get("target") or "").strip()
+        if target and (
+            len(target) > 256
+            or any(ord(char) < 32 or ord(char) == 127 for char in target)
+        ):
+            return jsonify({
+                "error": "target must be at most 256 characters and contain no control characters",
+            }), 400
+
+        if isinstance(doc, str):
+            raw = doc.encode("utf-8")
+        else:
+            raw = json.dumps(
+                doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ).encode("utf-8")
+        if len(raw) > MAX_SARIF_BYTES:
+            return jsonify({"error": "SARIF document exceeds the import size limit"}), 400
+
+        try:
+            findings = parse_sarif_document(
+                doc, source="sarif-api", deduplicate=bool(body.get("deduplicate", True))
+            )
+        except (ValueError, TypeError) as exc:
+            return jsonify({"error": str(exc)}), 400
+        if not findings:
+            return jsonify({"error": "SARIF document contains no results"}), 400
+
+        digest = hashlib.sha256(raw).hexdigest()
+        for finding in findings:
+            finding.data["imported_artifact_sha256"] = digest
+            finding.data["imported_artifact_size_bytes"] = len(raw)
+
+        target = target or f"imported:sarif:sha256:{digest[:16]}"
+        job_id = uuid.uuid4().hex[:12]
+        core.store.create(job_id)
+        core.store.set_started(job_id, "sarif", target)
+        core.store.append_line(
+            job_id,
+            "stdout",
+            f"Imported {len(findings)} SARIF result(s); artifact SHA-256 {digest}. "
+            "All are unverified observations.",
+        )
+        for finding in findings:
+            core.store.append_line(
+                job_id,
+                "stdout",
+                f"  [{finding.severity}] {finding.data['external_tool']}:{finding.data['rule_id']}",
+            )
+        for sequence, finding in enumerate(findings):
+            core.store.append_finding(job_id, finding.to_dict(), sequence)
+        core.store.set_finished(job_id, 0, 0.0)
+
+        return jsonify({
+            "job_id": job_id,
+            "target": target,
+            "artifact_sha256": digest,
+            "imported_count": len(findings),
+            "unverified": True,
+            "findings": [f.to_dict() for f in findings],
+        }), 201
 
 
 
