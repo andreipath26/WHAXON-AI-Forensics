@@ -15,7 +15,6 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 PROGRAMS_DIR = "programs"
 KNOWN_PLATFORMS = ("yeswehack", "hackerone", "bugcrowd", "intigriti", "immunefi", "other")
@@ -120,7 +119,8 @@ def policy_status(
     max_review_age_days: int = DEFAULT_REVIEW_MAX_AGE_DAYS,
 ) -> dict[str, object]:
     """Return the fail-closed activation/review state without mutating storage."""
-    data: dict[str, Any] = policy.data if isinstance(policy, ProgramPolicy) else policy
+    data = policy.data if isinstance(policy, ProgramPolicy) else policy
+    data = policy.data if isinstance(policy, ProgramPolicy) else policy
     ai: dict[str, Any] = data["ai_policy"] if isinstance(data.get("ai_policy"), dict) else {}
     review: dict[str, Any] = data["review"] if isinstance(data.get("review"), dict) else {}
     audit: dict[str, Any] = data["audit"] if isinstance(data.get("audit"), dict) else {}
@@ -160,8 +160,8 @@ def policy_status(
     if audit.get("complete") is not True or not isinstance(coverage, list) or not REQUIRED_AUDIT_COVERAGE.issubset(coverage):
         status.update(state="audit_incomplete", reason="required policy audit coverage is incomplete")
         return status
-    source: dict[str, Any] = data["source"] if isinstance(data.get("source"), dict) else {}
-    if not str(source.get("content_sha256") or ""):
+    source = data.get("source")
+    if not isinstance(source, dict) or not str(source.get("content_sha256") or ""):
         status.update(state="audit_incomplete", reason="approved policy has no source provenance digest")
         return status
     status.update(effective=True, state="approved", reason="approved policy is current and fully audited")
