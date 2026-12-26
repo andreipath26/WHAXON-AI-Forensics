@@ -1,0 +1,26 @@
+name: Docker Desktop compatibility qualification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    name: Validate Compose profiles
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42b5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate base Compose profile
+        run: docker compose -f docker-compose.yml config --quiet
+      - name: Validate PostgreSQL profile
+        env:
+          WHAXON_POSTGRES_PASSWORD: qualification-only
+        run: docker compose -f docker-compose.postgres.yml config --quiet
+      - name: Validate reverse-proxy profile
+        run: docker compose -f docker-compose.reverse-proxy.yml config --quiet
+      - name: Run deployment profile contracts
+        run: python -m pytest -q tests/test_deployment_profiles.py tests/test_release_preflight.py
