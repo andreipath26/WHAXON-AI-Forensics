@@ -21,15 +21,32 @@ from .registry import register
 
 
 def _record_pivot(store, parent_job_id, session_id, via_exploit):
-    """Best-effort: write a pivot edge from the exploit job to the new session."""
+    """Persist the exploit-to-session edge and return an explicit failure."""
+    if store is None:
+        return "pivot evidence store is unavailable"
+    conn = None
     try:
         from ..core import pivot
         conn = store._conn()
-        pivot.add_edge(conn, parent_kind="exploit", parent_id=str(parent_job_id or "?"), child_kind="session", child_id=str(session_id), relation="from_exploit", evidence=str(via_exploit or ""))
-        try: conn.close()
-        except Exception: pass
-    except Exception:
-        pass
+        pivot.add_edge(
+            conn,
+            parent_kind="exploit",
+            parent_id=str(parent_job_id or "?"),
+            child_kind="session",
+            child_id=str(session_id),
+            relation="from_exploit",
+            evidence=str(via_exploit or ""),
+        )
+        return ""
+    except Exception as exc:
+        return f"{type(exc).__name__}: {exc}"
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
 from .msf_parsers import parse_loot
 
 _MODULE_RE = re.compile(r"^msf:(?P<type>exploit|auxiliary|post):(?P<path>.+)$")
@@ -194,10 +211,25 @@ class MsfAdapter(Adapter):
                     or options.get("RHOSTS")
                     or target)
             stype = info.get("type") or module_type
-            try:
-                _record_pivot(ctx.get("store"), ctx.get("job_id"), sid, info.get("via_exploit") or module_path)
-            except Exception:
-                pass
+            pivot_error = _record_pivot(
+                ctx.get("store"), ctx.get("job_id"), sid,
+                info.get("via_exploit") or module_path,
+            )
+            if pivot_error:
+                findings.append(Finding(
+                    kind="msf_evidence_error",
+                    severity="high",
+                    source="msf",
+                    data={
+                        "session_id": str(sid),
+                        "job_id": str(ctx.get("job_id") or ""),
+                        "error": pivot_error,
+                        "evidence_complete": False,
+                    },
+                    raw_line=f"pivot evidence persistence failed for session {sid}: {pivot_error}",
+                    remediation="Stop relying on the session-chain result until pivot evidence is reconciled.",
+                    impact="The session may exist, but its exploit-to-session provenance was not durably recorded.",
+                ))
             findings.append(Finding(
                 kind="msf_session",
                 severity="critical",
