@@ -13,5 +13,6 @@ def test_knowledge_browser_governor_searches_and_tracks_skills(tmp_path) -> None
         category="findings",
         version="1",
         description="Finding triage",
+        guidance_steps=("review evidence",),
     ))
     assert gov.use_skill("triage") == 1
