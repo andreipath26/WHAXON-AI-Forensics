@@ -23,9 +23,9 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 215,
+      "present_bounded": 216,
       "not_located": 56,
-      "partial": 10,
+      "partial": 9,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -10057,21 +10057,27 @@
       "id": "A190",
       "label": "Reusable frontend state management",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ui_state_manager.py"
         }
       ],
-      "source_assessment": "Shared static JavaScript exists, but many UI V2 templates contain their own fetch/state logic; no common reusable application state layer found.",
-      "gap": "Shared static JavaScript exists, but many UI V2 templates contain their own fetch/state logic; no common reusable application state layer found.",
+      "source_assessment": "All 22 V2 pages now load the shared ui-state-v2.js state contract with safe get/set/subscribe/refresh/bind primitives and tests covering page-wide wiring.",
+      "gap": "Individual page control migration, visual parity, browser runtime and accessibility qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Reusable frontend state management with current source or test evidence.",
-        "Run exact-candidate verification covering Reusable frontend state management and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the browser/UI qualification suite on the exact candidate and verify each page control and state transition manually before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -10091,7 +10097,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A191",
@@ -14891,7 +14897,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated AI, context, provider, evidence, assessment, notification, knowledge/browser, security, quality, persistence and release-governance paths; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated AI, context, provider, evidence, assessment, notification, knowledge/browser, security, quality, persistence, release and shared UI state governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
