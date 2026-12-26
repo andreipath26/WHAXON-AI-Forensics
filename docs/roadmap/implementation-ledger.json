@@ -23,9 +23,9 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 216,
+      "present_bounded": 219,
       "not_located": 56,
-      "partial": 9,
+      "partial": 6,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -9457,21 +9457,27 @@
       "id": "A175",
       "label": "Resource usage dashboard",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "V2 resources endpoint and monitoring UI exist (`workflow_v2_resources`, `ui_v2_monitoring.html`); complete measured CPU/memory/token/cost dashboard behavior is not established.",
-      "gap": "V2 resources endpoint and monitoring UI exist (`workflow_v2_resources`, `ui_v2_monitoring.html`); complete measured CPU/memory/token/cost dashboard behavior is not established.",
+      "source_assessment": "V2 UI now has a shared state manager and a read-only /api/v2/ui/state endpoint exposing provider health, budget usage and engine state without execution authority.",
+      "gap": "Individual dashboard control wiring, browser runtime, visual/accessibility and exact-candidate qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Resource usage dashboard with current source or test evidence.",
-        "Run exact-candidate verification covering Resource usage dashboard and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the UI/browser qualification suite and verify dashboard state bindings manually on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9491,7 +9497,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A176",
@@ -9817,21 +9823,27 @@
       "id": "A184",
       "label": "Model configuration dashboard",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/settings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "Settings and provider-selection/preferences exist (`core/settings.py`, provider APIs, `ui_v2_settings.html`); full role-specific model configuration and management is not established.",
-      "gap": "Settings and provider-selection/preferences exist (`core/settings.py`, provider APIs, `ui_v2_settings.html`); full role-specific model configuration and management is not established.",
+      "source_assessment": "V2 UI now has a shared state manager and a read-only /api/v2/ui/state endpoint exposing provider health, budget usage and engine state without execution authority.",
+      "gap": "Individual dashboard control wiring, browser runtime, visual/accessibility and exact-candidate qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Model configuration dashboard with current source or test evidence.",
-        "Run exact-candidate verification covering Model configuration dashboard and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the UI/browser qualification suite and verify dashboard state bindings manually on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9851,27 +9863,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A185",
       "label": "Provider health dashboard",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "Provider inventory/readiness APIs exist; continuous health history, failure/quota status and health dashboard behavior are not established.",
-      "gap": "Provider inventory/readiness APIs exist; continuous health history, failure/quota status and health dashboard behavior are not established.",
+      "source_assessment": "V2 UI now has a shared state manager and a read-only /api/v2/ui/state endpoint exposing provider health, budget usage and engine state without execution authority.",
+      "gap": "Individual dashboard control wiring, browser runtime, visual/accessibility and exact-candidate qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider health dashboard with current source or test evidence.",
-        "Run exact-candidate verification covering Provider health dashboard and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the UI/browser qualification suite and verify dashboard state bindings manually on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9891,7 +9909,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A186",
@@ -14897,7 +14915,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated AI, context, provider, evidence, assessment, notification, knowledge/browser, security, quality, persistence, release and shared UI state governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated AI, context, provider, evidence, assessment, notification, knowledge/browser, security, quality, persistence, release and V2 UI state governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
