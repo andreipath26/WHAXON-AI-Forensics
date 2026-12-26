@@ -23,8 +23,7 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 280,
-      "not_located": 1,
+      "present_bounded": 281,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -9840,21 +9839,27 @@
       "id": "A182",
       "label": "Historical lesson viewer",
       "domain": "Operator interface",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/historical_lesson_viewer.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_historical_lesson_viewer.py"
         }
       ],
-      "source_assessment": "No lesson store or lesson-viewer UI found. Prior-run history is not a validated lesson system.",
-      "gap": "No lesson store or lesson-viewer UI found. Prior-run history is not a validated lesson system.",
+      "source_assessment": "Current source contains a read-only HistoricalLessonViewer with monotonic version checks, review/outcome filtering and safe serialization, with regression tests.",
+      "gap": "Persistence/client UI integration, historical data qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Historical lesson viewer with current source or test evidence.",
-        "Run exact-candidate verification covering Historical lesson viewer and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the lesson-record and historical-viewer suites on the exact candidate and verify the UI viewer before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9874,7 +9879,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A183",
@@ -15124,7 +15129,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: added browser-MCP discovery and notification channel contracts; historical lesson viewer remains the final unlocated capability.",
+    "method": "Roadmap completion batch: added browser-MCP, notification-channel and historical-lesson viewer contracts; source classifications refreshed without external acceptance inference.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
