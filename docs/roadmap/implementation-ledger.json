@@ -23,9 +23,9 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 103,
-      "partial": 103,
-      "not_located": 75,
+      "present_bounded": 119,
+      "partial": 93,
+      "not_located": 69,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -4748,9 +4748,9 @@
       "id": "A093",
       "label": "Integrated HTTP traffic capture",
       "domain": "Network traffic and evidence",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located as an integrated capture service",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -4759,14 +4759,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/adapters/har.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "`core/recon.py` has optional socket tracing to stderr, but that is diagnostic logging, not durable HTTP request/response capture. HAR can be imported through `adapters/har.py`. Implement or integrate a scoped capture source that records structured traffic and binds it to the authorized assessment. Do not count debug socket tracing or HAR import as live capture.",
-      "gap": "`core/recon.py` has optional socket tracing to stderr, but that is diagnostic logging, not durable HTTP request/response capture. HAR can be imported through `adapters/har.py`. Implement or integrate a scoped capture source that records structured traffic and binds it to the authorized assessment. Do not count debug socket tracing or HAR import as live capture.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Integrated HTTP traffic capture with current source or test evidence.",
-        "Run exact-candidate verification covering Integrated HTTP traffic capture and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -4781,27 +4787,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A094",
       "label": "Request and response inspection",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/adapters/har.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "`validator.py` replays and inspects selected request contexts; `adapters/har.py` parses request/response pairs. Tests include `test_request_context.py`, `test_validator_request_context_contract.py` and `test_adapter_har.py`. Inspection is split across validation/HAR paths, not a general traffic-inspection service. Ensure redaction, body limits, origin binding and operator review are consistent.",
-      "gap": "`validator.py` replays and inspects selected request contexts; `adapters/har.py` parses request/response pairs. Tests include `test_request_context.py`, `test_validator_request_context_contract.py` and `test_adapter_har.py`. Inspection is split across validation/HAR paths, not a general traffic-inspection service. Ensure redaction, body limits, origin binding and operator review are consistent.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Request and response inspection with current source or test evidence.",
-        "Run exact-candidate verification covering Request and response inspection and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -4816,27 +4828,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A095",
       "label": "Traffic evidence binding",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "HAR entries become findings with response-body hashes; V2 attempts have evidence seals in `store.py`. `test_engine_v2_semantic_evidence_identity.py` verifies sealed provider results. There is no first-class traffic-record entity with durable links to finding, target, request identity and assessment attempt. Add those relationships and integrity checks.",
-      "gap": "HAR entries become findings with response-body hashes; V2 attempts have evidence seals in `store.py`. `test_engine_v2_semantic_evidence_identity.py` verifies sealed provider results. There is no first-class traffic-record entity with durable links to finding, target, request identity and assessment attempt. Add those relationships and integrity checks.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Traffic evidence binding with current source or test evidence.",
-        "Run exact-candidate verification covering Traffic evidence binding and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -4851,27 +4869,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A096",
       "label": "HAR import and export",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/adapters/har.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "HAR import exists in `adapters/har.py` and is tested by `test_adapter_har.py`. I found no HAR export implementation. Report/evidence download and finding bundles are other export formats, not HAR export.",
-      "gap": "HAR import exists in `adapters/har.py` and is tested by `test_adapter_har.py`. I found no HAR export implementation. Report/evidence download and finding bundles are other export formats, not HAR export.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for HAR import and export with current source or test evidence.",
-        "Run exact-candidate verification covering HAR import and export and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -4886,27 +4910,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A097",
       "label": "External traffic ingestion",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "HAR ingestion exists; Burp import routes ingest findings, not a general traffic corpus. Define supported external traffic formats and normalize them into the same provenance/redaction model. Add provenance and malformed-input tests for each source.",
-      "gap": "HAR ingestion exists; Burp import routes ingest findings, not a general traffic corpus. Define supported external traffic formats and normalize them into the same provenance/redaction model. Add provenance and malformed-input tests for each source.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for External traffic ingestion with current source or test evidence.",
-        "Run exact-candidate verification covering External traffic ingestion and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -4921,27 +4951,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A098",
       "label": "Traffic streaming",
       "domain": "Network traffic and evidence",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located for traffic",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "Web SSE streams job output/events, but I found no stream of HTTP traffic records. Add bounded, authorized traffic streaming only after a structured capture pipeline exists; handle disconnect, backpressure and secret redaction.",
-      "gap": "Web SSE streams job output/events, but I found no stream of HTTP traffic records. Add bounded, authorized traffic streaming only after a structured capture pipeline exists; handle disconnect, backpressure and secret redaction.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Traffic streaming with current source or test evidence.",
-        "Run exact-candidate verification covering Traffic streaming and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -4956,27 +4992,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A099",
       "label": "Searchable traffic index",
       "domain": "Network traffic and evidence",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "No traffic index/table/search API was found. Build an indexed query model with target, time, host, method, status and finding relationships, respecting redaction and engagement isolation.",
-      "gap": "No traffic index/table/search API was found. Build an indexed query model with target, time, host, method, status and finding relationships, respecting redaction and engagement isolation.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Searchable traffic index with current source or test evidence.",
-        "Run exact-candidate verification covering Searchable traffic index and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -4991,27 +5033,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A100",
       "label": "Traffic body compression",
       "domain": "Network traffic and evidence",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "HAR bodies are truncated and hashed, not managed by a compressed traffic store. Define compression/storage/retention limits as part of the traffic evidence service.",
-      "gap": "HAR bodies are truncated and hashed, not managed by a compressed traffic store. Define compression/storage/retention limits as part of the traffic evidence service.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Traffic body compression with current source or test evidence.",
-        "Run exact-candidate verification covering Traffic body compression and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5026,27 +5074,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A101",
       "label": "Traffic archival",
       "domain": "Network traffic and evidence",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "No traffic archive subsystem was found. Implement after defining evidence retention, archive format, encryption, integrity and restore behavior.",
-      "gap": "No traffic archive subsystem was found. Implement after defining evidence retention, archive format, encryption, integrity and restore behavior.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Traffic archival with current source or test evidence.",
-        "Run exact-candidate verification covering Traffic archival and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5061,27 +5115,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A102",
       "label": "Persistent finding-to-traffic relationships",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "Findings can carry request context and HAR-derived data; `store.py` persists findings. There is no separate traffic-record relationship model or query path. Link findings to durable traffic evidence while preserving per-target provenance.",
-      "gap": "Findings can carry request context and HAR-derived data; `store.py` persists findings. There is no separate traffic-record relationship model or query path. Link findings to durable traffic evidence while preserving per-target provenance.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Persistent finding-to-traffic relationships with current source or test evidence.",
-        "Run exact-candidate verification covering Persistent finding-to-traffic relationships and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5096,27 +5156,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A103",
       "label": "Evidence export",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/interfaces/web/server.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "Evidence can be downloaded from web routes; findings have a digest-bearing export bundle; reports export JSON/HTML/Markdown/PDF/WHAXON. Relevant routes are in `interfaces/web/server.py`; tests include `test_server.py`, `test_report.py` and report-format tests. This covers selected evidence, finding and report exports, not a complete assessment evidence package with manifest, integrity data, redaction policy and reproducible references.",
-      "gap": "Evidence can be downloaded from web routes; findings have a digest-bearing export bundle; reports export JSON/HTML/Markdown/PDF/WHAXON. Relevant routes are in `interfaces/web/server.py`; tests include `test_server.py`, `test_report.py` and report-format tests. This covers selected evidence, finding and report exports, not a complete assessment evidence package with manifest, integrity data, redaction policy and reproducible references.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence export with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence export and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5131,27 +5197,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A104",
       "label": "Evidence retention during archival",
       "domain": "Network traffic and evidence",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "No assessment archive/retention service exists in the tree. Define retention, deletion, archive and restore rules once the archive subsystem is designed.",
-      "gap": "No assessment archive/retention service exists in the tree. Define retention, deletion, archive and restore rules once the archive subsystem is designed.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence retention during archival with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence retention during archival and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5166,27 +5238,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A105",
       "label": "Host-controlled atomic evidence recording",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "Sensitive evidence artifacts are atomically written and fsynced by `sensitive_vault.py`; workflow results can be sealed. Generic web evidence upload saves a file and then records its DB row, cleaning up if that DB write fails (`server.py`). Generic upload is not a single atomic DB+artifact transaction. Add crash/interruption reconciliation and verify orphan/missing file behavior.",
-      "gap": "Sensitive evidence artifacts are atomically written and fsynced by `sensitive_vault.py`; workflow results can be sealed. Generic web evidence upload saves a file and then records its DB row, cleaning up if that DB write fails (`server.py`). Generic upload is not a single atomic DB+artifact transaction. Add crash/interruption reconciliation and verify orphan/missing file behavior.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Host-controlled atomic evidence recording with current source or test evidence.",
-        "Run exact-candidate verification covering Host-controlled atomic evidence recording and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5201,27 +5279,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A106",
       "label": "Evidence reference existence checks",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "Evidence download resolves paths within the data directory, rejects traversal/symlink escapes and returns 404 for a missing file (`server.py`, `_resolve_evidence_path`). Add repository-wide reconciliation for stale DB references and orphan files, not only checks during download/delete.",
-      "gap": "Evidence download resolves paths within the data directory, rejects traversal/symlink escapes and returns 404 for a missing file (`server.py`, `_resolve_evidence_path`). Add repository-wide reconciliation for stale DB references and orphan files, not only checks during download/delete.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence reference existence checks with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence reference existence checks and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5236,7 +5320,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A107",
@@ -5277,9 +5361,9 @@
       "id": "A108",
       "label": "Credential and sensitive-data redaction",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial; bounded HAR redaction implemented",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -5304,12 +5388,20 @@
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "HAR ingestion redacts authorization/cookies, URL userinfo/query values and sensitive body fields; JobStore migrates legacy HAR findings and applies read-path redaction. Source and focused regression tests supersede the outdated plaintext-header assessment.",
-      "gap": "End-to-end secrets review remains open across all evidence, export, backup, logs, capture sources and credentials; HAR regression coverage does not prove general redaction completeness.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify HAR ingress, legacy migration and findings/history/export redaction using synthetic secrets on the final candidate; extend review to other evidence paths."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5324,7 +5416,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11",
+      "last_verified_at": "2026-12-26",
       "active_work": [
         "Qualify end-to-end redaction across evidence and export paths"
       ]
@@ -5333,21 +5425,27 @@
       "id": "A109",
       "label": "Traffic evidence inspection interface",
       "domain": "Network traffic and evidence",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/evidence_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_evidence_governor.py"
         }
       ],
-      "source_assessment": "UI V2 evidence page and evidence APIs support evidence inspection/download (`ui_v2_evidence.html`, server evidence routes; `test_web_ui_v2_evidence.py`). This is a generic evidence view, not a traffic-specific inspector with request/response navigation, search, redaction-state display and finding links.",
-      "gap": "UI V2 evidence page and evidence APIs support evidence inspection/download (`ui_v2_evidence.html`, server evidence routes; `test_web_ui_v2_evidence.py`). This is a generic evidence view, not a traffic-specific inspector with request/response navigation, search, redaction-state display and finding links.",
+      "source_assessment": "Current source contains TrafficStore and EvidenceGovernor integration for redacted HTTP capture, compressed persistence, streaming listeners, indexed search, inspection, evidence references, export sealing, and archive-related traffic retention. This is bounded to the repository-supported local evidence path; external/browser qualification remains open.",
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Traffic evidence inspection interface with current source or test evidence.",
-        "Run exact-candidate verification covering Traffic evidence inspection interface and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5362,7 +5460,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A110",
@@ -14187,7 +14285,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context governance and provider governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated context, provider, and evidence governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
