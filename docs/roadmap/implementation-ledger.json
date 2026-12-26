@@ -2,7 +2,7 @@
   "schema_version": "1.1.0",
   "ledger_id": "whaxon-a001-a282-implementation-ledger",
   "repository": "andreipath26/WHAXON-AI-Forensics",
-  "reviewed_at": "2026-12-22",
+  "reviewed_at": "2026-12-26",
   "baseline": {
     "branch": "main",
     "commit": "a46bdc2c1502556932131de7047bea27f164c2f1",
@@ -23,10 +23,10 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "needs_proof": 1,
-      "not_located": 80,
-      "partial": 120,
-      "present_bounded": 81
+      "present_bounded": 96,
+      "partial": 110,
+      "not_located": 75,
+      "needs_proof": 1
     },
     "acceptance_status": {
       "in_progress": 53,
@@ -2781,9 +2781,9 @@
       "id": "A040",
       "label": "Context size telemetry",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -2796,14 +2796,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_costs.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "`ai/providers/llm.py` tracks estimated token input/output; `ai/costs.py` estimates tokens. `tests/test_costs.py`. No complete context-size history by prompt component/role is present.",
-      "gap": "`ai/providers/llm.py` tracks estimated token input/output; `ai/costs.py` estimates tokens. `tests/test_costs.py`. No complete context-size history by prompt component/role is present.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Context size telemetry with current source or test evidence.",
-        "Run exact-candidate verification covering Context size telemetry and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -2815,27 +2821,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A041",
       "label": "Token attribution by context category",
       "domain": "Context optimization",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "Usage tracks input/output totals, not attribution to system prompt, history, catalog, evidence or retrieved lessons.",
-      "gap": "Usage tracks input/output totals, not attribution to system prompt, history, catalog, evidence or retrieved lessons.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Token attribution by context category with current source or test evidence.",
-        "Run exact-candidate verification covering Token attribution by context category and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -2847,27 +2859,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A042",
       "label": "Bounded context windows",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_llm_provider.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "`llm.py` bounds history (`_HISTORY_KEEP`) and slims catalog/history; `ExecutorLimits` bounds steps. `tests/test_llm_provider.py`. This is fixed truncation, not model-aware token budgeting.",
-      "gap": "`llm.py` bounds history (`_HISTORY_KEEP`) and slims catalog/history; `ExecutorLimits` bounds steps. `tests/test_llm_provider.py`. This is fixed truncation, not model-aware token budgeting.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Bounded context windows with current source or test evidence.",
-        "Run exact-candidate verification covering Bounded context windows and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -2879,27 +2897,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A043",
       "label": "Evidence-preserving context compaction",
       "domain": "Context optimization",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "Existing history slimming truncates/projects records; no compaction that preserves critical evidence and provenance was found.",
-      "gap": "Existing history slimming truncates/projects records; no compaction that preserves critical evidence and provenance was found.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence-preserving context compaction with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence-preserving context compaction and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -2911,27 +2935,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A044",
       "label": "Prompt cache prefix stabilization",
       "domain": "Context optimization",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "No prompt-cache contract or stable-prefix management found.",
-      "gap": "No prompt-cache contract or stable-prefix management found.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Prompt cache prefix stabilization with current source or test evidence.",
-        "Run exact-candidate verification covering Prompt cache prefix stabilization and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -2943,27 +2973,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A045",
       "label": "Retrieval of relevant historical context",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "`prior_runs.py` retrieves limited target-related history; rule provider uses it. No ranked lesson/evidence retrieval or relevance evaluation found.",
-      "gap": "`prior_runs.py` retrieves limited target-related history; rule provider uses it. No ranked lesson/evidence retrieval or relevance evaluation found.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Retrieval of relevant historical context with current source or test evidence.",
-        "Run exact-candidate verification covering Retrieval of relevant historical context and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -2975,27 +3011,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A046",
       "label": "Large-output external storage",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "Tool output is persisted through job lines/evidence in `core/store.py`; evidence CLI can attach files. No general LLM-context overflow store/reference mechanism found.",
-      "gap": "Tool output is persisted through job lines/evidence in `core/store.py`; evidence CLI can attach files. No general LLM-context overflow store/reference mechanism found.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Large-output external storage with current source or test evidence.",
-        "Run exact-candidate verification covering Large-output external storage and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3007,15 +3049,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A047",
       "label": "Structured tool-result envelopes",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3028,14 +3070,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_providers.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "`core/workflow.py` validates immutable JSON task/plan contracts; provider contracts return structured dictionaries. `tests/test_engine_v2_e2_json_contracts.py`, `tests/test_providers.py`. No single versioned envelope covering every tool output, provenance, truncation and errors was established.",
-      "gap": "`core/workflow.py` validates immutable JSON task/plan contracts; provider contracts return structured dictionaries. `tests/test_engine_v2_e2_json_contracts.py`, `tests/test_providers.py`. No single versioned envelope covering every tool output, provenance, truncation and errors was established.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Structured tool-result envelopes with current source or test evidence.",
-        "Run exact-candidate verification covering Structured tool-result envelopes and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3047,27 +3095,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A048",
       "label": "Context-aware tool selection",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/ai/phases.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "`ai/phases.py` filters catalog by phase; `LLMProvider.plan_step` receives scope, history and catalog. No measured selection policy balancing context relevance, cost and evidence coverage found.",
-      "gap": "`ai/phases.py` filters catalog by phase; `LLMProvider.plan_step` receives scope, history and catalog. No measured selection policy balancing context relevance, cost and evidence coverage found.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Context-aware tool selection with current source or test evidence.",
-        "Run exact-candidate verification covering Context-aware tool selection and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3079,27 +3133,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A049",
       "label": "Dynamic tool catalog retrieval",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/ai_bridge.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "`core/ai_bridge.py` builds catalog views; `llm.py` slims catalog and `phases.py` filters it. No retrieval/ranking service for large or dynamically changing catalogs found.",
-      "gap": "`core/ai_bridge.py` builds catalog views; `llm.py` slims catalog and `phases.py` filters it. No retrieval/ranking service for large or dynamically changing catalogs found.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Dynamic tool catalog retrieval with current source or test evidence.",
-        "Run exact-candidate verification covering Dynamic tool catalog retrieval and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3111,27 +3171,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A050",
       "label": "Hierarchical token budgets",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/ai/costs.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "V2 persists mission cost limits and attempt costs; token estimates exist in `ai/costs.py`. Monetary limits do not implement hierarchical token budgets by mission/role/task/provider.",
-      "gap": "V2 persists mission cost limits and attempt costs; token estimates exist in `ai/costs.py`. Monetary limits do not implement hierarchical token budgets by mission/role/task/provider.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Hierarchical token budgets with current source or test evidence.",
-        "Run exact-candidate verification covering Hierarchical token budgets and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3143,27 +3209,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A051",
       "label": "Hierarchical inference-turn budgets",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "`ExecutorLimits` caps AI steps; V2 mission/task deadlines, concurrency and runtime limits exist. A single hierarchical inference-turn budget across roles/tasks is not established.",
-      "gap": "`ExecutorLimits` caps AI steps; V2 mission/task deadlines, concurrency and runtime limits exist. A single hierarchical inference-turn budget across roles/tasks is not established.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Hierarchical inference-turn budgets with current source or test evidence.",
-        "Run exact-candidate verification covering Hierarchical inference-turn budgets and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3175,27 +3247,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A052",
       "label": "Reserved final-response budget",
       "domain": "Context optimization",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "No reserved token allocation for final synthesis/answer found.",
-      "gap": "No reserved token allocation for final synthesis/answer found.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Reserved final-response budget with current source or test evidence.",
-        "Run exact-candidate verification covering Reserved final-response budget and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3207,27 +3285,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A053",
       "label": "Per-agent inference usage accounting",
       "domain": "Context optimization",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "Provider usage is aggregated at provider/executor level; there are no specialized agents/roles with per-role usage ledgers.",
-      "gap": "Provider usage is aggregated at provider/executor level; there are no specialized agents/roles with per-role usage ledgers.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Per-agent inference usage accounting with current source or test evidence.",
-        "Run exact-candidate verification covering Per-agent inference usage accounting and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3239,15 +3323,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A054",
       "label": "Tool usage analytics",
       "domain": "Context optimization",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3256,14 +3340,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/catalog.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_context_governor.py"
         }
       ],
-      "source_assessment": "Job/event records and catalog inventory are persisted; `core/store.py`, `core/catalog.py`. No analytics service reporting tool use, utility, cost, failures and outcome quality was found.",
-      "gap": "Job/event records and catalog inventory are persisted; `core/store.py`, `core/catalog.py`. No analytics service reporting tool use, utility, cost, failures and outcome quality was found.",
+      "source_assessment": "Integrated deterministic context-governance implementation exists in the current source, including attribution, reserved response headroom, evidence-preserving compaction, prompt-prefix stabilization, historical retrieval, externalized tool-result envelopes, phase-aware tool selection, hierarchical token/turn budgets, per-agent usage accounting, and tool analytics. The new ContextGovernor composes these controls without dispatch authority. Runtime, exact-candidate CI, and full roadmap acceptance remain open.",
+      "gap": "End-to-end integration into every provider/client path, exact-candidate qualification, and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Tool usage analytics with current source or test evidence.",
-        "Run exact-candidate verification covering Tool usage analytics and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the exact candidate test suite including tests/test_context_governor.py and preserve evidence for the integrated budget/compaction/retrieval path before closing acceptance."
       ],
       "workstreams": [
         "S4"
@@ -3275,7 +3365,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A055",
@@ -14052,10 +14142,10 @@
     }
   ],
   "reconciliation": {
-    "date": "2026-12-20",
+    "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Canonical JSON preserves later assessment/lesson/schema implementation evidence; CSV is a generated projection. Targeted review verified source and regression paths, corrected specific stale rows, and retained historical crosswalk references separately. This is not a fresh independent 282-item acceptance review.",
+    "method": "Roadmap completion batch: integrated context governance and refreshed the affected implementation classifications. This does not claim release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
