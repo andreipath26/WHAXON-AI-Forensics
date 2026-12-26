@@ -19,3 +19,12 @@ def test_nikto_duplicate_issue_preserves_raw_source():
 
 def test_nikto_stderr_is_not_interpreted_as_findings():
     assert NiktoAdapter().parse([("stderr", "+ /admin/: Directory indexing found.")]) == []
+
+
+
+def test_nikto_reference_redacts_credentials_query_and_fragment():
+    line = '+ [123] /admin/: See: https://user:secret@example.test/path?token=redacted#fragment'
+    findings = NiktoAdapter().parse([('stdout', line)])
+    assert len(findings) == 1
+    assert findings[0].references == ('Nikto-123', 'https://example.test/path')
+    assert 'secret' not in findings[0].raw_line
