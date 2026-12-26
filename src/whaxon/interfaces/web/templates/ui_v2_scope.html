@@ -1069,6 +1069,11 @@
   });
   loadRuntimeStatus();
   load();
+  fetch("/api/v2/scope/targets",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(!data||!document.body)return;
+    window.__whaxonV2ScopeTargets=data;
+    document.body.dataset.v2TargetCount=String(data.target_count||0);
+  }).catch(()=>{});
 })();
 </script>
 </div></main></div></body></html>

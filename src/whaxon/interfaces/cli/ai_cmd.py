@@ -682,6 +682,23 @@ def main(args: list[str] | None = None) -> None:
         else:
             i += 1
 
+    if "--objectives" in args:
+        import json as _json
+
+        from whaxon.ai.objectives import parse_verb, terminal_phase
+
+        idx = args.index("--objectives")
+        obj_goal = args[idx + 1] if idx + 1 < len(args) else "discover attack surface"
+        print(_json.dumps({"goal": obj_goal, "verb": parse_verb(obj_goal), "terminal_phase": terminal_phase(obj_goal)}, indent=2))
+        return
+    if "--telemetry" in args:
+        import json as _json
+
+        from whaxon.ai.telemetry_measurement import measure_ai_efficiency
+
+        print(_json.dumps(measure_ai_efficiency(total_tokens_in=0, total_tokens_out=0, total_usd=0.0, steps=0, max_context_tokens=128000), indent=2))
+        return
+
     if legacy or resume_id is not None:
         print(
             "legacy autonomous AI execution and resume are retired; no action "

@@ -941,6 +941,14 @@
     const value=(node.textContent||"").trim();
     if(Object.prototype.hasOwnProperty.call(replace,value))node.textContent=replace[value];
   });
+  fetch("/api/v2/skills",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(!data||!document.body)return;
+    window.__whaxonV2Skills=data;
+    document.body.dataset.v2SkillsCount=String((data.skills||data.items||[]).length);
+  }).catch(()=>{});
+  fetch("/api/v2/adapters/contracts",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(data&&document.body)window.__whaxonV2AdapterContracts=data;
+  }).catch(()=>{});
 })();
 </script>
 </body></html>

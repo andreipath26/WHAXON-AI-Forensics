@@ -807,6 +807,14 @@
   note.textContent="Live validation queue uses persisted WHAXON findings. EDR/SIEM provider telemetry, attack detonation, detection scoring and rule deployment are not connected; those reference controls and sample metrics are disabled or hidden.";
   const h=panel.querySelector("h2");if(h)h.insertAdjacentElement("afterend",note);
  }
+ Promise.all([
+   fetch("/api/v2/msf/inventory",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch("/api/v2/diagnostics/daemons",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+ ]).then(([msf,daemons])=>{
+   if(!document.body)return;
+   if(msf)window.__whaxonV2MsfInventory=msf;
+   if(daemons)window.__whaxonV2Daemons=daemons;
+ }).catch(()=>{});
 })();
 </script>
 </body></html>

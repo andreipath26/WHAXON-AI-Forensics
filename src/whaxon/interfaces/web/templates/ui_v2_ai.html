@@ -871,6 +871,28 @@
  /* Active-job cancellation is handled on the Run page, which owns the live job list. */
  load().catch(error=>{status.textContent="AI gate failed to load: "+error.message;if(runtimeStatus)runtimeStatus.textContent="AI STATE UNAVAILABLE";});
  window.setInterval(()=>{load().catch(()=>{});},3000);
+ fetch("/api/v2/providers/health",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+   if(!data||!document.body)return;
+   window.__whaxonV2ProviderHealth=data;
+   document.body.dataset.v2ProviderHealth=String((data.providers||data.items||[]).length);
+ }).catch(()=>{});
+ fetch("/api/v2/ai/objectives",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+   if(!data||!document.body)return;
+   window.__whaxonV2AiObjectives=data;
+   document.body.dataset.v2AiObjectiveVerb=String(data.verb||"");
+ }).catch(()=>{});
+ Promise.all([
+   fetch("/api/v2/ai/synthesis",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch("/api/v2/ai/roles",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch("/api/v2/ai/safety",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch("/api/v2/ai/catalog",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+ ]).then(([syn,roles,safety,cat])=>{
+   if(!document.body)return;
+   if(syn)window.__whaxonV2AiSynthesis=syn;
+   if(roles)window.__whaxonV2AiRoles=roles;
+   if(safety)window.__whaxonV2AiSafety=safety;
+   if(cat)window.__whaxonV2AiCatalog=cat;
+ }).catch(()=>{});
 })();
 </script>
 </body></html>

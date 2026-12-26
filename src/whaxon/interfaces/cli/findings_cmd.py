@@ -215,6 +215,8 @@ def main(args: list[str] | None = None) -> None:
     kind_filter = None
     source_filter = None
     as_json = False
+    dedup = False
+    group_by = None
     limit = 2000
     data_dir = Path("data")
 
@@ -229,6 +231,10 @@ def main(args: list[str] | None = None) -> None:
             source_filter = args[i + 1]; i += 2
         elif a == "--json":
             as_json = True; i += 1
+        elif a == "--dedup":
+            dedup = True; i += 1
+        elif a == "--group-by" and i + 1 < len(args):
+            group_by = args[i + 1]; i += 2
         elif a == "--limit" and i + 1 < len(args):
             try:
                 limit = int(args[i + 1])
@@ -252,6 +258,32 @@ def main(args: list[str] | None = None) -> None:
     core = Core(data_dir=data_dir)
     entries = core.store.findings_by_target(limit=limit)
 
+    if dedup or group_by:
+        from whaxon.core.finding_dedup import deduplicate_findings
+        from whaxon.core.finding_grouping import group_findings
+        from whaxon.core.findings import Finding
+
+        models: list[Finding] = []
+        for entry in entries:
+            for raw_f in entry.get("findings", []):
+                models.append(
+                    Finding(
+                        kind=str(raw_f.get("kind", "unknown")),
+                        severity=str(raw_f.get("severity", "info")),
+                        source=str(raw_f.get("source", "")),
+                        data=dict(raw_f.get("data") or {}),
+                        cwe=str(raw_f.get("cwe", "")),
+                    )
+                )
+        if dedup:
+            models = deduplicate_findings(models).unique_findings
+        if group_by:
+            grouped = group_findings(models, by=group_by)
+            print(json.dumps({k: [f.to_dict() for f in v] for k, v in grouped.items()}, indent=2, default=str))
+            return
+        print(json.dumps([f.to_dict() for f in models], indent=2, default=str))
+        return
+
     if as_json:
         print(json.dumps(entries, indent=2, default=str))
         return
@@ -261,13 +293,13 @@ def main(args: list[str] | None = None) -> None:
         return
 
     # Find the target
-    entry = next((e for e in entries if e["target"] == target), None)
-    if entry is None:
+    found_entry = next((e for e in entries if e["target"] == target), None)
+    if found_entry is None:
         print(f"target not found in store: {target}", file=sys.stderr)
         print("  run: whaxon findings", file=sys.stderr)
         sys.exit(1)
 
-    _print_detail(entry, sev_filter, kind_filter, source_filter)
+    _print_detail(found_entry, sev_filter, kind_filter, source_filter)
 
 
 if __name__ == "__main__":

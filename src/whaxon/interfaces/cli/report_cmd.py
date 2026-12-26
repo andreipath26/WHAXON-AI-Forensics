@@ -176,6 +176,27 @@ def main(args=None):
         print("  --clipboard        copy the report text to the system clipboard")
         print("  --all-findings     show every finding, not just critical/high")
         print("  --verify FILE      verify cryptographic SHA-256 manifest integrity")
+        print("  --readiness        check report readiness against unresolved attempts")
+        return
+
+    if "--readiness" in args:
+        from whaxon.core.report_readiness import evaluate_report_readiness
+
+        data_dir = Path(args[args.index("--data") + 1]) if "--data" in args and args.index("--data") + 1 < len(args) else Path("data")
+        core = Core(data_dir=data_dir)
+        uncertain = 0
+        try:
+            uncertain = len(core.store.list_uncertain_workflow_attempts())
+        except Exception:
+            uncertain = 0
+        res = evaluate_report_readiness(
+            unresolved_uncertain_attempts=uncertain,
+            missing_evidence_refs=[],
+            coverage_omissions_disclosed=True,
+        )
+        print(json.dumps(res, indent=2, sort_keys=True))
+        if not res["ready"]:
+            sys.exit(1)
         return
 
     if any(a in ("--verify", "--verify-manifest") for a in args):

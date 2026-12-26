@@ -97,7 +97,12 @@ def _severity(result: dict, rule: dict) -> str:
     )
 
 
-def parse_sarif_document(document: dict | str | bytes, *, source: str = "sarif") -> list[Finding]:
+def parse_sarif_document(
+    document: dict | str | bytes,
+    *,
+    source: str = "sarif",
+    deduplicate: bool = False,
+) -> list[Finding]:
     """Parse bounded SARIF 2.1.0 into unverified WHAXON findings.
 
     Unsupported URI schemes and absolute paths are omitted from locations. The
@@ -222,4 +227,8 @@ def parse_sarif_document(document: dict | str | bytes, *, source: str = "sarif")
                 raw_line=f"SARIF {tool_name}:{rule_id} result {result_index}",
                 impact="Imported scanner output is an observation; WHAXON has not independently verified it.",
             ))
+    if deduplicate:
+        from .finding_dedup import deduplicate_findings
+
+        return deduplicate_findings(findings).unique_findings
     return findings

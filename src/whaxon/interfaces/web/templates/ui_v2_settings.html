@@ -1019,6 +1019,11 @@
       if(status)status.textContent="Cancellation requested for "+cancelledJobs+" of "+legacyJobs.length+" legacy job(s) and "+cancelledRuns+" of "+runs.length+" durable workflow run(s). A running or uncertain provider effect is not confirmed stopped.";
     }catch(error){if(status)status.textContent="Emergency halt failed: "+error.message;}
   });
+  fetch("/api/v2/providers/compat",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(!data||!document.body)return;
+    window.__whaxonV2ProviderCompat=data;
+    document.body.dataset.v2ProviderCompat=String((data.providers||data.items||[]).length);
+  }).catch(()=>{});
 })();
 </script>
 </body></html>

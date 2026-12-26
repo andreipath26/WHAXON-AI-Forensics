@@ -200,6 +200,24 @@ def main(args: list[str] | None = None) -> None:
     if cmd == "list":
         _list_jobs(args[1:])
         return
+    if cmd == "analytics":
+        from whaxon.core.store import JobStore
+        from whaxon.core.tool_analytics import ToolUsageAnalytics
+
+        data_dir = Path("data")
+        if "--data" in args:
+            i = args.index("--data")
+            if i + 1 < len(args):
+                data_dir = Path(args[i + 1])
+        analytics = ToolUsageAnalytics()
+        for job in JobStore(data_dir / "whaxon.db").history(limit=200):
+            analytics.record(
+                str(job.get("tool") or "unknown"),
+                ok=(str(job.get("status") or "") == "done"),
+                duration_ms=float(job.get("duration_s") or 0.0) * 1000.0,
+            )
+        print(json.dumps({"tools": analytics.summary()}, indent=2, default=str))
+        return
     if cmd == "verify-integrity":
         _verify_integrity(args[1:])
         return

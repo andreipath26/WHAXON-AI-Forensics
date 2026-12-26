@@ -816,6 +816,25 @@
     }
   }
   reflectScope();
+  Promise.all([
+    fetch("/api/v2/traffic/search",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch("/api/v2/archives",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([traffic,archives])=>{
+    if(!document.body)return;
+    if(traffic){window.__whaxonV2Traffic=traffic;document.body.dataset.v2TrafficCount=String((traffic.entries||traffic.items||[]).length);}
+    if(archives){window.__whaxonV2Archives=archives;document.body.dataset.v2ArchiveCount=String((archives.archives||archives.items||[]).length);}
+  }).catch(()=>{});
+  Promise.all([
+    fetch("/api/v2/traffic/inspect",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch("/api/v2/evidence/export",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([insp,exp])=>{
+    if(!document.body)return;
+    if(insp){window.__whaxonV2TrafficInspect=insp;document.body.dataset.v2TrafficInspectCount=String(insp.count||0);}
+    if(exp){window.__whaxonV2EvidenceExport=exp;}
+  }).catch(()=>{});
+  fetch("/api/v2/evidence/interpretation",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{
+    if(data&&document.body)window.__whaxonV2EvidenceInterpretation=data;
+  }).catch(()=>{});
 })();
 </script>
 </body></html>

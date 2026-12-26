@@ -36,7 +36,19 @@ def main(args: list[str] | None = None) -> int:
                         help="WHAXON data directory (default: ./data).")
     parser.add_argument("--core-only", action="store_true",
                         help="Skip optional Python extras and external tool checks.")
+    parser.add_argument("--isolation", action="store_true",
+                        help="Run startup isolation self-tests (cgroup v2, bpffs, sockets).")
     ns = parser.parse_args(args)
+    if ns.isolation:
+        from whaxon.core.isolation_selftest import run_startup_isolation_selftest
+
+        iso = run_startup_isolation_selftest(require_enforced=False, fail_closed=False)
+        payload = iso.to_dict()
+        if ns.as_json:
+            print(json.dumps(payload, indent=2, sort_keys=True))
+        else:
+            print(f"isolation ok={payload['ok']} enforced={payload['enforced']} checks={len(iso.checks)}")
+        return 0 if payload["ok"] else 1
     if ns.snapshot and ns.drift:
         parser.error("--snapshot and --drift cannot be combined")
     if ns.verify and ns.core_only:
