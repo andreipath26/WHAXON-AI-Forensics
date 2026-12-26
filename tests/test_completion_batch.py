@@ -13,7 +13,7 @@ from whaxon.core.evidence_governor import EvidenceGovernor
 from whaxon.core.notification_channels import email_envelope
 from whaxon.core.notification_governor import NotificationGovernor
 from whaxon.core.notification_outbox import NotificationOutbox
-from whaxon.core.quality_governor import QualityGovernor
+from whaxon.quality_governor import QualityGovernor
 from whaxon.core.traffic_store import TrafficStore
 from whaxon.security_governor import SecurityGovernor
 
