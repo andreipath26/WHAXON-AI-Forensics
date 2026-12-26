@@ -6,3 +6,21 @@ def test_pivot_store_failure_is_explicit():
         def _conn(self):
             raise OSError('audit store unavailable')
     assert 'audit store unavailable' in _record_pivot(Broken(), 'job-1', '1', 'exploit/test')
+
+
+
+def test_pivot_store_success_is_durable():
+    import sqlite3
+    from whaxon.core import pivot
+
+    class Store:
+        def __init__(self):
+            self.conn = sqlite3.connect(':memory:')
+        def _conn(self):
+            return self.conn
+
+    store = Store()
+    assert _record_pivot(store, 'job-1', '1', 'exploit/test') == ''
+    rows = pivot.list_edges(store.conn)
+    assert rows[0]['parent'] == {'kind': 'exploit', 'id': 'job-1'}
+    assert rows[0]['child'] == {'kind': 'session', 'id': '1'}
