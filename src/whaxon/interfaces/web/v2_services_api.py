@@ -1018,7 +1018,9 @@ def register_v2_services_routes(app: Flask, core) -> None:
 
         from whaxon.core.sarif import MAX_SARIF_BYTES, parse_sarif_document
 
-        body = request.get_json(silent=True) or {}
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": "request body must be a JSON object"}), 400
         doc = body.get("document")
         if not isinstance(doc, (dict, str)):
             return jsonify({"error": "document must be a SARIF JSON object or string"}), 400
