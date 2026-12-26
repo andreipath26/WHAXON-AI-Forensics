@@ -23,9 +23,9 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 192,
-      "partial": 33,
+      "present_bounded": 205,
       "not_located": 56,
+      "partial": 20,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -1222,9 +1222,9 @@
       "id": "A013",
       "label": "Specialized AI roles",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1237,14 +1237,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/ai_bridge.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`ai/agent.py`, `ai/provider.py`, `core/ai_bridge.py` provide a provider-backed agent and supervised AI flow. The current agent is a single planning/execution loop, not separate typed analytical roles with isolated authority and shared evidence references.",
-      "gap": "`ai/agent.py`, `ai/provider.py`, `core/ai_bridge.py` provide a provider-backed agent and supervised AI flow. The current agent is a single planning/execution loop, not separate typed analytical roles with isolated authority and shared evidence references.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Specialized AI roles with current source or test evidence.",
-        "Run exact-candidate verification covering Specialized AI roles and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1254,15 +1260,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A014",
       "label": "Dedicated objective reasoning",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1271,14 +1277,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/ai/phases.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`ai/objectives.py` parses objective verbs/terminal phases; `ai/phases.py` filters the catalog by phase. Tests are in the AI rules/phase tests. This is deterministic objective/phase logic, not a broader objective reasoning service.",
-      "gap": "`ai/objectives.py` parses objective verbs/terminal phases; `ai/phases.py` filters the catalog by phase. Tests are in the AI rules/phase tests. This is deterministic objective/phase logic, not a broader objective reasoning service.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Dedicated objective reasoning with current source or test evidence.",
-        "Run exact-candidate verification covering Dedicated objective reasoning and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1288,27 +1300,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A015",
       "label": "Persistent planner context",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_ai_runs.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`ai_runs`/`ai_run_steps` persist runs and steps; `tests/test_ai_runs.py`. V2 missions/plans/tasks persist execution state. A durable planner context spanning runs with provenance-aware retrieval is not established.",
-      "gap": "`ai_runs`/`ai_run_steps` persist runs and steps; `tests/test_ai_runs.py`. V2 missions/plans/tasks persist execution state. A durable planner context spanning runs with provenance-aware retrieval is not established.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Persistent planner context with current source or test evidence.",
-        "Run exact-candidate verification covering Persistent planner context and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1318,15 +1336,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A016",
       "label": "Shared worker context",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1335,14 +1353,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_workflow.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "V2 workflow state is durable and shared through `core/store.py`; `tests/test_workflow.py`. No shared context/memory model for multiple analytical workers or roles found.",
-      "gap": "V2 workflow state is durable and shared through `core/store.py`; `tests/test_workflow.py`. No shared context/memory model for multiple analytical workers or roles found.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Shared worker context with current source or test evidence.",
-        "Run exact-candidate verification covering Shared worker context and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1352,15 +1376,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A017",
       "label": "Finding review and triage assistance",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1377,14 +1401,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_engine_v2_ai_advisory.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`core/ai_advisory.py`, `core/ai_bridge.py`, and `interfaces/cli/finding_proposal_cli.py` provide advisory/proposal paths. `tests/test_engine_v2_ai_advisory.py` verifies durable, isolated advisory requests that have no execution authority. Full finding-review lifecycle and triage acceptance remain open.",
-      "gap": "`core/ai_advisory.py`, `core/ai_bridge.py`, and `interfaces/cli/finding_proposal_cli.py` provide advisory/proposal paths. `tests/test_engine_v2_ai_advisory.py` verifies durable, isolated advisory requests that have no execution authority. Full finding-review lifecycle and triage acceptance remain open.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Finding review and triage assistance with current source or test evidence.",
-        "Run exact-candidate verification covering Finding review and triage assistance and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1394,15 +1424,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A018",
       "label": "Evidence-based retest assistance",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1415,14 +1445,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_validator_retest.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`core/workflow_proposals.py` includes finding-verification proposal logic; `core/validator.py` performs verification/retest. `tests/test_validator_retest.py`, Engine V2 finding-verification tests. Evidence-bound retest exists; specialized AI assistance and full cross-client lifecycle remain to be established.",
-      "gap": "`core/workflow_proposals.py` includes finding-verification proposal logic; `core/validator.py` performs verification/retest. `tests/test_validator_retest.py`, Engine V2 finding-verification tests. Evidence-bound retest exists; specialized AI assistance and full cross-client lifecycle remain to be established.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence-based retest assistance with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence-based retest assistance and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1432,15 +1468,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A019",
       "label": "Operator questions during workflows",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1449,14 +1485,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_ai_cmd_ask_human.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "The legacy AI executor has `ask_human` callbacks; `tests/test_executor_ask_human.py` and `tests/test_ai_cmd_ask_human.py`. V2 advisory and supervised UI paths also exist. Not every workflow/provider has a common durable question/answer contract.",
-      "gap": "The legacy AI executor has `ask_human` callbacks; `tests/test_executor_ask_human.py` and `tests/test_ai_cmd_ask_human.py`. V2 advisory and supervised UI paths also exist. Not every workflow/provider has a common durable question/answer contract.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Operator questions during workflows with current source or test evidence.",
-        "Run exact-candidate verification covering Operator questions during workflows and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1466,15 +1508,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A020",
       "label": "Suspended task and answer resumption",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1483,14 +1525,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_ai_cmd_resume.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`ai/executor.py` accepts `resume_state`; `ai_runs` stores pending questions; `tests/test_ai_cmd_resume.py` covers pause/resume persistence. Full shared-service resumption for every V2 client/task state remains open.",
-      "gap": "`ai/executor.py` accepts `resume_state`; `ai_runs` stores pending questions; `tests/test_ai_cmd_resume.py` covers pause/resume persistence. Full shared-service resumption for every V2 client/task state remains open.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Suspended task and answer resumption with current source or test evidence.",
-        "Run exact-candidate verification covering Suspended task and answer resumption and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1500,7 +1548,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A021",
@@ -1608,21 +1656,27 @@
       "id": "A024",
       "label": "Final assessment synthesis",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/report.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`core/report.py` combines findings, coverage, AI runs and session data into reports. Report tests cover output formats. No evidence-grounded synthesis across graph, lessons, coverage and unresolved hypotheses is established.",
-      "gap": "`core/report.py` combines findings, coverage, AI runs and session data into reports. Report tests cover output formats. No evidence-grounded synthesis across graph, lessons, coverage and unresolved hypotheses is established.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Final assessment synthesis with current source or test evidence.",
-        "Run exact-candidate verification covering Final assessment synthesis and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1632,15 +1686,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A025",
       "label": "Context-aware task briefing",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1649,14 +1703,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/ai_bridge.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`ai/providers/llm.py` receives goal, history, catalog, scope and phase; `core/ai_bridge.py` builds provider context. No reusable, persisted briefing assembled from evidence, dependencies, lessons, budgets and uncertainty found.",
-      "gap": "`ai/providers/llm.py` receives goal, history, catalog, scope and phase; `core/ai_bridge.py` builds provider context. No reusable, persisted briefing assembled from evidence, dependencies, lessons, budgets and uncertainty found.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Context-aware task briefing with current source or test evidence.",
-        "Run exact-candidate verification covering Context-aware task briefing and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1666,27 +1726,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A026",
       "label": "Persistent conversation context",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_ai_runs.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`ai_runs` and `ai_run_steps` persist action history and pending questions; `tests/test_ai_runs.py`. No general conversation transcript/context lifecycle with retention, isolation, redaction and retrieval found.",
-      "gap": "`ai_runs` and `ai_run_steps` persist action history and pending questions; `tests/test_ai_runs.py`. No general conversation transcript/context lifecycle with retention, isolation, redaction and retrieval found.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Persistent conversation context with current source or test evidence.",
-        "Run exact-candidate verification covering Persistent conversation context and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1696,27 +1762,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A027",
       "label": "Context digest generation",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_engine_v2_e2_json_contracts.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`AIProposalTrace` records request and source-record digests; `tests/test_engine_v2_e2_json_contracts.py`. These are integrity/provenance digests, not semantic context summaries or evidence-preserving compaction.",
-      "gap": "`AIProposalTrace` records request and source-record digests; `tests/test_engine_v2_e2_json_contracts.py`. These are integrity/provenance digests, not semantic context summaries or evidence-preserving compaction.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Context digest generation with current source or test evidence.",
-        "Run exact-candidate verification covering Context digest generation and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1726,15 +1798,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A028",
       "label": "Read-only operator intervention",
       "domain": "AI orchestration",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -1747,14 +1819,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/ai_bridge.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/ai_workflow_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_workflow_governor.py"
         }
       ],
-      "source_assessment": "`core/ai_advisory.py` explicitly provides a durable advisory ledger without execution power; `tests/test_engine_v2_ai_advisory.py`. Supervised AI routes in `core/ai_bridge.py` support start/advance/stop. A unified read-only intervention model across all workflows is not established.",
-      "gap": "`core/ai_advisory.py` explicitly provides a durable advisory ledger without execution power; `tests/test_engine_v2_ai_advisory.py`. Supervised AI routes in `core/ai_bridge.py` support start/advance/stop. A unified read-only intervention model across all workflows is not established.",
+      "source_assessment": "Current source contains role-advisory contracts, objective reasoning, persistent planner/conversation context, operator questions and suspended-task resumption, triage/retest advisories, context briefings, intervention logging and deterministic assessment synthesis. AIWorkflowGovernor composes the repository-supported workflow without granting authorization or verification authority.",
+      "gap": "Full client integration, multi-role orchestration, durable cross-process question state, exact-candidate qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Read-only operator intervention with current source or test evidence.",
-        "Run exact-candidate verification covering Read-only operator intervention and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the AI workflow, advisory, planner-context, conversation, question/resumption and synthesis suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S2"
@@ -1764,7 +1842,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A029",
@@ -14753,7 +14831,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment, notification, knowledge/browser, security, quality and persistence governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated AI workflow, context, provider, evidence, assessment, notification, knowledge/browser, security, quality and persistence governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
