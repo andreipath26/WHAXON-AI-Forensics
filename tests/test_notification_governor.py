@@ -22,7 +22,7 @@ def test_notification_governor_routes_deduplicates_and_dispatches(tmp_path: Path
     assert len(first) == 1
     assert second == []
     sent = []
-    result = gov.dispatch({"webhook": lambda destination, payload: sent.append((destination, payload))})
+    result = gov.dispatch({"webhook": lambda item: sent.append((item.destination, item.payload))})
     assert result["delivered"] == 1
     assert len(sent) == 1
     assert not gov.pending()
