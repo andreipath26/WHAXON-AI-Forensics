@@ -16,7 +16,12 @@ def _lesson() -> LessonRecord:
         outcome="positive",
         statement="Evidence was reproducible",
         applicability=Applicability(),
-        confidence_inputs=ConfidenceInputs(),
+        confidence_inputs=ConfidenceInputs(
+            evidence_quality=1.0,
+            target_similarity=1.0,
+            applicability=1.0,
+            reviewer_reliability=1.0,
+        ),
         source_refs=(SourceRecordRef("finding", "f-1", "a" * 64),),
         created_at="2026-12-26T00:00:00Z",
         created_by="operator",
