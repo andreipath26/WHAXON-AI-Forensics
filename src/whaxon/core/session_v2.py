@@ -44,6 +44,52 @@ def _valid_smb_domain(domain: str) -> bool:
 _SMB_SHARE_RE = re.compile(r"^[A-Za-z0-9_.$-]{1,128}$")
 
 
+async def _session_call_with_reconnect(store, session_id, operation, *, retries=2):
+    """Run one session operation with durable reconnect state transitions."""
+    last_error = None
+    for attempt in range(retries + 1):
+        current = store.get_session(session_id)
+        if isinstance(current, dict) and current.get("status") == "cancel_requested":
+            raise asyncio.CancelledError("session operation cancellation was requested") from None
+        if isinstance(current, dict) and current.get("status") in {"closed", "failed"}:
+            raise RuntimeError(f"session {session_id} is not available: {current['status']}")
+        try:
+            result = operation()
+            if hasattr(result, "__await__"):
+                result = await result
+            current = store.get_session(session_id)
+            if isinstance(current, dict) and current.get("status") == "cancel_requested":
+                raise asyncio.CancelledError("session operation cancellation was requested") from None
+            if current is not None and current.get("status") == "reconnecting":
+                store.reconnect_session(session_id, info=current.get("info"))
+            return result
+        except asyncio.CancelledError:
+            try:
+                store.request_session_cancellation(
+                    session_id, reason="provider_operation_cancelled",
+                )
+            except Exception:
+                pass
+            raise
+        except Exception as exc:
+            last_error = exc
+            try:
+                store.transition_session(
+                    session_id, "reconnecting" if attempt < retries else "failed",
+                    reason="session_transport_failure",
+                    error=f"{type(exc).__name__}: {exc}",
+                    detail={"attempt": attempt + 1, "retries": retries},
+                )
+            except Exception:
+                pass
+            current = store.get_session(session_id)
+            if isinstance(current, dict) and current.get("status") == "cancel_requested":
+                raise asyncio.CancelledError("session operation cancellation was requested") from None
+            if attempt < retries:
+                await asyncio.sleep(min(0.25 * (2 ** attempt), 1.0))
+    raise last_error
+
+
 def _canonical_host(value: str) -> str:
     raw = str(value or "").strip()
     if raw.startswith("[") and "]" in raw:
@@ -244,8 +290,13 @@ class MsfSessionCapabilityProvider:
         if not live_decision.allowed:
             raise PermissionError(f"Metasploit session peer is out of scope: {live_decision.reason}")
 
-        required_type = spec["required_session_type"]
         actual_type = str(info.get("type") or "")
+        self.store.upsert_session(
+            session_id, _canonical_host(str(live_host)), actual_type or "unknown", info,
+            transport="msf",
+        )
+
+        required_type = spec["required_session_type"]
         if required_type and actual_type != required_type:
             raise ValueError(
                 f"Metasploit session {session_id} is type {actual_type!r}; "
@@ -263,9 +314,10 @@ class MsfSessionCapabilityProvider:
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
 
         try:
-            output = await asyncio.to_thread(
-                lambda: self.msf.session_exec(
-                    session_id, spec["command"], timeout=timeout_s,
+            output = await _session_call_with_reconnect(
+                self.store, session_id,
+                lambda: asyncio.to_thread(
+                    self.msf.session_exec, session_id, spec["command"], timeout=timeout_s,
                 ),
             )
             text = str(output or "")
@@ -305,6 +357,7 @@ class MsfSessionCapabilityProvider:
             "job_id": job_id,
             "tool_id": task.capability_id,
             "session_id": session_id,
+            "durable_session_identity": self.store.get_session(session_id)["durable_identity"],
             "target": task.target,
             "exit_code": 0,
             "duration_s": duration_s,
@@ -646,6 +699,11 @@ class SmbSessionCapabilityProvider:
             raise PermissionError(f"SMB session target is out of scope: {decision.reason}")
 
         session_id = f"smb:{username}@{host}" + (f":{port}" if port is not None else "")
+        self.store.upsert_session(
+            session_id, host, "smb", {
+                "username": username, "port": port, "transport": "smb",
+            }, transport="smb",
+        )
         if task.capability_id == self.SHARES:
             command = "shares"
             adapter_id = "smb_shares"
@@ -674,8 +732,11 @@ class SmbSessionCapabilityProvider:
         cancelled_process = False
         try:
             if task.capability_id in self.SECRETS_CAPABILITIES:
-                result = await self.runner._run_secretsdump_session(
-                    session_id, command, timeout_s,
+                result = await _session_call_with_reconnect(
+                    self.store, session_id,
+                    lambda: self.runner._run_secretsdump_session(
+                        session_id, command, timeout_s,
+                    ),
                 )
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
@@ -776,7 +837,10 @@ class SmbSessionCapabilityProvider:
                 }, 0)
                 expected_finding_count = 1
             else:
-                result = await self.runner._run_smb_session(session_id, command, timeout_s)
+                result = await _session_call_with_reconnect(
+                    self.store, session_id,
+                    lambda: self.runner._run_smb_session(session_id, command, timeout_s),
+                )
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
                 from ..adapters import get_adapter
@@ -832,6 +896,7 @@ class SmbSessionCapabilityProvider:
             "job_id": job_id,
             "tool_id": task.capability_id,
             "session_id": session_id,
+            "durable_session_identity": self.store.get_session(session_id)["durable_identity"],
             "target": task.target,
             "exit_code": exit_code,
             "duration_s": duration_s,
@@ -1021,6 +1086,11 @@ class CommandSessionCapabilityProvider:
         port = task.inputs.get("port")
         transport = expected.transports[0]
         session_id = f"{transport}:{username}@{host}" + (f":{port}" if port is not None else "")
+        self.store.upsert_session(
+            session_id, host, transport, {
+                "username": username, "port": port, "transport": transport,
+            }, transport=transport,
+        )
         tool_id = self._TOOLS[task.capability_id][0]
         command = task.inputs["command"]
         job_id = provider_execution_job_id(task)
@@ -1039,13 +1109,16 @@ class CommandSessionCapabilityProvider:
         if self._suppress_legacy_followup is not None:
             self._suppress_legacy_followup(job_id)
         try:
-            returned_id = await self.runner.run_in_session(
-                tool_id=tool_id,
-                session_id=session_id,
-                job_id=job_id,
-                timeout_s=timeout_s,
-                extra_args=command,
-                task_context=task,
+            returned_id = await _session_call_with_reconnect(
+                self.store, session_id,
+                lambda: self.runner.run_in_session(
+                    tool_id=tool_id,
+                    session_id=session_id,
+                    job_id=job_id,
+                    timeout_s=timeout_s,
+                    extra_args=command,
+                    task_context=task,
+                ),
             )
         except asyncio.CancelledError:
             self.store.set_failed(job_id, "session command task cancelled before completion")
@@ -1073,6 +1146,7 @@ class CommandSessionCapabilityProvider:
             "job_id": job_id,
             "tool_id": tool_id,
             "session_id": session_id,
+            "durable_session_identity": self.store.get_session(session_id)["durable_identity"],
             "target": task.target,
             "command": command,
             "exit_code": job.get("exit_code"),

@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import time
+import uuid
 
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
+    QComboBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -29,8 +33,6 @@ from whaxon.core.events import (
     JobStarted,
     ToolDiscovered,
 )
-from whaxon.core.scope import OutOfScopeError
-from whaxon.interfaces.legacy_execution import legacy_gui_execution_enabled
 
 BRAND = "WHAXON"
 TOOL_ROLE = Qt.ItemDataRole.UserRole + 1
@@ -51,7 +53,9 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.core = core
         self.current_job_id: str | None = None
+        self.current_run_request_id: str | None = None
         self.tools: dict[str, object] = {}
+        self.typed_capabilities: dict[str, dict] = {}
 
         self.setWindowTitle(BRAND)
         self.resize(1300, 780)
@@ -100,10 +104,6 @@ class MainWindow(QMainWindow):
         self.extra_input.setPlaceholderText("extra args (optional)")
         self.extra_input.returnPressed.connect(self._run_selected)
         rrow.addWidget(self.extra_input)
-        self.extra_input = QLineEdit()
-        self.extra_input.setPlaceholderText("extra args (optional)")
-        self.extra_input.returnPressed.connect(self._run_selected)
-        rrow.addWidget(self.extra_input)
         self.run_button = QPushButton("Run")
         self.run_button.clicked.connect(self._run_selected)
         rrow.addWidget(self.run_button)
@@ -112,6 +112,36 @@ class MainWindow(QMainWindow):
         self.cancel_button.clicked.connect(self._cancel_job)
         rrow.addWidget(self.cancel_button)
         rlayout.addWidget(row)
+
+        # Typed Engine V2 session authoring. This is deliberately separate from
+        # the legacy catalog view: every operation below is serialized into an
+        # immutable proposal, then approved and queued through Core's durable
+        # workflow services. The GUI never receives or calls a runner.
+        rlayout.addWidget(QLabel("Typed Engine V2 session capability:"))
+        capability_row = QWidget()
+        capability_layout = QHBoxLayout(capability_row)
+        capability_layout.setContentsMargins(0, 0, 0, 0)
+        self.capability_select = QComboBox()
+        self.capability_select.addItem("Choose SMB, SSH, or WMI capability", "")
+        self.capability_select.currentIndexChanged.connect(self._on_capability_changed)
+        capability_layout.addWidget(self.capability_select, 2)
+        self.capability_target_input = QLineEdit()
+        self.capability_target_input.setPlaceholderText("exact in-scope host or IP")
+        capability_layout.addWidget(self.capability_target_input, 2)
+        self.capability_inputs = QLineEdit()
+        self.capability_inputs.setPlaceholderText(
+            'typed inputs JSON, e.g. {"username":"alice","command":"whoami"}'
+        )
+        capability_layout.addWidget(self.capability_inputs, 3)
+        self.propose_capability_button = QPushButton("Propose / approve / queue")
+        self.propose_capability_button.setEnabled(False)
+        self.propose_capability_button.clicked.connect(self._propose_capability)
+        capability_layout.addWidget(self.propose_capability_button, 1)
+        rlayout.addWidget(capability_row)
+        self.capability_hint = QLabel(
+            "SMB shares/list/secretsdump; SSH command; WMI command. Inputs are validated by the provider manifest."
+        )
+        rlayout.addWidget(self.capability_hint)
 
         rlayout.addWidget(QLabel("Output:"))
         self.output = QPlainTextEdit()
@@ -142,6 +172,7 @@ class MainWindow(QMainWindow):
         core.bus.subscribe(JobFailed, lambda e: self.bridge.job_failed.emit(e.job_id, e.error))
 
         self._populate_catalog()
+        self._populate_typed_capabilities()
         self.tree.currentItemChanged.connect(self._on_tool_changed)
 
     # ------------------------------------------------------------------
@@ -246,6 +277,112 @@ class MainWindow(QMainWindow):
     def _on_tool_discovered(self, tid: str, name: str, cat: str) -> None:
         self._populate_catalog()
 
+    def _populate_typed_capabilities(self) -> None:
+        """Populate the GUI from the registered V2 provider inventory."""
+        self.typed_capabilities.clear()
+        self.capability_select.blockSignals(True)
+        self.capability_select.clear()
+        self.capability_select.addItem("Choose SMB, SSH, or WMI capability", "")
+        wanted = {
+            "session.smb.shares", "session.smb.list", "session.smb.secretsdump",
+            "session.ssh.command", "session.wmi.command",
+        }
+        try:
+            for row in self.core.capability_inventory():
+                capability_id = str(row.get("capability_id", ""))
+                if capability_id not in wanted or capability_id in self.typed_capabilities:
+                    continue
+                self.typed_capabilities[capability_id] = row
+                self.capability_select.addItem(capability_id, capability_id)
+        except Exception as exc:
+            self.capability_hint.setText(f"Typed capability inventory unavailable: {exc}")
+        finally:
+            self.capability_select.blockSignals(False)
+            self._on_capability_changed()
+
+    def _on_capability_changed(self) -> None:
+        capability_id = self.capability_select.currentData()
+        self.propose_capability_button.setEnabled(bool(capability_id))
+        examples = {
+            "session.smb.shares": '{"username":"alice","port":445}',
+            "session.smb.list": '{"username":"alice","share":"ADMIN$","port":445}',
+            "session.smb.secretsdump": '{"username":"alice","mode":"default_remote"}',
+            "session.ssh.command": '{"username":"alice","command":"uname -a","port":22}',
+            "session.wmi.command": '{"username":"alice","command":"whoami","port":445,"rpc_port_min":49152,"rpc_port_max":49200}',
+        }
+        self.capability_inputs.setPlaceholderText(
+            examples.get(capability_id, 'typed inputs JSON, e.g. {"username":"alice"}')
+        )
+
+    def _propose_capability(self) -> None:
+        if self.current_job_id:
+            self.statusBar().showMessage("a workflow is already running")
+            return
+        capability_id = self.capability_select.currentData()
+        target = self.capability_target_input.text().strip()
+        raw_inputs = self.capability_inputs.text().strip() or "{}"
+        if not capability_id or not target:
+            self.statusBar().showMessage("choose a typed capability and enter its exact target")
+            return
+        try:
+            inputs = json.loads(raw_inputs)
+            if not isinstance(inputs, dict):
+                raise ValueError("typed capability inputs must be a JSON object")
+        except (json.JSONDecodeError, ValueError) as exc:
+            self.statusBar().showMessage(f"invalid typed inputs: {exc}")
+            return
+        self._typed_capability_task = asyncio.create_task(
+            self._propose_capability_async(capability_id, target, inputs)
+        )
+
+    async def _propose_capability_async(self, capability_id: str, target: str, inputs: dict) -> None:
+        """Create, explicitly approve, and queue one typed V2 capability plan."""
+        suffix = uuid.uuid4().hex[:16]
+        mission_id = f"desktop-session-mission-{suffix}"
+        plan_id = f"desktop-session-plan-{suffix}"
+        try:
+            from whaxon.core.workflow import WorkflowPlan
+            from whaxon.core.workflow_proposals import propose_capability_workflow_plan
+
+            await asyncio.to_thread(
+                self.core.create_mission, mission_id,
+                f"Desktop Engine V2 capability: {capability_id} -> {target}",
+                metadata={"interface": "qt", "capability_id": capability_id, "target": target},
+            )
+            proposal = await asyncio.to_thread(
+                propose_capability_workflow_plan, self.core,
+                mission_id=mission_id, plan_id=plan_id, capability_id=capability_id,
+                target=target, inputs=inputs,
+            )
+            if proposal.get("status") != "proposed":
+                raise RuntimeError(proposal.get("reason", "typed capability proposal was blocked"))
+            saved = await asyncio.to_thread(
+                self.core.save_workflow_plan, plan_id,
+                WorkflowPlan.from_dict(proposal["plan"]),
+            )
+            if not saved:
+                raise RuntimeError("typed capability plan ID already exists")
+            approval_id = f"qt-session-approval-{uuid.uuid4().hex}"
+            approved = await asyncio.to_thread(
+                self.core.grant_workflow_approval, plan_id, "task-1", approval_id,
+                "desktop-operator", expires_at=time.time() + 3600,
+            )
+            if not approved:
+                raise RuntimeError("typed capability approval was not recorded")
+            queued = await asyncio.to_thread(
+                self.core.enqueue_workflow_run, plan_id, principal_id="desktop-operator",
+            )
+            self.current_run_request_id = queued["id"]
+            self.output.appendPlainText(
+                f"Engine V2 {capability_id} proposed, approved, and queued: {queued['id']}"
+            )
+            self.statusBar().showMessage("typed Engine V2 workflow submitted")
+            if not queued.get("deduplicated", False):
+                await self.core.drain_workflow_run_requests(max_runs=1)
+        except Exception as exc:
+            self.output.appendPlainText(f"typed capability error: {exc}")
+            self.statusBar().showMessage(f"typed capability error: {exc}")
+
     def _on_job_started(self, job_id: str, tool_id: str, target: str) -> None:
         self.current_job_id = job_id
         self.cancel_button.setEnabled(True)
@@ -287,105 +424,77 @@ class MainWindow(QMainWindow):
         if not target:
             self.statusBar().showMessage("enter a target first")
             return
-        if not legacy_gui_execution_enabled():
+        if extra_args:
             self.output.appendPlainText(
-                "blocked: legacy desktop dispatch is retired; use the "
-                "Engine V2 desktop workflow"
+                "blocked: free-form arguments are not part of the typed Engine V2 contract; "
+                "use the Engine V2 workflow editor for typed options"
             )
-            self.statusBar().showMessage(
-                "legacy dispatch retired — use the Engine V2 workflow"
-            )
+            self.statusBar().showMessage("typed Engine V2 options are required")
             return
         self.output.appendPlainText(f"$ {tool.binary} {target} {extra_args}".rstrip())
-        self._run_task = asyncio.create_task(self._run_tool(tool.id, target, extra_args))
+        self._run_task = asyncio.create_task(self._propose_tool_workflow(tool.id, target, extra_args))
 
-    async def _run_tool(self, tool_id: str, target: str, extra_args: str = "") -> None:
-        if not legacy_gui_execution_enabled():
-            self.output.appendPlainText(
-                "blocked: legacy desktop dispatch is disabled; use the "
-                "Engine V2 desktop workflow"
-            )
-            self.statusBar().showMessage(
-                "legacy dispatch disabled — use the Engine V2 workflow"
-            )
-            return
+    async def _propose_tool_workflow(self, tool_id: str, target: str, extra_args: str = "") -> None:
         try:
-            await self.core.runner.run_tool(tool_id=tool_id, target=target, extra_args=extra_args, timeout_s=300)
-        except OutOfScopeError as e:
-            if not e.overridable:
-                self.output.appendPlainText(
-                    f"blocked: {target} failed an execution-boundary scope check; no request was sent"
-                )
-                self.statusBar().showMessage("blocked — scope denial cannot be overridden")
-                return
-            if not self._confirm_out_of_scope(tool_id, target, e):
-                self.output.appendPlainText(f"cancelled: {target} is out of scope")
-                self.statusBar().showMessage("cancelled \u2014 target out of scope")
-                return
-            self._log_override(target, tool_id)
-            self.output.appendPlainText(f"override logged \u2014 running {tool_id}")
-            try:
-                await self.core.runner.run_tool(
-                    tool_id=tool_id, target=target, extra_args=extra_args,
-                    timeout_s=300, allow_out_of_scope=True,
-                )
-            except Exception as e2:
-                self.output.appendPlainText(f"error after override: {e2}")
-                self.statusBar().showMessage(f"error: {e2}")
+            from whaxon.core.workflow import WorkflowPlan
+            from whaxon.core.workflow_proposals import propose_tool_workflow_plan
+            suffix = uuid.uuid4().hex[:16]
+            mission_id = f"desktop-mission-{suffix}"
+            plan_id = f"desktop-plan-{suffix}"
+            await asyncio.to_thread(
+                self.core.create_mission, mission_id,
+                f"Desktop Engine V2 run: {tool_id} -> {target}",
+                metadata={"interface": "qt", "tool_id": tool_id, "target": target},
+            )
+            proposal = await asyncio.to_thread(
+                propose_tool_workflow_plan, self.core,
+                mission_id=mission_id, plan_id=plan_id,
+                tool_id=tool_id, target=target,
+            )
+            if proposal.get("status") != "proposed":
+                raise RuntimeError(proposal.get("reason", "V2 plan proposal was blocked"))
+            await asyncio.to_thread(
+                self.core.save_workflow_plan, plan_id,
+                WorkflowPlan.from_dict(proposal["plan"]),
+            )
+            approval_id = f"qt-approval-{uuid.uuid4().hex}"
+            await asyncio.to_thread(
+                self.core.grant_workflow_approval, plan_id, "task-1", approval_id,
+                "desktop-operator", expires_at=time.time() + 3600,
+            )
+            queued = await asyncio.to_thread(
+                self.core.enqueue_workflow_run, plan_id,
+                principal_id="desktop-operator",
+            )
+            self.current_run_request_id = queued["id"]
+            self.output.appendPlainText(
+                f"Engine V2 request {queued['id']} accepted for plan {plan_id}"
+            )
+            self.statusBar().showMessage("Engine V2 workflow submitted")
+            if not queued.get("deduplicated", False):
+                await self.core.drain_workflow_run_requests(max_runs=1)
         except Exception as e:
             self.output.appendPlainText(f"error: {e}")
             self.statusBar().showMessage(f"error: {e}")
-
-    def _confirm_out_of_scope(self, tool_id: str, target: str, error) -> bool:
-        from PySide6.QtWidgets import QMessageBox
-        box = QMessageBox(self)
-        box.setIcon(QMessageBox.Icon.Warning)
-        box.setWindowTitle("Out of scope")
-        box.setText(f"{target} does not match any in-scope rule.")
-        box.setInformativeText(
-            f"Reason: {error.reason}\nRule: {error.matched_rule or '(none)'}\n"
-            f"Tool: {tool_id}\n\n"
-            "Overrides are logged. Only proceed if you have written authorization."
-        )
-        run_anyway = box.addButton("Run anyway (log this)", QMessageBox.ButtonRole.DestructiveRole)
-        box.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
-        box.exec()
-        return box.clickedButton() == run_anyway
-
-    def _log_override(self, target: str, tool_id: str) -> None:
-        from whaxon.core.override_log import log_override
-        log_override(self.core.data_dir, tool_id, target)
-
-    def _allow_direct_cancel(self, job_id: str) -> bool:
-        """Legacy jobs may use ToolRunner.cancel; V2 jobs require the durable barrier."""
-        try:
-            is_v2_job = self.core.store.is_engine_v2_execution_job(job_id)
-        except Exception:
-            self.statusBar().showMessage(
-                "cannot cancel: job ownership could not be checked; "
-                "use V2 Workflows to inspect durable requests"
-            )
-            return False
-        if is_v2_job:
-            self.statusBar().showMessage(
-                "Engine V2 work must be cancelled through its durable request "
-                "in V2 Workflows"
-            )
-            return False
-        return True
+            return
 
     def _cancel_job(self) -> None:
-        job_id = self.current_job_id
-        if not job_id:
+        request_id = self.current_run_request_id
+        if not request_id:
             self.statusBar().showMessage("nothing to cancel")
             return
-        if not self._allow_direct_cancel(job_id):
-            return
-        self._cancel_task = asyncio.create_task(self._cancel_job_async(job_id))
+        self._cancel_task = asyncio.create_task(self._cancel_job_async(request_id))
 
-    async def _cancel_job_async(self, job_id: str) -> None:
-        # Recheck at dispatch time so a stale UI event or ownership change
-        # cannot route a V2 provider job through raw ToolRunner cancellation.
-        if not self._allow_direct_cancel(job_id):
-            return
-        await self.core.runner.cancel(job_id)
+    async def _cancel_job_async(self, request_id: str) -> None:
+        try:
+            result = await asyncio.to_thread(
+                self.core.cancel_workflow_run_request, request_id,
+            )
+            self.output.appendPlainText(
+                f"Engine V2 cancellation requested for {request_id}: "
+                f"{result.get('tasks_cancelled', 0)} task(s) fenced"
+            )
+            self.statusBar().showMessage("Engine V2 cancellation requested")
+        except Exception as exc:
+            self.output.appendPlainText(f"cancellation error: {exc}")
+            self.statusBar().showMessage(f"cancellation error: {exc}")

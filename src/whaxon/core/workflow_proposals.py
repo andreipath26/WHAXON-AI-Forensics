@@ -553,6 +553,86 @@ def propose_tool_workflow_plan(
     }
 
 
+def propose_msf_network_plan(core, *, mission_id: str, plan_id: str,
+                             capability_id: str, target: str,
+                             inputs: dict) -> dict:
+    """Create a reviewable typed MSF networking/session plan."""
+    import uuid
+
+    from .msf_network_v2 import MsfNetworkCapabilityProvider
+    from .workflow import WorkflowPlan, WorkflowTask
+
+    if core.store.get_mission(mission_id) is None:
+        return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
+    if capability_id not in {
+        MsfNetworkCapabilityProvider.LIST, MsfNetworkCapabilityProvider.ADD,
+        MsfNetworkCapabilityProvider.REMOVE, MsfNetworkCapabilityProvider.PIVOT,
+        MsfNetworkCapabilityProvider.ROUTES, MsfNetworkCapabilityProvider.PIVOTS,
+    }:
+        return {"status": "blocked", "reason": "unsupported MSF network capability"}
+    if not isinstance(inputs, dict):
+        return {"status": "blocked", "reason": "typed operation inputs are required"}
+    try:
+        core.scope.load()
+        decision = core.scope.check_for_execution(target)
+        manifest = core.providers.manifest_for(capability_id)
+        if not decision.allowed:
+            return {"status": "blocked", "reason": f"target is outside current scope: {decision.reason}"}
+        task = WorkflowTask(
+            id="task-1", capability_id=capability_id, target=target,
+            inputs=inputs, permissions=manifest.permissions, impact=manifest.impact,
+            timeout_s=manifest.timeout_s,
+            idempotency_key=uuid.uuid5(uuid.NAMESPACE_URL, f"whaxon:msf-network:{mission_id}:{plan_id}").hex,
+        )
+        core.providers.resolve_task(task, require_installed=True)
+    except Exception as exc:
+        return {"status": "blocked", "reason": str(exc)}
+    plan = WorkflowPlan(mission_id=mission_id, metadata={"provider_bindings": {"task-1": {
+        "provider_id": manifest.provider_id, "provider_version": manifest.provider_version,
+        "manifest_fingerprint": manifest.fingerprint,
+    }}}, tasks=(task,))
+    return {"status": "proposed", "plan_id": plan_id, "plan": plan.to_dict(),
+            "digest": plan.digest, "capability_id": capability_id,
+            "provider_id": manifest.provider_id, "provider_version": manifest.provider_version,
+            "manifest_fingerprint": manifest.fingerprint,
+            "execution_submitted": False, "approval_granted": False}
+
+
+def propose_msf_rpc_plan(core, *, mission_id: str, plan_id: str,
+                         capability_id: str, target: str,
+                         inputs: dict | None = None) -> dict:
+    """Prepare one admitted non-network MSF RPC operation.
+
+    This named facade keeps the MSF proposal boundary explicit while reusing
+    the same manifest-pinned generic workflow planner used by other clients.
+    """
+    from .msf_rpc_v2 import (
+        EXECUTE,
+        HANDLER,
+        JOB_INFO,
+        JOB_STOP,
+        JOBS,
+        MODULE_INFO,
+        MODULE_LIST,
+        MODULES,
+        OPTIONS,
+        PAYLOADS,
+        SESSION_INFO,
+        SESSIONS,
+        VERSION,
+    )
+    admitted = {
+        VERSION, MODULES, MODULE_LIST, MODULE_INFO, OPTIONS, EXECUTE,
+        PAYLOADS, SESSIONS, SESSION_INFO, JOBS, JOB_INFO, JOB_STOP, HANDLER,
+    }
+    if capability_id not in admitted:
+        return {"status": "blocked", "reason": "unsupported MSF RPC capability"}
+    return propose_capability_workflow_plan(
+        core, mission_id=mission_id, plan_id=plan_id,
+        capability_id=capability_id, target=target, inputs=inputs or {},
+    )
+
+
 def propose_finding_verification_plan(
     core,
     *,
@@ -1376,11 +1456,21 @@ def propose_capability_workflow_plan(
 
     plan = WorkflowPlan(
         mission_id=mission_id,
-        metadata={"provider_bindings": {task_id: {
-            "provider_id": manifest.provider_id,
-            "provider_version": manifest.provider_version,
-            "manifest_fingerprint": manifest.fingerprint,
-        }}},
+        metadata={
+            "proposal_type": "capability",
+            "coverage_contract": {
+                "schema_version": 1,
+                "checklist": [capability_id],
+                "requested": [capability_id],
+                "included": [capability_id],
+                "dispositions": [],
+            },
+            "provider_bindings": {task_id: {
+                "provider_id": manifest.provider_id,
+                "provider_version": manifest.provider_version,
+                "manifest_fingerprint": manifest.fingerprint,
+            }},
+        },
         tasks=(task,),
     )
     return {
@@ -1396,3 +1486,28 @@ def propose_capability_workflow_plan(
         "execution_submitted": False,
         "approval_granted": False,
     }
+
+
+def propose_impacket_workflow_plan(
+    core, *, mission_id: str, plan_id: str, operation: str,
+    target: str, inputs: dict | None = None,
+) -> dict:
+    """Prepare a plan for one canonical, typed Impacket operation."""
+    from .impacket_v2 import operation_for_name
+    try:
+        selected = operation_for_name(operation)
+    except LookupError as exc:
+        return {"status": "blocked", "reason": str(exc)}
+    if inputs is not None and not isinstance(inputs, dict):
+        return {"status": "blocked", "reason": "inputs must be a JSON object"}
+    proposal = propose_capability_workflow_plan(
+        core, mission_id=mission_id, plan_id=plan_id,
+        capability_id=selected.capability_id, target=target, inputs=inputs or {},
+    )
+    if proposal.get("status") == "proposed":
+        proposal = dict(proposal)
+        proposal["impacket_operation"] = selected.operation_id
+        proposal["catalog_tool_id"] = selected.catalog_tool_id
+        proposal["credential_policy"] = selected.credential_policy
+        proposal["evidence_policy"] = selected.evidence_policy
+    return proposal

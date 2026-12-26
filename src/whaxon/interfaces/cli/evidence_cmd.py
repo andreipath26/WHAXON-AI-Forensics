@@ -10,7 +10,12 @@ import uuid
 from pathlib import Path
 
 from whaxon.core import Core
-from whaxon.core.evidence_attachments import attachment_digest, store_evidence_attachment
+from whaxon.core.evidence_attachments import (
+    attachment_digest,
+    remove_evidence_attachment,
+    store_evidence_attachment,
+    validate_evidence_attachment,
+)
 
 
 def _copy_manual_file(data_dir: Path, job_id: str, source: Path) -> Path:
@@ -215,7 +220,20 @@ def main(args: list[str] | None = None) -> None:
             print(f"added note seq={core.store.add_evidence(job_id, 'note', 'note', note=note)}")
         else: print("provide --add FILE or --note TEXT"); sys.exit(2)
     elif action == "rm":
-        print("removed" if core.store.remove_evidence(job_id, rm_seq) else "not found")
+        item = next((row for row in core.store.list_evidence(job_id) if row.get("seq") == rm_seq), None)
+        if item is None:
+            print("not found")
+            return
+        try:
+            if item.get("path"):
+                validate_evidence_attachment(data_dir, item["path"])
+            removed = core.store.remove_evidence(job_id, rm_seq)
+            if removed and item.get("path"):
+                remove_evidence_attachment(data_dir, item["path"])
+        except ValueError as exc:
+            print(f"evidence removal failed: {exc}", file=sys.stderr)
+            sys.exit(1)
+        print("removed" if removed else "not found")
     elif action == "export_bundle":
         from whaxon.core.evidence_export import export_redacted_evidence_bundle
 

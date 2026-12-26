@@ -15,6 +15,8 @@ Every test that drives a page uses both fixtures.
 """
 from __future__ import annotations
 
+import asyncio
+import inspect
 import os
 import signal
 import socket
@@ -271,3 +273,37 @@ def make_report_dict(data_dir, seed_fn):
     core = Core(data_dir=Path(data_dir))
     seed_fn(core.store)
     return _load(core.store, "default")
+
+
+def pytest_collection_modifyitems(items):
+    """Mark only coroutine test functions for pytest-asyncio.
+
+    Strict mode prevents synchronous tests that call asyncio.run() from being
+    executed inside an event loop, while this hook preserves async coverage
+    without requiring hundreds of legacy test functions to carry decorators.
+    """
+    for item in items:
+        function = getattr(item, "function", None) or getattr(item, "obj", None)
+        try:
+            is_async = inspect.iscoroutinefunction(inspect.unwrap(function))
+        except (ValueError, TypeError):
+            is_async = inspect.iscoroutinefunction(function)
+        if is_async:
+            item.add_marker(pytest.mark.asyncio)
+
+
+def pytest_pyfunc_call(pyfuncitem):
+    """Run coroutine tests in an isolated loop without wrapping sync tests."""
+    function = getattr(pyfuncitem, "obj", None)
+    try:
+        function = inspect.unwrap(function)
+    except (ValueError, TypeError):
+        pass
+    if not inspect.iscoroutinefunction(function):
+        return None
+    testargs = {
+        name: pyfuncitem.funcargs[name]
+        for name in pyfuncitem._fixtureinfo.argnames
+    }
+    asyncio.run(function(**testargs))
+    return True

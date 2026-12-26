@@ -7,7 +7,7 @@ import asyncio
 from collections import Counter
 from pathlib import Path
 
-from whaxon.ai import Action, Agent, Executor, ExecutorLimits, NullProvider
+from whaxon.ai import Action, ActionResult, Agent, Executor, ExecutorLimits, NullProvider
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "whaxon"
@@ -70,11 +70,6 @@ def test_ai_and_session_effect_callsites_are_an_explicit_inventory():
          "self.runner._run_secretsdump_session", "self.msf.session_exec"},
     )
     expected = Counter({
-        ("ai/executor.py", "Executor._validate_and_run", "self.run_tool"): 1,
-        ("ai/executor.py", "Executor._validate_and_run", "self.run_in_session"): 1,
-        ("core/ai_bridge.py", "_run_tool", "core.runner.run_tool"): 1,
-        ("core/ai_bridge.py", "build_executor._run_in_session", "core.runner.run_in_session"): 1,
-        ("core/session_v2.py", "MsfSessionCapabilityProvider.dispatch", "self.msf.session_exec"): 1,
         ("core/session_v2.py", "SmbSessionCapabilityProvider.dispatch", "self.runner._run_secretsdump_session"): 1,
         ("core/session_v2.py", "CommandSessionCapabilityProvider.dispatch", "self.runner.run_in_session"): 1,
     })
@@ -85,19 +80,28 @@ def test_ai_and_session_effect_callsites_are_an_explicit_inventory():
     )
 
 
-def test_ai_bridge_legacy_runner_call_is_scope_fail_closed():
+def test_ai_bridge_has_no_direct_runner_execution_bridge():
     path = SRC / "core" / "ai_bridge.py"
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    function = next(
-        node for node in ast.walk(tree)
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and node.name == "_run_tool"
-    )
-    calls = [node for node in ast.walk(function) if isinstance(node, ast.Call)]
-    runner_call = next(node for node in calls if _dotted(node.func) == "core.runner.run_tool")
-    kwargs = {item.arg: item.value for item in runner_call.keywords}
-    assert isinstance(kwargs.get("allow_out_of_scope"), ast.Constant)
-    assert kwargs["allow_out_of_scope"].value is False
+    direct = [
+        _dotted(node.func)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and _dotted(node.func) in {"core.runner.run_tool", "core.runner.run_in_session"}
+    ]
+    assert direct == []
+
+
+def test_ai_executor_has_no_direct_runner_execution_bridge():
+    path = SRC / "ai" / "executor.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    direct = [
+        _dotted(node.func)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and _dotted(node.func) in {"self.run_tool", "self.run_in_session"}
+    ]
+    assert direct == []
 
 
 def test_session_provider_dispatches_gate_before_effect():
@@ -108,7 +112,7 @@ def test_session_provider_dispatches_gate_before_effect():
         if isinstance(node, ast.AsyncFunctionDef) and node.name == "dispatch"
     ]
     assert len(dispatches) == 3
-    effects = {"self.msf.session_exec", "self.runner._run_secretsdump_session", "self.runner.run_in_session"}
+    effects = {"self.msf.is_up", "self.runner._run_secretsdump_session", "self.runner.run_in_session", "asyncio.to_thread"}
     for dispatch in dispatches:
         calls = [
             (_dotted(node.func), node.lineno)
@@ -128,12 +132,16 @@ def test_ai_executor_rejects_closed_session_before_injected_effect():
         calls.append((tool_id, session_id, job_id))
         return "unexpected"
 
+    class RejectingExecutionService:
+        async def submit_action(self, action, *, goal, job_id_prefix, step, phase):
+            calls.append((action.tool_id or "", action.session_id or "", job_id_prefix))
+            return ActionResult(action=action, ok=False, error="unexpected execution")
+
     executor = Executor(
         agent=Agent(provider=NullProvider()),
         catalog_lookup=lambda tool_id: {"id": tool_id, "transport": "msf_session"},
         scope_check=lambda _target: (True, ""),
-        run_tool=lambda *_args: None,
-        run_in_session=run_in_session,
+        execution_service=RejectingExecutionService(),
         session_check=lambda _session_id: False,
         get_findings=lambda _job_id: [],
         get_job=lambda _job_id: {},

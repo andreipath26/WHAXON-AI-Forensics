@@ -71,6 +71,7 @@ class Agent:
         step: int,
         phase: str = "recon",
         prior_runs: dict | None = None,
+        planner_context: dict | None = None,
     ) -> Action:
         """Ask the provider for one Action. No side effects.
 """
@@ -88,6 +89,7 @@ class Agent:
             max_steps=self.max_steps,
             phase=phase,
             prior_runs=prior_runs,
+            planner_context=planner_context,
         )
         if action.confidence and action.confidence < self.min_confidence \
                 and action.kind == "run_tool":

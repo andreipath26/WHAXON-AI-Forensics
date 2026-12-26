@@ -1,7 +1,7 @@
-"""AI Runs screen for the TUI — reads from the store, no live updates.
+"""AI Runs screen for the TUI — read-only history of persisted AI state.
 
-Shown modally from MainScreen. Lists recent AI runs with their phase
-and status. Read-only for now; approval and resume are future work.
+Approval, queue submission and supervised advancement are owned by the shared
+Engine V2 workflow screens; this view never resumes an AI runner.
 """
 from __future__ import annotations
 

@@ -138,6 +138,16 @@ def _build_aggregate(core, eng, jobs_filter):
     for entry in data.get("jobs", []):
         jid = entry["job"]["id"]
         entry["coverage"] = core.store.list_coverage(jid)
+    total_gaps = sum(len(entry.get("coverage") or []) for entry in data.get("jobs", []))
+    data["coverage_disclosure"] = {
+        "status": "recorded_gaps" if total_gaps else "no_runtime_gaps_recorded",
+        "gap_count": total_gaps,
+        "statement": (
+            f"{total_gaps} persisted coverage gap(s) are disclosed below."
+            if total_gaps else
+            "No runtime coverage gaps were recorded for the selected jobs; this does not establish exhaustive assessment coverage."
+        ),
+    }
     return data
 
 
@@ -176,27 +186,6 @@ def main(args=None):
         print("  --clipboard        copy the report text to the system clipboard")
         print("  --all-findings     show every finding, not just critical/high")
         print("  --verify FILE      verify cryptographic SHA-256 manifest integrity")
-        print("  --readiness        check report readiness against unresolved attempts")
-        return
-
-    if "--readiness" in args:
-        from whaxon.core.report_readiness import evaluate_report_readiness
-
-        data_dir = Path(args[args.index("--data") + 1]) if "--data" in args and args.index("--data") + 1 < len(args) else Path("data")
-        core = Core(data_dir=data_dir)
-        uncertain = 0
-        try:
-            uncertain = len(core.store.list_uncertain_workflow_attempts())
-        except Exception:
-            uncertain = 0
-        res = evaluate_report_readiness(
-            unresolved_uncertain_attempts=uncertain,
-            missing_evidence_refs=[],
-            coverage_omissions_disclosed=True,
-        )
-        print(json.dumps(res, indent=2, sort_keys=True))
-        if not res["ready"]:
-            sys.exit(1)
         return
 
     if any(a in ("--verify", "--verify-manifest") for a in args):
@@ -304,6 +293,8 @@ def main(args=None):
         if job is None:
             print(_fail("No job with id " + job_id), file=sys.stderr)
             sys.exit(1)
+        job = dict(job)
+        job["coverage"] = core.store.list_coverage(job_id)
         findings = core.store.get_findings(job_id) or []
         payload, is_bytes = _render_job(fmt, job, findings)
         default_out = job_id + EXT[fmt]

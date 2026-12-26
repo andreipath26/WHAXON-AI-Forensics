@@ -1,5 +1,5 @@
 # WHAXON — ENGINE V2 MASTER DOCUMENT
-> **Current status — 2026-12-22: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. The current package identity is `whaxon` `1.0.0` at `andreipath26/WHAXON-AI-Forensics`; no capability is an owner-approved exclusion or deferral, and no qualifying final publication is recorded.
+> **Current status — 2026-12-23: Engine V2 ACTIVE AND DEPLOYED (owner-confirmed); full-scope work remains active.** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. The current package identity is `whaxon` `1.0.0` at `andreipath26/WHAXON-AI-Forensics`; no capability is an owner-approved exclusion or deferral, and no qualifying final publication is recorded.
 
 > **Historical implementation status — 2026-11-23; exact source baseline `27faf26ecb20f5b22dad33fab031c240fbfcf47e` on PR #268.** PR #268 passed CI; web validation/retest APIs are permanent HTTP 410 responses; crash/recovery regressions exercise the real catalog provider path.
 > **Historical implementation status — 2026-11-21; main `f32ce0913d460f046f6d984ec54a1f7f5d775409`.** PR #226 merged after exact head passed CI (20/20) and dashboard acceptance before merge.
@@ -27,6 +27,21 @@ Implement the complete roadmap across V2 engine, UI, providers, operations, and 
 These closeouts are bounded implementation gates. They do not by themselves
 close the whole roadmap, deployment gates, external target qualification, or
 release approval.
+
+### Current-source migration reconciliation — 2026-12-23
+
+The exact execution-boundary migration slice is reconciled in
+[ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md](ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md).
+The AI executor, AI bridge, rules provider, desktop GUI, and MSF
+port-forward/pivot handlers are now classified as Engine V2 proposal/workflow
+clients or typed providers in the current source. They are no longer classified
+as direct legacy execution owners or merely hard-disabled GUI/route paths.
+
+This is a bounded implementation reconciliation, not a phase or release
+closeout. Full MSF repository-surface parity, unsupported-operation coverage,
+transport-specific recovery, provider-effect certainty, UI acceptance and
+production qualification remain open. E1–E9 and the release decision therefore
+remain open.
 
 ## Reading order and ownership
 
@@ -525,7 +540,7 @@ The separate 75-row roadmap-index ledger still records **0/75 formally accepted 
 - **E5:** PR #120 (squash `15fd5e4058377abaea2f0103f849f3817f050ba8`) merged a packaged, independently supervised *systemd unit candidate* and SQLite-only snapshot/restore tests. Health checks differentiate Core data/DB readiness from optional MSF. The crosswalk records 10/10 successful **pre-merge PR-head checks**, not verified runtime launch on an actual host or complete disaster recovery.
 - **E6:** Source presence of 22 UI-v2 pages and a 808-control static inventory remains distinct from complete authorized per-control runtime, visual/accessibility and lab-release acceptance.
 
-**Authoritative precedence:** master roadmap defines goals and gates; current source/tests establish code behavior; dated documents and branch/PR checkpoint notes are historical unless verified against main. Do not resurrect fixed one-shot startup issues or represent partial provider/service components as absent. The legacy worker and event-driven Automator are now inert; residual AI, passive-recon compatibility, session, and adapter paths remain until migration, parity and rollback gates are passed.
+**Authoritative precedence:** master roadmap defines goals and gates; current source/tests establish code behavior; dated documents and branch/PR checkpoint notes are historical unless verified against main. Do not resurrect fixed one-shot startup issues or represent partial provider/service components as absent. The legacy worker and event-driven Automator are now inert; the AI/GUI/MSF network execution-boundary slice is migrated as recorded in the current matrix. Residual session, transport, adapter-parity, recovery and qualification work remains until migration, parity and rollback gates are passed.
 
 
 

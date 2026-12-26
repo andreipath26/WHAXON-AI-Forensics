@@ -1,0 +1,35 @@
+{
+  "schema_version": "whaxon.release-acceptance-status.v1",
+  "authority": "This file is the active classification for release acceptance. Dated records are historical evidence only.",
+  "policy": {
+    "external_evidence_is_never_inferred": true,
+    "unknown_or_unexecuted_is_blocked": true,
+    "manual_signoff_is_required_for": ["visual", "accessibility", "security", "external-target", "production-deployment"]
+  },
+  "engine_gates": [
+    {"id": "E1", "title": "Correctness and security", "classification": "OPEN", "local_evidence": "IMPLEMENTED_CHECKS_REQUIRE_EXACT_CANDIDATE", "external_evidence": "BLOCKED"},
+    {"id": "E2", "title": "Contracts and persistence", "classification": "OPEN", "local_evidence": "IMPLEMENTED_CHECKS_REQUIRE_EXACT_CANDIDATE", "external_evidence": "BLOCKED"},
+    {"id": "E3", "title": "Durable lifecycle and recovery", "classification": "OPEN", "local_evidence": "IMPLEMENTED_CHECKS_REQUIRE_EXACT_CANDIDATE", "external_evidence": "BLOCKED"},
+    {"id": "E4", "title": "Provider and transport reconciliation", "classification": "OPEN", "local_evidence": "IMPLEMENTED_CHECKS_REQUIRE_EXACT_CANDIDATE", "external_evidence": "BLOCKED"},
+    {"id": "E5", "title": "Shared services and headless lifecycle", "classification": "OPEN", "local_evidence": "IMPLEMENTED_CHECKS_REQUIRE_EXACT_CANDIDATE", "external_evidence": "BLOCKED"},
+    {"id": "E6", "title": "Supplied UI and release integration", "classification": "OPEN", "local_evidence": "IMPLEMENTED_CHECKS_REQUIRE_EXACT_CANDIDATE", "external_evidence": "BLOCKED"},
+    {"id": "E7", "title": "Supervised autonomy and bounty", "classification": "OPEN", "local_evidence": "NO_EXACT_CANDIDATE_RECORD", "external_evidence": "BLOCKED"},
+    {"id": "E8", "title": "Multi-target measurement", "classification": "OPEN", "local_evidence": "NO_EXACT_CANDIDATE_RECORD", "external_evidence": "BLOCKED"},
+    {"id": "E9", "title": "Selective expansion", "classification": "OPEN", "local_evidence": "NO_EXACT_CANDIDATE_RECORD", "external_evidence": "BLOCKED"}
+  ],
+  "ui_gates": [
+    {"id": "D1", "title": "Approved design and visual parity", "classification": "OPEN", "automated_evidence": "SOURCE_AND_ROUTE_CHECK_ONLY", "external_evidence": "BLOCKED_MANUAL_REVIEW"},
+    {"id": "D2", "title": "Complete control wiring", "classification": "OPEN", "automated_evidence": "STATIC_INVENTORY_ONLY", "external_evidence": "BLOCKED_EXACT_CANDIDATE_RUNTIME_REVIEW"},
+    {"id": "D3", "title": "Runtime truth and state handling", "classification": "OPEN", "automated_evidence": "SOURCE_AND_ROUTE_CHECK_ONLY", "external_evidence": "BLOCKED_EXACT_CANDIDATE_BROWSER_RUN"},
+    {"id": "D4", "title": "Security and authorization", "classification": "OPEN", "automated_evidence": "SOURCE_CHECK_ONLY", "external_evidence": "BLOCKED_INDEPENDENT_REVIEW"},
+    {"id": "D5", "title": "Accessibility", "classification": "OPEN", "automated_evidence": "NOT_SUFFICIENT_FOR_SIGNOFF", "external_evidence": "BLOCKED_MANUAL_AT_REVIEW"},
+    {"id": "D6", "title": "Deployment and rollback", "classification": "OPEN", "automated_evidence": "PACKAGING_CHECK_AVAILABLE", "external_evidence": "BLOCKED_HOST_ROLLOUT_ROLLBACK"}
+  ],
+  "external_only_requirements": [
+    "authorized live provider/target qualification",
+    "independent audit-anchor and evidence-custody review",
+    "manual visual and accessibility sign-off",
+    "supported-host systemd/Docker upgrade, rollback and backup/restore",
+    "exact-candidate CI and publication identity"
+  ]
+}

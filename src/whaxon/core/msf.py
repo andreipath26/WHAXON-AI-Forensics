@@ -233,6 +233,75 @@ class MSFClient:
                     for k, v in raw.items()}
         return {}
 
+    def session_info(self, session_id: str) -> dict:
+        """Return one live session record through the bounded RPC client."""
+        if not str(session_id).isdigit():
+            raise ValueError("Metasploit session id must be numeric")
+        sessions = self.sessions(strict=True)
+        value = sessions.get(str(session_id))
+        if not isinstance(value, dict):
+            raise KeyError(f"Metasploit session {session_id} not found")
+        return value
+
+    # ---- jobs, module families and handlers ----
+
+    def jobs(self, *, strict: bool = True) -> dict[str, dict]:
+        """Return the live RPC job table; never expose credentials or handles."""
+        raw = self.connect().call("job.list", [])
+        if not isinstance(raw, dict):
+            if strict:
+                raise RuntimeError("Metasploit job.list returned an invalid response")
+            return {}
+        return {str(k): dict(v) if isinstance(v, dict) else {"info": v}
+                for k, v in raw.items()}
+
+    def job_info(self, job_id: str) -> dict:
+        if not str(job_id).isdigit():
+            raise ValueError("Metasploit job id must be numeric")
+        raw = self.connect().call("job.info", [str(job_id)])
+        if not isinstance(raw, dict):
+            raise RuntimeError("Metasploit job.info returned an invalid response")
+        return dict(raw)
+
+    def stop_job(self, job_id: str) -> bool:
+        if not str(job_id).isdigit():
+            raise ValueError("Metasploit job id must be numeric")
+        raw = self.connect().call("job.stop", [str(job_id)])
+        return raw is True or (isinstance(raw, dict) and bool(raw.get("result", raw.get("success"))))
+
+    def module_list(self, family: str) -> list[str]:
+        methods = {"exploit": "module.exploits", "auxiliary": "module.auxiliary",
+                   "post": "module.post", "payload": "module.payloads",
+                   "encoder": "module.encoders", "nop": "module.nops",
+                   "evasion": "module.evasion"}
+        if family not in methods:
+            raise ValueError("unsupported Metasploit module family")
+        raw = self.connect().call(methods[family], [])
+        if isinstance(raw, dict):
+            return sorted(str(key) for key in raw)
+        if isinstance(raw, list):
+            return sorted(str(item) for item in raw)
+        raise RuntimeError("Metasploit module inventory returned an invalid response")
+
+    def module_info(self, family: str, module_name: str) -> dict:
+        if family not in {"exploit", "auxiliary", "post", "payload", "encoder", "nop", "evasion"}:
+            raise ValueError("unsupported Metasploit module family")
+        import re
+        if not isinstance(module_name, str) or not re.fullmatch(
+                r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", module_name):
+            raise ValueError("invalid Metasploit module path")
+        raw = self.connect().call("module.info", [family, module_name])
+        if not isinstance(raw, dict):
+            raise RuntimeError("Metasploit module.info returned an invalid response")
+        return dict(raw)
+
+    def payload_list(self) -> list[str]:
+        return self.module_list("payload")
+
+    def handler_start(self, payload: str, options: dict, timeout_s: float = 30.0) -> dict:
+        """Start a typed exploit/multi/handler job; no console command language."""
+        return self.execute_rpc("exploit", "multi/handler", options, payload, timeout_s)
+
     def session_write(self, session_id: str, command: str) -> None:
         """Send a command to a session."""
         c = self.connect()

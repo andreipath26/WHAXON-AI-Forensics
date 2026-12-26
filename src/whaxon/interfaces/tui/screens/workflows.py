@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import getpass
+import json
 import sqlite3
 import time
 import uuid
@@ -45,6 +46,11 @@ class WorkflowScreen(Screen):
             yield Input(placeholder="Tool ID", id="workflow-tool-id")
             yield Input(placeholder="Exact in-scope target", id="workflow-target")
             yield Button("Propose tool plan", id="workflow-propose-tool", disabled=True)
+        with Horizontal(id="workflow-capability-propose"):
+            yield Input(placeholder="Typed capability ID", id="workflow-capability-id")
+            yield Input(placeholder="Capability target", id="workflow-capability-target")
+            yield Input(placeholder='Inputs JSON, e.g. {"session_id":"1"}', id="workflow-capability-inputs")
+            yield Button("Propose typed capability", id="workflow-propose-capability", disabled=True)
         with Horizontal(id="workflow-verification-propose"):
             yield Input(placeholder="V2 source job ID", id="workflow-source-job-id")
             yield Input(placeholder="Finding sequence", id="workflow-finding-seq", type="integer")
@@ -135,6 +141,7 @@ class WorkflowScreen(Screen):
             self._load_missions()
             self._load_plans_for_mission(mission_id)
             self.query_one("#workflow-propose-tool", Button).disabled = False
+            self.query_one("#workflow-propose-capability", Button).disabled = False
             self.query_one("#workflow-propose-verification", Button).disabled = False
             self._say(f"Mission {mission_id} created. Add a reviewable tool plan when ready.")
         except (sqlite3.Error, TypeError, ValueError, RuntimeError) as exc:
@@ -148,6 +155,7 @@ class WorkflowScreen(Screen):
         self.run_request_id = None
         self._load_plans_for_mission(self.mission_id)
         self.query_one("#workflow-propose-tool", Button).disabled = False
+        self.query_one("#workflow-propose-capability", Button).disabled = False
         self.query_one("#workflow-propose-verification", Button).disabled = False
 
     def _load_plans_for_mission(self, mission_id: str) -> None:
@@ -204,6 +212,47 @@ class WorkflowScreen(Screen):
             )
         except (AttributeError, sqlite3.Error, TypeError, ValueError, RuntimeError) as exc:
             self._say(f"Plan proposal failed: {exc}", error=True)
+
+    @on(Button.Pressed, "#workflow-propose-capability")
+    def _propose_capability_plan(self) -> None:
+        if not self.mission_id:
+            self._say("Create or select a mission before proposing a capability.", error=True)
+            return
+        plan_id = self.query_one("#workflow-new-plan-id", Input).value.strip()
+        capability_id = self.query_one("#workflow-capability-id", Input).value.strip()
+        target = self.query_one("#workflow-capability-target", Input).value.strip()
+        raw_inputs = self.query_one("#workflow-capability-inputs", Input).value.strip() or "{}"
+        if not plan_id or not capability_id or not target:
+            self._say("Enter a plan ID, capability ID and exact target.", error=True)
+            return
+        try:
+            inputs = json.loads(raw_inputs)
+            if not isinstance(inputs, dict):
+                raise ValueError("capability inputs must be a JSON object")
+            from whaxon.core.workflow_proposals import propose_capability_workflow_plan
+            proposal = propose_capability_workflow_plan(
+                self.app.core, mission_id=self.mission_id, plan_id=plan_id,
+                capability_id=capability_id, target=target, inputs=inputs,
+            )
+            if proposal.get("status") != "proposed":
+                self._say(
+                    f"No capability plan created: {proposal.get('reason', 'proposal was blocked')}.",
+                    error=True,
+                )
+                return
+            created = self.app.core.save_workflow_plan(
+                plan_id, WorkflowPlan.from_dict(proposal["plan"]),
+            )
+            if not created:
+                self._say(f"Plan ID {plan_id} already exists; no replacement was made.", error=True)
+                return
+            self._load_plans_for_mission(self.mission_id)
+            self._say(
+                f"Plan {plan_id} saved for review ({capability_id}). "
+                "No approval or execution was submitted."
+            )
+        except (json.JSONDecodeError, AttributeError, sqlite3.Error, TypeError, ValueError, RuntimeError) as exc:
+            self._say(f"Capability proposal failed: {exc}", error=True)
 
     @on(Button.Pressed, "#workflow-propose-verification")
     def _propose_verification_plan(self) -> None:

@@ -61,7 +61,13 @@ CREATE TABLE IF NOT EXISTS engine_v2_execution_jobs (
     capability_id TEXT,
     provider_id TEXT,
     provider_version TEXT,
-    manifest_fingerprint TEXT
+    manifest_fingerprint TEXT,
+    effect_state TEXT NOT NULL DEFAULT 'intent_recorded',
+    effect_started_at REAL,
+    effect_finished_at REAL,
+    effect_error TEXT,
+    recovery_state TEXT NOT NULL DEFAULT 'pending',
+    last_reconciled_at REAL
 );
 CREATE TABLE IF NOT EXISTS v2_provider_preferences (
     capability_id TEXT PRIMARY KEY NOT NULL,
@@ -72,6 +78,16 @@ CREATE TABLE IF NOT EXISTS engine_v2_provider_result_seals (
     attempt_id TEXT PRIMARY KEY, job_id TEXT NOT NULL, digest TEXT NOT NULL,
     version INTEGER NOT NULL DEFAULT 1, sealed_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS engine_v2_provider_effect_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id TEXT NOT NULL,
+    effect_state TEXT NOT NULL,
+    source TEXT NOT NULL,
+    detail_json TEXT NOT NULL DEFAULT '{}',
+    at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_engine_v2_provider_effect_events_job
+    ON engine_v2_provider_effect_events(job_id, id);
 CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, tool TEXT DEFAULT '', target TEXT DEFAULT '', status TEXT DEFAULT 'starting', exit_code INTEGER, error TEXT, started_at REAL, finished_at REAL, duration_s REAL, lease_owner TEXT, lease_token TEXT, heartbeat_at REAL);
 CREATE TABLE IF NOT EXISTS lines (job_id TEXT, seq INTEGER, stream TEXT, text TEXT, PRIMARY KEY (job_id, seq));
 CREATE TABLE IF NOT EXISTS findings (job_id TEXT, seq INTEGER, kind TEXT, severity TEXT, source TEXT, data_json TEXT, raw_line TEXT, enrichment_json TEXT DEFAULT '{}', verification_status TEXT DEFAULT 'candidate', verified_by TEXT DEFAULT 'engine', verification_reason TEXT DEFAULT '', PRIMARY KEY (job_id, seq));
@@ -85,8 +101,29 @@ CREATE TABLE IF NOT EXISTS sessions (
     info_json TEXT,
     opened_at REAL,
     last_seen REAL,
-    status TEXT DEFAULT 'open'
+    status TEXT DEFAULT 'open',
+    durable_identity TEXT,
+    transport TEXT,
+    generation INTEGER NOT NULL DEFAULT 1,
+    reconnect_count INTEGER NOT NULL DEFAULT 0,
+    identity_confidence TEXT NOT NULL DEFAULT 'weak',
+    last_error TEXT,
+    closed_at REAL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_durable_identity
+    ON sessions(durable_identity) WHERE durable_identity IS NOT NULL;
+CREATE TABLE IF NOT EXISTS session_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    durable_identity TEXT NOT NULL,
+    from_state TEXT,
+    to_state TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    detail_json TEXT NOT NULL DEFAULT '{}',
+    at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_session_events_identity
+    ON session_events(durable_identity, id);
 CREATE TABLE IF NOT EXISTS evidence (
     job_id TEXT, seq INTEGER, kind TEXT, name TEXT, path TEXT, note TEXT,
     sha256 TEXT, size_bytes INTEGER, added_at REAL,
@@ -799,6 +836,11 @@ class JobStore:
             for column in (
                 "capability_id TEXT", "provider_id TEXT", "provider_version TEXT",
                 "manifest_fingerprint TEXT",
+                "effect_state TEXT NOT NULL DEFAULT 'intent_recorded'",
+                "effect_started_at REAL", "effect_finished_at REAL",
+                "effect_error TEXT",
+                "recovery_state TEXT NOT NULL DEFAULT 'pending'",
+                "last_reconciled_at REAL",
             ):
                 try:
                     c.execute(
@@ -889,6 +931,33 @@ class JobStore:
             except sqlite3.OperationalError:
                 pass
             c.execute("UPDATE workflow_tasks SET task_key=id WHERE task_key IS NULL")
+            for column, definition in (
+                ("durable_identity", "TEXT"),
+                ("transport", "TEXT"),
+                ("generation", "INTEGER NOT NULL DEFAULT 1"),
+                ("reconnect_count", "INTEGER NOT NULL DEFAULT 0"),
+                ("identity_confidence", "TEXT NOT NULL DEFAULT 'weak'"),
+                ("last_error", "TEXT"),
+                ("closed_at", "REAL"),
+            ):
+                try:
+                    c.execute(f"ALTER TABLE sessions ADD COLUMN {column} {definition}")
+                except sqlite3.OperationalError:
+                    pass
+            c.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_durable_identity "
+                "ON sessions(durable_identity) WHERE durable_identity IS NOT NULL"
+            )
+            c.execute(
+                "CREATE TABLE IF NOT EXISTS session_events ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, "
+                "durable_identity TEXT NOT NULL, from_state TEXT, to_state TEXT NOT NULL, "
+                "reason TEXT NOT NULL, detail_json TEXT NOT NULL DEFAULT '{}', at REAL NOT NULL)"
+            )
+            c.execute(
+                "CREATE INDEX IF NOT EXISTS idx_session_events_identity "
+                "ON session_events(durable_identity, id)"
+            )
             c.execute("CREATE TABLE IF NOT EXISTS approvals (run_id TEXT, seq INTEGER, user TEXT, answer TEXT, note TEXT, at REAL, PRIMARY KEY (run_id, seq))")
             c.execute(
                 "CREATE TABLE IF NOT EXISTS workflow_auth_epochs ("
@@ -1803,6 +1872,65 @@ class JobStore:
         c.row_factory = sqlite3.Row
         c.create_function("whaxon_decrypt", -1, self._sql_decrypt)
         return c
+
+    @staticmethod
+    def _provider_effect_event(c, job_id, effect_state, source, detail=None, *, at=None):
+        """Append an immutable provider-effect transition for operators.
+
+        This ledger is deliberately observational. It never authorizes a
+        provider call and therefore cannot turn recovery into replay.
+        """
+        if not isinstance(job_id, str) or not job_id:
+            raise ValueError("provider effect job identity is required")
+        if not isinstance(effect_state, str) or not effect_state:
+            raise ValueError("provider effect state is required")
+        if not isinstance(source, str) or not source:
+            raise ValueError("provider effect event source is required")
+        c.execute(
+            "INSERT INTO engine_v2_provider_effect_events "
+            "(job_id,effect_state,source,detail_json,at) VALUES (?,?,?,?,?)",
+            (job_id, effect_state, source, json.dumps(detail or {}, sort_keys=True),
+             time.time() if at is None else at),
+        )
+
+    def list_provider_effect_reconciliation(
+        self, *, plan_id=None, include_resolved=False, limit=128,
+    ):
+        """Return the complete provider-effect ledger for operator review.
+
+        Unlike the startup classifier, this includes missing job rows, active
+        effects and previously manual-reconciled effects. It is read-only and
+        never invokes or retries a provider.
+        """
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1024:
+            raise ValueError("limit must be between 1 and 1024")
+        c = self._conn()
+        try:
+            query = (
+                "SELECT e.job_id, e.capability_id, e.provider_id, e.provider_version, "
+                "e.manifest_fingerprint, e.effect_state, e.effect_started_at, "
+                "e.effect_finished_at, e.effect_error, e.recovery_state, "
+                "e.last_reconciled_at, a.status AS attempt_status, t.plan_id, "
+                "t.task_key, t.target, j.status AS job_status, j.exit_code, "
+                "j.finished_at AS job_finished_at "
+                "FROM engine_v2_execution_jobs e "
+                "LEFT JOIN task_attempts a ON a.id=e.job_id "
+                "LEFT JOIN workflow_tasks t ON t.id=a.task_id "
+                "LEFT JOIN jobs j ON j.id=e.job_id "
+                "WHERE 1=1 "
+            )
+            args = []
+            if plan_id is not None:
+                query += "AND t.plan_id=? "
+                args.append(plan_id)
+            if not include_resolved:
+                query += "AND e.recovery_state <> 'reconciled' "
+            query += "ORDER BY COALESCE(e.last_reconciled_at,e.marked_at), e.job_id LIMIT ?"
+            args.append(limit)
+            rows = c.execute(query, tuple(args)).fetchall()
+            return [dict(row) for row in rows]
+        finally:
+            c.close()
     def mark_engine_v2_execution_job(self, job_id: str, manifest=None) -> None:
         """Persist V2 ownership and the resolved manifest before provider effects."""
         if not isinstance(job_id, str) or not job_id:
@@ -1830,7 +1958,7 @@ class JobStore:
                 conn.execute("BEGIN IMMEDIATE")
                 conn.execute(
                     "INSERT OR IGNORE INTO engine_v2_execution_jobs "
-                    "(job_id, marked_at) VALUES (?, ?)",
+                    "(job_id, marked_at, effect_state, recovery_state) VALUES (?, ?, 'intent_recorded', 'pending')",
                     (job_id, time.time()),
                 )
                 if binding is not None:
@@ -1865,6 +1993,10 @@ class JobStore:
                         )
                     elif current != expected:
                         raise ValueError("V2 provider manifest binding is immutable")
+                self._provider_effect_event(
+                    conn, job_id, "intent_recorded", "store.mark_engine_v2_execution_job",
+                    {"capability_id": binding[0] if binding else None},
+                )
                 conn.commit()
             except Exception:
                 conn.rollback()
@@ -1884,6 +2016,102 @@ class JobStore:
             ).fetchone() is not None
         finally:
             conn.close()
+
+    def reconcile_provider_effects(self, *, plan_id=None, limit=128):
+        """Reconcile durable provider effects after crashes or lost acknowledgements.
+
+        This method never replays a provider. It classifies the persisted
+        provider job, seals already-complete effects as reconciled, and marks
+        missing/failed/in-flight effects for explicit operator reconciliation.
+        The workflow recovery API remains the only path that can promote a
+        verified observational result to a workflow outcome.
+        """
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1024:
+            raise ValueError("limit must be between 1 and 1024")
+        now = time.time()
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                query = (
+                    "SELECT e.job_id, e.effect_state, j.status AS job_status, "
+                    "j.error, t.plan_id, a.status AS attempt_status "
+                    "FROM engine_v2_execution_jobs e "
+                    "LEFT JOIN jobs j ON j.id=e.job_id "
+                    "LEFT JOIN task_attempts a ON a.id=e.job_id "
+                    "LEFT JOIN workflow_tasks t ON t.id=a.task_id "
+                    "WHERE e.recovery_state NOT IN ('reconciled', 'manual_reconciliation') "
+                )
+                args = []
+                if plan_id is not None:
+                    query += "AND t.plan_id=? "
+                    args.append(plan_id)
+                query += "ORDER BY e.marked_at, e.job_id LIMIT ?"
+                args.append(limit)
+                rows = c.execute(query, tuple(args)).fetchall()
+                result = []
+                recovery_candidates = []
+                for row in rows:
+                    if row["job_status"] == "finished":
+                        state, recovery = "completed", "recoverable"
+                    elif row["job_status"] == "failed":
+                        state, recovery = "outcome_unknown", "manual_reconciliation"
+                    elif row["job_status"] in ("running", "pending", "starting"):
+                        state, recovery = "in_flight", "in_flight"
+                    else:
+                        state, recovery = "outcome_unknown", "manual_reconciliation"
+                    c.execute(
+                        "UPDATE engine_v2_execution_jobs SET effect_state=?, "
+                        "effect_error=COALESCE(?, effect_error), recovery_state=?, "
+                        "last_reconciled_at=? WHERE job_id=?",
+                        (state, row["error"], recovery, now, row["job_id"]),
+                    )
+                    self._provider_effect_event(
+                        c, row["job_id"], state, "store.reconcile_provider_effects",
+                        {"job_status": row["job_status"], "recovery_state": recovery},
+                        at=now,
+                    )
+                    result.append({
+                        "provider_execution_id": row["job_id"],
+                        "plan_id": row["plan_id"],
+                        "job_status": row["job_status"],
+                        "attempt_status": row["attempt_status"],
+                        "effect_state": state,
+                        "recovery_state": recovery,
+                    })
+                    if (
+                        recovery == "recoverable"
+                        and row["attempt_status"] == "uncertain"
+                        and row["plan_id"]
+                    ):
+                        recovery_candidates.append((row["plan_id"], row["job_id"]))
+                c.execute("COMMIT")
+                # Promote only providers covered by the existing strict
+                # result-only recovery contract. Other effects remain visible
+                # as recoverable/manual and cannot be replayed or guessed.
+                for candidate_plan, candidate_attempt in recovery_candidates:
+                    try:
+                        recovered = self.recover_workflow_attempt_from_provider_job(
+                            candidate_plan, candidate_attempt,
+                        )
+                    except Exception as exc:
+                        recovered = {
+                            "automatic_recovery": False,
+                            "recovery_error": type(exc).__name__,
+                        }
+                    for item in result:
+                        if item["provider_execution_id"] == candidate_attempt:
+                            item["automatic_recovery"] = recovered.get(
+                                "task_status",
+                            ) in {"succeeded", "failed"}
+                            item["recovery_result"] = recovered
+                return result
+            except Exception:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                raise
+            finally:
+                c.close()
 
     def workflow_plan_for_execution_job(self, job_id: str) -> str | None:
         """Return the unique plan owning sealed evidence for an execution job.
@@ -1929,6 +2157,17 @@ class JobStore:
                     cur = c.execute(
                         "UPDATE jobs SET status='running', tool=?, target=?, started_at=? WHERE id=?",
                         (tool, target, now, job_id),
+                    )
+                if cur.rowcount == 1:
+                    c.execute(
+                        "UPDATE engine_v2_execution_jobs SET effect_state='running', "
+                        "effect_started_at=COALESCE(effect_started_at, ?), "
+                        "recovery_state='in_flight' WHERE job_id=?",
+                        (now, job_id),
+                    )
+                    self._provider_effect_event(
+                        c, job_id, "running", "store.set_started",
+                        {"tool": tool, "target": target}, at=now,
                     )
                 return cur.rowcount == 1
             finally:
@@ -2218,6 +2457,17 @@ class JobStore:
                     c.commit()
                     return False
 
+                c.execute(
+                    "UPDATE engine_v2_execution_jobs SET effect_state='completed', "
+                    "effect_finished_at=?, effect_error=NULL, recovery_state='pending' "
+                    "WHERE job_id=?",
+                    (finished_at, job_id),
+                )
+                self._provider_effect_event(
+                    c, job_id, "completed", "store.set_finished",
+                    {"exit_code": exit_code}, at=finished_at,
+                )
+
                 # Provider output sealing is a separate post-parse step.
                 # ToolRunner emits JobFinished before its findings events.
                 c.commit()
@@ -2340,6 +2590,12 @@ class JobStore:
                     "VALUES (?, ?, ?, 1, ?)",
                     (job_id, job_id, digest, time.time()),
                 )
+                c.execute(
+                    "UPDATE engine_v2_execution_jobs SET effect_state='completed_verified', "
+                    "effect_finished_at=COALESCE(effect_finished_at, ?), "
+                    "recovery_state='reconciled', last_reconciled_at=? WHERE job_id=?",
+                    (time.time(), time.time(), job_id),
+                )
                 c.commit()
                 return True
             except Exception:
@@ -2364,6 +2620,17 @@ class JobStore:
                     cur = c.execute(
                         "UPDATE jobs SET status='failed', error=?, finished_at=? WHERE id=?",
                         (error, time.time(), job_id),
+                    )
+                if cur.rowcount == 1:
+                    c.execute(
+                        "UPDATE engine_v2_execution_jobs SET effect_state='outcome_unknown', "
+                        "effect_finished_at=?, effect_error=?, recovery_state='manual_reconciliation' "
+                        "WHERE job_id=?",
+                        (time.time(), str(error or ""), job_id),
+                    )
+                    self._provider_effect_event(
+                        c, job_id, "outcome_unknown", "store.set_failed",
+                        {"error": str(error or "")},
                     )
                 return cur.rowcount == 1
             finally:
@@ -2433,25 +2700,94 @@ class JobStore:
 
     # ---- msf sessions ----
 
-    def upsert_session(self, session_id, host, session_type, info=None):
+    @staticmethod
+    def session_durable_identity(session_id, host, session_type, info=None, transport=None):
+        """Return a stable session identity independent of a transient adapter ID."""
+        details = info if isinstance(info, dict) else {}
+        transport = str(transport or details.get("transport") or "session").strip().lower()
+        host_key = str(host or "").strip().lower().rstrip(".")
+        stable_external = (
+            details.get("session_uuid") or details.get("uuid")
+            or details.get("session_guid") or details.get("connection_id")
+        )
+        # Metasploit numeric IDs are process/session-local. Prefer an adapter
+        # UUID, otherwise bind the identity to the transport/peer/type. The
+        # fallback remains stable across reconnects and deliberately does not
+        # claim that two simultaneous indistinguishable sessions are distinct.
+        # A provider-supplied UUID is strong. Without one, include the adapter
+        # session key instead of collapsing two concurrent sessions with the
+        # same peer/type into one durable row. The fallback is explicitly
+        # weak: it is stable for reconnects through the same adapter key, but
+        # cannot claim cross-adapter continuity without an external UUID.
+        identity_source = stable_external or (
+            f"adapter:{session_id}|{transport}|{host_key}|{session_type}"
+        )
+        digest = hashlib.sha256(str(identity_source).encode("utf-8")).hexdigest()
+        return f"whaxon-session:{transport}:{digest}"
+
+    @staticmethod
+    def session_identity_confidence(info=None):
+        details = info if isinstance(info, dict) else {}
+        return "strong" if any(
+            details.get(key) for key in ("session_uuid", "uuid", "session_guid", "connection_id")
+        ) else "weak"
+
+    def _record_session_event(self, c, session_id, durable_identity, from_state,
+                              to_state, reason, detail=None, now=None):
+        c.execute(
+            "INSERT INTO session_events "
+            "(session_id, durable_identity, from_state, to_state, reason, detail_json, at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (str(session_id), durable_identity, from_state, to_state, reason,
+             json.dumps(detail or {}, sort_keys=True, separators=(",", ":")),
+             time.time() if now is None else now),
+        )
+
+    def upsert_session(self, session_id, host, session_type, info=None, *, transport=None):
         import json as _json
         with self._lock:
             c = self._conn()
             try:
                 now = time.time()
+                details = info if isinstance(info, dict) else {}
+                durable_identity = self.session_durable_identity(
+                    session_id, host, session_type, details, transport,
+                )
+                identity_confidence = self.session_identity_confidence(details)
                 existing = c.execute(
-                    "SELECT id FROM sessions WHERE id=?", (session_id,)
+                    "SELECT id, status, durable_identity, generation FROM sessions WHERE id=?",
+                    (session_id,),
                 ).fetchone()
                 if existing:
+                    previous = existing["status"]
                     c.execute(
-                        "UPDATE sessions SET host=?, type=?, info_json=?, last_seen=?, status='open' WHERE id=?",
-                        (host, session_type, _json.dumps(info or {}), now, session_id),
+                        "UPDATE sessions SET host=?, type=?, info_json=?, last_seen=?, "
+                        "status='open', durable_identity=?, transport=?, "
+                        "identity_confidence=?, "
+                        "generation=generation+CASE WHEN status='closed' THEN 1 ELSE 0 END, "
+                        "reconnect_count=reconnect_count+CASE WHEN status='closed' THEN 1 ELSE 0 END, "
+                        "last_error=NULL, closed_at=NULL WHERE id=?",
+                        (host, session_type, _json.dumps(details), now,
+                         durable_identity, transport or details.get("transport"),
+                         identity_confidence, session_id),
                     )
+                    if previous != "open":
+                        self._record_session_event(
+                            c, session_id, durable_identity, previous, "open",
+                            "session_reconnected", {"generation_incremented": True}, now,
+                        )
                 else:
                     c.execute(
-                        "INSERT INTO sessions (id, host, type, info_json, opened_at, last_seen, status) "
-                        "VALUES (?, ?, ?, ?, ?, ?, 'open')",
-                        (session_id, host, session_type, _json.dumps(info or {}), now, now),
+                        "INSERT INTO sessions "
+                        "(id, host, type, info_json, opened_at, last_seen, status, "
+                        "durable_identity, transport, identity_confidence) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (session_id, host, session_type, _json.dumps(details), now, now,
+                         "open", durable_identity, transport or details.get("transport"),
+                         identity_confidence),
+                    )
+                    self._record_session_event(
+                        c, session_id, durable_identity, None, "open",
+                        "session_opened", {"generation": 1}, now,
                     )
             finally:
                 c.close()
@@ -2462,7 +2798,7 @@ class JobStore:
             c = self._conn()
             try:
                 cur = c.execute(
-                    "UPDATE sessions SET info_json=?, last_seen=? "
+                    "UPDATE sessions SET info_json=?, last_seen=?, last_error=NULL "
                     "WHERE id=? AND status='open'",
                     (json.dumps(info or {}), time.time(), str(session_id)),
                 )
@@ -2474,12 +2810,107 @@ class JobStore:
         with self._lock:
             c = self._conn()
             try:
-                c.execute(
-                    "UPDATE sessions SET status='closed', last_seen=? WHERE id=?",
-                    (time.time(), session_id),
-                )
+                now = time.time()
+                row = c.execute(
+                    "SELECT durable_identity, status FROM sessions WHERE id=?", (session_id,)
+                ).fetchone()
+                if row is not None:
+                    c.execute(
+                        "UPDATE sessions SET status='closed', last_seen=?, closed_at=? WHERE id=?",
+                        (now, now, session_id),
+                    )
+                    if row["status"] != "closed":
+                        self._record_session_event(
+                            c, session_id, row["durable_identity"], row["status"],
+                            "closed", "session_closed", {}, now,
+                        )
             finally:
                 c.close()
+
+    def transition_session(self, session_id, state, *, reason, error=None, detail=None):
+        """Persist a reconnect/cancellation/recovery state transition."""
+        allowed = {"open", "reconnecting", "cancel_requested", "closed", "failed"}
+        if state not in allowed:
+            raise ValueError(f"unsupported session state: {state}")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("session transition reason is required")
+        now = time.time()
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                row = c.execute(
+                    "SELECT durable_identity, status FROM sessions WHERE id=?", (session_id,)
+                ).fetchone()
+                if row is None:
+                    raise ValueError("unknown session")
+                c.execute(
+                    "UPDATE sessions SET status=?, last_error=?, last_seen=?, "
+                    "closed_at=CASE WHEN ?='closed' THEN ? ELSE closed_at END WHERE id=?",
+                    (state, error, now, state, now, session_id),
+                )
+                self._record_session_event(
+                    c, session_id, row["durable_identity"], row["status"], state,
+                    reason, detail, now,
+                )
+                c.execute("COMMIT")
+                return self.get_session(session_id)
+            except Exception:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                raise
+            finally:
+                c.close()
+
+    def reconnect_session(self, session_id, *, info=None, reason="session_reconnected"):
+        """Reopen an existing durable session without changing its identity."""
+        with self._lock:
+            c = self._conn()
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                row = c.execute(
+                    "SELECT durable_identity, status FROM sessions WHERE id=?", (session_id,)
+                ).fetchone()
+                if row is None:
+                    raise ValueError("unknown session")
+                now = time.time()
+                c.execute(
+                    "UPDATE sessions SET status='open', info_json=?, last_seen=?, "
+                    "reconnect_count=reconnect_count+1, generation=generation+1, "
+                    "last_error=NULL, closed_at=NULL WHERE id=?",
+                    (json.dumps(info or {}, sort_keys=True), now, session_id),
+                )
+                self._record_session_event(
+                    c, session_id, row["durable_identity"], row["status"], "open",
+                    reason, {"reconnect": True}, now,
+                )
+                c.execute("COMMIT")
+                return self.get_session(session_id)
+            except Exception:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                raise
+            finally:
+                c.close()
+
+    def request_session_cancellation(self, session_id, *, reason="operator_requested"):
+        return self.transition_session(
+            session_id, "cancel_requested", reason=reason,
+        )
+
+    def list_session_events(self, durable_identity, *, limit=100):
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be between 1 and 1000")
+        c = self._conn()
+        try:
+            rows = c.execute(
+                "SELECT id, session_id, durable_identity, from_state, to_state, reason, "
+                "detail_json, at FROM session_events WHERE durable_identity=? "
+                "ORDER BY id LIMIT ?", (durable_identity, limit),
+            ).fetchall()
+            return [{**dict(row), "detail": json.loads(row["detail_json"] or "{}")} for row in rows]
+        finally:
+            c.close()
 
     def get_session(self, session_id):
         """Return one persisted session, including its authorization context."""
@@ -2487,7 +2918,8 @@ class JobStore:
         c = self._conn()
         try:
             row = c.execute(
-                "SELECT id, host, type, info_json, opened_at, last_seen, status "
+                "SELECT id, host, type, info_json, opened_at, last_seen, status, "
+                "durable_identity, transport, generation, reconnect_count, identity_confidence, last_error, closed_at "
                 "FROM sessions WHERE id=?",
                 (str(session_id),),
             ).fetchone()
@@ -2501,6 +2933,11 @@ class JobStore:
                 "id": row["id"], "host": row["host"], "type": row["type"],
                 "info": info, "opened_at": row["opened_at"],
                 "last_seen": row["last_seen"], "status": row["status"],
+                "durable_identity": row["durable_identity"],
+                "transport": row["transport"], "generation": row["generation"],
+                "reconnect_count": row["reconnect_count"],
+                "identity_confidence": row["identity_confidence"],
+                "last_error": row["last_error"], "closed_at": row["closed_at"],
             }
         finally:
             c.close()
@@ -2511,12 +2948,14 @@ class JobStore:
         try:
             if include_closed:
                 rows = c.execute(
-                    "SELECT id, host, type, info_json, opened_at, last_seen, status "
+                    "SELECT id, host, type, info_json, opened_at, last_seen, status, "
+                    "durable_identity, transport, generation, reconnect_count, identity_confidence, last_error, closed_at "
                     "FROM sessions ORDER BY opened_at DESC"
                 ).fetchall()
             else:
                 rows = c.execute(
-                    "SELECT id, host, type, info_json, opened_at, last_seen, status "
+                    "SELECT id, host, type, info_json, opened_at, last_seen, status, "
+                    "durable_identity, transport, generation, reconnect_count, identity_confidence, last_error, closed_at "
                     "FROM sessions WHERE status='open' ORDER BY opened_at DESC"
                 ).fetchall()
             out = []
@@ -2529,6 +2968,11 @@ class JobStore:
                     "id": r["id"], "host": r["host"], "type": r["type"],
                     "info": info, "opened_at": r["opened_at"],
                     "last_seen": r["last_seen"], "status": r["status"],
+                    "durable_identity": r["durable_identity"],
+                    "transport": r["transport"], "generation": r["generation"],
+                    "reconnect_count": r["reconnect_count"],
+                    "identity_confidence": r["identity_confidence"],
+                    "last_error": r["last_error"], "closed_at": r["closed_at"],
                 })
             return out
         finally:
@@ -4119,11 +4563,31 @@ class JobStore:
                         (now, error, row["id"]),
                     )
                     c.execute(
+                        "UPDATE engine_v2_execution_jobs SET effect_state='outcome_unknown', "
+                        "effect_error=?, recovery_state='manual_reconciliation', "
+                        "last_reconciled_at=? WHERE job_id=?",
+                        (error, now, row["id"]),
+                    )
+                    self._provider_effect_event(
+                        c, row["id"], "outcome_unknown", "store.reconcile_workflow_attempts",
+                        {"reason": "stale_worker_lease"}, at=now,
+                    )
+                    c.execute(
                         "UPDATE workflow_tasks SET status='uncertain', error=?, "
                         "active_attempt_id=NULL, updated_at=? "
                         "WHERE id=? AND status='running' "
                         "AND (active_attempt_id=? OR active_attempt_id IS NULL)",
                         (error, now, row["task_id"], row["id"]),
+                    )
+                    c.execute(
+                        "UPDATE engine_v2_execution_jobs SET effect_state='outcome_unknown', "
+                        "effect_error=?, recovery_state='manual_reconciliation', "
+                        "last_reconciled_at=? WHERE job_id=?",
+                        (error, now, row["id"]),
+                    )
+                    self._provider_effect_event(
+                        c, row["id"], "outcome_unknown", "store.reconcile_workflow_plan",
+                        {"reason": "expired_lease"}, at=now,
                     )
                     plan_row = c.execute(
                         "SELECT plan_id FROM workflow_tasks WHERE id=?", (row["task_id"],)
@@ -4655,6 +5119,21 @@ class JobStore:
                     (attempt_id, attempt_id, evidence_digest, now),
                 )
                 c.execute(
+                    "UPDATE engine_v2_execution_jobs SET effect_state=?, "
+                    "recovery_state='reconciled', last_reconciled_at=? WHERE job_id=?",
+                    (
+                        "completed_verified" if recovered_status == "succeeded"
+                        else "completed_with_nonzero_exit", now, attempt_id,
+                    ),
+                )
+                self._provider_effect_event(
+                    c, attempt_id,
+                    "completed_verified" if recovered_status == "succeeded"
+                    else "completed_with_nonzero_exit",
+                    "store.recover_workflow_attempt_from_provider_job",
+                    {"plan_id": plan_id, "automatic_replay": False}, at=now,
+                )
+                c.execute(
                     "INSERT INTO workflow_events "
                     "(plan_id,task_ref,attempt_id,event_type,detail_json,at) "
                     "VALUES (?,?,?,'workflow_attempt_recovered',?,?)",
@@ -4782,6 +5261,26 @@ class JobStore:
                     )
                     if cursor.rowcount != 1:
                         raise ValueError("workflow task changed during reconciliation")
+                c.execute(
+                    "UPDATE engine_v2_execution_jobs SET recovery_state=?, "
+                    "effect_state=?, last_reconciled_at=? WHERE job_id=?",
+                    (
+                        "reconciled" if disposition != "unresolved" else "manual_reconciliation",
+                        "no_effect_verified" if disposition == "no_effect_verified"
+                        else "effect_observed" if disposition == "effect_observed"
+                        else "outcome_unknown",
+                        now, attempt_id,
+                    ),
+                )
+                self._provider_effect_event(
+                    c, attempt_id,
+                    "no_effect_verified" if disposition == "no_effect_verified"
+                    else "effect_observed" if disposition == "effect_observed"
+                    else "outcome_unknown",
+                    "store.record_workflow_attempt_reconciliation",
+                    {"plan_id": plan_id, "disposition": disposition,
+                     "automatic_replay": False}, at=now,
+                )
                 c.execute(
                     "INSERT INTO workflow_events "
                     "(plan_id,task_ref,attempt_id,event_type,detail_json,at) "

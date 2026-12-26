@@ -519,7 +519,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v7.1.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -583,13 +583,11 @@ jobs:
           set +e
           python -m pytest tests/test_engine_v2_g02_*.py tests/test_engine_v2_provider_proxy_isolation.py -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-focused-junit.xml
           focused_status=$?
-          python -m pytest tests/ -k "not chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-full-junit.xml --cov --cov-report=term-missing --cov-report=xml:g02-coverage.xml --cov-report=json:g02-coverage.json
+          python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-full-junit.xml --cov --cov-report=term-missing --cov-report=xml:g02-coverage.xml --cov-report=json:g02-coverage.json
           full_status=$?
-          python -m pytest tests/ -k "chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
-          browser_status=$?
           echo "focused_exit=$focused_status" >> "$GITHUB_OUTPUT"
           echo "full_exit=$full_status" >> "$GITHUB_OUTPUT"
-          if [ "$focused_status" -ne 0 ] || [ "$full_status" -ne 0 ] || [ "$browser_status" -ne 0 ]; then
+          if [ "$focused_status" -ne 0 ] || [ "$full_status" -ne 0 ]; then
             exit 1
           fi
 
@@ -597,9 +595,7 @@ jobs:
         if: matrix.python-version != '3.11'
         env:
           WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-test-vault.key
-        run: |
-          python -m pytest tests/ -k "not chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
-          python -m pytest tests/ -k "chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
+        run: python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
 
       - name: Write machine-readable G02 verification summary
         if: always() && matrix.python-version == '3.11'
@@ -850,7 +846,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v7.1.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Build and install wheel
@@ -890,7 +886,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Build the candidate wheel
@@ -946,7 +942,7 @@ jobs:
         extra: [tui, gui, web, metasploit, dev]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Build wheel and install one optional extra in a fresh non-admin venv
@@ -1042,7 +1038,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Build and install WHAXON web wheel
@@ -1143,7 +1139,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install patched Docker Engine with 32-bit socket compatibility
@@ -1289,7 +1285,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Build and install packaged WHAXON runtime for worker probe
@@ -1385,7 +1381,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
       - name: Provision sensitive vault key
@@ -1418,7 +1414,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
       - name: Install test dependencies
@@ -1442,14 +1438,22 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
+      - name: Provision sensitive vault key
+        run: |
+          set -eu
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-batch4-vault.key"
+          chmod 0400 "$RUNNER_TEMP/whaxon-batch4-vault.key"
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
       - name: Qualify provider parity and bounded network contracts
+        env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-batch4-vault.key
         run: |
           python -m pytest -q \
             tests/test_nemesis_upstream_parity.py \
@@ -1469,16 +1473,24 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
+      - name: Provision sensitive vault key
+        run: |
+          set -eu
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-batch5-vault.key"
+          chmod 0400 "$RUNNER_TEMP/whaxon-batch5-vault.key"
       - name: Install Playwright Chromium
         run: python -m playwright install --with-deps chromium
       - name: Qualify UI-03 lifecycle and no-legacy-dispatch contract
+        env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-batch5-vault.key
         run: |
           python -m pytest -q \
             tests/test_batch5_slice_c_ui03_acceptance_inventory.py \
@@ -1497,7 +1509,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
       - name: Install test dependencies
@@ -1528,14 +1540,22 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
+      - name: Provision sensitive vault key
+        run: |
+          set -eu
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-batch7-vault.key"
+          chmod 0400 "$RUNNER_TEMP/whaxon-batch7-vault.key"
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[web,dev]" pytest-timeout==2.4.0
       - name: Run bounded ingestion security regression suite
+        env:
+          WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-batch7-vault.key
         run: |
           python -m pytest -q \
             tests/test_bounty_ingest.py \
@@ -1557,7 +1577,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
       - name: Install test dependencies
@@ -1587,7 +1607,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
       - name: Install test dependencies
@@ -1620,7 +1640,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca3e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
       - name: Install test dependencies

@@ -73,11 +73,13 @@ class RulesProvider(Provider):
         return {"feasible": True, "reason": "",
                 "extracted": {"target": target, "intent": "assess"}}
 
-    def plan_step(self, goal, history, catalog, scope_summary, step, max_steps, phase="recon", prior_runs=None):
+    def plan_step(self, goal, history, catalog, scope_summary, step, max_steps,
+                  phase="recon", prior_runs=None, planner_context=None):
         catalog_ids = {t.get("id") for t in catalog}
         target = extract_target(goal) or ""
 
-        if step == 1:
+        completed = set((planner_context or {}).get("completed_capabilities") or [])
+        if step == 1 and "tool.nmap" not in completed:
             if "nmap" not in catalog_ids:
                 return Action.ask_human(
                     rationale="nmap not in catalog; cannot perform discovery",
@@ -87,7 +89,7 @@ class RulesProvider(Provider):
             # the bare host and the port in -p.
             host = target.rsplit(":", 1)[0] if port else target
             nmap_extra = f"-p {port}" if port else "-p 1-10000"
-            return Action.run_tool("nmap", host,
+            return Action.propose_tool("nmap", host,
                 extra_args=nmap_extra,
                 rationale=f"initial discovery ({nmap_extra})",
                 confidence=_confidence(0.9, "nmap", prior_runs),
@@ -110,7 +112,7 @@ class RulesProvider(Provider):
                     ai_source=self.name,
                     proposed_phase="enumeration")
             if web_ports and "nikto" in catalog_ids:
-                return Action.run_tool("nikto", target,
+                return Action.propose_tool("nikto", target,
                     rationale=f"web ports open {sorted(web_ports)}; running nikto",
                     confidence=_confidence(0.8, "nikto", prior_runs),
                     ai_source=self.name)
@@ -125,8 +127,8 @@ class RulesProvider(Provider):
                 r.get("action", {}).get("tool_id") == "gobuster" and r.get("ok")
                 for r in (history or [])
             )
-            if not ran_gobuster and "gobuster" in catalog_ids:
-                return Action.run_tool(
+            if not ran_gobuster and "tool.gobuster" not in completed and "gobuster" in catalog_ids:
+                return Action.propose_tool(
                     "gobuster", target,
                     rationale="enumeration phase; directory discovery",
                     confidence=_confidence(0.8, "gobuster", prior_runs),
@@ -144,8 +146,8 @@ class RulesProvider(Provider):
                 r.get("action", {}).get("tool_id") == "nuclei" and r.get("ok")
                 for r in (history or [])
             )
-            if not ran_nuclei and "nuclei" in catalog_ids:
-                return Action.run_tool(
+            if not ran_nuclei and "tool.nuclei" not in completed and "nuclei" in catalog_ids:
+                return Action.propose_tool(
                     "nuclei", target,
                     rationale="vulnerability phase; running nuclei",
                     confidence=_confidence(0.8, "nuclei", prior_runs),
@@ -161,8 +163,8 @@ class RulesProvider(Provider):
                 r.get("action", {}).get("tool_id") == "hydra" and r.get("ok")
                 for r in (history or [])
             )
-            if not ran_hydra and "hydra" in catalog_ids:
-                return Action.run_tool(
+            if not ran_hydra and "tool.hydra" not in completed and "hydra" in catalog_ids:
+                return Action.propose_tool(
                     "hydra", target,
                     rationale="initial-access phase; credential attack",
                     confidence=_confidence(0.6, "hydra", prior_runs),
@@ -178,7 +180,7 @@ class RulesProvider(Provider):
         # session-scoped tool against that session.
         session_id = _find_session_id(history)
         if session_id and phase in ("post-access", "lateral") and "msf_sysinfo" in catalog_ids:
-            return Action.run_in_session(
+            return Action.propose_session_tool(
                     "msf_sysinfo", session_id,
                     rationale=f"enumerate session {session_id}",
                     confidence=_confidence(0.8, "msf_sysinfo", prior_runs),

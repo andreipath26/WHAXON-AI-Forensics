@@ -2,10 +2,7 @@
 from __future__ import annotations
 
 import json
-import random
 import re
-import time
-from collections.abc import Callable
 from typing import Any
 
 from ..actions import Action
@@ -18,36 +15,6 @@ _JSON_OBJ = re.compile(r"\{.*\}", re.DOTALL)
 
 _HISTORY_KEEP = 5
 _TRUNCATE_CHARS = 120
-_OVERLOAD_STATUS_CODES = frozenset({429, 502, 503, 504, 529})
-_OVERLOAD_RE = re.compile(
-    r"\b(429|502|503|504|529|rate[_ -]?limit|too many requests|overloaded|"
-    r"service unavailable|temporarily unavailable|capacity)\b",
-    re.IGNORECASE,
-)
-
-
-def _classify_backend_error(exc: Exception) -> tuple[bool, float | None, str]:
-    """Return (is_retryable_overload, retry_after_seconds, category)."""
-    if isinstance(exc, TimeoutError):
-        return True, None, "timeout"
-    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-    retry_after_raw = getattr(exc, "retry_after", None)
-    retry_after: float | None = None
-    if retry_after_raw is not None:
-        try:
-            parsed = float(retry_after_raw)
-            if parsed >= 0:
-                retry_after = parsed
-        except (TypeError, ValueError):
-            retry_after = None
-    if isinstance(status, int) and status in _OVERLOAD_STATUS_CODES:
-        return True, retry_after, f"http_{status}"
-    if getattr(exc, "retryable", False):
-        return True, retry_after, "retryable_backend_error"
-    msg = str(exc)
-    if _OVERLOAD_RE.search(msg):
-        return True, retry_after, "overload_message"
-    return False, None, "non_retryable"
 
 
 def _slim_catalog(catalog: list[dict]) -> list[dict]:
@@ -113,33 +80,13 @@ class LLMProvider(Provider):
         return {"tokens_in": self._tokens_in,
                 "tokens_out": self._tokens_out}
 
-    def __init__(
-        self,
-        backend: LLMBackend,
-        max_retries: int = 2,
-        *,
-        base_backoff_seconds: float = 0.5,
-        max_backoff_seconds: float = 16.0,
-        sleep_fn: Callable[[float], None] = time.sleep,
-    ) -> None:
+    def __init__(self, backend: LLMBackend, max_retries: int = 2) -> None:
         self.backend = backend
         self.max_retries = max_retries
-        self.base_backoff_seconds = max(0.0, float(base_backoff_seconds))
-        self.max_backoff_seconds = max(self.base_backoff_seconds, float(max_backoff_seconds))
-        self._sleep = sleep_fn
         self.name = backend.name
         self._system = planner_v1()
         self._tokens_in = 0
         self._tokens_out = 0
-        self.overload_retries_used = 0
-
-    def _compute_backoff(self, attempt: int, retry_after: float | None) -> float:
-        exp = min(self.max_backoff_seconds, self.base_backoff_seconds * (2 ** attempt))
-        jitter = random.uniform(0.0, min(0.5, exp * 0.25)) if exp > 0 else 0.0
-        delay = exp + jitter
-        if retry_after is not None:
-            delay = max(delay, min(self.max_backoff_seconds, retry_after))
-        return min(self.max_backoff_seconds, delay)
 
     def audit_prompt(self, goal: str, authorization_context=None) -> dict[str, Any]:
         if (
@@ -160,7 +107,8 @@ class LLMProvider(Provider):
 
     def plan_step(self, goal, history, catalog, scope_summary, step,
                   max_steps, phase="recon", prior_runs=None,
-                  authorization_context=None, workflow_task=None):
+                  authorization_context=None, workflow_task=None,
+                  planner_context=None):
         if authorization_context is None and workflow_task is not None:
             authorization_context = getattr(
                 workflow_task, "_provider_authorization_context", None,
@@ -174,6 +122,7 @@ class LLMProvider(Provider):
             "MAX_STEPS": max_steps,
             "PHASE": phase,
             "PRIOR_RUNS": prior_runs or {},
+            "PLANNER_CONTEXT": planner_context or {},
             "PHASE_RULES": (
                 "To propose moving to a new kill-chain phase, emit an "
                 "ask_human Action with proposed_phase set to one of: "
@@ -195,25 +144,15 @@ class LLMProvider(Provider):
                 ai_source=self.name,
             )
         last_err = ""
-        overload_attempt = 0
         for _attempt in range(self.max_retries + 1):
             try:
                 if authorization_context is None:
                     raw = self.backend.chat(messages)
                 else:
                     raw = self.backend.chat(messages, authorization_context=authorization_context)
-            except (BackendError, TimeoutError) as e:
-                retryable, retry_after, category = _classify_backend_error(e)
-                if retryable and _attempt < self.max_retries:
-                    delay = self._compute_backoff(overload_attempt, retry_after)
-                    overload_attempt += 1
-                    self.overload_retries_used += 1
-                    if delay > 0:
-                        self._sleep(delay)
-                    last_err = f"{category}: {e}"
-                    continue
+            except BackendError as e:
                 return Action.ask_human(
-                    rationale=f"LLM backend error ({category}): {e}",
+                    rationale="LLM backend error: %s" % (e,),
                     ai_source=self.name)
             except Exception as e:
                 return Action.ask_human(
@@ -269,25 +208,41 @@ class LLMProvider(Provider):
                                     ai_source=self.name)
         if kind == "run_tool":
             tool_id = obj.get("tool_id")
+            capability_id = obj.get("capability_id")
+            inputs = obj.get("inputs") or {}
             target = obj.get("target")
             extra = obj.get("extra_args") or ""
-            if not isinstance(tool_id, str) or not tool_id.strip():
+            if (not isinstance(tool_id, str) or not tool_id.strip()) and not isinstance(capability_id, str):
                 return Action.ask_human(
-                    rationale="model produced run_tool without tool_id",
+                    rationale="model produced a typed action without tool_id or capability_id",
                     ai_source=self.name)
-            if not isinstance(target, str) or not target.strip():
+            session_id = obj.get("session_id")
+            if not isinstance(target, str):
+                target = ""
+            if not target.strip() and not isinstance(session_id, str):
                 return Action.ask_human(
-                    rationale="model produced run_tool without target",
+                    rationale="model produced an action without target or session_id",
                     ai_source=self.name)
             if not isinstance(extra, str):
                 extra = ""
+            if capability_id is not None and (
+                not isinstance(capability_id, str) or not capability_id.strip()
+                or not isinstance(inputs, dict)
+            ):
+                return Action.ask_human(
+                    rationale="model produced an invalid typed capability proposal",
+                    ai_source=self.name)
             if "{" in extra or "}" in extra:
                 extra = ""
-            return Action.run_tool(tool_id.strip(), target.strip(),
+            action = Action.run_tool((tool_id or "").strip(), target.strip(),
                                    extra_args=extra.strip()[:200],
                                    rationale=rationale,
                                    confidence=confidence,
                                    ai_source=self.name)
+            return Action(
+                **{**action.to_dict(), "capability_id": capability_id,
+                   "inputs": inputs, "session_id": session_id},
+            )
         return Action.ask_human(
             rationale="model produced unknown kind %r" % (kind,),
             ai_source=self.name)

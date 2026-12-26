@@ -92,11 +92,11 @@ class ImpacketAdapter(Adapter):
         else:
             subtool = ""
 
-        if subtool == "secretsdump":
+        if subtool in {"secretsdump", "tool.impacket", "session.smb.secretsdump"}:
             return _parse_secretsdump(out)
-        if subtool == "smbclient":
+        if subtool in {"smbclient", "smb_shares", "session.smb.shares"}:
             return _parse_smbclient(out)
-        if subtool == "wmiexec":
+        if subtool in {"wmiexec", "wmi_exec", "session.wmi.command"}:
             return _parse_wmiexec(out)
 
         # Fallback: content autodetect (keeps behaviour when ctx is empty).

@@ -2879,6 +2879,8 @@ class Core:
             while self.store.reconcile_workflow_attempts(stale_after_s=60.0):
                 pass
             self.archive_journal.recover_interrupted()
+            # Classify provider effects left behind by a crash; never replay effects.
+            self.store.reconcile_provider_effects()
         except Exception as exc:
             # Recovery is part of the durable execution boundary. Starting
             # after silently skipping it can strand claims or report false

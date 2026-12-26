@@ -21,11 +21,12 @@ EXPECTED_CATALOG_TRANSPORTS = {
     "commix": "cli",
     "ffuf": "cli",
     "wpscan": "cli",
-    "wapiti": "cli",
-    "wapiti_getcookie": "cli",
+
     "impacket": "cli",
     "theharvester": "cli",
     "dnsrecon": "cli",
+    "wapiti": "cli",
+    "wapiti_getcookie": "cli",
     "msf_sysinfo": "msf_session",
     "msf_getuid": "msf_session",
     "msf_hashdump": "msf_session",
@@ -88,16 +89,11 @@ EXPECTED_V2_SEMANTIC_OPERATIONS = {
 # entry explicit; neither is a legacy CLI/web caller.
 EXPECTED_RUNNER_CALLS = Counter(
     {
-        ("ai/executor.py", "_validate_and_run", "run_tool"): 1,
-        ("ai/executor.py", "_validate_and_run", "run_in_session"): 1,
+        ("ai/actions.py", "propose_tool", "run_tool"): 1,
+        ("ai/actions.py", "propose_session_tool", "run_in_session"): 1,
         ("ai/providers/llm.py", "_to_action", "run_tool"): 1,
-        ("ai/providers/rules.py", "plan_step", "run_tool"): 5,
-        ("ai/providers/rules.py", "plan_step", "run_in_session"): 1,
-        ("core/ai_bridge.py", "_run_tool", "run_tool"): 1,
-        ("core/ai_bridge.py", "build_executor._run_in_session", "run_in_session"): 1,
         ("core/providers.py", "dispatch", "run_tool"): 1,
         ("core/session_v2.py", "dispatch", "run_in_session"): 1,
-        ("interfaces/gui/main_window.py", "_run_tool", "run_tool"): 2,
     }
 )
 
@@ -106,7 +102,6 @@ EXPECTED_RUNNER_CALLS = Counter(
 EXPECTED_SERVICE_CALLS = Counter(
     {
         ("core/runner.py", "_run_msf_session", "client.session_exec"): 1,
-        ("core/session_v2.py", "dispatch", "self.msf.session_exec"): 1,
         ("adapters/msf.py", "run_module", "self._client.execute"): 2,
         ("core/validator.py", "revalidate", "self.validate"): 1,
         ("core/providers.py", "_finding_verification_process", "validator.validate"): 1,
@@ -302,7 +297,9 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('POST', '/api/msf/sessions/<session_id>/exec'): 'msf_session_exec',
     ('POST', '/api/msf/sessions/<session_id>/portfwd'): 'pf_add',
     ('POST', '/api/retest/<job_id>/<int:seq>'): 'api_retest',
-    ('POST', '/api/run'): 'run_tool',
+    ('GET', '/api/v2/provider-effects/reconciliation'): 'provider_effects_v2_reconciliation',
+    ('GET', '/api/v2/verification/<job_id>/<int:seq>'): 'api_v2_verification_eligibility',
+    ('POST', '/api/run'): 'retired_run_tool_endpoint',
     ('POST', '/api/scope'): 'save_scope',
     ('POST', '/api/scope/check'): 'check_scope',
     ('POST', '/api/scope/override'): 'log_override',

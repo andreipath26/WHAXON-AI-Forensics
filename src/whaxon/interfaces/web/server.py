@@ -109,11 +109,6 @@ def _request_actor() -> str:
     return auth.username if auth and auth.username else "authenticated-operator"
 
 
-def _legacy_msf_execution_enabled() -> bool:
-    """Legacy Metasploit command dispatch is retired in every configuration."""
-    return False
-
-
 def _workflow_lifecycle_error_status(exc: Exception) -> int:
     """Map missing lifecycle identities to 404 without hiding bad requests."""
     message = str(exc).lower()
@@ -224,30 +219,6 @@ class AsyncRunner:
             coro_factory()
         except Exception:
             traceback.print_exc()
-
-
-_RUN_LOOPS: dict[str, asyncio.AbstractEventLoop] = {}
-_PROCS_LOCK = threading.Lock()
-
-
-def _cancel_job_blocking(core: Core, job_id: str) -> bool:
-    """Cancel through the job's owning event loop to clean up its process tree."""
-    import asyncio
-
-    with _PROCS_LOCK:
-        loop = _RUN_LOOPS.get(job_id)
-    proc = core.runner._procs.get(job_id)
-    if loop is None or proc is None:
-        return False
-    if not getattr(loop, "is_running", lambda: False)():
-        return False
-    future = asyncio.run_coroutine_threadsafe(core.runner.cancel(job_id), loop)
-    try:
-        future.result(timeout=5)
-        return True
-    except Exception:
-        return False
-
 
 
 import base64 as _b64
@@ -481,9 +452,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     # Bounded supervised bounty campaigns are isolated in their own adapter;
     # they record lifecycle state only and never dispatch external actions.
     from whaxon.interfaces.web.bounty_campaign_api import register_bounty_campaign_routes
-    from whaxon.interfaces.web.v2_services_api import register_v2_services_routes
     register_bounty_campaign_routes(app, core)
-    register_v2_services_routes(app, core)
 
     @app.before_request
     def _auth_gate():
@@ -544,31 +513,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         if not _check_auth(request.headers.get("Authorization")):
             _record_auth_failure(request.remote_addr)
             return _unauthorized()
-
-    @app.after_request
-    def _security_headers(response):
-        """Attach baseline HTTP security headers (A086) without overriding explicit route headers."""
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        response.headers.setdefault(
-            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
-        )
-        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
-        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src 'self' data: https://fonts.gstatic.com; "
-            "img-src 'self' data:; "
-            "connect-src 'self'; "
-            "frame-ancestors 'none'; "
-            "base-uri 'self'; "
-            "form-action 'self'",
-        )
-        return response
 
     @app.errorhandler(413)
     def upload_too_large(_error):
@@ -759,6 +703,8 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         from whaxon.core.workflow_proposals import (
             propose_capability_workflow_plan,
             propose_finding_verification_plan,
+            propose_impacket_workflow_plan,
+            propose_msf_rpc_plan,
             propose_tool_workflow_plan,
         )
 
@@ -822,6 +768,25 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "finding_seq": finding_request.finding_seq,
                 "mode": finding_request.mode,
             }
+        elif kind == "msf":
+            required = ("mission_id", "id", "target", "capability_id")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "msf proposal requires mission_id, id, target and capability_id",
+                }), 400
+            inputs = payload.get("inputs", {})
+            if not isinstance(inputs, dict):
+                return jsonify({"error": "inputs must be a JSON object"}), 400
+            if set(payload) - {"kind", "save", *required, "inputs"}:
+                return jsonify({"error": "unexpected msf property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_msf_rpc_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "capability_id": payload["capability_id"],
+                "inputs": inputs,
+            }
         elif kind == "capability":
             required = ("mission_id", "id", "target", "capability_id")
             if any(not isinstance(payload.get(key), str) or not payload[key].strip()
@@ -879,6 +844,23 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "port": port, "rpc_port_min": rpc_port_min,
                 "rpc_port_max": rpc_port_max,
             }
+        elif kind == "impacket":
+            required = ("mission_id", "id", "target", "operation")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({"error": "impacket requires mission_id, id, target and operation"}), 400
+            inputs = payload.get("inputs", {})
+            if not isinstance(inputs, dict):
+                return jsonify({"error": "inputs must be a JSON object"}), 400
+            if set(payload) - {"kind", "save", *required, "inputs"}:
+                return jsonify({"error": "unexpected impacket property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_impacket_workflow_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "operation": payload["operation"],
+                "inputs": inputs,
+            }
         elif kind == "nemesis":
             required = ("mission_id", "id", "target", "protocol")
             if any(not isinstance(payload.get(key), str) or not payload[key].strip()
@@ -902,7 +884,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             }
         else:
             return jsonify({
-                "error": "kind must be tool, verification, capability, session_command or nemesis",
+                "error": "kind must be tool, verification, msf, capability, session_command, impacket or nemesis",
             }), 400
 
         try:
@@ -1904,6 +1886,27 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 404
 
+    @app.get("/api/v2/provider-effects/reconciliation")
+    def provider_effects_v2_reconciliation():
+        """Read the complete provider-effect ledger; never dispatch or replay."""
+        raw_limit = request.args.get("limit", "128")
+        if len(raw_limit) > 4 or not raw_limit.isascii() or not raw_limit.isdecimal():
+            return jsonify({"error": "limit must be an integer between 1 and 1024"}), 400
+        limit = int(raw_limit)
+        if not 1 <= limit <= 1024:
+            return jsonify({"error": "limit must be an integer between 1 and 1024"}), 400
+        plan_id = request.args.get("plan_id") or None
+        include_resolved = request.args.get("include_resolved", "false").lower() == "true"
+        try:
+            return jsonify({
+                "automatic_replay": False,
+                "items": core.provider_effect_reconciliation(
+                    plan_id=plan_id, include_resolved=include_resolved, limit=limit,
+                ),
+            })
+        except (ValueError, TypeError) as exc:
+            return jsonify({"error": str(exc)}), 400
+
     @app.get("/api/tools")
     def list_tools():
         import shutil
@@ -1944,7 +1947,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.post("/api/run")
     @limiter.limit("30 per minute")
-    def run_tool():
+    def retired_run_tool_endpoint():
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return {"error": "request body must be a JSON object"}, 400
@@ -2361,9 +2364,9 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         stored_host = stored.get("host")
         if not stored_host or str(stored_host).strip() in {"", "?"}:
             return {"error": "persisted session host is unknown; refusing to act"}, 403
-        from whaxon.core.runner import ToolRunner
-        live_identity = ToolRunner._canonical_session_host(host)
-        stored_identity = ToolRunner._canonical_session_host(stored_host)
+        from whaxon.core.session_v2 import _canonical_host
+        live_identity = _canonical_host(host)
+        stored_identity = _canonical_host(stored_host)
         if not live_identity or live_identity != stored_identity:
             return {
                 "error": "Metasploit session identity changed since it was persisted; refusing to act",
@@ -2392,6 +2395,30 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "matched_rule": getattr(match, "matched_rule", None),
             }, 403
         return None
+
+    def _propose_msf_network(capability_id: str, target: str, inputs: dict):
+        """Create an unapproved typed MSF plan; never dispatch from Flask."""
+        import uuid
+
+        from whaxon.core.workflow import WorkflowPlan
+        from whaxon.core.workflow_proposals import propose_msf_network_plan
+
+        suffix = uuid.uuid4().hex[:16]
+        mission_id = f"msf-network-{suffix}"
+        plan_id = f"msf-network-plan-{suffix}"
+        core.create_mission(mission_id, f"MSF Engine V2 operation: {capability_id}",
+                            metadata={"interface": "web", "capability_id": capability_id})
+        proposal = propose_msf_network_plan(
+            core, mission_id=mission_id, plan_id=plan_id,
+            capability_id=capability_id, target=target, inputs=inputs,
+        )
+        if proposal.get("status") != "proposed":
+            return jsonify(proposal), 409
+        core.save_workflow_plan(plan_id, WorkflowPlan.from_dict(proposal["plan"]))
+        return jsonify({**proposal,
+                        "approval_url": f"/api/v2/workflows/{plan_id}/approvals",
+                        "run_url": f"/api/v2/workflows/{plan_id}/run",
+                        "plan_url": f"/api/v2/workflows/{plan_id}"}), 202
 
     @app.get("/api/msf/status")
     def msf_status():
@@ -2990,6 +3017,50 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         rows = registry.core.store.list_coverage(job_id)
         return jsonify({"job_id": job_id, "gaps": rows, "count": len(rows)})
 
+    @app.get("/api/v2/verification/<job_id>/<int:seq>")
+    def api_v2_verification_eligibility(job_id: str, seq: int):
+        """Return typed verify/retest eligibility without dispatching anything."""
+        from whaxon.core.providers import FindingVerificationProvider
+
+        job = registry.core.store.get(job_id)
+        findings = registry.core.store.get_findings(job_id) or []
+        finding = next((row for row in findings if row.get("seq") == seq), None)
+        if job is None or finding is None:
+            return {"error": "job or finding not found"}, 404
+        try:
+            is_v2 = registry.core.store.is_engine_v2_execution_job(job_id)
+            sealed = registry.core.store.has_valid_workflow_evidence_seal(job_id)
+        except Exception:
+            is_v2 = False
+            sealed = False
+        status = str(finding.get("verification_status") or "candidate").lower()
+        mode = "retest" if status == "verified" else "verify"
+        capability_id = FindingVerificationProvider.capability_for_finding(
+            mode, finding.get("kind", "")
+        )
+        eligible = bool(is_v2 and sealed and capability_id)
+        reason = None
+        if not is_v2:
+            reason = "source job is not Engine V2-owned"
+        elif not sealed:
+            reason = "source job has no valid evidence seal"
+        elif capability_id is None:
+            reason = "finding kind has no bounded V2 verifier"
+        elif mode == "retest" and finding.get("verified_by") != "engine-v2":
+            eligible = False
+            reason = "retest requires a prior Engine V2 verification result"
+        return jsonify({
+            "job_id": job_id,
+            "finding_seq": seq,
+            "mode": mode,
+            "capability_id": capability_id,
+            "engine_v2": is_v2,
+            "evidence_sealed": sealed,
+            "eligible": eligible,
+            "reason": reason,
+            "workflow": "/api/v2/workflow-proposals",
+        })
+
     @app.post("/api/approvals/<job_id>/<int:seq>/resolve")
     def api_approval_resolve(job_id: str, seq: int):
         """Retire the legacy human-resolution mutation surface.
@@ -3157,33 +3228,16 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.get("/api/msf/sessions/<session_id>/portfwd")
     def pf_list(session_id: str):
-        if not _legacy_msf_execution_enabled():
-            return {
-                "error": "Legacy Metasploit session inspection is disabled.",
-                "legacy_execution_enabled": False,
-                "approval_granted": False,
-                "execution_submitted": False,
-            }, 410
-        from whaxon.core import portfwd as _pf
         session_error = _msf_session_scope_error(session_id)
         if session_error:
             return session_error
-        try:
-            live = _pf.list_live(registry.core.msf, session_id)
-        except Exception as e:
-            return jsonify({"session_id": session_id, "error": str(e), "live": []})
-        return jsonify({"session_id": session_id, "live": live})
+        target = registry.core.store.get_session(session_id)["host"]
+        return _propose_msf_network(
+            "session.msf.portfwd.list", str(target), {"session_id": str(session_id)},
+        )
 
     @app.post("/api/msf/sessions/<session_id>/portfwd")
     def pf_add(session_id: str):
-        if not _legacy_msf_execution_enabled():
-            return {
-                "error": "Legacy Metasploit port-forward creation is disabled.",
-                "legacy_execution_enabled": False,
-                "approval_granted": False,
-                "execution_submitted": False,
-            }, 410
-        from whaxon.core import portfwd as _pf
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return {"error": "request body must be a JSON object"}, 400
@@ -3217,40 +3271,15 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             reason = getattr(match, "reason", "target could not be confirmed in scope")
             return {"error": f"port-forward destination out of scope: {reason}",
                     "target": rhost, "matched_rule": getattr(match, "matched_rule", None)}, 403
-        try:
-            fwd = _pf.add_forward(registry.core.msf, session_id,
-                                  local_port, rhost, remote_port, label.strip())
-        except Exception as e:
-            return {"error": str(e)}, 500
-        try:
-            from whaxon.core import pivot as _pivot
-            conn = registry.core.store._conn()
-            try:
-                _pivot.add_edge(conn,
-                                parent_kind="session", parent_id=str(session_id),
-                                child_kind="forward", child_id=str(lport),
-                                relation="tunnels_via",
-                                evidence=f"{rhost}:{rport}")
-                print(f"[pivot] wrote session={session_id} -> forward={lport} -> {rhost}:{rport}", flush=True)
-            finally:
-                try: conn.close()
-                except Exception: pass
-        except Exception as e:
-            import traceback as _tb
-            print(f"[pivot] WRITE FAILED: {type(e).__name__}: {e}", flush=True)
-            _tb.print_exc()
-        return jsonify(fwd.to_dict())
+        target = registry.core.store.get_session(session_id)["host"]
+        return _propose_msf_network(
+            "session.msf.portfwd.add", str(target),
+            {"session_id": str(session_id), "lport": local_port,
+             "rhost": rhost, "rport": remote_port, "label": label.strip()},
+        )
 
     @app.delete("/api/msf/sessions/<session_id>/portfwd")
     def pf_del(session_id: str):
-        if not _legacy_msf_execution_enabled():
-            return {
-                "error": "Legacy Metasploit port-forward cleanup is disabled.",
-                "legacy_execution_enabled": False,
-                "approval_granted": False,
-                "execution_submitted": False,
-            }, 410
-        from whaxon.core import portfwd as _pf
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return {"error": "request body must be a JSON object"}, 400
@@ -3270,8 +3299,11 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         session_error = _msf_session_scope_error(session_id)
         if session_error:
             return session_error
-        fwd = _pf.Forward(session_id=session_id, lport=local_port, rhost="", rport=0)
-        return jsonify(_pf.remove_forward(registry.core.msf, fwd))
+        target = registry.core.store.get_session(session_id)["host"]
+        return _propose_msf_network(
+            "session.msf.portfwd.remove", str(target),
+            {"session_id": str(session_id), "lport": local_port},
+        )
 
     @app.get("/api/dependencies")
     def api_dependencies_get():
@@ -3536,36 +3568,17 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.get("/api/pivot/candidates")
     def api_pivot_candidates():
-        """Ask each live session for its routing table; return subnets it can
-        reach that the host probably cannot."""
-        if not _legacy_msf_execution_enabled():
-            return {
-                "error": "Legacy Metasploit session inspection is disabled.",
-                "legacy_execution_enabled": False,
-                "approval_granted": False,
-                "execution_submitted": False,
-            }, 410
-        from whaxon.core import autopivot as _ap
-        results = []
-        try:
-            sessions = registry.core.msf.sessions()
-        except Exception:
-            sessions = {}
-        for sid in sessions:
-            session_error = _msf_session_scope_error(str(sid))
-            if session_error:
-                results.append({
-                    "session_id": str(sid),
-                    "candidates": [],
-                    "error": "session authorization failed; no command was sent",
-                })
-                continue
-            try:
-                cands = _ap.detect(registry.core.msf, sid)
-            except Exception as e:
-                cands = [{"error": str(e)}]
-            results.append({"session_id": str(sid), "candidates": cands})
-        return jsonify({"sessions": results})
+        """Create a typed, approval-bound pivot-discovery plan."""
+        session_id = request.args.get("session_id", "").strip()
+        if not session_id:
+            return jsonify({"error": "session_id query parameter is required"}), 400
+        session_error = _msf_session_scope_error(session_id)
+        if session_error:
+            return session_error
+        target = registry.core.store.get_session(session_id)["host"]
+        return _propose_msf_network(
+            "session.msf.pivot.detect", str(target), {"session_id": session_id},
+        )
 
     @app.get("/api/v2/findings")
     @app.get("/api/ui-v2/findings")
@@ -4116,15 +4129,12 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.post("/api/jobs/<job_id>/cancel")
     def cancel_job(job_id: str):
-        if core.store.is_engine_v2_execution_job(job_id):
-            return jsonify({
-                "ok": False,
-                "job_id": job_id,
-                "error": "Engine V2 jobs must be cancelled through their durable workflow run request",
-                "cancellation_endpoint": "/api/v2/workflow-runs/<request_id>/cancel",
-            }), 409
-        ok = _cancel_job_blocking(core, job_id)
-        return {"ok": ok, "job_id": job_id}
+        return jsonify({
+            "ok": False,
+            "job_id": job_id,
+            "error": "Direct job cancellation is retired; cancel the durable Engine V2 workflow request",
+            "cancellation_endpoint": "/api/v2/workflow-runs/<request_id>/cancel",
+        }), 410
 
     @app.get("/")
     def index():

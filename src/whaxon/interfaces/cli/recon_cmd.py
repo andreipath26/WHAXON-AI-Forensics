@@ -260,8 +260,7 @@ def _usage() -> None:
         "       whaxon recon <target> --engine v2 --plan-id ID [--data DIR]\n"
         "\n"
         "  Default: create a persisted, reviewable V2 plan from ready fixed providers; never approve or dispatch it.\n"
-        "  --checks may select dns, dns_full, ssl, https, headers, redirects, robots, or security_txt.\n"
-        "  Legacy-only tech, cookies, and waf checks are omitted from a default plan and block an explicit V2 selection.\n"
+        "  --checks may select dns, dns_full, ssl, https, headers, redirects, robots, security_txt, tech, cookies, or waf.\n"
         "  --legacy is retired and returns an error without dispatch.\n"
         "  V2 execution requires a persisted plan with exact approval.\n"
         "\n"
@@ -275,6 +274,6 @@ def _usage() -> None:
         "    redirects  one HTTPS first hop; never follows Location\n"
         "    dns_full   CAA, DMARC, SPF records\n"
         "\n"
-        "  Default: propose ready V2 checks and list omissions. Legacy-only checks are tech, cookies, and waf.",
+        "  Default: propose ready V2 checks and list omissions. Every omitted check is disclosed in the proposal and report.",
         file=sys.stderr,
     )
