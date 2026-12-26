@@ -1082,7 +1082,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
             "imported_count": len(findings),
             "unverified": True,
             "findings": [f.to_dict() for f in findings],
-        }), 201
+        })
 
 
 
