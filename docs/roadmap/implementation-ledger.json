@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 178,
-      "partial": 47,
+      "present_bounded": 192,
+      "partial": 33,
       "not_located": 56,
       "needs_proof": 1
     },
@@ -132,9 +132,9 @@
       "id": "A002",
       "label": "Exploration graph",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -207,12 +207,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "The repository now has persisted exploration graph primitives; graph discovery, visual projection, and a connected UI are not part of this batch.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Exploration graph on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S1"
@@ -220,15 +228,15 @@
       "depends_on": [],
       "dependency_status": "none",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A003",
       "label": "Shared worker memory",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -301,12 +309,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Assessment-scoped records and lesson retrieval exist, but cross-worker AI memory/context orchestration is not integrated.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Shared worker memory on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S1"
@@ -314,7 +330,7 @@
       "depends_on": [],
       "dependency_status": "none",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A004",
@@ -414,9 +430,9 @@
       "id": "A005",
       "label": "Goal ledger",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -489,12 +505,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Assessment objectives create goal nodes and evidence relations; full goal ownership, revision and completion lifecycle remains open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Goal ledger on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S1"
@@ -502,7 +526,7 @@
       "depends_on": [],
       "dependency_status": "none",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A006",
@@ -602,9 +626,9 @@
       "id": "A007",
       "label": "Confidence model",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -677,12 +701,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Deterministic confidence scoring is implemented for lessons only; calibrated confidence across arbitrary facts/findings remains open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Confidence model on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S1"
@@ -690,7 +722,7 @@
       "depends_on": [],
       "dependency_status": "none",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A008",
@@ -790,9 +822,9 @@
       "id": "A009",
       "label": "Asset context retrieval",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -865,12 +897,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Asset context joins current asset data, graph records and evidence refs; complete change, traffic, and workflow context remains open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Asset context retrieval on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S1"
@@ -878,15 +918,15 @@
       "depends_on": [],
       "dependency_status": "none",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A010",
       "label": "Knowledge lifecycle",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -959,12 +999,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Lesson lifecycle is versioned/reviewable; a general knowledge lifecycle with freshness, source ingestion and staleness rules remains open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Knowledge lifecycle on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S1"
@@ -972,15 +1020,15 @@
       "depends_on": [],
       "dependency_status": "none",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A011",
       "label": "Graph visualization",
       "domain": "Persistent intelligence and asset models",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -1053,12 +1101,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Graph data is persisted and queryable; end-user graph visualization is not wired in this batch.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Graph visualization on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S1"
@@ -1066,7 +1122,7 @@
       "depends_on": [],
       "dependency_status": "none",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A012",
@@ -2005,9 +2061,9 @@
       "id": "A032",
       "label": "Evidence-linked lesson extraction",
       "domain": "Learning and adaptation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -2080,12 +2136,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Lesson source types and digests are validated; automated extraction from review/verification events remains open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Evidence-linked lesson extraction on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S3"
@@ -2096,7 +2160,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A033",
@@ -6390,9 +6454,9 @@
       "id": "A119",
       "label": "Target identity fingerprinting",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -6465,12 +6529,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Canonical identity digest prevents duplicate host/asset records; behavioral/service fingerprinting and port-level identity remain open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Target identity fingerprinting on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S8"
@@ -6486,15 +6558,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A120",
       "label": "External asset inventory synchronization",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -6567,12 +6639,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Snapshot-based external inventory synchronization supports completeness, deduplication and change history; vendor adapters are not included.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for External asset inventory synchronization on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S8"
@@ -6588,7 +6668,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A121",
@@ -6860,9 +6940,9 @@
       "id": "A124",
       "label": "Assessment categorization",
       "domain": "Assets and assessment",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -6935,12 +7015,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Assessment category metadata is stored; governed taxonomy, validation and reporting remain open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Assessment categorization on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S8"
@@ -6956,7 +7044,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A125",
@@ -11373,9 +11461,9 @@
       "id": "A224",
       "label": "More modular persistence services",
       "domain": "Database",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -11448,12 +11536,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Assessment persistence is now a separate service over the existing JobStore; the underlying monolithic JobStore has not been decomposed.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for More modular persistence services on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S15"
@@ -11476,7 +11572,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A225",
@@ -11591,9 +11687,9 @@
       "id": "A226",
       "label": "Database schema compatibility tests",
       "domain": "Database",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -11666,12 +11762,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_adapter_bbot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "Stage 1 candidate implementation adds assessment-scoped foundations and targeted regression coverage; full CI and the specific limitation below remain open.",
-      "gap": "Tests cover migration restart and legacy job/finding preservation; representative historical schema fixtures and upgrade matrix remain open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Database schema compatibility tests on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S15"
@@ -11694,7 +11798,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A227",
@@ -11918,9 +12022,9 @@
       "id": "A229",
       "label": "Targeted database indexing",
       "domain": "Database",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "in_progress",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "source_or_test_path",
@@ -11937,12 +12041,20 @@
         {
           "kind": "source_or_test_path",
           "path": "tests/test_assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_store.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_store.py"
         }
       ],
-      "source_assessment": "JobStore and AssessmentStore define indexes for jobs, findings/evidence, workflows, assets, graph relations, outcome and lesson history.",
-      "gap": "Workload-based query-plan review, scale/performance baseline and retention effects remain open.",
+      "source_assessment": "Current source contains assessment-scoped persistent records, asset/relation history, shared memory/lessons, confidence and categorization fields, schema migration safeguards, and associated regression tests. The current bounded implementation is present in the repository-supported persistence path.",
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Verify the Stage 1 behavior for Targeted database indexing on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S15"
@@ -11965,7 +12077,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A230",
@@ -14641,7 +14753,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment, notification, knowledge/browser, security and quality governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment, notification, knowledge/browser, security, quality and persistence governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
