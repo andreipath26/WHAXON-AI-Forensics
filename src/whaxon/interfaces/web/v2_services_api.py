@@ -650,6 +650,22 @@ def register_v2_services_routes(app: Flask, core) -> None:
         route = (request.args.get("route") or "/ui-v2").strip()
         return jsonify(build_frontend_state_envelope(route=route, state="ready", data={"v2": True}))
 
+    @app.get("/api/v2/lessons/history")
+    def api_v2_lessons_history():
+        from whaxon.core.historical_lesson_viewer import HistoricalLessonViewer
+
+        viewer = getattr(core, "historical_lesson_viewer", None)
+        if viewer is None:
+            viewer = HistoricalLessonViewer()
+            core.historical_lesson_viewer = viewer
+        return jsonify({
+            "lessons": viewer.list(
+                assessment_id=request.args.get("assessment_id") or None,
+                review_state=request.args.get("review_state") or None,
+                outcome=request.args.get("outcome") or None,
+            )
+        })
+
     @app.get("/api/v2/ai/history")
     def api_v2_ai_history():
         from whaxon.ai.context_window import HistoricalSnippet, retrieve_relevant_history
