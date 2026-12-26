@@ -981,6 +981,18 @@ def register_v2_services_routes(app: Flask, core) -> None:
         )
         return jsonify({"record": mask_notification_payload(rec.__dict__)})
 
+    @app.get("/api/v2/ui/state")
+    def api_v2_ui_state():
+        """Return one safe, read-only state snapshot for all V2 dashboards."""
+        health = getattr(core, "provider_health", None)
+        budget = getattr(core, "budget_ledger", None)
+        return jsonify({
+            "providers": health.snapshot() if health is not None else {},
+            "budget": budget.snapshot() if budget is not None else {},
+            "pages": sorted(UI_V2_CANONICAL_TEMPLATES) if "UI_V2_CANONICAL_TEMPLATES" in globals() else [],
+            "engine": {"status": "active", "dispatch": "approval-bound"},
+        })
+
     @app.post("/api/v2/sarif/import")
     def api_v2_sarif_import_post():
         from whaxon.core.sarif import parse_sarif_document
