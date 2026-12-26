@@ -1,7 +1,7 @@
 """Offline, fail-closed Engine V2 operator state backup and restoration.
 
 Both web and workflow-worker services MUST be stopped by the operator first.
-This tool cannot prove service quiescence or provide an external trust anchor.
+This tool cannot prove service quiescence or select an independent trust anchor; callers must retain verification keys separately.
 """
 from __future__ import annotations
 
@@ -258,7 +258,7 @@ def verify_offline_snapshot(
     integrity_key: bytes | None = None, expected_key_id: str | None = None,
     accepted_key_states: tuple[str, ...] = ("active", "retiring"),
 ) -> dict:
-    """Check every copied file against its manifest; not an external signature."""
+    """Check file hashes and, when present, a detached signature against external key state."""
     snapshot = Path(snapshot)
     _require_directory_root(snapshot, "snapshot")
     files = _inventory(snapshot)
