@@ -220,11 +220,15 @@ def sign_offline_snapshot(
         old = _read_integrity(current)
         if previous_key is None:
             raise ValueError("integrity key rotation requires previous_key")
-        verify_offline_snapshot(snapshot, integrity_key=previous_key)
+        previous_private = _ed25519_private_key(previous_key)
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        previous_verification_key = previous_private.public_key().public_bytes(
+            Encoding.Raw, PublicFormat.Raw,
+        )
+        verify_offline_snapshot(snapshot, integrity_key=previous_verification_key)
         if old["key_id"] == key_id:
             raise ValueError("integrity key rotation requires a new key_id")
         rotates_key_id = old["key_id"]
-        previous_verification_key = previous_key
     verified = verify_offline_snapshot(snapshot, integrity_key=previous_verification_key)
     timestamp = first_used_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     envelope = {
