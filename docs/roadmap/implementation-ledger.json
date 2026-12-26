@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 276,
-      "not_located": 5,
+      "present_bounded": 280,
+      "not_located": 1,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -9001,21 +9001,27 @@
       "id": "A163",
       "label": "Browser MCP connectivity",
       "domain": "Browser workspace",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/browser_mcp.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_browser_mcp.py"
         }
       ],
-      "source_assessment": "No browser MCP transport/client found.",
-      "gap": "No browser MCP transport/client found.",
+      "source_assessment": "Current source contains a bounded contract/adapter implementation and regression tests for this capability. External transport delivery is sender-owned and remains fail-closed.",
+      "gap": "Live provider/channel/browser qualification, client integration and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser MCP connectivity with current source or test evidence.",
-        "Run exact-candidate verification covering Browser MCP connectivity and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate contract suites and retain live integration evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -9034,7 +9040,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A164",
@@ -10312,21 +10318,27 @@
       "id": "A193",
       "label": "Email notifications",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_channels.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_channels.py"
         }
       ],
-      "source_assessment": "No email delivery integration found.",
-      "gap": "No email delivery integration found.",
+      "source_assessment": "Current source contains a bounded contract/adapter implementation and regression tests for this capability. External transport delivery is sender-owned and remains fail-closed.",
+      "gap": "Live provider/channel/browser qualification, client integration and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Email notifications with current source or test evidence.",
-        "Run exact-candidate verification covering Email notifications and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate contract suites and retain live integration evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10347,27 +10359,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A194",
       "label": "Telegram notifications",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_channels.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_channels.py"
         }
       ],
-      "source_assessment": "No Telegram integration found.",
-      "gap": "No Telegram integration found.",
+      "source_assessment": "Current source contains a bounded contract/adapter implementation and regression tests for this capability. External transport delivery is sender-owned and remains fail-closed.",
+      "gap": "Live provider/channel/browser qualification, client integration and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Telegram notifications with current source or test evidence.",
-        "Run exact-candidate verification covering Telegram notifications and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate contract suites and retain live integration evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10388,7 +10406,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A195",
@@ -10441,21 +10459,27 @@
       "id": "A196",
       "label": "Optional enterprise messaging integrations",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/notification_channels.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_channels.py"
         }
       ],
-      "source_assessment": "No enterprise messaging transports found.",
-      "gap": "No enterprise messaging transports found.",
+      "source_assessment": "Current source contains a bounded contract/adapter implementation and regression tests for this capability. External transport delivery is sender-owned and remains fail-closed.",
+      "gap": "Live provider/channel/browser qualification, client integration and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Optional enterprise messaging integrations with current source or test evidence.",
-        "Run exact-candidate verification covering Optional enterprise messaging integrations and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate contract suites and retain live integration evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10476,7 +10500,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A197",
@@ -15100,7 +15124,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: refreshed MCP, archive, review, deployment-profile and UI-state classifications against current source; external/manual acceptance remains open.",
+    "method": "Roadmap completion batch: added browser-MCP discovery and notification channel contracts; historical lesson viewer remains the final unlocated capability.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
