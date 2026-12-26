@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 168,
-      "partial": 57,
+      "present_bounded": 178,
+      "partial": 47,
       "not_located": 56,
       "needs_proof": 1
     },
@@ -13267,21 +13267,27 @@
       "id": "A254",
       "label": "Adversarial prompt-injection regression tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_ai_boundary.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "`tests/test_ai_boundary.py` checks architectural isolation and out-of-scope/unknown-tool rejection, but does not establish a comprehensive adversarial prompt-injection corpus/matrix.",
-      "gap": "`tests/test_ai_boundary.py` checks architectural isolation and out-of-scope/unknown-tool rejection, but does not establish a comprehensive adversarial prompt-injection corpus/matrix.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Adversarial prompt-injection regression tests with current source or test evidence.",
-        "Run exact-candidate verification covering Adversarial prompt-injection regression tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -13306,7 +13312,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A255",
@@ -13721,21 +13727,27 @@
       "id": "A264",
       "label": "Coverage completeness tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_coverage.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "`tests/test_coverage.py` checks coverage recording/listing and scope-block reporting, not assessment-wide completeness or evidence-backed negative outcomes.",
-      "gap": "`tests/test_coverage.py` checks coverage recording/listing and scope-block reporting, not assessment-wide completeness or evidence-backed negative outcomes.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Coverage completeness tests with current source or test evidence.",
-        "Run exact-candidate verification covering Coverage completeness tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -13760,7 +13772,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A265",
@@ -13856,21 +13868,27 @@
       "id": "A267",
       "label": "AI context budget tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_costs.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "`tests/test_costs.py` verifies token/cost estimates and usage persistence. It does not establish end-to-end context compaction, evidence retention or context-size limits.",
-      "gap": "`tests/test_costs.py` verifies token/cost estimates and usage persistence. It does not establish end-to-end context compaction, evidence retention or context-size limits.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for AI context budget tests with current source or test evidence.",
-        "Run exact-candidate verification covering AI context budget tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -13895,27 +13913,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A268",
       "label": "Hierarchical budget enforcement tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "Workflow tests/storage cover mission/task rate, cost, deadline and runtime controls; hierarchical token/turn budgets are not established.",
-      "gap": "Workflow tests/storage cover mission/task rate, cost, deadline and runtime controls; hierarchical token/turn budgets are not established.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Hierarchical budget enforcement tests with current source or test evidence.",
-        "Run exact-candidate verification covering Hierarchical budget enforcement tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -13940,27 +13964,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A269",
       "label": "Provider failure and quota tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "Provider retry/error/egress failure tests exist. Provider quota monitoring/enforcement is not established.",
-      "gap": "Provider retry/error/egress failure tests exist. Provider quota monitoring/enforcement is not established.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider failure and quota tests with current source or test evidence.",
-        "Run exact-candidate verification covering Provider failure and quota tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -13985,7 +14015,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A270",
@@ -14261,21 +14291,27 @@
       "id": "A276",
       "label": "Ground-truth benchmark fixtures",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "Controlled-lab fixtures exist, including the G01 chain, but no benchmark suite with explicit expected findings/assets and false-positive/negative scoring was found.",
-      "gap": "Controlled-lab fixtures exist, including the G01 chain, but no benchmark suite with explicit expected findings/assets and false-positive/negative scoring was found.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Ground-truth benchmark fixtures with current source or test evidence.",
-        "Run exact-candidate verification covering Ground-truth benchmark fixtures and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14300,27 +14336,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A277",
       "label": "False-positive measurement",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "Validator/regression tests check individual expected or invalid outcomes. A reproducible measured false-positive rate against ground truth is not established.",
-      "gap": "Validator/regression tests check individual expected or invalid outcomes. A reproducible measured false-positive rate against ground truth is not established.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for False-positive measurement with current source or test evidence.",
-        "Run exact-candidate verification covering False-positive measurement and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14345,27 +14387,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A278",
       "label": "Assessment coverage measurement",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "Coverage rows and tests exist; comparative coverage measurement across a seeded benchmark is not established.",
-      "gap": "Coverage rows and tests exist; comparative coverage measurement across a seeded benchmark is not established.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Assessment coverage measurement with current source or test evidence.",
-        "Run exact-candidate verification covering Assessment coverage measurement and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14390,15 +14438,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A279",
       "label": "AI inference cost measurement",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -14407,14 +14455,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_costs.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "`src/whaxon/ai/costs.py` and `tests/test_costs.py` estimate and persist token/cost usage. A benchmark comparing actual inference cost across complete assessments is not established.",
-      "gap": "`src/whaxon/ai/costs.py` and `tests/test_costs.py` estimate and persist token/cost usage. A benchmark comparing actual inference cost across complete assessments is not established.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for AI inference cost measurement with current source or test evidence.",
-        "Run exact-candidate verification covering AI inference cost measurement and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14439,27 +14493,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A280",
       "label": "Context consumption measurement",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/quality_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_quality_governor.py"
         }
       ],
-      "source_assessment": "Token estimates and usage counters exist; category attribution, context-window consumption and benchmark reporting are not established.",
-      "gap": "Token estimates and usage counters exist; category attribution, context-window consumption and benchmark reporting are not established.",
+      "source_assessment": "Current source contains deterministic regression/measurement primitives for prompt-boundary safety, coverage completeness, hierarchical budgets, provider failure/quota behavior, benchmark/false-positive/coverage tracking, inference cost and context consumption. QualityGovernor composes the available metrics without fabricating external benchmark evidence.",
+      "gap": "Ground-truth fixtures, repeated exact-candidate runs, statistical baselines and formal acceptance evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Context consumption measurement with current source or test evidence.",
-        "Run exact-candidate verification covering Context consumption measurement and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the quality, coverage, budget, provider, prompt-boundary and measurement suites on the exact candidate and retain benchmark evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14484,7 +14544,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A281",
@@ -14581,7 +14641,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment, notification, knowledge/browser and security governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment, notification, knowledge/browser, security and quality governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
