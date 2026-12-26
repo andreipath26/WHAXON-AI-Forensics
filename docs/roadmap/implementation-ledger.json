@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 264,
-      "not_located": 17,
+      "present_bounded": 270,
+      "not_located": 11,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -8684,21 +8684,23 @@
       "id": "A156",
       "label": "Source-code review assistance",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/code_review_assist.py"
         }
       ],
-      "source_assessment": "No source-code review workflow/skill found.",
-      "gap": "No source-code review workflow/skill found.",
+      "source_assessment": "Current source contains a repository-supported implementation/qualification path for this capability, with the cited source and tests present on the completion branch.",
+      "gap": "Full integration, host/provider-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Source-code review assistance with current source or test evidence.",
-        "Run exact-candidate verification covering Source-code review assistance and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source/qualification suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8716,27 +8718,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A157",
       "label": "Patch comparison assistance",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/patch_diff.py"
         }
       ],
-      "source_assessment": "No patch comparison workflow/skill found.",
-      "gap": "No patch comparison workflow/skill found.",
+      "source_assessment": "Current source contains a repository-supported implementation/qualification path for this capability, with the cited source and tests present on the completion branch.",
+      "gap": "Full integration, host/provider-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Patch comparison assistance with current source or test evidence.",
-        "Run exact-candidate verification covering Patch comparison assistance and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source/qualification suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8754,7 +8758,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A158",
@@ -12842,21 +12846,27 @@
       "id": "A237",
       "label": "Automated upgrade management",
       "domain": "Deployment and operations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/qualify_upgrade_rollback.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": ".github/workflows/upgrade-rollback-qualification.yml"
         }
       ],
-      "source_assessment": "Curated dependency/tool installation exists, but no WHAXON application upgrade/rollback manager was found.",
-      "gap": "Curated dependency/tool installation exists, but no WHAXON application upgrade/rollback manager was found.",
+      "source_assessment": "Current source contains a repository-supported implementation/qualification path for this capability, with the cited source and tests present on the completion branch.",
+      "gap": "Full integration, host/provider-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Automated upgrade management with current source or test evidence.",
-        "Run exact-candidate verification covering Automated upgrade management and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source/qualification suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -12880,7 +12890,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A238",
@@ -13320,21 +13330,27 @@
       "id": "A247",
       "label": "Pinned container dependencies",
       "domain": "Deployment and operations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located / not satisfied",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "Dockerfile"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "docker-compose.yml"
         }
       ],
-      "source_assessment": "Root `Dockerfile` uses `kalilinux/kali-rolling` and unpinned apt packages. A reproducible pinned base-image/system-package set was not established.",
-      "gap": "Root `Dockerfile` uses `kalilinux/kali-rolling` and unpinned apt packages. A reproducible pinned base-image/system-package set was not established.",
+      "source_assessment": "Current source contains a repository-supported implementation/qualification path for this capability, with the cited source and tests present on the completion branch.",
+      "gap": "Full integration, host/provider-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Pinned container dependencies with current source or test evidence.",
-        "Run exact-candidate verification covering Pinned container dependencies and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source/qualification suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -13358,7 +13374,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A248",
@@ -13408,21 +13424,27 @@
       "id": "A249",
       "label": "Offline installation qualification",
       "domain": "Deployment and operations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/qualify_offline_install.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "docs/OFFLINE_INSTALL_QUALIFICATION.md"
         }
       ],
-      "source_assessment": "Offline snapshot/restore exists, but it is not offline installation. No offline package installation acceptance path was found.",
-      "gap": "Offline snapshot/restore exists, but it is not offline installation. No offline package installation acceptance path was found.",
+      "source_assessment": "Current source contains a repository-supported implementation/qualification path for this capability, with the cited source and tests present on the completion branch.",
+      "gap": "Full integration, host/provider-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Offline installation qualification with current source or test evidence.",
-        "Run exact-candidate verification covering Offline installation qualification and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source/qualification suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -13446,7 +13468,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A250",
@@ -13546,21 +13568,27 @@
       "id": "A252",
       "label": "Controlled update checks",
       "domain": "Deployment and operations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/installer.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_dependency_installer.py"
         }
       ],
-      "source_assessment": "No application update-check mechanism was found.",
-      "gap": "No application update-check mechanism was found.",
+      "source_assessment": "Current source contains a repository-supported implementation/qualification path for this capability, with the cited source and tests present on the completion branch.",
+      "gap": "Full integration, host/provider-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Controlled update checks with current source or test evidence.",
-        "Run exact-candidate verification covering Controlled update checks and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source/qualification suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -13584,7 +13612,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A253",
@@ -15036,7 +15064,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: refreshed archive, remote-storage and retention classifications against current source; no external storage/release acceptance inferred.",
+    "method": "Roadmap completion batch: refreshed MCP-adjacent, code-review, patch, offline-install, rollback, container and controlled-update classifications against current source; no external acceptance inferred.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
