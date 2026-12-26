@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 119,
-      "partial": 93,
+      "present_bounded": 132,
+      "partial": 80,
       "not_located": 69,
       "needs_proof": 1
     },
@@ -7112,21 +7112,27 @@
       "id": "A127",
       "label": "Structured coverage ledger",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Per-job coverage rows persist tool, target, kind, detail, phase and timestamp. No assessment-wide expected-versus-actual coverage ledger.",
-      "gap": "Per-job coverage rows persist tool, target, kind, detail, phase and timestamp. No assessment-wide expected-versus-actual coverage ledger.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Structured coverage ledger with current source or test evidence.",
-        "Run exact-candidate verification covering Structured coverage ledger and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7143,27 +7149,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A128",
       "label": "Evidence-backed negative results",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Verification and evidence seals exist; coverage records skips. No general persisted negative-result record tied to a tested assertion and acquisition evidence.",
-      "gap": "Verification and evidence seals exist; coverage records skips. No general persisted negative-result record tied to a tested assertion and acquisition evidence.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence-backed negative results with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence-backed negative results and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7180,7 +7192,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A129",
@@ -7223,21 +7235,27 @@
       "id": "A130",
       "label": "Assessment completeness tracking",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Workflow readiness/progress and report coverage exist; they do not establish expected requirement/asset/technique completeness across assessment scope.",
-      "gap": "Workflow readiness/progress and report coverage exist; they do not establish expected requirement/asset/technique completeness across assessment scope.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Assessment completeness tracking with current source or test evidence.",
-        "Run exact-candidate verification covering Assessment completeness tracking and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7254,27 +7272,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A131",
       "label": "Asset coverage visualization",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Dashboard/progress UI and coverage summaries exist, but no verified per-asset coverage map on a canonical asset inventory.",
-      "gap": "Dashboard/progress UI and coverage summaries exist, but no verified per-asset coverage map on a canonical asset inventory.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Asset coverage visualization with current source or test evidence.",
-        "Run exact-candidate verification covering Asset coverage visualization and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7291,27 +7315,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A132",
       "label": "Stable finding fingerprints",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "`report.py` deduplicates normalized target + finding kind + signature during report assembly; no persistent, versioned finding identity used across lifecycle/retests.",
-      "gap": "`report.py` deduplicates normalized target + finding kind + signature during report assembly; no persistent, versioned finding identity used across lifecycle/retests.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Stable finding fingerprints with current source or test evidence.",
-        "Run exact-candidate verification covering Stable finding fingerprints and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7328,27 +7358,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A133",
       "label": "Finding deduplication pools",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Report-time dedup and `findings_by_target` grouping exist; no durable candidate pool or reviewed merge/split history. `test_report.py::test_engagement_load_deduplicates_findings_per_normalized_target` covers report-level dedup.",
-      "gap": "Report-time dedup and `findings_by_target` grouping exist; no durable candidate pool or reviewed merge/split history. `test_report.py::test_engagement_load_deduplicates_findings_per_normalized_target` covers report-level dedup.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Finding deduplication pools with current source or test evidence.",
-        "Run exact-candidate verification covering Finding deduplication pools and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7365,27 +7401,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A134",
       "label": "Structured finding reasoning",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Findings have typed fields and AI advisory/proposal support; no fully structured rationale/provenance chain for every finding.",
-      "gap": "Findings have typed fields and AI advisory/proposal support; no fully structured rationale/provenance chain for every finding.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Structured finding reasoning with current source or test evidence.",
-        "Run exact-candidate verification covering Structured finding reasoning and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7402,27 +7444,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A135",
       "label": "Finding review workflows",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "UI/CLI findings and AI proposal/approval flows exist; no complete finding disposition/review workflow with actor/history/transition contract.",
-      "gap": "UI/CLI findings and AI proposal/approval flows exist; no complete finding disposition/review workflow with actor/history/transition contract.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Finding review workflows with current source or test evidence.",
-        "Run exact-candidate verification covering Finding review workflows and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7439,27 +7487,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A136",
       "label": "Finding grouping",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Correlator rules and report grouping/dedup exist; not a user-managed persistent group lifecycle.",
-      "gap": "Correlator rules and report grouping/dedup exist; not a user-managed persistent group lifecycle.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Finding grouping with current source or test evidence.",
-        "Run exact-candidate verification covering Finding grouping and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7476,27 +7530,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A137",
       "label": "Evidence quality checks",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Workflow evidence seals, integrity verification and `test_engine_v2_semantic_evidence_identity.py` exist; quality/completeness checks for all evidence types/reports remain open.",
-      "gap": "Workflow evidence seals, integrity verification and `test_engine_v2_semantic_evidence_identity.py` exist; quality/completeness checks for all evidence types/reports remain open.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence quality checks with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence quality checks and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7513,27 +7573,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A138",
       "label": "Structured retest histories",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Attempts and verification state persist; `test_engine_v2_finding_verification.py` covers V2 verify/retest. No explicit per-finding retest-history object with before/after evidence links and complete transitions.",
-      "gap": "Attempts and verification state persist; `test_engine_v2_finding_verification.py` covers V2 verify/retest. No explicit per-finding retest-history object with before/after evidence links and complete transitions.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Structured retest histories with current source or test evidence.",
-        "Run exact-candidate verification covering Structured retest histories and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7550,7 +7616,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A139",
@@ -7593,21 +7659,27 @@
       "id": "A140",
       "label": "Finding lifecycle history",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Jobs/workflow events and current finding verification are recorded; no complete append-only finding lifecycle state history was identified.",
-      "gap": "Jobs/workflow events and current finding verification are recorded; no complete append-only finding lifecycle state history was identified.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Finding lifecycle history with current source or test evidence.",
-        "Run exact-candidate verification covering Finding lifecycle history and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7624,27 +7696,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A141",
       "label": "Report readiness state",
       "domain": "Coverage and findings",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/assessment_integrity.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_assessment_integrity.py"
         }
       ],
-      "source_assessment": "Workflow readiness/report generation checks exist; no distinct durable report-readiness state with reasons for all report criteria.",
-      "gap": "Workflow readiness/report generation checks exist; no distinct durable report-readiness state with reasons for all report criteria.",
+      "source_assessment": "Current source contains the deterministic assessment-integrity components for coverage ledgers, evidence-backed negative results, finding fingerprints/deduplication, grouping, reasoning, review transitions, evidence quality, retest history, lifecycle and report readiness. AssessmentIntegrity now composes these controls without certifying unsupported evidence.",
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Report readiness state with current source or test evidence.",
-        "Run exact-candidate verification covering Report readiness state and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S9"
@@ -7661,7 +7739,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A142",
@@ -14285,7 +14363,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context, provider, and evidence governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated context, provider, evidence and assessment-integrity governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
