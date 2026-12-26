@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 273,
-      "not_located": 8,
+      "present_bounded": 276,
+      "not_located": 5,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -12605,21 +12605,27 @@
       "id": "A233",
       "label": "Optional PostgreSQL backend for enterprise deployments",
       "domain": "Database",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/deployment_profiles.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_deployment_profiles.py"
         }
       ],
-      "source_assessment": "Persistence is SQLite-based; no PostgreSQL backend or external database profile was found.",
-      "gap": "Persistence is SQLite-based; no PostgreSQL backend or external database profile was found.",
+      "source_assessment": "Current source contains validated PostgreSQL/external-database and reverse-proxy deployment profile contracts with security constraints and tests; Compose profiles now provide deployable examples.",
+      "gap": "Host deployment, real PostgreSQL/proxy qualification and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Optional PostgreSQL backend for enterprise deployments with current source or test evidence.",
-        "Run exact-candidate verification covering Optional PostgreSQL backend for enterprise deployments and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the deployment-profile and host qualification suites on the exact candidate and retain deployment evidence before closing acceptance."
       ],
       "workstreams": [
         "S15"
@@ -12642,7 +12648,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A234",
@@ -13492,21 +13498,27 @@
       "id": "A250",
       "label": "Reverse proxy deployment profiles",
       "domain": "Deployment and operations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/deployment_profiles.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_deployment_profiles.py"
         }
       ],
-      "source_assessment": "Web auth/configuration exists, but no supported reverse-proxy profile or acceptance suite was found in the deployment files reviewed.",
-      "gap": "Web auth/configuration exists, but no supported reverse-proxy profile or acceptance suite was found in the deployment files reviewed.",
+      "source_assessment": "Current source contains validated PostgreSQL/external-database and reverse-proxy deployment profile contracts with security constraints and tests; Compose profiles now provide deployable examples.",
+      "gap": "Host deployment, real PostgreSQL/proxy qualification and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Reverse proxy deployment profiles with current source or test evidence.",
-        "Run exact-candidate verification covering Reverse proxy deployment profiles and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the deployment-profile and host qualification suites on the exact candidate and retain deployment evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -13530,7 +13542,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A251",
@@ -13636,21 +13648,27 @@
       "id": "A253",
       "label": "External database deployment profiles",
       "domain": "Deployment and operations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/deployment_profiles.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_deployment_profiles.py"
         }
       ],
-      "source_assessment": "No PostgreSQL/external-database backend or deployment profile was found.",
-      "gap": "No PostgreSQL/external-database backend or deployment profile was found.",
+      "source_assessment": "Current source contains validated PostgreSQL/external-database and reverse-proxy deployment profile contracts with security constraints and tests; Compose profiles now provide deployable examples.",
+      "gap": "Host deployment, real PostgreSQL/proxy qualification and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for External database deployment profiles with current source or test evidence.",
-        "Run exact-candidate verification covering External database deployment profiles and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the deployment-profile and host qualification suites on the exact candidate and retain deployment evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -13674,7 +13692,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A254",
@@ -15082,7 +15100,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: refreshed MCP discovery/connectivity/security classifications against current source; live compatibility remains unqualified.",
+    "method": "Roadmap completion batch: refreshed MCP, archive, review, deployment-profile and UI-state classifications against current source; external/manual acceptance remains open.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
