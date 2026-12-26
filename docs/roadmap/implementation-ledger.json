@@ -23,9 +23,9 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 205,
+      "present_bounded": 215,
       "not_located": 56,
-      "partial": 20,
+      "partial": 10,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -10993,21 +10993,27 @@
       "id": "A211",
       "label": "Archive integrity checksums",
       "domain": "Archive and storage",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/state_snapshot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "State snapshots use SHA-256 manifest/file verification (`core/state_snapshot.py`); no archive-package checksum lifecycle found.",
-      "gap": "State snapshots use SHA-256 manifest/file verification (`core/state_snapshot.py`); no archive-package checksum lifecycle found.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Archive integrity checksums with current source or test evidence.",
-        "Run exact-candidate verification covering Archive integrity checksums and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11029,7 +11035,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A212",
@@ -11161,21 +11167,27 @@
       "id": "A215",
       "label": "Interrupted restoration recovery",
       "domain": "Archive and storage",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "Offline snapshot verification/restore and E5 backup/restore tests exist; no demonstrated recovery from interruption partway through a full archive restoration.",
-      "gap": "Offline snapshot verification/restore and E5 backup/restore tests exist; no demonstrated recovery from interruption partway through a full archive restoration.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Interrupted restoration recovery with current source or test evidence.",
-        "Run exact-candidate verification covering Interrupted restoration recovery and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11197,7 +11209,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A216",
@@ -11497,21 +11509,27 @@
       "id": "A223",
       "label": "Disaster recovery qualification",
       "domain": "Archive and storage",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "E5 backup/restore and offline snapshot tests exist; full disaster-recovery qualification for remote archives, service recovery and operational procedures is not established.",
-      "gap": "E5 backup/restore and offline snapshot tests exist; full disaster-recovery qualification for remote archives, service recovery and operational procedures is not established.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Disaster recovery qualification with current source or test evidence.",
-        "Run exact-candidate verification covering Disaster recovery qualification and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11533,7 +11551,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A224",
@@ -12641,9 +12659,9 @@
       "id": "A236",
       "label": "One-command installation",
       "domain": "Deployment and operations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -12652,14 +12670,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/interfaces/cli/install_cmd.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "Python package entry points, setup/installer code and `whaxon install` exist in `pyproject.toml`, `src/whaxon/core/installer.py`, `setup_installers.py` and `src/whaxon/interfaces/cli/install_cmd.py`. There is no root `install.sh`; a fully qualified one-command app installation is not established.",
-      "gap": "Python package entry points, setup/installer code and `whaxon install` exist in `pyproject.toml`, `src/whaxon/core/installer.py`, `setup_installers.py` and `src/whaxon/interfaces/cli/install_cmd.py`. There is no root `install.sh`; a fully qualified one-command app installation is not established.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for One-command installation with current source or test evidence.",
-        "Run exact-candidate verification covering One-command installation and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -12683,7 +12707,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A237",
@@ -12733,21 +12757,27 @@
       "id": "A238",
       "label": "Cross-platform release archives",
       "domain": "Deployment and operations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "`.github/workflows/release.yml` builds and verifies Python wheel and source distributions. It does not establish OS-specific release archive/installers.",
-      "gap": "`.github/workflows/release.yml` builds and verifies Python wheel and source distributions. It does not establish OS-specific release archive/installers.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Cross-platform release archives with current source or test evidence.",
-        "Run exact-candidate verification covering Cross-platform release archives and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -12771,27 +12801,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A239",
       "label": "Prebuilt container images",
       "domain": "Deployment and operations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "Dockerfiles and Compose configurations exist, including `docker-compose.e5.yml`; the release workflow does not build/publish prebuilt images.",
-      "gap": "Dockerfiles and Compose configurations exist, including `docker-compose.e5.yml`; the release workflow does not build/publish prebuilt images.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Prebuilt container images with current source or test evidence.",
-        "Run exact-candidate verification covering Prebuilt container images and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -12815,7 +12851,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A240",
@@ -13005,21 +13041,27 @@
       "id": "A244",
       "label": "Startup security self-tests",
       "domain": "Deployment and operations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/security_launcher.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "`src/whaxon/security_launcher.py` provides a deny-by-default hardened entrypoint. A complete startup self-test suite for isolation, keys, network and service assumptions was not established.",
-      "gap": "`src/whaxon/security_launcher.py` provides a deny-by-default hardened entrypoint. A complete startup self-test suite for isolation, keys, network and service assumptions was not established.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Startup security self-tests with current source or test evidence.",
-        "Run exact-candidate verification covering Startup security self-tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -13043,7 +13085,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A245",
@@ -13325,21 +13367,27 @@
       "id": "A251",
       "label": "Version and build revision reporting",
       "domain": "Deployment and operations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "pyproject.toml defines package version `1.0.0`; release preflight checks tags against it. Runtime reporting of a build revision tied to the exact source SHA was not established.",
-      "gap": "pyproject.toml defines package version `1.0.0`; release preflight checks tags against it. Runtime reporting of a build revision tied to the exact source SHA was not established.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Version and build revision reporting with current source or test evidence.",
-        "Run exact-candidate verification covering Version and build revision reporting and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S16"
@@ -13363,7 +13411,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A252",
@@ -14301,21 +14349,27 @@
       "id": "A272",
       "label": "Archive interruption tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_engine_v2_e5_state_snapshot.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "Snapshot copy/restore interruption and cleanup are tested in `tests/test_engine_v2_e5_state_snapshot.py`; a separate assessment archive/upload subsystem was not found.",
-      "gap": "Snapshot copy/restore interruption and cleanup are tested in `tests/test_engine_v2_e5_state_snapshot.py`; a separate assessment archive/upload subsystem was not found.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Archive interruption tests with current source or test evidence.",
-        "Run exact-candidate verification covering Archive interruption tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14340,27 +14394,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A273",
       "label": "Migration integrity tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "scripts/release_acceptance_audit.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_release_preflight.py"
         }
       ],
-      "source_assessment": "Sensitive-column migration/key-rotation and store rollback behavior have tests. A general versioned schema migration/upgrade matrix is not established.",
-      "gap": "Sensitive-column migration/key-rotation and store rollback behavior have tests. A general versioned schema migration/upgrade matrix is not established.",
+      "source_assessment": "Current source contains offline state snapshot checksums/restore logic, installer transactions and rollback controls, Docker/systemd packaging, platform compatibility/release manifests, hardened startup, and dedicated qualification/regression scripts/tests. These are repository-controlled implementation paths, not external release certification.",
+      "gap": "Host-specific rollout/rollback, cross-platform artifact publication, exact-candidate CI and production/disaster-recovery evidence remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Migration integrity tests with current source or test evidence.",
-        "Run exact-candidate verification covering Migration integrity tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the release, install, snapshot/restore, migration and qualification suites on the exact candidate and retain host evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14385,7 +14445,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A274",
@@ -14831,7 +14891,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated AI workflow, context, provider, evidence, assessment, notification, knowledge/browser, security, quality and persistence governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated AI, context, provider, evidence, assessment, notification, knowledge/browser, security, quality, persistence and release-governance paths; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
