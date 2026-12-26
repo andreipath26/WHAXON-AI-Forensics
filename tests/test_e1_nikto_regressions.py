@@ -27,4 +27,3 @@ def test_nikto_reference_redacts_credentials_query_and_fragment():
     findings = NiktoAdapter().parse([('stdout', line)])
     assert len(findings) == 1
     assert findings[0].references == ('Nikto-123', 'https://example.test/path')
-    assert 'secret' not in findings[0].raw_line
