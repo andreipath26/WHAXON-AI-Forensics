@@ -6,17 +6,22 @@ This tool cannot prove service quiescence or provide an external trust anchor.
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import stat
 import tempfile
 from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
 
 _MANIFEST = "e5-snapshot-manifest.json"
+_INTEGRITY = "e5-snapshot-integrity.json"
 _DB = "whaxon.db"
 _SIDECARS = {"whaxon.db-wal", "whaxon.db-shm", "whaxon.db-journal"}
 
@@ -113,11 +118,147 @@ def _read_manifest(path: Path) -> tuple[dict, str]:
     return manifest, hashlib.sha256(raw).hexdigest()
 
 
-def verify_offline_snapshot(snapshot: Path, *, expected_manifest_sha256: str | None = None) -> dict:
+def _canonical_integrity_payload(payload: dict) -> bytes:
+    return json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8")
+
+
+def _validate_key_id(key_id: str) -> None:
+    if (
+        not isinstance(key_id, str)
+        or not 1 <= len(key_id) <= 128
+        or re.fullmatch(r"[A-Za-z0-9._-]+", key_id) is None
+    ):
+        raise ValueError("integrity key_id must be 1-128 ASCII letters, digits, '.', '_' or '-'")
+
+
+def _ed25519_private_key(raw: bytes):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    if not isinstance(raw, bytes) or len(raw) != 32:
+        raise ValueError("integrity signing key must be exactly 32 raw bytes")
+    return Ed25519PrivateKey.from_private_bytes(raw)
+
+
+def _ed25519_public_key(raw: bytes):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    if not isinstance(raw, bytes) or len(raw) != 32:
+        raise ValueError("integrity verification key must be exactly 32 raw bytes")
+    return Ed25519PublicKey.from_public_bytes(raw)
+
+
+def _read_integrity(path: Path) -> dict:
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate snapshot integrity key: {key}")
+            result[key] = value
+        return result
+
+    try:
+        envelope = json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("snapshot integrity envelope is invalid") from exc
+    required = {
+        "schema_version", "snapshot_schema_version", "manifest_sha256",
+        "key_id", "key_state", "signature_algorithm", "first_used_at",
+        "rotates_key_id", "signature",
+    }
+    if not isinstance(envelope, dict) or set(envelope) != required:
+        raise ValueError("snapshot integrity envelope fields are invalid")
+    if envelope["schema_version"] != "whaxon.e5.offline-snapshot-integrity.v1":
+        raise ValueError("unknown snapshot integrity schema")
+    if envelope["snapshot_schema_version"] != "whaxon.e5.offline-snapshot.v1":
+        raise ValueError("unsupported signed snapshot schema")
+    _validate_key_id(envelope["key_id"])
+    if envelope["key_state"] not in {"active", "retiring"}:
+        raise ValueError("snapshot integrity key state must be active or retiring")
+    if envelope["signature_algorithm"] != "Ed25519":
+        raise ValueError("unsupported snapshot integrity signature algorithm")
+    if not isinstance(envelope["manifest_sha256"], str) or not re.fullmatch(
+        r"[0-9a-f]{64}", envelope["manifest_sha256"]
+    ):
+        raise ValueError("snapshot integrity manifest digest is invalid")
+    if not isinstance(envelope["first_used_at"], str) or not envelope["first_used_at"]:
+        raise ValueError("snapshot integrity first-use timestamp is required")
+    try:
+        datetime.fromisoformat(envelope["first_used_at"].replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("snapshot integrity first-use timestamp is invalid") from exc
+    if envelope["rotates_key_id"] is not None:
+        _validate_key_id(envelope["rotates_key_id"])
+        if envelope["rotates_key_id"] == envelope["key_id"]:
+            raise ValueError("snapshot integrity rotation must change key_id")
+    if not isinstance(envelope["signature"], str):
+        raise ValueError("snapshot integrity signature is invalid")
+    try:
+        signature = base64.b64decode(envelope["signature"], validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise ValueError("snapshot integrity signature is invalid") from exc
+    if len(signature) != 64:
+        raise ValueError("snapshot integrity signature is invalid")
+    return envelope
+
+
+def sign_offline_snapshot(
+    snapshot: Path, *, key_id: str, signing_key: bytes,
+    key_state: str = "active", first_used_at: str | None = None,
+    previous_key: bytes | None = None,
+) -> dict:
+    """Attach detached Ed25519 integrity without storing private key material."""
+    snapshot = Path(snapshot)
+    _require_directory_root(snapshot, "snapshot")
+    _validate_key_id(key_id)
+    if key_state != "active":
+        raise ValueError("new snapshot integrity keys must be active")
+    private_key = _ed25519_private_key(signing_key)
+    current = snapshot / _INTEGRITY
+    rotates_key_id = None
+    previous_verification_key = None
+    if current.exists():
+        old = _read_integrity(current)
+        if previous_key is None:
+            raise ValueError("integrity key rotation requires previous_key")
+        verify_offline_snapshot(snapshot, integrity_key=previous_key)
+        if old["key_id"] == key_id:
+            raise ValueError("integrity key rotation requires a new key_id")
+        rotates_key_id = old["key_id"]
+        previous_verification_key = previous_key
+    verified = verify_offline_snapshot(snapshot, integrity_key=previous_verification_key)
+    timestamp = first_used_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    envelope = {
+        "schema_version": "whaxon.e5.offline-snapshot-integrity.v1",
+        "snapshot_schema_version": "whaxon.e5.offline-snapshot.v1",
+        "manifest_sha256": verified["manifest_sha256"],
+        "key_id": key_id,
+        "key_state": key_state,
+        "signature_algorithm": "Ed25519",
+        "first_used_at": timestamp,
+        "rotates_key_id": rotates_key_id,
+    }
+    envelope["signature"] = base64.b64encode(
+        private_key.sign(_canonical_integrity_payload(envelope))
+    ).decode("ascii")
+    temporary = snapshot / f".{_INTEGRITY}.tmp"
+    temporary.write_text(json.dumps(envelope, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    temporary.chmod(0o600)
+    os.replace(temporary, current)
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    public_key = private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    return verify_offline_snapshot(snapshot, integrity_key=public_key)
+
+
+def verify_offline_snapshot(
+    snapshot: Path, *, expected_manifest_sha256: str | None = None,
+    integrity_key: bytes | None = None, expected_key_id: str | None = None,
+    accepted_key_states: tuple[str, ...] = ("active", "retiring"),
+) -> dict:
     """Check every copied file against its manifest; not an external signature."""
     snapshot = Path(snapshot)
     _require_directory_root(snapshot, "snapshot")
     files = _inventory(snapshot)
+    integrity_path = files.pop(_INTEGRITY, None)
     manifest_path = files.pop(_MANIFEST, None)
     if manifest_path is None:
         raise ValueError("snapshot manifest missing")
@@ -140,9 +281,40 @@ def verify_offline_snapshot(snapshot: Path, *, expected_manifest_sha256: str | N
         if not isinstance(expected[name], str) or _sha256(source) != expected[name]:
             raise ValueError(f"snapshot checksum mismatch: {name}")
     _validate_database(files[_DB] if _DB in files else snapshot / _DB)
-    return {"file_count": len(files), "files_verified": True,
-            "manifest_sha256": manifest_digest,
-            "external_anchor_verified": expected_manifest_sha256 is not None}
+    integrity_verified = False
+    integrity_key_id = None
+    integrity_key_state = None
+    if integrity_path is not None:
+        if integrity_key is None:
+            raise ValueError("snapshot integrity signature requires a verification key")
+        envelope = _read_integrity(integrity_path)
+        if envelope["manifest_sha256"] != manifest_digest:
+            raise ValueError("snapshot integrity manifest digest mismatch")
+        if expected_key_id is not None and envelope["key_id"] != expected_key_id:
+            raise ValueError("snapshot integrity key_id mismatch")
+        if envelope["key_state"] not in accepted_key_states:
+            raise ValueError("snapshot integrity key state is not accepted")
+        signature = base64.b64decode(envelope["signature"], validate=True)
+        payload = dict(envelope)
+        payload.pop("signature")
+        try:
+            _ed25519_public_key(integrity_key).verify(
+                signature, _canonical_integrity_payload(payload),
+            )
+        except Exception as exc:
+            raise ValueError("snapshot integrity signature verification failed") from exc
+        integrity_verified = True
+        integrity_key_id = envelope["key_id"]
+        integrity_key_state = envelope["key_state"]
+    return {
+        "file_count": len(files), "files_verified": True,
+        "manifest_sha256": manifest_digest,
+        "external_anchor_verified": expected_manifest_sha256 is not None,
+        "integrity_signature_present": integrity_path is not None,
+        "integrity_signature_verified": integrity_verified,
+        "integrity_key_id": integrity_key_id,
+        "integrity_key_state": integrity_key_state,
+    }
 
 
 def create_offline_snapshot(state_dir: Path, destination: Path) -> dict:
@@ -214,13 +386,19 @@ def create_offline_snapshot(state_dir: Path, destination: Path) -> dict:
     return verify_offline_snapshot(destination)
 
 
-def restore_offline_snapshot(snapshot: Path, destination: Path, *,
-                             expected_manifest_sha256: str | None = None) -> dict:
+def restore_offline_snapshot(
+    snapshot: Path, destination: Path, *,
+    expected_manifest_sha256: str | None = None,
+    integrity_key: bytes | None = None, expected_key_id: str | None = None,
+) -> dict:
     """Restore a verified snapshot into a new directory, never overwrite state."""
     snapshot = Path(snapshot)
     _require_directory_root(snapshot, "snapshot")
     verified = verify_offline_snapshot(
-        snapshot, expected_manifest_sha256=expected_manifest_sha256,
+        snapshot,
+        expected_manifest_sha256=expected_manifest_sha256,
+        integrity_key=integrity_key,
+        expected_key_id=expected_key_id,
     )
     manifest_path = snapshot / _MANIFEST
     manifest, manifest_digest = _read_manifest(manifest_path)
@@ -241,6 +419,7 @@ def restore_offline_snapshot(snapshot: Path, destination: Path, *,
     try:
         entries = _inventory(snapshot)
         entries.pop(_MANIFEST, None)
+        entries.pop(_INTEGRITY, None)
         if set(entries) != set(expected_files):
             raise ValueError("snapshot file inventory mismatch")
         for name, source in entries.items():
@@ -269,17 +448,23 @@ def main() -> int:
     verify.add_argument("source", type=Path)
     verify.add_argument("--expected-manifest-sha256")
     command.choices["restore"].add_argument("--expected-manifest-sha256")
+    command.choices["restore"].add_argument("--integrity-key", help="hex-encoded Ed25519 public key")
     args = parser.parse_args()
     if args.command == "backup":
         result = create_offline_snapshot(args.source, args.destination)
     elif args.command == "restore":
+        integrity_key = bytes.fromhex(args.integrity_key) if args.integrity_key else None
         result = restore_offline_snapshot(
             args.source, args.destination,
             expected_manifest_sha256=args.expected_manifest_sha256,
+            integrity_key=integrity_key,
         )
     else:
+        integrity_key = bytes.fromhex(args.integrity_key) if args.integrity_key else None
         result = verify_offline_snapshot(
-            args.source, expected_manifest_sha256=args.expected_manifest_sha256,
+            args.source,
+            expected_manifest_sha256=args.expected_manifest_sha256,
+            integrity_key=integrity_key,
         )
     print(json.dumps(result, sort_keys=True))
     return 0
