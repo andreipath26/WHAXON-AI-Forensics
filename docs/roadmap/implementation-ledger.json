@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 270,
-      "not_located": 11,
+      "present_bounded": 273,
+      "not_located": 8,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -3908,21 +3908,27 @@
       "id": "A065",
       "label": "MCP server discovery",
       "domain": "Provider integrations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/mcp_client.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_mcp_client.py"
         }
       ],
-      "source_assessment": "No MCP server discovery implementation found. Plugin discovery is not equivalent to MCP discovery.",
-      "gap": "No MCP server discovery implementation found. Plugin discovery is not equivalent to MCP discovery.",
+      "source_assessment": "Current source contains bounded MCP discovery, HTTP/SSE parsing, endpoint validation, SSRF/origin protections, response-size limits and audit logging with regression tests.",
+      "gap": "Live server compatibility, browser-MCP integration, external endpoint qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for MCP server discovery with current source or test evidence.",
-        "Run exact-candidate verification covering MCP server discovery and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the MCP client/security suites against the exact candidate and retain live compatible-server evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3935,27 +3941,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A066",
       "label": "MCP HTTP/SSE connectivity",
       "domain": "Provider integrations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/mcp_client.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_mcp_client.py"
         }
       ],
-      "source_assessment": "No MCP HTTP/SSE client or transport implementation found.",
-      "gap": "No MCP HTTP/SSE client or transport implementation found.",
+      "source_assessment": "Current source contains bounded MCP discovery, HTTP/SSE parsing, endpoint validation, SSRF/origin protections, response-size limits and audit logging with regression tests.",
+      "gap": "Live server compatibility, browser-MCP integration, external endpoint qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for MCP HTTP/SSE connectivity with current source or test evidence.",
-        "Run exact-candidate verification covering MCP HTTP/SSE connectivity and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the MCP client/security suites against the exact candidate and retain live compatible-server evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3968,7 +3980,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A067",
@@ -4745,21 +4757,27 @@
       "id": "A087",
       "label": "MCP endpoint security",
       "domain": "Security and execution isolation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/mcp_client.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_mcp_client.py"
         }
       ],
-      "source_assessment": "No MCP server endpoint implementation was found in the current application tree. If MCP endpoints are added, include endpoint identity, authentication, authorization, SSRF/DNS/redirect controls, rate limits and audit before exposing them.",
-      "gap": "No MCP server endpoint implementation was found in the current application tree. If MCP endpoints are added, include endpoint identity, authentication, authorization, SSRF/DNS/redirect controls, rate limits and audit before exposing them.",
+      "source_assessment": "Current source contains bounded MCP discovery, HTTP/SSE parsing, endpoint validation, SSRF/origin protections, response-size limits and audit logging with regression tests.",
+      "gap": "Live server compatibility, browser-MCP integration, external endpoint qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for MCP endpoint security with current source or test evidence.",
-        "Run exact-candidate verification covering MCP endpoint security and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the MCP client/security suites against the exact candidate and retain live compatible-server evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4773,7 +4791,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A088",
@@ -15064,7 +15082,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: refreshed MCP-adjacent, code-review, patch, offline-install, rollback, container and controlled-update classifications against current source; no external acceptance inferred.",
+    "method": "Roadmap completion batch: refreshed MCP discovery/connectivity/security classifications against current source; live compatibility remains unqualified.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
