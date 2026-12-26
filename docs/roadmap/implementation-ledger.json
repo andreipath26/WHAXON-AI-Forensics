@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 96,
-      "partial": 110,
+      "present_bounded": 103,
+      "partial": 103,
       "not_located": 75,
       "needs_proof": 1
     },
@@ -3371,9 +3371,9 @@
       "id": "A055",
       "label": "Provider pooling",
       "domain": "Provider integrations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3390,14 +3390,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_engine_v2_e4_provider_substitution.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/provider_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provider_governor.py"
         }
       ],
-      "source_assessment": "`core/providers.py` has a `BoundProviderRouter`; capabilities and provider preferences are persisted in `core/store.py`. `tests/test_providers.py`, `tests/test_engine_v2_e4_provider_substitution.py`. Deterministic provider resolution exists, not health-aware pool/load balancing or safe automatic failover.",
-      "gap": "`core/providers.py` has a `BoundProviderRouter`; capabilities and provider preferences are persisted in `core/store.py`. `tests/test_providers.py`, `tests/test_engine_v2_e4_provider_substitution.py`. Deterministic provider resolution exists, not health-aware pool/load balancing or safe automatic failover.",
+      "source_assessment": "Integrated ProviderGovernor now composes provider configuration, safe redacted export, health/circuit state, quota admission, deterministic pool selection, failure classification, and request telemetry. It never executes provider requests or exposes secrets. Exact-candidate runtime qualification remains open.",
+      "gap": "End-to-end integration into every provider call path, live-provider qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider pooling with current source or test evidence.",
-        "Run exact-candidate verification covering Provider pooling and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the provider-governor and provider compatibility suites on the exact candidate and retain health/quota/failure evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3410,15 +3416,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A056",
       "label": "Provider health monitoring",
       "domain": "Provider integrations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3427,14 +3433,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/providers.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/provider_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provider_governor.py"
         }
       ],
-      "source_assessment": "Capability manifests and provider inventory/readiness exist in `core/capabilities.py` and `core/providers.py`; tests verify inventory/readiness. No continuous health history, latency/error monitoring or alerting found.",
-      "gap": "Capability manifests and provider inventory/readiness exist in `core/capabilities.py` and `core/providers.py`; tests verify inventory/readiness. No continuous health history, latency/error monitoring or alerting found.",
+      "source_assessment": "Integrated ProviderGovernor now composes provider configuration, safe redacted export, health/circuit state, quota admission, deterministic pool selection, failure classification, and request telemetry. It never executes provider requests or exposes secrets. Exact-candidate runtime qualification remains open.",
+      "gap": "End-to-end integration into every provider call path, live-provider qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider health monitoring with current source or test evidence.",
-        "Run exact-candidate verification covering Provider health monitoring and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the provider-governor and provider compatibility suites on the exact candidate and retain health/quota/failure evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3447,15 +3459,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A057",
       "label": "Provider failure classification",
       "domain": "Provider integrations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3464,14 +3476,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_llm_provider.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/provider_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provider_governor.py"
         }
       ],
-      "source_assessment": "`core/store.py` maps workflow failure cases to categories; `LLMProvider` handles backend/parse failures. `tests/test_llm_provider.py`, provider-recovery tests. A unified provider error taxonomy plus quota/network/semantic failure metrics remains open.",
-      "gap": "`core/store.py` maps workflow failure cases to categories; `LLMProvider` handles backend/parse failures. `tests/test_llm_provider.py`, provider-recovery tests. A unified provider error taxonomy plus quota/network/semantic failure metrics remains open.",
+      "source_assessment": "Integrated ProviderGovernor now composes provider configuration, safe redacted export, health/circuit state, quota admission, deterministic pool selection, failure classification, and request telemetry. It never executes provider requests or exposes secrets. Exact-candidate runtime qualification remains open.",
+      "gap": "End-to-end integration into every provider call path, live-provider qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider failure classification with current source or test evidence.",
-        "Run exact-candidate verification covering Provider failure classification and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the provider-governor and provider compatibility suites on the exact candidate and retain health/quota/failure evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3484,7 +3502,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A058",
@@ -3523,21 +3541,27 @@
       "id": "A059",
       "label": "Provider quota monitoring",
       "domain": "Provider integrations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/ai/costs.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/provider_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provider_governor.py"
         }
       ],
-      "source_assessment": "V2 tracks mission cost limits and attempt costs; `ai/costs.py` estimates cost. No provider quota APIs, rate-limit headers, remaining quota or quota alerts found.",
-      "gap": "V2 tracks mission cost limits and attempt costs; `ai/costs.py` estimates cost. No provider quota APIs, rate-limit headers, remaining quota or quota alerts found.",
+      "source_assessment": "Integrated ProviderGovernor now composes provider configuration, safe redacted export, health/circuit state, quota admission, deterministic pool selection, failure classification, and request telemetry. It never executes provider requests or exposes secrets. Exact-candidate runtime qualification remains open.",
+      "gap": "End-to-end integration into every provider call path, live-provider qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider quota monitoring with current source or test evidence.",
-        "Run exact-candidate verification covering Provider quota monitoring and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the provider-governor and provider compatibility suites on the exact candidate and retain health/quota/failure evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3550,7 +3574,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A060",
@@ -3589,21 +3613,27 @@
       "id": "A061",
       "label": "Provider compatibility testing",
       "domain": "Provider integrations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_providers.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/provider_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provider_governor.py"
         }
       ],
-      "source_assessment": "Backend/provider tests exist, and V2 qualification tests cover admitted providers and substitutions (`tests/test_providers.py`, `test_engine_v2_core_providers_qualification.py`, `test_engine_v2_e4_provider_substitution.py`). No complete compatibility matrix for all AI backends/models/features was found.",
-      "gap": "Backend/provider tests exist, and V2 qualification tests cover admitted providers and substitutions (`tests/test_providers.py`, `test_engine_v2_core_providers_qualification.py`, `test_engine_v2_e4_provider_substitution.py`). No complete compatibility matrix for all AI backends/models/features was found.",
+      "source_assessment": "Integrated ProviderGovernor now composes provider configuration, safe redacted export, health/circuit state, quota admission, deterministic pool selection, failure classification, and request telemetry. It never executes provider requests or exposes secrets. Exact-candidate runtime qualification remains open.",
+      "gap": "End-to-end integration into every provider call path, live-provider qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider compatibility testing with current source or test evidence.",
-        "Run exact-candidate verification covering Provider compatibility testing and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the provider-governor and provider compatibility suites on the exact candidate and retain health/quota/failure evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3616,27 +3646,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A062",
       "label": "Inference request telemetry",
       "domain": "Provider integrations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_costs.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/provider_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provider_governor.py"
         }
       ],
-      "source_assessment": "`LLMProvider.usage()` reports estimated tokens; `tests/test_costs.py` checks tracking. No complete per-request latency, status, retries, model/version and retention telemetry was established.",
-      "gap": "`LLMProvider.usage()` reports estimated tokens; `tests/test_costs.py` checks tracking. No complete per-request latency, status, retries, model/version and retention telemetry was established.",
+      "source_assessment": "Integrated ProviderGovernor now composes provider configuration, safe redacted export, health/circuit state, quota admission, deterministic pool selection, failure classification, and request telemetry. It never executes provider requests or exposes secrets. Exact-candidate runtime qualification remains open.",
+      "gap": "End-to-end integration into every provider call path, live-provider qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Inference request telemetry with current source or test evidence.",
-        "Run exact-candidate verification covering Inference request telemetry and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the provider-governor and provider compatibility suites on the exact candidate and retain health/quota/failure evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3649,7 +3685,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A063",
@@ -3787,9 +3823,9 @@
       "id": "A067",
       "label": "Provider configuration management",
       "domain": "Provider integrations",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3798,14 +3834,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/settings.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/provider_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_provider_governor.py"
         }
       ],
-      "source_assessment": "AI provider loading/configuration exists in `core/ai_bridge.py`, backend modules and `core/settings.py`; V2 provider preference routes/storage exist. A complete operator-managed provider lifecycle—credentials, model capabilities, health, test, rotation and diagnostics—is not established.",
-      "gap": "AI provider loading/configuration exists in `core/ai_bridge.py`, backend modules and `core/settings.py`; V2 provider preference routes/storage exist. A complete operator-managed provider lifecycle—credentials, model capabilities, health, test, rotation and diagnostics—is not established.",
+      "source_assessment": "Integrated ProviderGovernor now composes provider configuration, safe redacted export, health/circuit state, quota admission, deterministic pool selection, failure classification, and request telemetry. It never executes provider requests or exposes secrets. Exact-candidate runtime qualification remains open.",
+      "gap": "End-to-end integration into every provider call path, live-provider qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Provider configuration management with current source or test evidence.",
-        "Run exact-candidate verification covering Provider configuration management and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the provider-governor and provider compatibility suites on the exact candidate and retain health/quota/failure evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3818,7 +3860,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A068",
@@ -14145,7 +14187,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context governance and refreshed the affected implementation classifications. This does not claim release acceptance.",
+    "method": "Roadmap completion batch: integrated context governance and provider governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
