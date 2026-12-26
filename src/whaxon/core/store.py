@@ -2040,7 +2040,7 @@ class JobStore:
                     "LEFT JOIN jobs j ON j.id=e.job_id "
                     "LEFT JOIN task_attempts a ON a.id=e.job_id "
                     "LEFT JOIN workflow_tasks t ON t.id=a.task_id "
-                    "WHERE (
+                    """WHERE (
                     e.recovery_state='pending'
                     OR (
                         e.recovery_state='in_flight'
@@ -2050,7 +2050,7 @@ class JobStore:
                         e.recovery_state='recoverable'
                         AND e.last_reconciled_at IS NULL
                     )
-                ) "
+                ) """
                 )
                 args = []
                 if plan_id is not None:
