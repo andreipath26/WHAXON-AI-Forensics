@@ -58,7 +58,7 @@ def test_api_sarif_import_rejects_invalid_target_before_persisting(tmp_path) -> 
 
     response = client.post(
         "/api/v2/sarif/import",
-        json={"document": _document(), "target": "bad\\nlabel"},
+        json={"document": _document(), "target": "bad\nlabel"},
     )
 
     assert response.status_code == 400
