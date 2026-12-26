@@ -64,5 +64,8 @@
     subscribe: function (listener) { listeners.add(listener); return function () { listeners.delete(listener); }; },
     bind: bind,
   });
-  document.addEventListener("DOMContentLoaded", function () { bind(document); });
+  document.addEventListener("DOMContentLoaded", function () {
+    bind(document);
+    refresh("/api/v2/frontend/state?route=" + encodeURIComponent(location.pathname), "frontend").catch(function () {});
+  });
 })();
