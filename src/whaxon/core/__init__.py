@@ -57,6 +57,37 @@ class Core:
         self.workflow_requests = WorkflowRunQueue(self.store)
         from .ai_advisory import AIAdvisoryLedger
         self.ai_advisories = AIAdvisoryLedger(self.store)
+
+        from .archive_journal import ArchiveTransactionJournal
+        from .archive_manager import ArchiveCatalogManager
+        from .asset_graph import AssetGraphStore
+        from .browser_workspace import BrowserWorkspaceManager
+        from .coverage_ledger import CoverageLedger
+        from .finding_traffic_links import FindingTrafficLinkStore
+        from .i18n import Translator
+        from .notification_outbox import NotificationOutbox
+        from .notification_service import CentralNotificationService
+        from .security_knowledge import SecurityKnowledgeBase
+        from .skill_governance import SkillGovernanceManager
+        from .traffic_store import TrafficStore
+
+        self.asset_graph = AssetGraphStore(self.data_dir / "asset_graph.db")
+        self.traffic_store = TrafficStore(self.data_dir / "traffic.db")
+        self.finding_traffic_links = FindingTrafficLinkStore(self.data_dir / "finding_traffic.db")
+        self.archive_catalog = ArchiveCatalogManager(
+            self.data_dir / "archive_catalog.db", self.data_dir / "archives"
+        )
+        self.archive_journal = ArchiveTransactionJournal(self.data_dir / "archive_journal.db")
+        self.notification_outbox = NotificationOutbox(self.data_dir / "notifications.db")
+        self.notifications = CentralNotificationService(outbox=self.notification_outbox)
+        self.skill_governance = SkillGovernanceManager()
+        self.provider_health: Any = None
+        self.provider_pool: Any = None
+        self.budget_ledger: Any = None
+        self.coverage_ledger = CoverageLedger()
+        self.knowledge_base = SecurityKnowledgeBase()
+        self.translator = Translator()
+        self.browser_workspaces = BrowserWorkspaceManager(self.data_dir / "browser_workspaces")
         self.runner.bind_session_lookup(self.store.get_session)
         # Subscribe the persister FIRST so every other JobFindings consumer
         # (correlator, suggester, automator) sees findings already in the store.
@@ -139,8 +170,6 @@ class Core:
         from .headers_v2 import HeadersReconProvider
         from .http_recon_v2 import PassiveHttpsReconProvider
         from .lab_access import MetasploitableLabAccessProvider
-        from .msf_network_v2 import MsfNetworkCapabilityProvider
-        from .msf_rpc_v2 import MsfRpcCapabilityProvider
         from .nemesis_provider import NemesisProvider
         from .providers import (
             BoundProviderRouter,
@@ -188,12 +217,6 @@ class Core:
             store=self.store, registry=self.capabilities, scope=self.scope,
             runner=self.runner,
             suppress_legacy_followup=self.automator.suppress_legacy_followup,
-        )
-        msf_network_provider = MsfNetworkCapabilityProvider(
-            store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
-        )
-        msf_rpc_provider = MsfRpcCapabilityProvider(
-            store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
         )
         passive_dns_provider = PassiveDnsReconProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
@@ -246,8 +269,6 @@ class Core:
             msf_session_provider,
             smb_session_provider,
             command_session_provider,
-            msf_network_provider,
-            msf_rpc_provider,
             passive_dns_provider,
             redirect_observation_provider,
             dns_full_provider,
@@ -264,17 +285,6 @@ class Core:
             self._provider_candidates,
             preferred_providers=self.store.get_provider_preferences(),
         )
-        from .impacket_v2 import assert_provider_bindings
-        assert_provider_bindings(
-            manifest
-            for provider in self._provider_candidates
-            for manifest in provider.bindings()
-            if manifest.capability_id in {
-                "tool.impacket",
-                "session.smb.secretsdump", "session.smb.shares",
-                "session.smb.list", "session.wmi.command",
-            }
-        )
 
     def _wire_store(self) -> None:
         """Subscribe the store to every job event so history persists."""
@@ -288,6 +298,13 @@ class Core:
         def _on_started(e):
             self.store.create(e.job_id)
             self.store.set_started(e.job_id, e.tool_id, e.target, lease_token=e.lease_token)
+            try:
+                if e.target:
+                    self.asset_graph.add_node(
+                        f"asset:{e.target}", node_type="asset", label=str(e.target)
+                    )
+            except Exception:
+                pass
         def _on_output(e):
             if self.store.owns_lease(e.job_id, e.lease_token):
                 self.store.append_line(e.job_id, e.stream, e.line)
@@ -300,6 +317,18 @@ class Core:
                 return
             for i, f in enumerate(e.findings):
                 self.store.append_finding(e.job_id, f, i)
+                try:
+                    fid = f"finding:{e.job_id}:{i}"
+                    kind = str(f.get("kind", "finding")) if isinstance(f, dict) else getattr(f, "kind", "finding")
+                    self.asset_graph.add_node(fid, node_type="finding", label=str(kind))
+                    data = f.get("data", {}) if isinstance(f, dict) else getattr(f, "data", {})
+                    target = str(data.get("host") or data.get("target") or "")
+                    if target:
+                        aid = f"asset:{target}"
+                        self.asset_graph.add_node(aid, node_type="asset", label=target)
+                        self.asset_graph.add_edge(aid, fid, edge_type="exposes")
+                except Exception:
+                    pass
         self.bus.subscribe_preflight(JobStarted, _before_assessment_job_start)
         self.bus.subscribe(JobStarted, _on_started)
         self.bus.subscribe(JobOutput, _on_output)
@@ -308,6 +337,20 @@ class Core:
         self.bus.subscribe(JobFindings, _on_findings)
         def _on_coverage(e):
             self.store.record_coverage(e.job_id, e.tool_id, e.target, e.kind, e.detail, getattr(e, "phase", ""))
+            try:
+                from .coverage_ledger import CoverageEntry
+
+                outcome = "blocked_by_scope" if "scope" in str(e.kind).lower() else "skipped"
+                self.coverage_ledger.record(
+                    CoverageEntry(
+                        asset_id=str(e.target or "unknown"),
+                        capability_id=str(e.tool_id or "unknown"),
+                        outcome=outcome,
+                        reason=str(e.detail or e.kind or "skipped"),
+                    )
+                )
+            except Exception:
+                pass
         self.bus.subscribe(CoverageSkipped, _on_coverage)
 
     def create_mission(self, mission_id: str, objective: str, metadata=None):
@@ -678,19 +721,6 @@ class Core:
         """Recover a lost acknowledgment from a verified durable provider result."""
         return self.store.recover_workflow_attempt_from_provider_job(
             plan_id, attempt_id,
-        )
-
-    def reconcile_provider_effects(self, *, plan_id: str | None = None, limit: int = 128):
-        """Classify crash-left provider effects without replaying them."""
-        return self.store.reconcile_provider_effects(plan_id=plan_id, limit=limit)
-
-    def provider_effect_reconciliation(
-        self, *, plan_id: str | None = None, include_resolved: bool = False,
-        limit: int = 128,
-    ):
-        """Expose the complete no-replay provider-effect ledger to operators."""
-        return self.store.list_provider_effect_reconciliation(
-            plan_id=plan_id, include_resolved=include_resolved, limit=limit,
         )
 
     def workflow_event_cursor(self, plan_id: str, consumer_id: str):
@@ -2122,11 +2152,6 @@ class Core:
                         "session.msf.sysinfo",
                         "session.msf.getuid",
                         "session.msf.hashdump",
-                        "session.msf.module.execute",
-                        "session.msf.handler.start",
-                        "session.msf.job.stop",
-                        "session.msf.portfwd.add",
-                        "session.msf.portfwd.remove",
                     }
                 )
                 or (
@@ -2853,8 +2878,8 @@ class Core:
             # older attempts behind a fixed startup batch size.
             while self.store.reconcile_workflow_attempts(stale_after_s=60.0):
                 pass
-            # Classify provider effects left behind by a crash. This is a
-            # read/reconcile pass only; it never replays an external effect.
+            self.archive_journal.recover_interrupted()
+            # Classify provider effects left behind by a crash; never replay effects.
             self.store.reconcile_provider_effects()
         except Exception as exc:
             # Recovery is part of the durable execution boundary. Starting
