@@ -23,9 +23,9 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 145,
-      "partial": 72,
-      "not_located": 64,
+      "present_bounded": 159,
+      "partial": 66,
+      "not_located": 56,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -8065,21 +8065,27 @@
       "id": "A147",
       "label": "Structured security knowledge retrieval",
       "domain": "Knowledge and skills",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "Local VulnDB provides CVE lookup plus NVD, EPSS and KEV data; this is narrow vulnerability lookup, not general ATT&CK/CWE/WSTG retrieval.",
-      "gap": "Local VulnDB provides CVE lookup plus NVD, EPSS and KEV data; this is narrow vulnerability lookup, not general ATT&CK/CWE/WSTG retrieval.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Structured security knowledge retrieval with current source or test evidence.",
-        "Run exact-candidate verification covering Structured security knowledge retrieval and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8097,7 +8103,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A148",
@@ -8141,21 +8147,27 @@
       "id": "A149",
       "label": "Modular skill definitions",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "No skills package/manifest directory.",
-      "gap": "No skills package/manifest directory.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Modular skill definitions with current source or test evidence.",
-        "Run exact-candidate verification covering Modular skill definitions and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8173,27 +8185,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A150",
       "label": "Skill registry",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "ToolCatalog/adapter registry are tool registries, not an AI skill registry.",
-      "gap": "ToolCatalog/adapter registry are tool registries, not an AI skill registry.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Skill registry with current source or test evidence.",
-        "Run exact-candidate verification covering Skill registry and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8211,27 +8229,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A151",
       "label": "Skill usage analytics",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "No skill usage records or analytics implementation found.",
-      "gap": "No skill usage records or analytics implementation found.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Skill usage analytics with current source or test evidence.",
-        "Run exact-candidate verification covering Skill usage analytics and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8249,7 +8273,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A152",
@@ -8369,21 +8393,27 @@
       "id": "A155",
       "label": "Evidence interpretation skills",
       "domain": "Knowledge and skills",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "Finding parsers, correlator and AI advisory support narrow interpretation; these are not installable/versioned evidence skills.",
-      "gap": "Finding parsers, correlator and AI advisory support narrow interpretation; these are not installable/versioned evidence skills.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence interpretation skills with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence interpretation skills and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8401,7 +8431,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A156",
@@ -8483,21 +8513,27 @@
       "id": "A158",
       "label": "Remediation validation guidance",
       "domain": "Knowledge and skills",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "PARTIAL",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/remediation.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "`core/remediation.py` plans Python dependency/package remediation; validator and retest modules verify findings. This is not the proposed full vulnerability patch/remediation guidance lifecycle.",
-      "gap": "`core/remediation.py` plans Python dependency/package remediation; validator and retest modules verify findings. This is not the proposed full vulnerability patch/remediation guidance lifecycle.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Remediation validation guidance with current source or test evidence.",
-        "Run exact-candidate verification covering Remediation validation guidance and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8515,7 +8551,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A159",
@@ -8559,21 +8595,27 @@
       "id": "A160",
       "label": "Integrated browser workspace",
       "domain": "Browser workspace",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "The “live browser studio” is a static design reference; no browser/CDP workspace implementation found.",
-      "gap": "The “live browser studio” is a static design reference; no browser/CDP workspace implementation found.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Integrated browser workspace with current source or test evidence.",
-        "Run exact-candidate verification covering Integrated browser workspace and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -8592,27 +8634,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A161",
       "label": "Operator and AI shared browser context",
       "domain": "Browser workspace",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "No shared browser-session/context service found.",
-      "gap": "No shared browser-session/context service found.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Operator and AI shared browser context with current source or test evidence.",
-        "Run exact-candidate verification covering Operator and AI shared browser context and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -8631,27 +8679,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A162",
       "label": "Browser session isolation",
       "domain": "Browser workspace",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "No browser session manager or isolation boundary found.",
-      "gap": "No browser session manager or isolation boundary found.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser session isolation with current source or test evidence.",
-        "Run exact-candidate verification covering Browser session isolation and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -8670,7 +8724,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A163",
@@ -8715,21 +8769,27 @@
       "id": "A164",
       "label": "Browser evidence recording",
       "domain": "Browser workspace",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/adapters/har.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "HAR ingestion and generic evidence storage exist (`adapters/har.py`, evidence APIs); no browser action-to-evidence pipeline. Tests: `test_adapter_har.py`, `test_web_ui_v2_evidence.py`.",
-      "gap": "HAR ingestion and generic evidence storage exist (`adapters/har.py`, evidence APIs); no browser action-to-evidence pipeline. Tests: `test_adapter_har.py`, `test_web_ui_v2_evidence.py`.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser evidence recording with current source or test evidence.",
-        "Run exact-candidate verification covering Browser evidence recording and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -8748,27 +8808,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A165",
       "label": "Screenshot evidence management",
       "domain": "Browser workspace",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/interfaces/cli/evidence_cmd.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "Generic evidence file upload/storage can accept files; no screenshot-specific metadata, browser capture, preview lifecycle or session linkage. Source: `interfaces/cli/evidence_cmd.py`, `ui_v2_evidence.html`.",
-      "gap": "Generic evidence file upload/storage can accept files; no screenshot-specific metadata, browser capture, preview lifecycle or session linkage. Source: `interfaces/cli/evidence_cmd.py`, `ui_v2_evidence.html`.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Screenshot evidence management with current source or test evidence.",
-        "Run exact-candidate verification covering Screenshot evidence management and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -8787,27 +8853,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A166",
       "label": "Browser activity audit",
       "domain": "Browser workspace",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "General workflow audit exists, but no browser action/session audit stream.",
-      "gap": "General workflow audit exists, but no browser action/session audit stream.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser activity audit with current source or test evidence.",
-        "Run exact-candidate verification covering Browser activity audit and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -8826,27 +8898,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A167",
       "label": "Browser session lifecycle management",
       "domain": "Browser workspace",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "No browser session create/attach/detach/expire/restore service found.",
-      "gap": "No browser session create/attach/detach/expire/restore service found.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser session lifecycle management with current source or test evidence.",
-        "Run exact-candidate verification covering Browser session lifecycle management and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -8865,7 +8943,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A168",
@@ -8910,21 +8988,27 @@
       "id": "A169",
       "label": "Browser credential protection",
       "domain": "Browser workspace",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/sensitive_vault.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/knowledge_browser_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_knowledge_browser_governor.py"
         }
       ],
-      "source_assessment": "General sensitive-data vault and credential protection exist (`core/sensitive_vault.py`); no browser credential/session integration found.",
-      "gap": "General sensitive-data vault and credential protection exist (`core/sensitive_vault.py`); no browser credential/session integration found.",
+      "source_assessment": "Current source contains governed security knowledge lookup/import, skill registration and usage accounting, browser workspace sessions, shared context, navigation/screenshot audit records, credential-protection boundaries, and browser evidence packaging. KnowledgeBrowserGovernor composes the repository-supported path without granting execution authority.",
+      "gap": "Full external browser/MCP integration, complete UI wiring, live/manual accessibility review, exact-candidate qualification, and formal release acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser credential protection with current source or test evidence.",
-        "Run exact-candidate verification covering Browser credential protection and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the knowledge, skill, browser workspace/evidence, and UI contract suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -8943,7 +9027,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A170",
@@ -14443,7 +14527,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment-integrity and notification governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment-integrity, notification, knowledge, skill and browser governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
