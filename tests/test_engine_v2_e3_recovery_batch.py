@@ -42,8 +42,8 @@ def _provider_attempt(tmp_path, *, finished: bool):
     )
     core.store.mark_engine_v2_execution_job(attempt_id, manifest)
     core.store.create(attempt_id)
-    assert core.store.set_started(attempt_id, "nmap", "192.0.2.10")
     if finished:
+        assert core.store.set_started(attempt_id, "nmap", "192.0.2.10")
         assert core.store.set_finished(attempt_id, 0, 0.1)
     core.store.finish_task_attempt(
         attempt_id, "uncertain", error="worker lost after dispatch",
