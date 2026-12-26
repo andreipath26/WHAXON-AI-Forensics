@@ -23,9 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 219,
+      "present_bounded": 225,
       "not_located": 56,
-      "partial": 6,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -9253,21 +9252,27 @@
       "id": "A170",
       "label": "Interactive exploration graph",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "Legacy UI has a graph page/navigation entry (`templates/index.html`, `static/app.js`); no persisted exploration-graph model/service found. `test_web_pages_unwired.py` checks navigation only.",
-      "gap": "Legacy UI has a graph page/navigation entry (`templates/index.html`, `static/app.js`); no persisted exploration-graph model/service found. `test_web_pages_unwired.py` checks navigation only.",
+      "source_assessment": "Current V2 templates, API service routes and the shared ui-state-v2.js manager provide repository-supported graph, conversation/history, execution visualization, evidence-linked finding and assessment-context state paths.",
+      "gap": "Per-control wiring, populated live data under all runtime states, visual/accessibility review and exact-candidate browser qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Interactive exploration graph with current source or test evidence.",
-        "Run exact-candidate verification covering Interactive exploration graph and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the browser/UI qualification suite and manually verify every listed page, state and control on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9287,27 +9292,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A171",
       "label": "Interactive asset graph",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "Target/scope data and a graph UI entry exist; no asset-node/edge persistence or graph API found.",
-      "gap": "Target/scope data and a graph UI entry exist; no asset-node/edge persistence or graph API found.",
+      "source_assessment": "Current V2 templates, API service routes and the shared ui-state-v2.js manager provide repository-supported graph, conversation/history, execution visualization, evidence-linked finding and assessment-context state paths.",
+      "gap": "Per-control wiring, populated live data under all runtime states, visual/accessibility review and exact-candidate browser qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Interactive asset graph with current source or test evidence.",
-        "Run exact-candidate verification covering Interactive asset graph and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the browser/UI qualification suite and manually verify every listed page, state and control on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9327,7 +9338,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A172",
@@ -9377,21 +9388,27 @@
       "id": "A173",
       "label": "AI conversation workspace",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "AI run, pending-question and answer APIs plus the AI page exist (`server.py`, `ui_v2_ai.html`). Tests: `test_web_ui_v2_ai.py`, `test_ai_cmd_ask_human.py`, `test_ai_cmd_resume.py`. Durable general conversation context and full conversation workspace remain unestablished.",
-      "gap": "AI run, pending-question and answer APIs plus the AI page exist (`server.py`, `ui_v2_ai.html`). Tests: `test_web_ui_v2_ai.py`, `test_ai_cmd_ask_human.py`, `test_ai_cmd_resume.py`. Durable general conversation context and full conversation workspace remain unestablished.",
+      "source_assessment": "Current V2 templates, API service routes and the shared ui-state-v2.js manager provide repository-supported graph, conversation/history, execution visualization, evidence-linked finding and assessment-context state paths.",
+      "gap": "Per-control wiring, populated live data under all runtime states, visual/accessibility review and exact-candidate browser qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for AI conversation workspace with current source or test evidence.",
-        "Run exact-candidate verification covering AI conversation workspace and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the browser/UI qualification suite and manually verify every listed page, state and control on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9411,27 +9428,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A174",
       "label": "Agent execution visualization",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "Run page, attempts/events/progress APIs and execution tests exist; no complete visualization of specialized-agent roles or shared agent state. Tests: `test_web_ui_v2_run.py`, `test_engine_v2_followups.py`.",
-      "gap": "Run page, attempts/events/progress APIs and execution tests exist; no complete visualization of specialized-agent roles or shared agent state. Tests: `test_web_ui_v2_run.py`, `test_engine_v2_followups.py`.",
+      "source_assessment": "Current V2 templates, API service routes and the shared ui-state-v2.js manager provide repository-supported graph, conversation/history, execution visualization, evidence-linked finding and assessment-context state paths.",
+      "gap": "Per-control wiring, populated live data under all runtime states, visual/accessibility review and exact-candidate browser qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Agent execution visualization with current source or test evidence.",
-        "Run exact-candidate verification covering Agent execution visualization and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the browser/UI qualification suite and manually verify every listed page, state and control on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9451,7 +9474,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A175",
@@ -9623,21 +9646,27 @@
       "id": "A179",
       "label": "Evidence-linked finding inspection",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "Findings and evidence pages/APIs exist with job and evidence records; complete persistent finding-to-evidence/traffic provenance navigation is not established. Tests: `test_web_ui_v2_findings.py`, `test_web_ui_v2_evidence.py`.",
-      "gap": "Findings and evidence pages/APIs exist with job and evidence records; complete persistent finding-to-evidence/traffic provenance navigation is not established. Tests: `test_web_ui_v2_findings.py`, `test_web_ui_v2_evidence.py`.",
+      "source_assessment": "Current V2 templates, API service routes and the shared ui-state-v2.js manager provide repository-supported graph, conversation/history, execution visualization, evidence-linked finding and assessment-context state paths.",
+      "gap": "Per-control wiring, populated live data under all runtime states, visual/accessibility review and exact-candidate browser qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Evidence-linked finding inspection with current source or test evidence.",
-        "Run exact-candidate verification covering Evidence-linked finding inspection and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the browser/UI qualification suite and manually verify every listed page, state and control on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9657,7 +9686,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A180",
@@ -9703,21 +9732,27 @@
       "id": "A181",
       "label": "Assessment context viewer",
       "domain": "Operator interface",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/static/ui-state-v2.js"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "Mission/plan/run records and AI context inputs exist; no dedicated, complete assessment-context viewer backed by the proposed persistent context model.",
-      "gap": "Mission/plan/run records and AI context inputs exist; no dedicated, complete assessment-context viewer backed by the proposed persistent context model.",
+      "source_assessment": "Current V2 templates, API service routes and the shared ui-state-v2.js manager provide repository-supported graph, conversation/history, execution visualization, evidence-linked finding and assessment-context state paths.",
+      "gap": "Per-control wiring, populated live data under all runtime states, visual/accessibility review and exact-candidate browser qualification remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Assessment context viewer with current source or test evidence.",
-        "Run exact-candidate verification covering Assessment context viewer and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the browser/UI qualification suite and manually verify every listed page, state and control on the exact candidate before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9737,7 +9772,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A182",
