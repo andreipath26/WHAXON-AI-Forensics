@@ -40,9 +40,19 @@ class KnowledgeBrowserGovernor:
             )
         return len(entries)
 
-    def package_browser_evidence(self, session_id: str, output_dir: str | Path) -> dict[str, Any]:
-        package = package_browser_evidence(
-            self.browser.shared_ai_context(session_id),
-            output_dir=Path(output_dir),
+    def package_browser_evidence(
+        self,
+        *,
+        session_id: str,
+        url: str,
+        dom_html: str,
+        console_errors: tuple[str, ...] = (),
+        screenshot_bytes: bytes = b"",
+    ) -> Any:
+        return package_browser_evidence(
+            session_id=session_id,
+            url=url,
+            dom_html=dom_html,
+            console_errors=console_errors,
+            screenshot_bytes=screenshot_bytes,
         )
-        return package.to_dict() if hasattr(package, "to_dict") else dict(package)
