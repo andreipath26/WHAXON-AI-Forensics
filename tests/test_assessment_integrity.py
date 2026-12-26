@@ -13,8 +13,7 @@ def _finding(source: str, severity: str = "low") -> Finding:
         kind="xss",
         severity=severity,
         source=source,
-        title="Reflected XSS",
-        data={"host": "example.test", "parameter": "q"},
+        data={"host": "example.test", "parameter": "q", "title": "Reflected XSS"},
     )
 
 
