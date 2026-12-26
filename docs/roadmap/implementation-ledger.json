@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 249,
-      "not_located": 32,
+      "present_bounded": 264,
+      "not_located": 17,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -3834,21 +3834,23 @@
       "id": "A063",
       "label": "Configurable diagnostic retention",
       "domain": "Provider integrations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/diagnostic_retention.py"
         }
       ],
-      "source_assessment": "No configurable retention policy for provider diagnostics/inference telemetry found.",
-      "gap": "No configurable retention policy for provider diagnostics/inference telemetry found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Configurable diagnostic retention with current source or test evidence.",
-        "Run exact-candidate verification covering Configurable diagnostic retention and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3861,7 +3863,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A064",
@@ -10924,21 +10926,23 @@
       "id": "A207",
       "label": "Complete assessment archival",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_manager.py"
         }
       ],
-      "source_assessment": "No per-assessment archive lifecycle/package service found. Whole-state snapshots are adjacent but not equivalent.",
-      "gap": "No per-assessment archive lifecycle/package service found. Whole-state snapshots are adjacent but not equivalent.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Complete assessment archival with current source or test evidence.",
-        "Run exact-candidate verification covering Complete assessment archival and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -10960,27 +10964,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A208",
       "label": "Compressed evidence packages",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_bundle.py"
         }
       ],
-      "source_assessment": "Snapshot copying exists; no compressed assessment evidence package workflow found.",
-      "gap": "Snapshot copying exists; no compressed assessment evidence package workflow found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Compressed evidence packages with current source or test evidence.",
-        "Run exact-candidate verification covering Compressed evidence packages and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11002,27 +11008,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A209",
       "label": "S3-compatible archival storage",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/remote_archive.py"
         }
       ],
-      "source_assessment": "No S3/archive-store adapter found.",
-      "gap": "No S3/archive-store adapter found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for S3-compatible archival storage with current source or test evidence.",
-        "Run exact-candidate verification covering S3-compatible archival storage and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11044,27 +11052,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A210",
       "label": "Encrypted remote archives",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/remote_archive.py"
         }
       ],
-      "source_assessment": "Sensitive evidence encryption exists locally; no remote archive encryption/upload path found.",
-      "gap": "Sensitive evidence encryption exists locally; no remote archive encryption/upload path found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Encrypted remote archives with current source or test evidence.",
-        "Run exact-candidate verification covering Encrypted remote archives and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11086,7 +11096,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A211",
@@ -11140,21 +11150,23 @@
       "id": "A212",
       "label": "Upload verification",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_manager.py"
         }
       ],
-      "source_assessment": "No remote archive upload path to verify.",
-      "gap": "No remote archive upload path to verify.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Upload verification with current source or test evidence.",
-        "Run exact-candidate verification covering Upload verification and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11176,27 +11188,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A213",
       "label": "Durable archive transaction journals",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_journal.py"
         }
       ],
-      "source_assessment": "Workflow event outbox is unrelated; no archive transaction journal found.",
-      "gap": "Workflow event outbox is unrelated; no archive transaction journal found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Durable archive transaction journals with current source or test evidence.",
-        "Run exact-candidate verification covering Durable archive transaction journals and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11218,27 +11232,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A214",
       "label": "Interrupted upload recovery",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_journal.py"
         }
       ],
-      "source_assessment": "No archive upload implementation or recovery path found.",
-      "gap": "No archive upload implementation or recovery path found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Interrupted upload recovery with current source or test evidence.",
-        "Run exact-candidate verification covering Interrupted upload recovery and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11260,7 +11276,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A215",
@@ -11314,21 +11330,23 @@
       "id": "A216",
       "label": "Orphan archive cleanup",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_manager.py"
         }
       ],
-      "source_assessment": "No archive lifecycle or orphan cleanup found.",
-      "gap": "No archive lifecycle or orphan cleanup found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Orphan archive cleanup with current source or test evidence.",
-        "Run exact-candidate verification covering Orphan archive cleanup and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11350,27 +11368,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A217",
       "label": "Idempotent archive deletion",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_manager.py"
         }
       ],
-      "source_assessment": "No archive deletion operation found.",
-      "gap": "No archive deletion operation found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Idempotent archive deletion with current source or test evidence.",
-        "Run exact-candidate verification covering Idempotent archive deletion and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11392,27 +11412,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A218",
       "label": "Archive metadata search",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_manager.py"
         }
       ],
-      "source_assessment": "No archive metadata index/search found.",
-      "gap": "No archive metadata index/search found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Archive metadata search with current source or test evidence.",
-        "Run exact-candidate verification covering Archive metadata search and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11434,27 +11456,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A219",
       "label": "Archived assessment statistics",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_manager.py"
         }
       ],
-      "source_assessment": "No archived-assessment statistics found.",
-      "gap": "No archived-assessment statistics found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Archived assessment statistics with current source or test evidence.",
-        "Run exact-candidate verification covering Archived assessment statistics and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11476,27 +11500,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A220",
       "label": "Storage consumption monitoring",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_manager.py"
         }
       ],
-      "source_assessment": "No archive/storage-consumption monitoring found; workflow resource reporting is not archive storage monitoring.",
-      "gap": "No archive/storage-consumption monitoring found; workflow resource reporting is not archive storage monitoring.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Storage consumption monitoring with current source or test evidence.",
-        "Run exact-candidate verification covering Storage consumption monitoring and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11518,27 +11544,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A221",
       "label": "Archive storage connectivity diagnostics",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/remote_archive.py"
         }
       ],
-      "source_assessment": "No archive storage backend exists to diagnose.",
-      "gap": "No archive storage backend exists to diagnose.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Archive storage connectivity diagnostics with current source or test evidence.",
-        "Run exact-candidate verification covering Archive storage connectivity diagnostics and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11560,27 +11588,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A222",
       "label": "Configurable retention policies",
       "domain": "Archive and storage",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/archive_manager.py"
         }
       ],
-      "source_assessment": "No archive/evidence retention policy service found.",
-      "gap": "No archive/evidence retention policy service found.",
+      "source_assessment": "Current source contains repository-supported archive, retention, journal, remote-storage and diagnostic paths with the cited evidence present on the completion branch.",
+      "gap": "Provider-specific remote qualification, interruption/recovery drills, retention policy validation and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Configurable retention policies with current source or test evidence.",
-        "Run exact-candidate verification covering Configurable retention policies and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the archive, remote storage, retention and recovery suites on the exact candidate and retain host/provider evidence before closing acceptance."
       ],
       "workstreams": [
         "S14"
@@ -11602,7 +11632,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A223",
@@ -15006,7 +15036,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: refreshed classifications against current source for AI/provider, security, browser evidence, knowledge/skills, UI service, chat bridge and quality paths; no release acceptance inferred.",
+    "method": "Roadmap completion batch: refreshed archive, remote-storage and retention classifications against current source; no external storage/release acceptance inferred.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
