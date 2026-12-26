@@ -50,6 +50,6 @@ class NotificationGovernor:
             sender = senders.get(item.channel)
             if sender is None:
                 raise ValueError(f"no sender registered for channel {item.channel!r}")
-            sender(item.destination, item.payload)
+            sender(item)
 
         return self.outbox.dispatch_pending(send, limit=limit)
