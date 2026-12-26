@@ -1540,6 +1540,30 @@
 
   $("dep-check").addEventListener("click", () => refresh(false));
   $("dep-verify").addEventListener("click", () => refresh(true));
+  fetch("/api/v2/diagnostics/isolation")
+    .then(r => r.ok ? r.json() : null)
+    .then(iso => {
+      if (iso && $("dep-history-status") && !$("dep-history-status").textContent.trim()) {
+        setText("dep-history-status", "Isolation self-test: ok=" + iso.ok + ", enforced=" + iso.enforced + " (" + (iso.checks || []).length + " checks).");
+      }
+    })
+    .catch(() => {});
+  Promise.all([
+    fetch("/api/v2/diagnostics/platform", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch("/api/v2/diagnostics/confinement", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]).then(([plat, conf]) => {
+    if (!document.body) return;
+    if (plat) { window.__whaxonV2PlatformDiag = plat; document.body.dataset.v2SchemaOk = String(Boolean(plat.schema && plat.schema.ok)); }
+    if (conf) { window.__whaxonV2ConfinementDiag = conf; document.body.dataset.v2FsConfinement = String(Boolean(conf.fs_confinement && conf.fs_confinement.verified)); }
+  }).catch(() => {});
+  Promise.all([
+    fetch("/api/v2/diagnostics/security", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch("/api/v2/diagnostics/lifecycle", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]).then(([sec, lc]) => {
+    if (!document.body) return;
+    if (sec) window.__whaxonV2SecurityDiag = sec;
+    if (lc) window.__whaxonV2LifecycleDiag = lc;
+  }).catch(() => {});
   refresh(false);
 })();
 </script>

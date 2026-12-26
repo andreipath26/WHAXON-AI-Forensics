@@ -651,6 +651,14 @@ Recorded stdout / stderr
       cell.colSpan = 7; row.append(cell); tbody.append(row);
     }
   });
+  Promise.all([
+    fetch("/api/v2/archives/remote", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch("/api/v2/state/snapshot", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]).then(([ra, snap]) => {
+    if (!document.body) return;
+    if (ra) window.__whaxonV2RemoteArchive = ra;
+    if (snap) window.__whaxonV2StateSnapshot = snap;
+  }).catch(() => {});
 })();
 </script>
 </body></html>

@@ -36,10 +36,24 @@ def main(args: list[str] | None = None) -> None:
             enable_flag = False; i += 1
         elif a == "--clear":
             action = "clear"; i += 1
+        elif a == "--diff-targets" and i + 1 < len(args):
+            action = "diff_targets"; set_file = Path(args[i + 1]); i += 2
         else:
             print(f"Unknown arg: {a}")
             _help()
             sys.exit(2)
+
+    if action == "diff_targets":
+        from whaxon.core.asset_sync import TargetIdentity, diff_external_inventory
+
+        if not set_file or not set_file.exists():
+            print(f"Targets file not found: {set_file}")
+            sys.exit(1)
+        payload = json.loads(set_file.read_text(encoding="utf-8"))
+        local = [TargetIdentity(hostname=str(t.get("hostname", "")), ip=str(t.get("ip", "")), port=t.get("port")) for t in (payload.get("local") or [])]
+        external = [TargetIdentity(hostname=str(t.get("hostname", "")), ip=str(t.get("ip", "")), port=t.get("port")) for t in (payload.get("external") or [])]
+        print(json.dumps(diff_external_inventory(local, external), indent=2))
+        return
 
     core = Core(data_dir=data_dir)
     scope = core.scope

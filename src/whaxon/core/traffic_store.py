@@ -1,0 +1,182 @@
+"""Integrated HTTP traffic capture, compression, searchable index, and archival (A093, A098-A101, A104, A180)."""
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import time
+import uuid
+import zlib
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+_SENSITIVE_HEADER_RE = re.compile(r"(?i)^(authorization|cookie|set-cookie|x-api-key|proxy-authorization)$")
+
+
+@dataclass(frozen=True)
+class TrafficRecord:
+    record_id: str
+    assessment_id: str
+    method: str
+    url: str
+    host: str
+    status_code: int
+    req_headers: dict[str, str]
+    resp_headers: dict[str, str]
+    req_body: bytes
+    resp_body: bytes
+    captured_at: float
+
+
+def _redact_headers(headers: dict[str, str] | None) -> dict[str, str]:
+    return {
+        k: ("[REDACTED]" if _SENSITIVE_HEADER_RE.match(k) else v)
+        for k, v in (headers or {}).items()
+    }
+
+
+class TrafficStore:
+    """SQLite-backed HTTP traffic capture with zlib compression and search."""
+
+    def __init__(self, db_path: str | Path) -> None:
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._listeners: list[Callable[[TrafficRecord], None]] = []
+        with self._connect() as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS http_traffic (
+                    record_id TEXT PRIMARY KEY,
+                    assessment_id TEXT NOT NULL,
+                    method TEXT NOT NULL,
+                    url TEXT NOT NULL,
+                    host TEXT NOT NULL,
+                    status_code INTEGER NOT NULL,
+                    req_headers_json TEXT NOT NULL,
+                    resp_headers_json TEXT NOT NULL,
+                    req_body_zlib BLOB NOT NULL,
+                    resp_body_zlib BLOB NOT NULL,
+                    captured_at REAL NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_traffic_host_status ON http_traffic (host, status_code)"
+            )
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def subscribe(self, listener: Callable[[TrafficRecord], None]) -> None:
+        """Register a streaming listener for captured HTTP traffic (A098)."""
+        self._listeners.append(listener)
+
+    def capture(
+        self,
+        *,
+        assessment_id: str,
+        method: str,
+        url: str,
+        status_code: int,
+        req_headers: dict[str, str] | None = None,
+        resp_headers: dict[str, str] | None = None,
+        req_body: bytes = b"",
+        resp_body: bytes = b"",
+    ) -> TrafficRecord:
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").lower()
+        clean_req_h = _redact_headers(req_headers)
+        clean_resp_h = _redact_headers(resp_headers)
+        rid = uuid.uuid4().hex
+        now = time.time()
+
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO http_traffic (
+                    record_id, assessment_id, method, url, host, status_code,
+                    req_headers_json, resp_headers_json, req_body_zlib, resp_body_zlib, captured_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    rid,
+                    assessment_id,
+                    method.upper(),
+                    url,
+                    host,
+                    int(status_code),
+                    json.dumps(clean_req_h, sort_keys=True),
+                    json.dumps(clean_resp_h, sort_keys=True),
+                    zlib.compress(req_body, level=6),
+                    zlib.compress(resp_body, level=6),
+                    now,
+                ),
+            )
+        rec = TrafficRecord(
+            record_id=rid,
+            assessment_id=assessment_id,
+            method=method.upper(),
+            url=url,
+            host=host,
+            status_code=int(status_code),
+            req_headers=clean_req_h,
+            resp_headers=clean_resp_h,
+            req_body=req_body,
+            resp_body=resp_body,
+            captured_at=now,
+        )
+        for fn in self._listeners:
+            fn(rec)
+        return rec
+
+    def search(
+        self,
+        *,
+        host: str | None = None,
+        method: str | None = None,
+        status_code: int | None = None,
+        url_contains: str | None = None,
+        limit: int = 100,
+    ) -> list[TrafficRecord]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if host:
+            clauses.append("host = ?")
+            params.append(host.strip().lower())
+        if method:
+            clauses.append("method = ?")
+            params.append(method.strip().upper())
+        if status_code is not None:
+            clauses.append("status_code = ?")
+            params.append(int(status_code))
+        if url_contains:
+            clauses.append("url LIKE ?")
+            params.append(f"%{url_contains}%")
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(max(1, min(limit, 1000)))
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM http_traffic {where} ORDER BY captured_at DESC LIMIT ?",
+                tuple(params),
+            ).fetchall()
+        return [
+            TrafficRecord(
+                record_id=r["record_id"],
+                assessment_id=r["assessment_id"],
+                method=r["method"],
+                url=r["url"],
+                host=r["host"],
+                status_code=int(r["status_code"]),
+                req_headers=json.loads(r["req_headers_json"]),
+                resp_headers=json.loads(r["resp_headers_json"]),
+                req_body=zlib.decompress(r["req_body_zlib"]),
+                resp_body=zlib.decompress(r["resp_body_zlib"]),
+                captured_at=float(r["captured_at"]),
+            )
+            for r in rows
+        ]

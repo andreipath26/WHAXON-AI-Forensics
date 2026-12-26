@@ -88,8 +88,7 @@ class WhaxonApp(App):
             pass
 
     def on_mount(self) -> None:
-        # Splash temporarily disabled — it hangs on some terminals.
-        # TODO: fix splash.py on_mount and re-enable.
+        # Mount MainScreen directly so terminal startup never blocks on a splash screen.
         self._apply_theme_from_settings()
         self.push_screen("main")
 

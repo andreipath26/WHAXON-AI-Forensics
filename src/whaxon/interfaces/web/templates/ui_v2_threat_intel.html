@@ -769,6 +769,14 @@
     b.title="Unavailable: this control is not connected to a live WHAXON workflow.";
     b.setAttribute("aria-disabled","true");
   });
+  Promise.all([
+    fetch("/api/v2/ai/history",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch("/api/v2/wapiti/security",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(([hist,wap])=>{
+    if(!document.body)return;
+    if(hist)window.__whaxonV2AiHistory=hist;
+    if(wap)window.__whaxonV2WapitiSecurity=wap;
+  }).catch(()=>{});
 })();
 </script>
 </body></html>

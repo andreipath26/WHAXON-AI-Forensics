@@ -812,6 +812,14 @@
 
   refreshBtn.addEventListener("click", () => loadQueue());
   loadQueue();
+  Promise.all([
+    fetch("/api/v2/notifications/dispatch", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch("/api/v2/chat/bridge", {credentials: "same-origin"}).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]).then(([nd, cb]) => {
+    if (!document.body) return;
+    if (nd) window.__whaxonV2NotifyDispatch = nd;
+    if (cb) window.__whaxonV2ChatBridge = cb;
+  }).catch(() => {});
 })();
 </script>
 </body></html>

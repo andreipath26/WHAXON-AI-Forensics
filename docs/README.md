@@ -1,6 +1,6 @@
 # WHAXON documentation — canonical index
 
-> **Current status — 2026-12-22:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation remains active, and the ledger records remaining acceptance and qualification work. Those open requirements are not an operational hold on Engine V2. The current source baseline and qualification state are maintained in `roadmap/implementation-ledger.json`; this index does not make a release claim.
+> **Current status — 2026-12-23:** Engine V2 and the bug-bounty module are active and deployed per owner confirmation. Core, AI, evidence, traffic, archive, analytics, notification, and V2 API/CLI/UI wiring are integrated in source; full-roadmap acceptance and formal external release qualification remain active in `roadmap/implementation-ledger.json`. This index does not make a release claim.
 
 | Area | Single authoritative document | Scope |
 |---|---|---|

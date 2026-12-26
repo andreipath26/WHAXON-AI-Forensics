@@ -13,13 +13,28 @@ EXIT_USAGE = 2
 
 
 def main(args: list[str] | None = None) -> int:
+    import json
+
     args = list(args or [])
+    data_dir = Path("data")
+    if "--data" in args:
+        idx = args.index("--data")
+        if idx + 1 < len(args):
+            data_dir = Path(args[idx + 1])
+            args = args[:idx] + args[idx + 2 :]
+    if "--measure" in args:
+        from whaxon.core.coverage_measurement import measure_assessment_coverage
+
+        core = Core(data_dir)
+        print(json.dumps(measure_assessment_coverage(core.coverage_ledger), indent=2))
+        return EXIT_OK
+
     if len(args) != 1:
-        print("Usage: whaxon coverage <job_id>", file=sys.stderr)
+        print("Usage: whaxon coverage <job_id> | whaxon coverage --measure [--data DIR]", file=sys.stderr)
         return EXIT_USAGE
 
     job_id = args[0]
-    core = Core(Path("data"))
+    core = Core(data_dir)
     asyncio.run(core.initialize(drain=False))
 
     job = core.store.get(job_id)

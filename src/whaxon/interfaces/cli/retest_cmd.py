@@ -22,6 +22,17 @@ _USAGE = (
 
 def main(args: list[str] | None = None) -> int:
     args = list(args or [])
+    if "--history" in args:
+        import json as _json
+
+        from whaxon.core.retest_history import RetestHistoryLedger
+
+        idx = args.index("--history")
+        finding_id = args[idx + 1] if idx + 1 < len(args) else ""
+        ledger = RetestHistoryLedger()
+        print(_json.dumps({"finding_id": finding_id, "attempts": [a.__dict__ for a in ledger.history_for(finding_id)]}, indent=2))
+        return EXIT_OK
+
     data_dir = Path("data")
     positional: list[str] = []
     mission_id: str | None = None

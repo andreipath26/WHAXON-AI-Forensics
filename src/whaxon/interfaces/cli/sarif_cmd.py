@@ -19,10 +19,14 @@ def main(args: list[str] | None = None) -> int:
     source_path = Path(args[0])
     data_dir = Path("data")
     target_label = ""
+    dedup = False
     index = 1
     while index < len(args):
         arg = args[index]
-        if arg in {"--data", "--target"} and index + 1 < len(args):
+        if arg == "--dedup":
+            dedup = True
+            index += 1
+        elif arg in {"--data", "--target"} and index + 1 < len(args):
             value = args[index + 1]
             if arg == "--data":
                 data_dir = Path(value)
@@ -52,7 +56,7 @@ def main(args: list[str] | None = None) -> int:
 
     digest = hashlib.sha256(raw).hexdigest()
     try:
-        findings = parse_sarif_document(raw)
+        findings = parse_sarif_document(raw, deduplicate=dedup)
     except (ValueError, TypeError) as exc:
         print(f"SARIF input rejected: {exc}")
         return 1
