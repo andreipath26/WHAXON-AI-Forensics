@@ -650,6 +650,22 @@ def register_v2_services_routes(app: Flask, core) -> None:
         route = (request.args.get("route") or "/ui-v2").strip()
         return jsonify(build_frontend_state_envelope(route=route, state="ready", data={"v2": True}))
 
+    @app.get("/api/v2/lessons/history")
+    def api_v2_lessons_history():
+        from whaxon.core.historical_lesson_viewer import HistoricalLessonViewer
+
+        viewer = getattr(core, "historical_lesson_viewer", None)
+        if viewer is None:
+            viewer = HistoricalLessonViewer()
+            core.historical_lesson_viewer = viewer
+        return jsonify({
+            "lessons": viewer.list(
+                assessment_id=request.args.get("assessment_id") or None,
+                review_state=request.args.get("review_state") or None,
+                outcome=request.args.get("outcome") or None,
+            )
+        })
+
     @app.get("/api/v2/ai/history")
     def api_v2_ai_history():
         from whaxon.ai.context_window import HistoricalSnippet, retrieve_relevant_history
@@ -980,6 +996,18 @@ def register_v2_services_routes(app: Flask, core) -> None:
             detail=str(body.get("detail") or "dispatched"),
         )
         return jsonify({"record": mask_notification_payload(rec.__dict__)})
+
+    @app.get("/api/v2/ui/state")
+    def api_v2_ui_state():
+        """Return one safe, read-only state snapshot for all V2 dashboards."""
+        health = getattr(core, "provider_health", None)
+        budget = getattr(core, "budget_ledger", None)
+        return jsonify({
+            "providers": health.snapshot() if health is not None else {},
+            "budget": budget.snapshot() if budget is not None else {},
+            "pages": sorted(UI_V2_CANONICAL_TEMPLATES) if "UI_V2_CANONICAL_TEMPLATES" in globals() else [],
+            "engine": {"status": "active", "dispatch": "approval-bound"},
+        })
 
     @app.post("/api/v2/sarif/import")
     def api_v2_sarif_import_post():

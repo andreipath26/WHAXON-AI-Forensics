@@ -1,0 +1,31 @@
+name: Docker Desktop Windows compatibility qualification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-compose:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42b5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check Docker Compose availability
+        shell: pwsh
+        run: |
+          docker version
+          docker compose version
+      - name: Validate base profile
+        shell: pwsh
+        run: docker compose -f docker-compose.yml config --quiet
+      - name: Validate PostgreSQL profile
+        shell: pwsh
+        env:
+          WHAXON_POSTGRES_PASSWORD: qualification-only
+        run: docker compose -f docker-compose.postgres.yml config --quiet
+      - name: Validate reverse proxy profile
+        shell: pwsh
+        run: docker compose -f docker-compose.reverse-proxy.yml config --quiet

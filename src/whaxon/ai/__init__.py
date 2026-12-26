@@ -11,6 +11,8 @@ Boundary rule (enforced by CI):
     whaxon.core and whaxon.adapters MUST NOT import from whaxon.ai.
 """
 from .actions import Action, ActionResult
+from .context_governor import ContextGovernor, GovernedContext
+from .provider_governor import ProviderDecision, ProviderGovernor
 from .agent import DEFAULT_MAX_STEPS, DEFAULT_MIN_CONFIDENCE, Agent
 from .executor import Executor, ExecutorError, ExecutorLimits
 from .phases import DEFAULT_PHASE, PHASES
@@ -27,6 +29,10 @@ __all__ = [
     "DEFAULT_SCOPE_POLICY",
     "PHASES",
     "SCOPE_POLICIES",
+    "ProviderGovernor",
+    "ProviderDecision",
+    "ContextGovernor",
+    "GovernedContext",
     "Action",
     "ActionResult",
     "Agent",

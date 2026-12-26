@@ -134,6 +134,31 @@ class TrafficStore:
             fn(rec)
         return rec
 
+    def get(self, record_id: str) -> TrafficRecord | None:
+        """Return one traffic record by durable identifier."""
+        if not isinstance(record_id, str) or not record_id.strip():
+            return None
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM http_traffic WHERE record_id = ?",
+                (record_id.strip(),),
+            ).fetchone()
+        if row is None:
+            return None
+        return TrafficRecord(
+            record_id=row["record_id"],
+            assessment_id=row["assessment_id"],
+            method=row["method"],
+            url=row["url"],
+            host=row["host"],
+            status_code=int(row["status_code"]),
+            req_headers=json.loads(row["req_headers_json"]),
+            resp_headers=json.loads(row["resp_headers_json"]),
+            req_body=zlib.decompress(row["req_body_zlib"]),
+            resp_body=zlib.decompress(row["resp_body_zlib"]),
+            captured_at=float(row["captured_at"]),
+        )
+
     def search(
         self,
         *,
