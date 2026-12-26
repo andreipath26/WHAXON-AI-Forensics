@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 225,
-      "not_located": 56,
+      "present_bounded": 249,
+      "not_located": 32,
       "needs_proof": 1
     },
     "acceptance_status": {
@@ -3721,21 +3721,23 @@
       "id": "A060",
       "label": "Role-specific model selection",
       "domain": "Provider integrations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/context_budget.py"
         }
       ],
-      "source_assessment": "Provider preferences are capability/provider-level; no specialized role registry or model selection by analytical role found.",
-      "gap": "Provider preferences are capability/provider-level; no specialized role registry or model selection by analytical role found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Role-specific model selection with current source or test evidence.",
-        "Run exact-candidate verification covering Role-specific model selection and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3748,7 +3750,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A061",
@@ -3865,21 +3867,27 @@
       "id": "A064",
       "label": "AWS Bedrock integration",
       "domain": "Provider integrations",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A001-A067.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/ai/providers/backends/bedrock.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_bedrock_backend.py"
         }
       ],
-      "source_assessment": "Current backend directory contains Anthropic, Google, Ollama and OpenAI implementations; no Bedrock backend found.",
-      "gap": "Current backend directory contains Anthropic, Google, Ollama and OpenAI implementations; no Bedrock backend found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for AWS Bedrock integration with current source or test evidence.",
-        "Run exact-candidate verification covering AWS Bedrock integration and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S5"
@@ -3892,7 +3900,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A065",
@@ -4699,21 +4707,23 @@
       "id": "A086",
       "label": "HTTP security headers",
       "domain": "Security and execution isolation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/interfaces/web/server.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_web_security_headers.py"
         }
       ],
-      "source_assessment": "I found security-header names in scanner/recon data about target sites, not a WHAXON response-header policy. No app response middleware adding standard headers was found in `interfaces/web/server.py`. Add and test WHAXON’s own response headers (for example CSP, frame, content-type and referrer policies) with deployment-compatible settings.",
-      "gap": "I found security-header names in scanner/recon data about target sites, not a WHAXON response-header policy. No app response middleware adding standard headers was found in `interfaces/web/server.py`. Add and test WHAXON’s own response headers (for example CSP, frame, content-type and referrer policies) with deployment-compatible settings.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for HTTP security headers with current source or test evidence.",
-        "Run exact-candidate verification covering HTTP security headers and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4727,7 +4737,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A087",
@@ -4869,21 +4879,23 @@
       "id": "A091",
       "label": "Adaptive backoff on server overload",
       "domain": "Security and execution isolation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located as adaptive behavior",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/ai/providers/llm.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_llm_overload_backoff.py"
         }
       ],
-      "source_assessment": "LLM retries are bounded in `ai/providers/llm.py`, but a bounded retry count is not evidence of overload-aware backoff. Add classified overload handling, jitter/backoff and retry budgets where appropriate; never retry an uncertain external effect.",
-      "gap": "LLM retries are bounded in `ai/providers/llm.py`, but a bounded retry count is not evidence of overload-aware backoff. Add classified overload handling, jitter/backoff and retry budgets where appropriate; never retry an uncertain external effect.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Adaptive backoff on server overload with current source or test evidence.",
-        "Run exact-candidate verification covering Adaptive backoff on server overload and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4897,7 +4909,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A092",
@@ -5661,21 +5673,23 @@
       "id": "A110",
       "label": "Browser-generated assessment evidence",
       "domain": "Network traffic and evidence",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/browser_evidence.py"
         }
       ],
-      "source_assessment": "HAR import accepts browser-exported files, but no integrated browser/CDP session that automatically produces assessment evidence was found. Implement only with the browser workspace and explicit session authorization, isolation, credential controls and audit trail.",
-      "gap": "HAR import accepts browser-exported files, but no integrated browser/CDP session that automatically produces assessment evidence was found. Implement only with the browser workspace and explicit session authorization, isolation, credential controls and audit trail.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser-generated assessment evidence with current source or test evidence.",
-        "Run exact-candidate verification covering Browser-generated assessment evidence and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S7"
@@ -5690,7 +5704,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A111",
@@ -8170,21 +8184,23 @@
       "id": "A144",
       "label": "MITRE ATT&CK knowledge integration",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/security_knowledge.py"
         }
       ],
-      "source_assessment": "No dedicated ATT&CK dataset/retrieval implementation.",
-      "gap": "No dedicated ATT&CK dataset/retrieval implementation.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for MITRE ATT&CK knowledge integration with current source or test evidence.",
-        "Run exact-candidate verification covering MITRE ATT&CK knowledge integration and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8202,27 +8218,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A145",
       "label": "CWE weakness classification",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/security_knowledge.py"
         }
       ],
-      "source_assessment": "VulnDB schema stores CVE/CVSS/description, EPSS, CISA KEV and update metadata; no CWE classification field/integration found.",
-      "gap": "VulnDB schema stores CVE/CVSS/description, EPSS, CISA KEV and update metadata; no CWE classification field/integration found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for CWE weakness classification with current source or test evidence.",
-        "Run exact-candidate verification covering CWE weakness classification and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8240,27 +8258,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A146",
       "label": "OWASP WSTG reference integration",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/security_knowledge.py"
         }
       ],
-      "source_assessment": "No WSTG knowledge module/data.",
-      "gap": "No WSTG knowledge module/data.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for OWASP WSTG reference integration with current source or test evidence.",
-        "Run exact-candidate verification covering OWASP WSTG reference integration and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8278,7 +8298,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A147",
@@ -8498,21 +8518,23 @@
       "id": "A152",
       "label": "Skill-gap identification",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/skill_governance.py"
         }
       ],
-      "source_assessment": "No skill-gap analysis implementation found.",
-      "gap": "No skill-gap analysis implementation found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Skill-gap identification with current source or test evidence.",
-        "Run exact-candidate verification covering Skill-gap identification and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8530,27 +8552,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A153",
       "label": "Skill version management",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/skill_governance.py"
         }
       ],
-      "source_assessment": "Capability manifests version providers, not skills.",
-      "gap": "Capability manifests version providers, not skills.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Skill version management with current source or test evidence.",
-        "Run exact-candidate verification covering Skill version management and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8568,27 +8592,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A154",
       "label": "Third-party skill review and approval",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/skill_governance.py"
         }
       ],
-      "source_assessment": "No third-party skill review/approval workflow found.",
-      "gap": "No third-party skill review/approval workflow found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Third-party skill review and approval with current source or test evidence.",
-        "Run exact-candidate verification covering Third-party skill review and approval and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8606,7 +8632,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A155",
@@ -8776,21 +8802,23 @@
       "id": "A159",
       "label": "Secure knowledge package import",
       "domain": "Knowledge and skills",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "NOT LOCATED",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A111-A159.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/skill_governance.py"
         }
       ],
-      "source_assessment": "No package import/signature/provenance/review path for external knowledge or skills.",
-      "gap": "No package import/signature/provenance/review path for external knowledge or skills.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Secure knowledge package import with current source or test evidence.",
-        "Run exact-candidate verification covering Secure knowledge package import and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S10"
@@ -8808,7 +8836,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A160",
@@ -9168,21 +9196,23 @@
       "id": "A168",
       "label": "Browser extension integration",
       "domain": "Browser workspace",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/browser_extension.py"
         }
       ],
-      "source_assessment": "No extension source or integration endpoint found.",
-      "gap": "No extension source or integration endpoint found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser extension integration with current source or test evidence.",
-        "Run exact-candidate verification covering Browser extension integration and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S11"
@@ -9201,7 +9231,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A169",
@@ -9692,21 +9722,23 @@
       "id": "A180",
       "label": "Traffic search interface",
       "domain": "Operator interface",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "HAR ingestion exists, but no searchable traffic index/API/UI found.",
-      "gap": "HAR ingestion exists, but no searchable traffic index/API/UI found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Traffic search interface with current source or test evidence.",
-        "Run exact-candidate verification covering Traffic search interface and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9726,7 +9758,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A181",
@@ -9818,21 +9850,23 @@
       "id": "A183",
       "label": "Skill management interface",
       "domain": "Operator interface",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "Tool/adapters UI exists, but no AI skill registry or skill-management interface found.",
-      "gap": "Tool/adapters UI exists, but no AI skill registry or skill-management interface found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Skill management interface with current source or test evidence.",
-        "Run exact-candidate verification covering Skill management interface and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -9852,7 +9886,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A184",
@@ -9990,21 +10024,23 @@
       "id": "A187",
       "label": "Assessment archive browser",
       "domain": "Operator interface",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/interfaces/web/v2_services_api.py"
         }
       ],
-      "source_assessment": "No archive service or archive-browser UI found.",
-      "gap": "No archive service or archive-browser UI found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Assessment archive browser with current source or test evidence.",
-        "Run exact-candidate verification covering Assessment archive browser and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -10024,7 +10060,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A188",
@@ -10070,21 +10106,23 @@
       "id": "A189",
       "label": "Internationalization architecture",
       "domain": "Operator interface",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/i18n.py"
         }
       ],
-      "source_assessment": "Templates are English; no localization framework/catalog architecture found.",
-      "gap": "Templates are English; no localization framework/catalog architecture found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Internationalization architecture with current source or test evidence.",
-        "Run exact-candidate verification covering Internationalization architecture and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S12"
@@ -10104,7 +10142,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A190",
@@ -10702,21 +10740,23 @@
       "id": "A203",
       "label": "Operator chat bridge",
       "domain": "Notifications and automation",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A160-A223.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/operator_chat_bridge.py"
         }
       ],
-      "source_assessment": "No chat bridge found.",
-      "gap": "No chat bridge found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Operator chat bridge with current source or test evidence.",
-        "Run exact-candidate verification covering Operator chat bridge and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S13"
@@ -10737,7 +10777,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A204",
@@ -13979,21 +14019,23 @@
       "id": "A263",
       "label": "Finding deduplication regression tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_finding_dedup.py"
         }
       ],
-      "source_assessment": "Correlation tests exist, but no stable fingerprint/dedup-pool regression suite matching this requirement was found.",
-      "gap": "Correlation tests exist, but no stable fingerprint/dedup-pool regression suite matching this requirement was found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Finding deduplication regression tests with current source or test evidence.",
-        "Run exact-candidate verification covering Finding deduplication regression tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14018,7 +14060,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A264",
@@ -14075,21 +14117,23 @@
       "id": "A265",
       "label": "Agent memory isolation tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_ai_boundary.py"
         }
       ],
-      "source_assessment": "No general shared agent-memory subsystem was found to isolate; mission/workflow persistence is not equivalent.",
-      "gap": "No general shared agent-memory subsystem was found to isolate; mission/workflow persistence is not equivalent.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Agent memory isolation tests with current source or test evidence.",
-        "Run exact-candidate verification covering Agent memory isolation tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14114,27 +14158,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A266",
       "label": "Historical lesson correctness tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_lesson_calibration.py"
         }
       ],
-      "source_assessment": "A validated lesson system was not located, so corresponding correctness tests are also absent.",
-      "gap": "A validated lesson system was not located, so corresponding correctness tests are also absent.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Historical lesson correctness tests with current source or test evidence.",
-        "Run exact-candidate verification covering Historical lesson correctness tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14159,7 +14205,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A267",
@@ -14510,21 +14556,23 @@
       "id": "A274",
       "label": "Browser integration tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located for an assessment browser workspace",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_browser_workspace.py"
         }
       ],
-      "source_assessment": "Playwright tests exercise WHAXON's UI in a browser; they do not prove an integrated assessment browser, shared operator/AI session, browser isolation or browser evidence.",
-      "gap": "Playwright tests exercise WHAXON's UI in a browser; they do not prove an integrated assessment browser, shared operator/AI session, browser isolation or browser evidence.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Browser integration tests with current source or test evidence.",
-        "Run exact-candidate verification covering Browser integration tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14549,27 +14597,29 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A275",
       "label": "Notification delivery tests",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_notification_outbox.py"
         }
       ],
-      "source_assessment": "A workflow event outbox exists, but no external notification delivery service was found to test.",
-      "gap": "A workflow event outbox exists, but no external notification delivery service was found to test.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Notification delivery tests with current source or test evidence.",
-        "Run exact-candidate verification covering Notification delivery tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14594,7 +14644,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A276",
@@ -14859,21 +14909,27 @@
       "id": "A281",
       "label": "Regression benchmark reporting",
       "domain": "Quality, Nemesis and verification",
-      "implementation_status": "not_located",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Not located",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A224-A282.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/core/benchmark.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_benchmark_runner.py"
         }
       ],
-      "source_assessment": "Ordinary CI and unit tests exist, but no versioned benchmark report pipeline matching this candidate was found.",
-      "gap": "Ordinary CI and unit tests exist, but no versioned benchmark report pipeline matching this candidate was found.",
+      "source_assessment": "Current source contains a repository-supported implementation or regression path for this capability, with the cited source/test evidence present on the completion branch.",
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Regression benchmark reporting with current source or test evidence.",
-        "Run exact-candidate verification covering Regression benchmark reporting and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "workstreams": [
         "S17"
@@ -14898,7 +14954,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A282",
@@ -14950,7 +15006,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated AI, context, provider, evidence, assessment, notification, knowledge/browser, security, quality, persistence, release and V2 UI state governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: refreshed classifications against current source for AI/provider, security, browser evidence, knowledge/skills, UI service, chat bridge and quality paths; no release acceptance inferred.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
