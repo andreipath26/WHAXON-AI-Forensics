@@ -47,6 +47,7 @@ def main(args: list[str] | None = None) -> None:
         elif a == "--rm" and i + 1 < len(args): action, rm_seq = "rm", int(args[i + 1]); i += 2
         elif a == "--decrypt" and i + 1 < len(args): action, decrypt_seq = "decrypt", int(args[i + 1]); i += 2
         elif a == "--stdout": decrypt_stdout = True; i += 1
+        elif a == "--export-bundle": action = "export_bundle"; i += 1
         else: print(f"Unknown arg: {a}"); sys.exit(2)
     core = Core(data_dir=data_dir)
     if core.store.get(job_id) is None:
@@ -233,3 +234,13 @@ def main(args: list[str] | None = None) -> None:
             print(f"evidence removal failed: {exc}", file=sys.stderr)
             sys.exit(1)
         print("removed" if removed else "not found")
+    elif action == "export_bundle":
+        from whaxon.core.evidence_export import export_redacted_evidence_bundle
+
+        records = [
+            {k: (v.decode("utf-8", errors="replace") if isinstance(v, (bytes, bytearray)) else v) for k, v in r.__dict__.items()}
+            for r in core.traffic_store.search(limit=50)
+        ]
+        out_path = data_dir / "exports" / f"{job_id}_evidence_bundle.json"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        print(json.dumps(export_redacted_evidence_bundle(assessment_id=job_id, records=records, output_path=out_path), indent=2))
