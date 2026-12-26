@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 159,
-      "partial": 66,
+      "present_bounded": 168,
+      "partial": 57,
       "not_located": 56,
       "needs_proof": 1
     },
@@ -3866,9 +3866,9 @@
       "id": "A068",
       "label": "Untrusted AI input isolation",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3881,14 +3881,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_ai_boundary.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "AI is separated from core/adapters by package boundaries; `src/whaxon/ai/scope_policy.py` and `src/whaxon/ai/executor.py` constrain planning and execution. `tests/test_ai_boundary.py` checks that core/adapters do not import AI and that the executor rejects unknown or out-of-scope actions. Add adversarial prompt-injection/content-boundary tests for imported evidence, tool output and provider responses; show untrusted content cannot change scope or grant approval.",
-      "gap": "AI is separated from core/adapters by package boundaries; `src/whaxon/ai/scope_policy.py` and `src/whaxon/ai/executor.py` constrain planning and execution. `tests/test_ai_boundary.py` checks that core/adapters do not import AI and that the executor rejects unknown or out-of-scope actions. Add adversarial prompt-injection/content-boundary tests for imported evidence, tool output and provider responses; show untrusted content cannot change scope or grant approval.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Untrusted AI input isolation with current source or test evidence.",
-        "Run exact-candidate verification covering Untrusted AI input isolation and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -3902,15 +3908,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A069",
       "label": "Untrusted tool-output boundaries",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3923,14 +3929,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/ai/executor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "Tool output is persisted as data/findings; report rendering escapes untrusted values (`src/whaxon/core/report.py`; `tests/test_report.py`). AI action validation is in `src/whaxon/ai/executor.py`. No general taint/provenance boundary was located that follows tool text through AI context and later decisions. Test prompt injection embedded in output and imported evidence end to end.",
-      "gap": "Tool output is persisted as data/findings; report rendering escapes untrusted values (`src/whaxon/core/report.py`; `tests/test_report.py`). AI action validation is in `src/whaxon/ai/executor.py`. No general taint/provenance boundary was located that follows tool text through AI context and later decisions. Test prompt injection embedded in output and imported evidence end to end.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Untrusted tool-output boundaries with current source or test evidence.",
-        "Run exact-candidate verification covering Untrusted tool-output boundaries and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -3944,15 +3956,15 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A070",
       "label": "Structured command-policy validation",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
@@ -3961,14 +3973,20 @@
         {
           "kind": "crosswalk_path_reference",
           "path": "src/whaxon/core/runner.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "The catalog and runner build argv from registered tools (`src/whaxon/core/catalog.py`, `src/whaxon/core/runner.py`); workflow tasks/proposals use structured contracts (`workflow.py`, `workflow_proposals.py`). Command-injection and action-boundary tests exist. Map each tool’s permitted arguments and operation semantics; confirm there is no route from AI-authored text to arbitrary command construction across legacy/session callers.",
-      "gap": "The catalog and runner build argv from registered tools (`src/whaxon/core/catalog.py`, `src/whaxon/core/runner.py`); workflow tasks/proposals use structured contracts (`workflow.py`, `workflow_proposals.py`). Command-injection and action-boundary tests exist. Map each tool’s permitted arguments and operation semantics; confirm there is no route from AI-authored text to arbitrary command construction across legacy/session callers.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Structured command-policy validation with current source or test evidence.",
-        "Run exact-candidate verification covering Structured command-policy validation and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -3982,27 +4000,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A071",
       "label": "Compound-command policy enforcement",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "crosswalk_path_reference",
           "path": "tests/test_command_injection.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "Normal tool execution is argv-based; runner applies sandbox and environment controls. `tests/test_command_injection.py` covers command-injection verification, not a complete command-policy matrix. Session command paths (SSH/WMI/SMB/MSF) have different semantics. Define and test allowed compound-command behavior for each; prove command separators cannot bypass per-operation authorization or confinement.",
-      "gap": "Normal tool execution is argv-based; runner applies sandbox and environment controls. `tests/test_command_injection.py` covers command-injection verification, not a complete command-policy matrix. Session command paths (SSH/WMI/SMB/MSF) have different semantics. Define and test allowed compound-command behavior for each; prove command separators cannot bypass per-operation authorization or confinement.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Compound-command policy enforcement with current source or test evidence.",
-        "Run exact-candidate verification covering Compound-command policy enforcement and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4016,7 +4040,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A072",
@@ -4230,21 +4254,27 @@
       "id": "A078",
       "label": "Filesystem confinement",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "Provider staging and runner sandbox paths exist in `runner.py`; systemd sandbox properties and per-task temporary directories are tested in `test_engine_v2_provider_standalone_sandbox.py` and `test_engine_v2_scanner_scope_sandbox.py`. Prove read/write boundaries for each tool, evidence path and session operation, including cleanup after timeout, cancellation and crash.",
-      "gap": "Provider staging and runner sandbox paths exist in `runner.py`; systemd sandbox properties and per-task temporary directories are tested in `test_engine_v2_provider_standalone_sandbox.py` and `test_engine_v2_scanner_scope_sandbox.py`. Prove read/write boundaries for each tool, evidence path and session operation, including cleanup after timeout, cancellation and crash.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Filesystem confinement with current source or test evidence.",
-        "Run exact-candidate verification covering Filesystem confinement and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4258,27 +4288,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A079",
       "label": "Agent process isolation",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "Tool processes/workers receive process and environment isolation; `runner.py` kills process trees and has per-tool sandbox paths. The AI agent itself is an in-process planning/execution component, not a separately isolated agent runtime. If the requirement means isolating agent processes, that system is not established; define the threat boundary and implement/test it.",
-      "gap": "Tool processes/workers receive process and environment isolation; `runner.py` kills process trees and has per-tool sandbox paths. The AI agent itself is an in-process planning/execution component, not a separately isolated agent runtime. If the requirement means isolating agent processes, that system is not established; define the threat boundary and implement/test it.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Agent process isolation with current source or test evidence.",
-        "Run exact-candidate verification covering Agent process isolation and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4292,27 +4328,33 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A080",
       "label": "Execution privilege separation",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "Separate systemd services and a privileged confinement service exist; scanner workers run with restrictions. Relevant tests include `test_engine_v2_provider_standalone_sandbox.py` and `test_engine_v2_scanner_scope_sandbox.py`. Document and verify privilege boundaries for every service, tool and session path on supported hosts; service units alone do not prove least privilege.",
-      "gap": "Separate systemd services and a privileged confinement service exist; scanner workers run with restrictions. Relevant tests include `test_engine_v2_provider_standalone_sandbox.py` and `test_engine_v2_scanner_scope_sandbox.py`. Document and verify privilege boundaries for every service, tool and session path on supported hosts; service units alone do not prove least privilege.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Execution privilege separation with current source or test evidence.",
-        "Run exact-candidate verification covering Execution privilege separation and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4326,7 +4368,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A081",
@@ -4434,21 +4476,27 @@
       "id": "A084",
       "label": "Startup isolation self-tests",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "Readiness checks and confinement-service preconditions exist; see `dependencies.py`, `network_confinement_service.py` and `test_engine_v2_e5_core_readiness.py`. I did not locate a complete startup security self-test suite that verifies actual isolation before enabling execution. Add explicit checks for required kernel mounts, BPF/nftables attachment, service identities, key permissions and fail-closed behavior.",
-      "gap": "Readiness checks and confinement-service preconditions exist; see `dependencies.py`, `network_confinement_service.py` and `test_engine_v2_e5_core_readiness.py`. I did not locate a complete startup security self-test suite that verifies actual isolation before enabling execution. Add explicit checks for required kernel mounts, BPF/nftables attachment, service identities, key permissions and fail-closed behavior.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Startup isolation self-tests with current source or test evidence.",
-        "Run exact-candidate verification covering Startup isolation self-tests and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4462,7 +4510,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A085",
@@ -4714,21 +4762,27 @@
       "id": "A092",
       "label": "Secure file upload validation",
       "domain": "Security and execution isolation",
-      "implementation_status": "partial",
+      "implementation_status": "present_bounded",
       "acceptance_status": "open",
-      "crosswalk_status": "Partial",
+      "crosswalk_status": "Present, bounded",
       "evidence": [
         {
           "kind": "historical_crosswalk_reference",
           "path": "part_A068-A110.md"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "src/whaxon/security_governor.py"
+        },
+        {
+          "kind": "source_or_test_path",
+          "path": "tests/test_security_governor.py"
         }
       ],
-      "source_assessment": "Web uploads have a configurable size limit, sanitized filenames, evidence-directory containment checks and traversal protection in `server.py`; tests cover evidence path traversal and bad Burp imports in `test_server.py`. Generic evidence uploads are not shown to undergo content-type/content inspection or malware-safe handling. Specify per-upload format, size, storage and parsing limits; test malformed/oversized/polyglot inputs and failure cleanup.",
-      "gap": "Web uploads have a configurable size limit, sanitized filenames, evidence-directory containment checks and traversal protection in `server.py`; tests cover evidence path traversal and bad Burp imports in `test_server.py`. Generic evidence uploads are not shown to undergo content-type/content inspection or malware-safe handling. Specify per-upload format, size, storage and parsing limits; test malformed/oversized/polyglot inputs and failure cleanup.",
+      "source_assessment": "Current source contains the security primitives and the unified SecurityGovernor facade for prompt-injection neutralization, untrusted-output framing, command-policy validation, filesystem confinement, upload validation, scope-policy fail-closed behavior, and startup/security boundaries.",
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
       "acceptance_criteria": [
-        "Demonstrate the implementation described for Secure file upload validation with current source or test evidence.",
-        "Run exact-candidate verification covering Secure file upload validation and retain the result with its limitations.",
-        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "workstreams": [
         "S6"
@@ -4742,7 +4796,7 @@
       ],
       "dependency_status": "phase_mapped",
       "owner": null,
-      "last_verified_at": "2026-12-11"
+      "last_verified_at": "2026-12-26"
     },
     {
       "id": "A093",
@@ -14527,7 +14581,7 @@
     "date": "2026-12-26",
     "source_review_commit": "c76aea01b3ef58d84e63c1d4a43bf664483cd0d3",
     "source_review_ci_run": "https://github.com/andreipath26/WHAXON-AI-Forensics/actions/runs/49851151768",
-    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment-integrity, notification, knowledge, skill and browser governance; affected classifications refreshed without asserting release acceptance.",
+    "method": "Roadmap completion batch: integrated context, provider, evidence, assessment, notification, knowledge/browser and security governance; affected classifications refreshed without asserting release acceptance.",
     "limits": "No gate closure or new acceptance is asserted. Historical baseline and last_verified_at values retain their original meaning; unresolved prerequisites, owners and acceptance criteria remain unassigned rather than fabricated."
   },
   "scope_decision": {
