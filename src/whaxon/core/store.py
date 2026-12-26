@@ -2040,7 +2040,17 @@ class JobStore:
                     "LEFT JOIN jobs j ON j.id=e.job_id "
                     "LEFT JOIN task_attempts a ON a.id=e.job_id "
                     "LEFT JOIN workflow_tasks t ON t.id=a.task_id "
-                    "WHERE e.recovery_state NOT IN ('reconciled', 'manual_reconciliation') "
+                    "WHERE (
+                    e.recovery_state='pending'
+                    OR (
+                        e.recovery_state='in_flight'
+                        AND (j.status IS NULL OR j.status NOT IN ('running','pending','starting'))
+                    )
+                    OR (
+                        e.recovery_state='recoverable'
+                        AND e.last_reconciled_at IS NULL
+                    )
+                ) "
                 )
                 args = []
                 if plan_id is not None:
@@ -2095,6 +2105,27 @@ class JobStore:
                             candidate_plan, candidate_attempt,
                         )
                     except Exception as exc:
+                        # A failed strict recovery is itself a durable decision:
+                        # quarantine the candidate for operator reconciliation so
+                        # a restart cannot repeatedly attempt the same promotion.
+                        c.execute("BEGIN IMMEDIATE")
+                        try:
+                            c.execute(
+                                "UPDATE engine_v2_execution_jobs SET "
+                                "recovery_state='manual_reconciliation', "
+                                "last_reconciled_at=? WHERE job_id=?",
+                                (time.time(), candidate_attempt),
+                            )
+                            self._provider_effect_event(
+                                c, candidate_attempt, "outcome_unknown",
+                                "store.reconcile_provider_effects",
+                                {"reason": "automatic_recovery_failed"},
+                            )
+                            c.execute("COMMIT")
+                        except Exception:
+                            if c.in_transaction:
+                                c.execute("ROLLBACK")
+                            raise
                         recovered = {
                             "automatic_recovery": False,
                             "recovery_error": type(exc).__name__,
@@ -2105,6 +2136,8 @@ class JobStore:
                                 "task_status",
                             ) in {"succeeded", "failed"}
                             item["recovery_result"] = recovered
+                            if not recovered.get("automatic_recovery"):
+                                item["recovery_state"] = "manual_reconciliation"
                 return result
             except Exception:
                 if c.in_transaction:
