@@ -1,7 +1,8 @@
 """Integrated notification governance for rules, filtering, masking, deduplication and delivery."""
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .notification_outbox import NotificationOutbox
 from .notification_service import CentralNotificationService, NotificationRule
