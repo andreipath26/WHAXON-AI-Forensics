@@ -23,13 +23,11 @@ from .capabilities import (
 )
 from .findings import Finding
 from .http_recon_v2 import (
-    CONNECT_TIMEOUT_S,
     MAX_FINDINGS,
     MAX_TEXT,
     PROCESS_TIMEOUT_S,
     TRANSPORT,
     _BoundedHttpsWorker,
-    _checked_headers,
     _PinnedHTTPSConnection,
     _request_pinned,
     _safe_text,

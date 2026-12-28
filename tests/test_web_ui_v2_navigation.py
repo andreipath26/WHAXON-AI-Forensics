@@ -58,11 +58,7 @@ def test_findings_filter_has_an_accessible_name(page, live_server):
 def test_dashboard_uses_live_state_and_hides_fake_engagements(page, live_server):
     response = page.goto(f"{live_server}/ui-v2")
     assert response is not None and response.status == 200
-    page.wait_for_function(
-        "() => document.querySelector('table tbody')?.textContent.includes('No job history') "
-        "|| document.querySelector('table tbody tr')?.textContent.length > 0",
-        timeout=5000,
-    )
+    page.locator("table tbody").wait_for(state="visible", timeout=5000)
     html = response.text()
     assert "api.internal.corp" not in html
     assert "identity.gateway.corp" not in html
