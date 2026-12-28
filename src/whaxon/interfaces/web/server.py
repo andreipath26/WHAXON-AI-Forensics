@@ -5,7 +5,6 @@ import asyncio
 import os
 import queue
 import re
-import secrets
 import stat
 import tempfile
 import threading
@@ -81,35 +80,6 @@ UI_V2_CANONICAL_TEMPLATES: dict[str, str] = {
     "/ui-v2/approvals": "ui_v2_approvals.html",
 }
 
-# Keep navigation destinations present in the initial HTML. JavaScript still
-# controls active-state styling, but links must remain usable if it is blocked.
-UI_V2_PATHS: dict[str, str] = {
-    "dashboard-zero-state": "/ui-v2",
-    "scope-and-targets": "/ui-v2/scope",
-    "run-and-orchestration": "/ui-v2/run",
-    "trust-layer-and-findings": "/ui-v2/findings",
-    "ptes-coverage-and-reports": "/ui-v2/reports",
-    "ai-strategy-gate": "/ui-v2/ai",
-    "remediation-retest-studio": "/ui-v2/retest",
-    "correlated-attack-chains": "/ui-v2/chains",
-    "job-execution-history": "/ui-v2/history",
-    "evidence-file-inspector": "/ui-v2/evidence",
-    "cryptographic-audit-log": "/ui-v2/audit",
-    "system-diagnostics-and-health": "/ui-v2/diagnostics",
-    "adapter-and-plugin-manager": "/ui-v2/adapters",
-    "settings-and-api-explorer": "/ui-v2/settings",
-    "settings-and-secrets-vault": "/ui-v2/settings",
-    "system-diagnostics-health": "/ui-v2/diagnostics",
-    "adapter-plugin-manager": "/ui-v2/adapters",
-    "ptaas-client-portal": "/ui-v2/ptaas",
-    "attack-surface-and-continuous-monitoring": "/ui-v2/monitoring",
-    "bug-bounty-and-live-browser-studio": "/ui-v2/bug-bounty",
-    "threat-intel-and-exploit-arsenal": "/ui-v2/threat-intel",
-    "bas-and-detection-validation": "/ui-v2/bas",
-    "compliance-and-framework-crosswalk": "/ui-v2/compliance",
-    "trust-layer-approvals-queue-modal": "/ui-v2/approvals",
-}
-
 
 def _render_canonical_ui_v2(route: str):
     """Render a registered production UI V2 route only."""
@@ -117,17 +87,7 @@ def _render_canonical_ui_v2(route: str):
         template = UI_V2_CANONICAL_TEMPLATES[route]
     except KeyError as exc:
         raise RuntimeError(f"unregistered canonical UI V2 route: {route}") from exc
-    rendered = render_template(template)
-
-    def repair_anchor(match: re.Match[str]) -> str:
-        tag = match.group(0)
-        path_match = re.search(r'data-path="([^"]+)"', tag)
-        if not path_match:
-            return tag
-        path = UI_V2_PATHS.get(path_match.group(1))
-        return re.sub(r'href="#"', f'href="{path}"', tag, count=1) if path else tag
-
-    return re.sub(r'<a\b[^>]*>', repair_anchor, rendered, flags=re.IGNORECASE)
+    return render_template(template)
 
 
 def _v2_worker_externally_supervised() -> bool:
@@ -630,13 +590,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     def workflow_v2_capabilities():
         return jsonify([item.to_dict() for item in core.capabilities.list()])
 
-    @app.get("/api/v2/credential-sources/hydra")
-    def workflow_v2_hydra_credential_sources():
-        """Expose only opaque Hydra source IDs and non-sensitive readiness data."""
-        from whaxon.core.providers import _hydra_credential_sources_inventory
-
-        return jsonify(_hydra_credential_sources_inventory())
-
     @app.get("/api/v2/providers")
     def workflow_v2_providers():
         return jsonify(core.capability_inventory())
@@ -747,13 +700,18 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     def workflow_v2_workflow_proposal():
         """Prepare a typed provider/evidence plan for review and approval."""
         from whaxon.core.nemesis_provider import propose_nemesis_workflow_plan
-        from whaxon.core.session_v2 import propose_session_command_workflow_plan
+        from whaxon.core.session_v2 import (
+            propose_fixed_session_workflow_plan,
+            propose_session_command_workflow_plan,
+        )
         from whaxon.core.workflow import WorkflowPlan
         from whaxon.core.workflow_proposals import (
             propose_capability_workflow_plan,
             propose_finding_verification_plan,
             propose_impacket_workflow_plan,
             propose_msf_rpc_plan,
+            propose_msf_session_plan,
+            propose_smb_session_plan,
             propose_tool_workflow_plan,
         )
 
@@ -857,6 +815,28 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "target": payload["target"], "capability_id": payload["capability_id"],
                 "inputs": inputs,
             }
+        elif kind in {"msf_session", "smb_session"}:
+            required = ("mission_id", "id", "target", "capability_id")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": f"{kind} proposal requires mission_id, id, target and capability_id",
+                }), 400
+            inputs = payload.get("inputs", {})
+            if not isinstance(inputs, dict):
+                return jsonify({"error": "inputs must be a JSON object"}), 400
+            if set(payload) - {"kind", "save", *required, "inputs"}:
+                return jsonify({"error": f"unexpected {kind} property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = (
+                propose_msf_session_plan if kind == "msf_session"
+                else propose_smb_session_plan
+            )
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"],
+                "capability_id": payload["capability_id"], "inputs": inputs,
+            }
         elif kind == "session_command":
             required = ("mission_id", "id", "target", "transport", "username", "command")
             if any(not isinstance(payload.get(key), str) or not payload[key].strip()
@@ -910,6 +890,35 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "target": payload["target"], "operation": payload["operation"],
                 "inputs": inputs,
             }
+        elif kind == "session_operation":
+            required = ("mission_id", "id", "target", "operation", "username")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "session_operation requires mission_id, id, target, operation and username",
+                }), 400
+            if payload["operation"] not in {
+                "session.ssh.identity", "session.ssh.system_info", "session.ssh.hostname",
+                "session.wmi.identity", "session.wmi.system_info", "session.wmi.hostname",
+            }:
+                return jsonify({"error": "unsupported fixed session operation"}), 400
+            port = payload.get("port")
+            rpc_port_min = payload.get("rpc_port_min")
+            rpc_port_max = payload.get("rpc_port_max")
+            if port is not None and (type(port) is not int or not 1 <= port <= 65535):
+                return jsonify({"error": "port must be an integer from 1 to 65535"}), 400
+            if set(payload) - {
+                "kind", "save", *required, "port", "rpc_port_min", "rpc_port_max",
+            }:
+                return jsonify({"error": "unexpected session_operation property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_fixed_session_workflow_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"], "operation": payload["operation"],
+                "username": payload["username"], "port": port,
+                "rpc_port_min": rpc_port_min, "rpc_port_max": rpc_port_max,
+            }
         elif kind == "nemesis":
             required = ("mission_id", "id", "target", "protocol")
             if any(not isinstance(payload.get(key), str) or not payload[key].strip()
@@ -954,56 +963,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             return jsonify({"error": message}), (
                 404 if message.startswith("unknown mission:") else 400
             )
-
-    def _typed_proposal_alias(kind: str, payload: object):
-        """Adapt a typed client endpoint to the canonical proposal lifecycle."""
-        if not isinstance(payload, dict):
-            return jsonify({"error": "JSON object required"}), 400
-        normalized = dict(payload)
-        normalized["kind"] = kind
-        # Re-enter the canonical handler so validation, persistence, and the
-        # explicit approval/queue boundary remain exactly one implementation.
-        with app.test_request_context(
-            "/api/v2/workflow-proposals", method="POST", json=normalized,
-            headers={key: value for key, value in request.headers.items()
-                     if key.lower() in {"authorization", "cookie", "x-csrf-token"}},
-        ):
-            return workflow_v2_workflow_proposal()
-
-    @app.post("/api/v2/workflow-proposals/hydra")
-    @limiter.limit("20 per minute")
-    def workflow_v2_hydra_proposal():
-        payload = request.get_json(silent=True)
-        if isinstance(payload, dict):
-            payload.setdefault("capability_id", "tool.hydra")
-        return _typed_proposal_alias("capability", payload)
-
-    @app.post("/api/v2/workflow-proposals/smb")
-    @limiter.limit("20 per minute")
-    def workflow_v2_smb_proposal():
-        payload = request.get_json(silent=True)
-        return _typed_proposal_alias("capability", payload)
-
-    @app.post("/api/v2/workflow-proposals/ssh")
-    @limiter.limit("20 per minute")
-    def workflow_v2_ssh_proposal():
-        payload = request.get_json(silent=True)
-        if isinstance(payload, dict):
-            payload = {**payload, "transport": "ssh"}
-        return _typed_proposal_alias("session_command", payload)
-
-    @app.post("/api/v2/workflow-proposals/wmi")
-    @limiter.limit("20 per minute")
-    def workflow_v2_wmi_proposal():
-        payload = request.get_json(silent=True)
-        if isinstance(payload, dict):
-            payload = {**payload, "transport": "wmi"}
-        return _typed_proposal_alias("session_command", payload)
-
-    @app.post("/api/v2/workflow-proposals/msf")
-    @limiter.limit("20 per minute")
-    def workflow_v2_msf_proposal():
-        return _typed_proposal_alias("msf", request.get_json(silent=True))
 
     @app.post("/api/v2/workflows/<plan_id>/followups")
     @limiter.limit("10 per minute")
@@ -4253,26 +4212,10 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
-        if response.content_type.startswith("text/html"):
-            nonce = secrets.token_urlsafe(16)
-            body = response.get_data(as_text=True)
-            body = re.sub(
-                r"<script\b(?![^>]*\bnonce=)",
-                f'<script nonce="{nonce}"',
-                body,
-                flags=re.IGNORECASE,
-            )
-            response.set_data(body)
-            response.headers.setdefault(
-                "Content-Security-Policy",
-                "default-src 'self'; script-src 'self' 'nonce-" + nonce
-                + "'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
-            )
-        else:
-            response.headers.setdefault(
-                "Content-Security-Policy",
-                "default-src 'self'; frame-ancestors 'none'",
-            )
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; frame-ancestors 'none'",
+        )
         return response
 
     @app.get("/")
