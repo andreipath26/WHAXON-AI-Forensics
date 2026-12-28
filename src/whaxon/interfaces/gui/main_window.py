@@ -115,8 +115,8 @@ class MainWindow(QMainWindow):
 
         # Typed Engine V2 session authoring. This is deliberately separate from
         # the legacy catalog view: every operation below is serialized into an
-        # immutable proposal, then approved and queued through Core's durable
-        # workflow services. The GUI never receives or calls a runner.
+        # immutable proposal. Approval and durable queue submission remain
+        # explicit review actions; the GUI never receives or calls a runner.
         rlayout.addWidget(QLabel("Typed Engine V2 session capability:"))
         capability_row = QWidget()
         capability_layout = QHBoxLayout(capability_row)
@@ -139,8 +139,8 @@ class MainWindow(QMainWindow):
         capability_layout.addWidget(self.propose_capability_button, 1)
         rlayout.addWidget(capability_row)
         self.capability_hint = QLabel(
-            "SMB read-only parity covers shares/list; secretsdump remains a separate sensitive operation. "
-            "Inputs are validated by the provider manifest."
+            "Capabilities come from the shared provider inventory. Unsupported or blocked operations remain "
+            "visible with their readiness state; inputs are validated by the provider manifest."
         )
         rlayout.addWidget(self.capability_hint)
 
@@ -283,21 +283,14 @@ class MainWindow(QMainWindow):
         self.typed_capabilities.clear()
         self.capability_select.blockSignals(True)
         self.capability_select.clear()
-        self.capability_select.addItem("Choose SMB, SSH, or WMI capability", "")
-        wanted = {
-            "session.msf.version", "session.msf.modules", "session.msf.module.list",
-            "session.msf.module.info", "session.msf.module.options", "session.msf.payloads",
-            "session.msf.sessions", "session.msf.session.info", "session.msf.jobs",
-            "session.msf.job.info",
-            "session.smb.shares", "session.smb.list", "session.smb.secretsdump",
-            "session.ssh.command", "session.wmi.command",
-            "session.ssh.identity", "session.ssh.system_info", "session.ssh.hostname",
-            "session.wmi.identity", "session.wmi.system_info", "session.wmi.hostname",
-        }
+        self.capability_select.addItem("Choose a typed transport capability", "")
         try:
             for row in self.core.capability_inventory():
                 capability_id = str(row.get("capability_id", ""))
-                if capability_id not in wanted or capability_id in self.typed_capabilities:
+                # The inventory is the source of truth. Catalog-only aliases
+                # such as tool.impacket are shown in the legacy catalog, while
+                # typed transport capabilities are the session.* manifests.
+                if not capability_id.startswith("session.") or capability_id in self.typed_capabilities:
                     continue
                 self.typed_capabilities[capability_id] = row
                 self.capability_select.addItem(capability_id, capability_id)
@@ -359,12 +352,11 @@ class MainWindow(QMainWindow):
         )
 
     async def _propose_capability_async(self, capability_id: str, target: str, inputs: dict) -> None:
-        """Create, explicitly approve, and queue one typed V2 capability plan."""
+        """Create one typed V2 proposal for later review and approval."""
         suffix = uuid.uuid4().hex[:16]
         mission_id = f"desktop-session-mission-{suffix}"
         plan_id = f"desktop-session-plan-{suffix}"
         try:
-            from whaxon.core.workflow import WorkflowPlan
             from whaxon.core.workflow_proposals import propose_capability_workflow_plan
 
             await asyncio.to_thread(
@@ -379,9 +371,9 @@ class MainWindow(QMainWindow):
             )
             if proposal.get("status") != "proposed":
                 raise RuntimeError(proposal.get("reason", "typed capability proposal was blocked"))
+            from whaxon.core.workflow import WorkflowPlan
             saved = await asyncio.to_thread(
-                self.core.save_workflow_plan, plan_id,
-                WorkflowPlan.from_dict(proposal["plan"]),
+                self.core.save_workflow_plan, plan_id, WorkflowPlan.from_dict(proposal["plan"]),
             )
             if not saved:
                 raise RuntimeError("typed capability plan ID already exists")
@@ -397,11 +389,10 @@ class MainWindow(QMainWindow):
             )
             self.current_run_request_id = queued["id"]
             self.output.appendPlainText(
-                f"Engine V2 {capability_id} proposed, approved, and queued: {queued['id']}"
+                f"Engine V2 {capability_id} proposed, approved, and queued: {queued['id']}. "
+                "Queued is not execution success."
             )
-            self.statusBar().showMessage("typed Engine V2 workflow submitted")
-            if not queued.get("deduplicated", False):
-                await self.core.drain_workflow_run_requests(max_runs=1)
+            self.statusBar().showMessage("typed Engine V2 workflow queued")
         except Exception as exc:
             self.output.appendPlainText(f"typed capability error: {exc}")
             self.statusBar().showMessage(f"typed capability error: {exc}")
@@ -491,11 +482,10 @@ class MainWindow(QMainWindow):
             )
             self.current_run_request_id = queued["id"]
             self.output.appendPlainText(
-                f"Engine V2 request {queued['id']} accepted for plan {plan_id}"
+                f"Engine V2 request {queued['id']} proposed, approved, and queued. "
+                "Queued is not execution success."
             )
-            self.statusBar().showMessage("Engine V2 workflow submitted")
-            if not queued.get("deduplicated", False):
-                await self.core.drain_workflow_run_requests(max_runs=1)
+            self.statusBar().showMessage("Engine V2 workflow queued")
         except Exception as e:
             self.output.appendPlainText(f"error: {e}")
             self.statusBar().showMessage(f"error: {e}")

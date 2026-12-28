@@ -84,5 +84,7 @@ def test_smb_readonly_clients_identify_the_legacy_boundary():
     root = Path(__file__).resolve().parents[1]
     gui = (root / "src/whaxon/interfaces/gui/main_window.py").read_text(encoding="utf-8")
     tui = (root / "src/whaxon/interfaces/tui/screens/workflows.py").read_text(encoding="utf-8")
-    assert "SMB read-only parity covers shares/list" in gui
-    assert "SMB read-only parity: session.smb.shares/list" in tui
+    assert "shared provider inventory" in gui
+    assert "proposed, approved, and queued" in gui
+    assert "drain_workflow_run_requests" not in gui
+    assert "proposal only; approval and queue are separate" in tui

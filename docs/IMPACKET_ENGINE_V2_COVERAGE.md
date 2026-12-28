@@ -16,7 +16,7 @@ catalog surface.  Parser support does not grant execution permission.
 | WMI system info | `session.wmi.system_info` | `wmi_exec` | `whaxon.session.command` | fixed `systeminfo`; durable output evidence; explicit DCOM RPC range |
 | WMI hostname | `session.wmi.hostname` | `wmi_exec` | `whaxon.session.command` | fixed `hostname`; durable output evidence; explicit DCOM RPC range |
 
-All five operations have a `CapabilityManifest`, exact input schema, provider
+All eight operations have a `CapabilityManifest`, exact input schema, provider
 binding, scope re-check, approval-bound workflow task, credential isolation,
 and evidence-producing dispatch path.  They can be proposed through the
 generic capability API or the dedicated `impacket` workflow proposal client.

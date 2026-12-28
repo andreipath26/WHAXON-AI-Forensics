@@ -120,3 +120,22 @@ def test_qt_and_tui_keep_ssh_proposal_approval_queue_separate():
         assert "grant_workflow_approval" in source
         assert "enqueue_workflow_run" in source
         assert "drain_workflow_run_requests" not in source
+
+
+def test_typed_transport_listings_follow_shared_inventory_and_not_stale_batches(tmp_path, monkeypatch):
+    core = _core(tmp_path, monkeypatch)
+    expected = {
+        row["capability_id"] for row in core.capability_inventory()
+        if str(row.get("capability_id", "")).startswith("session.")
+    }
+    assert {
+        "session.msf.version", "session.msf.module.execute", "session.msf.job.stop",
+        "session.smb.secretsdump", "session.ssh.hostname", "session.wmi.hostname",
+    } <= expected
+
+    root = Path(__file__).resolve().parents[1]
+    gui = (root / "src/whaxon/interfaces/gui/main_window.py").read_text(encoding="utf-8")
+    tui = (root / "src/whaxon/interfaces/tui/screens/workflows.py").read_text(encoding="utf-8")
+    assert 'capability_id.startswith("session.")' in gui
+    assert "wanted =" not in gui
+    assert "proposal only; approval and queue are separate" in tui
