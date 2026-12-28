@@ -43,7 +43,7 @@ class NotificationGovernor:
 
     def dispatch(
         self,
-        senders: dict[str, Callable[[str, dict[str, Any]], Any]],
+        senders: dict[str, Callable[[Any], Any]],
         *,
         limit: int = 100,
     ) -> dict[str, int]:
