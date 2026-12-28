@@ -1153,12 +1153,13 @@ class CommandSessionCapabilityProvider:
         try:
             returned_id = await _session_call_with_reconnect(
                 self.store, session_id,
-                lambda: self.runner.run_in_session(
-                    tool_id=tool_id,
+                lambda: self.runner.execute_session_transport(
+                    transport=transport,
                     session_id=session_id,
-                    job_id=job_id,
+                    operation=command,
                     timeout_s=timeout_s,
-                    extra_args=command,
+                    tool_id=tool_id,
+                    job_id=job_id,
                     task_context=task,
                 ),
             )
