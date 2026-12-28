@@ -64,11 +64,6 @@ def _parser() -> argparse.ArgumentParser:
     select_provider.add_argument("--capability-id", required=True)
     select_provider.add_argument("--provider-id", required=True)
     commands.add_parser("portfolio-audit", help="reconcile catalog and adapters (read-only)")
-    hydra = commands.add_parser("hydra", help="inspect managed Hydra credential sources")
-    hydra_commands = hydra.add_subparsers(dest="hydra_command", required=True)
-    hydra_commands.add_parser(
-        "credential-sources", help="list opaque Hydra source IDs and safe metadata",
-    )
 
     mission = commands.add_parser("mission", help="manage missions")
     mission_commands = mission.add_subparsers(dest="mission_command", required=True)
@@ -221,44 +216,36 @@ def _parser() -> argparse.ArgumentParser:
     capability_propose.add_argument("--save", action="store_true",
                                     help="persist only; approval and execution remain separate")
 
-    hydra_propose = plan_commands.add_parser(
-        "propose-hydra", help="prepare a typed Hydra credential-audit plan",
+    msf_session_propose = plan_commands.add_parser(
+        "propose-msf-session", help="prepare one fixed Metasploit session operation",
     )
-    hydra_propose.add_argument("--mission-id", required=True)
-    hydra_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
-    hydra_propose.add_argument("--target", required=True, help="exact in-scope target")
-    hydra_inputs = hydra_propose.add_mutually_exclusive_group()
-    hydra_inputs.add_argument("--inputs-json", default="{}")
-    hydra_inputs.add_argument("--inputs-file", type=Path)
-    hydra_propose.add_argument("--save", action="store_true",
-                               help="persist only; approval and execution remain separate")
+    msf_session_propose.add_argument("--mission-id", required=True)
+    msf_session_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    msf_session_propose.add_argument("--capability-id", required=True, choices=(
+        "session.msf.sysinfo", "session.msf.getuid", "session.msf.hashdump",
+    ))
+    msf_session_propose.add_argument("--target", required=True)
+    msf_session_propose.add_argument("--inputs-json", default='{"session_id":"1"}')
+    msf_session_propose.add_argument("--save", action="store_true",
+                                    help="persist only; approval and execution remain separate")
 
-    smb_propose = plan_commands.add_parser(
-        "propose-smb", help="prepare a typed SMB session plan",
+    fixed_session_propose = plan_commands.add_parser(
+        "propose-session-operation",
+        help="prepare one fixed, read-only SSH or WMI session operation",
     )
-    smb_propose.add_argument("--mission-id", required=True)
-    smb_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
-    smb_propose.add_argument("--target", required=True, help="exact in-scope target")
-    smb_propose.add_argument("--capability-id", required=True,
-                             choices=("session.smb.shares", "session.smb.list", "session.smb.secretsdump"))
-    smb_inputs = smb_propose.add_mutually_exclusive_group()
-    smb_inputs.add_argument("--inputs-json", default="{}")
-    smb_inputs.add_argument("--inputs-file", type=Path)
-    smb_propose.add_argument("--save", action="store_true",
-                             help="persist only; approval and execution remain separate")
-
-    msf_propose = plan_commands.add_parser(
-        "propose-msf", help="prepare a typed Metasploit RPC plan",
-    )
-    msf_propose.add_argument("--mission-id", required=True)
-    msf_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
-    msf_propose.add_argument("--target", required=True, help="exact in-scope target")
-    msf_propose.add_argument("--capability-id", required=True)
-    msf_inputs = msf_propose.add_mutually_exclusive_group()
-    msf_inputs.add_argument("--inputs-json", default="{}")
-    msf_inputs.add_argument("--inputs-file", type=Path)
-    msf_propose.add_argument("--save", action="store_true",
-                             help="persist only; approval and execution remain separate")
+    fixed_session_propose.add_argument("--mission-id", required=True)
+    fixed_session_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    fixed_session_propose.add_argument("--operation", required=True, choices=(
+        "session.ssh.identity", "session.ssh.system_info", "session.ssh.hostname",
+        "session.wmi.identity", "session.wmi.system_info", "session.wmi.hostname",
+    ))
+    fixed_session_propose.add_argument("--target", required=True)
+    fixed_session_propose.add_argument("--username", required=True)
+    fixed_session_propose.add_argument("--port", type=int)
+    fixed_session_propose.add_argument("--rpc-port-min", type=int)
+    fixed_session_propose.add_argument("--rpc-port-max", type=int)
+    fixed_session_propose.add_argument("--save", action="store_true",
+                                       help="persist only; approval and execution remain separate")
 
     impacket_propose = plan_commands.add_parser(
         "propose-impacket", help="prepare one admitted Impacket operation",
@@ -557,11 +544,6 @@ def main(args: list[str] | None = None) -> int:
         if options.command == "portfolio-audit":
             print(json.dumps(core.capability_portfolio_audit(), indent=2, sort_keys=True))
             return 0
-        if options.command == "hydra" and options.hydra_command == "credential-sources":
-            from whaxon.core.providers import _hydra_credential_sources_inventory
-
-            print(json.dumps(_hydra_credential_sources_inventory(), indent=2, sort_keys=True))
-            return 0
         if options.command == "mission" and options.mission_command == "cost-limit":
             core.configure_mission_cost_limit(
                 options.id, max_cost_microusd=options.max_cost_microusd,
@@ -733,38 +715,6 @@ def main(args: list[str] | None = None) -> int:
             print(json.dumps({**proposal, "created": bool(created)},
                              indent=2, sort_keys=True))
             return 0 if proposal.get("status") == "proposed" else 1
-        if options.command == "plan" and options.plan_command in {"propose-hydra", "propose-smb", "propose-msf"}:
-            from whaxon.core.workflow_proposals import (
-                propose_capability_workflow_plan,
-                propose_msf_rpc_plan,
-            )
-            input_path = getattr(options, "inputs_file", None)
-            raw_inputs = input_path.read_text(encoding="utf-8") if input_path else options.inputs_json
-            inputs = json.loads(raw_inputs)
-            if not isinstance(inputs, dict):
-                raise ValueError("provider inputs must be a JSON object")
-            if options.plan_command == "propose-hydra":
-                proposal = propose_capability_workflow_plan(
-                    core, mission_id=options.mission_id, plan_id=options.id,
-                    capability_id="tool.hydra", target=options.target, inputs=inputs,
-                )
-            elif options.plan_command == "propose-smb":
-                proposal = propose_capability_workflow_plan(
-                    core, mission_id=options.mission_id, plan_id=options.id,
-                    capability_id=options.capability_id, target=options.target, inputs=inputs,
-                )
-            else:
-                proposal = propose_msf_rpc_plan(
-                    core, mission_id=options.mission_id, plan_id=options.id,
-                    target=options.target, capability_id=options.capability_id, inputs=inputs,
-                )
-            created = False
-            if options.save and proposal.get("status") == "proposed":
-                created = core.save_workflow_plan(
-                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
-                )
-            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
-            return 0 if proposal.get("status") == "proposed" else 1
         if options.command == "plan" and options.plan_command == "propose-capability":
             from whaxon.core.workflow_proposals import propose_capability_workflow_plan
 
@@ -784,6 +734,40 @@ def main(args: list[str] | None = None) -> int:
                 core, mission_id=options.mission_id, plan_id=options.id,
                 capability_id=options.capability_id, target=options.target,
                 inputs=inputs,
+            )
+            created = False
+            if options.save and proposal.get("status") == "proposed":
+                created = core.save_workflow_plan(
+                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
+                )
+            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
+            return 0 if proposal.get("status") == "proposed" else 1
+
+        if options.command == "plan" and options.plan_command == "propose-msf-session":
+            from whaxon.core.workflow_proposals import propose_msf_session_plan
+            inputs = json.loads(options.inputs_json)
+            if not isinstance(inputs, dict):
+                raise ValueError("provider inputs must be a JSON object")
+            proposal = propose_msf_session_plan(
+                core, mission_id=options.mission_id, plan_id=options.id,
+                target=options.target, capability_id=options.capability_id,
+                inputs=inputs,
+            )
+            created = False
+            if options.save and proposal.get("status") == "proposed":
+                created = core.save_workflow_plan(
+                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
+                )
+            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
+            return 0 if proposal.get("status") == "proposed" else 1
+
+        if options.command == "plan" and options.plan_command == "propose-session-operation":
+            from whaxon.core.session_v2 import propose_fixed_session_workflow_plan
+            proposal = propose_fixed_session_workflow_plan(
+                core, mission_id=options.mission_id, plan_id=options.id,
+                target=options.target, operation=options.operation,
+                username=options.username, port=options.port,
+                rpc_port_min=options.rpc_port_min, rpc_port_max=options.rpc_port_max,
             )
             created = False
             if options.save and proposal.get("status") == "proposed":
