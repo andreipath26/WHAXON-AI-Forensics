@@ -1,6 +1,8 @@
 """TUI workflow controls use persisted V2 plans and durable request services."""
 from __future__ import annotations
 
+import secrets
+
 from textual.widgets import Button, DataTable, Input, Static
 
 from whaxon.core.workflow import WorkflowPlan, WorkflowTask
@@ -8,7 +10,15 @@ from whaxon.interfaces.tui.app import WhaxonApp
 from whaxon.interfaces.tui.screens.workflows import WorkflowScreen
 
 
+def _provision_vault_key(tmp_path, monkeypatch):
+    key_file = tmp_path / "vault.key"
+    key_file.write_bytes(secrets.token_bytes(32))
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+
+
 async def test_tui_reviews_approves_and_cancels_durable_v2_request(tmp_path, monkeypatch):
+    _provision_vault_key(tmp_path, monkeypatch)
     app = WhaxonApp(data_dir=tmp_path)
     async with app.run_test() as pilot:
         await pilot.pause()
@@ -72,7 +82,8 @@ async def test_tui_reviews_approves_and_cancels_durable_v2_request(tmp_path, mon
         assert core.workflow_run_request(screen.run_request_id)["status"] == "cancelled"
 
 
-async def test_tui_reconnects_to_active_durable_request_after_screen_restart(tmp_path):
+async def test_tui_reconnects_to_active_durable_request_after_screen_restart(tmp_path, monkeypatch):
+    _provision_vault_key(tmp_path, monkeypatch)
     app = WhaxonApp(data_dir=tmp_path)
     async with app.run_test() as pilot:
         await pilot.pause()
@@ -103,6 +114,7 @@ async def test_tui_reconnects_to_active_durable_request_after_screen_restart(tmp
 
 
 async def test_tui_creates_mission_and_saves_only_a_reviewable_plan(tmp_path, monkeypatch):
+    _provision_vault_key(tmp_path, monkeypatch)
     app = WhaxonApp(data_dir=tmp_path)
     async with app.run_test() as pilot:
         await pilot.pause()
