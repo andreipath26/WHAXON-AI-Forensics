@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from whaxon.security_governor import SecurityGovernor
 from whaxon.core.command_policy import CommandPolicyError
 from whaxon.core.upload_validator import UploadValidationError
+from whaxon.security_governor import SecurityGovernor
 
 
 def test_security_governor_sanitizes_and_enforces_commands(tmp_path) -> None:
