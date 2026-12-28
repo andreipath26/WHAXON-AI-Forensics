@@ -735,7 +735,8 @@ def main(args: list[str] | None = None) -> int:
             return 0 if proposal.get("status") == "proposed" else 1
         if options.command == "plan" and options.plan_command in {"propose-hydra", "propose-smb", "propose-msf"}:
             from whaxon.core.workflow_proposals import (
-                propose_capability_workflow_plan, propose_msf_rpc_plan,
+                propose_capability_workflow_plan,
+                propose_msf_rpc_plan,
             )
             input_path = getattr(options, "inputs_file", None)
             raw_inputs = input_path.read_text(encoding="utf-8") if input_path else options.inputs_json
