@@ -147,3 +147,22 @@ def test_unresolved_controls_have_no_stable_interaction_identity():
                 f"{page}:{control['position']} exposes an unresolved stable control "
                 f"identity ({control['id'] or control['data_path']!r})"
             )
+
+
+def test_shared_reports_navigation_key_uses_reports_workspace():
+    """Keep the shared PTES navigation key on the multi-report workspace.
+
+    The single-report view is /ui-v2/report; shared navigation must use
+    the PTES Coverage & Reports workspace at /ui-v2/reports.
+    """
+    for path in sorted(TEMPLATES.glob("ui_v2_*.html")):
+        source = path.read_text(encoding="utf-8")
+        matches = re.findall(
+            r'["\']ptes-coverage-(?:and-)?reports["\']\s*:\s*["\']([^"\']+)',
+            source,
+        )
+        assert matches, f"{path.name}: missing shared reports navigation key"
+        assert set(matches) == {"/ui-v2/reports"}, (
+            f"{path.name}: shared reports navigation must target /ui-v2/reports, "
+            f"found {sorted(set(matches))}"
+        )
