@@ -21,12 +21,10 @@ from .capabilities import (
 )
 from .findings import Finding
 from .http_recon_v2 import (
-    CONNECT_TIMEOUT_S,
     PROCESS_TIMEOUT_S,
     TRANSPORT,
     _BoundedHttpsWorker,
     _request_pinned,
-    _checked_headers,
     _PinnedHTTPSConnection,
     _safe_text,
     _send_child_result,
