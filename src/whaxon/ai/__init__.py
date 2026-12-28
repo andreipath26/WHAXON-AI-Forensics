@@ -13,11 +13,11 @@ Boundary rule (enforced by CI):
 from .actions import Action, ActionResult
 from .agent import DEFAULT_MAX_STEPS, DEFAULT_MIN_CONFIDENCE, Agent
 from .context_governor import ContextGovernor, GovernedContext
-from .provider_governor import ProviderDecision, ProviderGovernor
 from .executor import Executor, ExecutorError, ExecutorLimits
 from .phases import DEFAULT_PHASE, PHASES
 from .phases import is_valid as phase_is_valid
 from .provider import NullProvider, Provider
+from .provider_governor import ProviderDecision, ProviderGovernor
 from .scope_policy import DEFAULT_POLICY as DEFAULT_SCOPE_POLICY
 from .scope_policy import POLICIES as SCOPE_POLICIES
 from .scope_policy import read_policy as read_scope_policy
