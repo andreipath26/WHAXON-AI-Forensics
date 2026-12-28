@@ -5,6 +5,8 @@ import json
 from argparse import Namespace
 from pathlib import Path
 
+import pytest
+
 from scripts.validate_production_qualification import validate
 
 
@@ -51,3 +53,10 @@ def test_inventory_mode_is_explicitly_non_qualifying(tmp_path: Path) -> None:
     report, exit_code = validate(args)
     assert report["decision"] == "HOLD"
     assert exit_code == 0
+
+
+def test_abbreviated_candidate_sha_is_rejected(tmp_path: Path) -> None:
+    args = _fixture(tmp_path)
+    args.candidate_sha = "a" * 12
+    with pytest.raises(ValueError, match="full 40-digit"):
+        validate(args)
