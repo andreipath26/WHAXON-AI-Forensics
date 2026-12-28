@@ -13,7 +13,7 @@ import hashlib
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from .assessment_records import Asset
 from .target_identity import normalize_target
@@ -152,11 +152,12 @@ def _finding_provenance(finding: object) -> dict[str, Any]:
 
 
 def _authorize(authorize: object, target: str) -> tuple[bool, str]:
-    checker: Callable[[str], object] = (
+    candidate: object = (
         authorize if callable(authorize) else getattr(authorize, "check", None)
     )
-    if not callable(checker):
+    if not callable(candidate):
         raise TypeError("authorize must be a callable or scope manager")
+    checker = cast(Callable[[str], object], candidate)
     decision = checker(target)
     allowed = bool(getattr(decision, "allowed", decision))
     rule = str(getattr(decision, "matched_rule", ""))
