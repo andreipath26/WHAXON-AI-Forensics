@@ -660,9 +660,10 @@ jobs:
           sudo install -d -m 0755 /usr/share/wordlists
           printf '%s\n' admin robots.txt search | sudo tee /usr/share/wordlists/whaxon-g01.txt >/dev/null
           sudo chmod 0644 /usr/share/wordlists/whaxon-g01.txt
-          python -m venv "$RUNNER_TEMP/whaxon-g01-venv"
-          "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install --upgrade pip
-          "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install '.[metasploit]'
+          sudo python -m venv /opt/whaxon-g01-venv
+          sudo /opt/whaxon-g01-venv/bin/pip install --upgrade pip
+          sudo /opt/whaxon-g01-venv/bin/pip install '.[metasploit]'
+          sudo chown -R whaxon:whaxon-egress /opt/whaxon-g01-venv
           sudo "$RUNNER_TEMP/whaxon-g01-venv/bin/python" -m whaxon.core.network_confinement_service \
             >"$RUNNER_TEMP/whaxon-network-confinement.log" 2>&1 &
           confinement_pid=$!
@@ -716,7 +717,7 @@ jobs:
             WHAXON_MSF_USER="$WHAXON_MSF_USER" WHAXON_MSF_PASS="$WHAXON_MSF_PASS" \
             WHAXON_MSF_TIMEOUT="$WHAXON_MSF_TIMEOUT" WHAXON_MSF_SSL="$WHAXON_MSF_SSL" \
             WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1 \
-            "$RUNNER_TEMP/whaxon-g01-venv/bin/python" scripts/g01-lab-chain.py \
+            /opt/whaxon-g01-venv/bin/python scripts/g01-lab-chain.py \
             --data-dir "$WHAXON_DATA" \
             --artifact "$GITHUB_WORKSPACE/artifacts/g01/g01-mission-report.json"
           test -s artifacts/g01/g01-mission-report.json
@@ -750,7 +751,7 @@ jobs:
             sudo kill "$(cat "$RUNNER_TEMP/whaxon-network-confinement.pid")" 2>/dev/null || true
           fi
           sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid
-          sudo rm -rf artifacts/g01
+          sudo rm -rf artifacts/g01 /opt/whaxon-g01-venv
           if [[ -n "${G01_SENSITIVE_KEY_FILE:-}" ]]; then
             sudo rm -f -- "$G01_SENSITIVE_KEY_FILE"
           fi
