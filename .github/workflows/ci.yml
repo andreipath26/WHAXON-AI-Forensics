@@ -719,7 +719,7 @@ jobs:
           sudo install -d -o whaxon -g whaxon-egress -m 0700 "$WHAXON_DATA" "$WHAXON_SCANNER_RUNTIME_DIR"
           sudo install -d -o whaxon -g whaxon-egress -m 0750 /opt/whaxon-g01-lab/artifacts
           sudo chown whaxon:whaxon-egress "$G01_SENSITIVE_KEY_FILE"
-          sudo chmod 0440 "$G01_SENSITIVE_KEY_FILE"
+          sudo chmod 0400 "$G01_SENSITIVE_KEY_FILE"
           sudo -u whaxon env \
             WHAXON_DATA="$WHAXON_DATA" \
             WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE" \
