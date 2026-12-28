@@ -255,7 +255,10 @@
       "args": "",
       "package": "",
       "v2_capability_ids": [
-        "session.ssh.command"
+        "session.ssh.command",
+        "session.ssh.identity",
+        "session.ssh.system_info",
+        "session.ssh.hostname"
       ]
     },
     {
