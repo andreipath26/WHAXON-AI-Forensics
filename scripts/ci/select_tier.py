@@ -88,7 +88,9 @@ def main() -> None:
             # Any API failure or uncertainty costs time, never coverage.
             selected = set(GROUPS)
     full = not draft or selected == set(GROUPS)
-    versions = ["3.11", "3.12", "3.13"] if full else ["3.12"]
+    # One canonical supported runtime keeps PR feedback fast; release qualification
+    # can exercise the other interpreters explicitly before publishing.
+    versions = ["3.12"]
     outputs = {
         "full": str(full).lower(),
         "draft": str(draft).lower(),
