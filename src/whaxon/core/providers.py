@@ -1707,9 +1707,13 @@ class CatalogAdapterProvider:
                     "timeout_s": timeout_s,
                     "env": _provider_process_environment(isolated_home=isolated_home),
                     "phase": "workflow",
+                    # Every catalog-backed process must carry the exact
+                    # scheduler-owned task into the runner. Without this,
+                    # non-Hydra tools could reach the low-level subprocess
+                    # seam without per-attempt network confinement.
+                    "task_context": task,
                 }
                 if tool_id == "hydra":
-                    run_kwargs["task_context"] = task
                     run_kwargs["extra_readonly_paths"] = extra_readonly_paths
                     hydra_output_handler = _hydra_sensitive_output_handler(
                         self.store, task, expected, job_id,

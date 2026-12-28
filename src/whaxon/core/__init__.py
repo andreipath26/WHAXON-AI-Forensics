@@ -201,7 +201,8 @@ class Core:
             store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
         )
         msf_session_provider = MsfSessionCapabilityProvider(
-            store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
+            store=self.store, registry=self.capabilities, scope=self.scope,
+            msf=self.msf, runner=self.runner,
         )
         smb_session_provider = SmbSessionCapabilityProvider(
             store=self.store, registry=self.capabilities, scope=self.scope, runner=self.runner,

@@ -1,46 +1,44 @@
 # Engine V2 passive recon migration slice
 
-**Status:** bounded implementation slice; provider and release qualification
-remain separate requirements.
+**Status:** direct-dispatch migration complete; provider and release
+qualification remain separate requirements.
 
-## Audit result
+## Current boundary
 
-`src/whaxon/core/recon.py:ReconRunner.run()` is a legacy compatibility path.
-It checks scope, executes registered checks immediately, resolves findings, and
-publishes synthetic `JobStarted`/`JobFindings` events. It does not create a
-mission or immutable V2 plan, bind a provider manifest, require a plan-local
-approval, create a durable workflow request, or expose V2 attempt/recovery
-state.
+The historical `ReconRunner.run()` implementation executed registered checks
+immediately, resolved findings, and published legacy `JobStarted`/
+`JobFindings` events. That implementation has been removed. The current
+`ReconRunner` is a proposal/queue facade only:
 
-The path remains available for existing compatibility callers in this slice;
-it is not represented as a migrated lifecycle.
+- `propose_v2(core, ...)` creates and persists a reviewable, provider-bound
+  `WorkflowPlan` without executing checks, granting approval, or publishing
+  legacy job events.
+- `queue_v2(core, plan_id, ...)` accepts only persisted passive-recon plans and
+  delegates request creation to `Core.enqueue_workflow_run`.
+- `run(...)` fails closed with `LegacyExecutionRetired`.
 
-## Implemented boundary
+Core no longer registers the historical `recon_checks` table with
+`ReconRunner`. Passive recon execution belongs to typed V2 providers and the
+supervised workflow worker. Provider-specific checks may still reuse bounded
+check helpers internally; that is provider implementation, not a legacy
+dispatcher.
 
-`ReconRunner.propose_v2(core, ...)` now delegates to the existing
-`workflow_proposals.propose_passive_recon_plan` service, persists the returned
-immutable `WorkflowPlan` through `Core.save_workflow_plan`, and returns the
-normal review and approval URLs. It performs no check execution, event-bus
-publication, approval, or dispatch.
+The historical Nmap-to-Nikto auto-chain is also permanently retired.
+`Automator._queue_nikto()` fails closed with `LegacyExecutionRetired` and cannot
+create a legacy pending job. V2 follow-ups are compiled from sealed workflow
+evidence through `Core.propose_workflow_followups`.
 
-`ReconRunner.queue_v2(core, plan_id, ...)` accepts only persisted plans marked
-`proposal_type=passive_recon` and delegates request creation to
-`Core.enqueue_workflow_run`. Provider authorization, approval enforcement,
-worker claims, attempt state, cancellation, reconciliation, and evidence stay
-owned by the existing shared workflow services.
+## Acceptance evidence
 
-This is intentionally a bounded seam. It does not migrate recon check
-implementations, alter provider contracts, change CLI/API surfaces, or redesign
-the legacy event pipeline.
-
-## Acceptance boundary
-
-The focused recon tests prove that:
+The migration tests prove that:
 
 - V2 proposal creates and persists a plan without invoking a legacy check.
 - Out-of-scope targets fail closed before the proposal service is called.
 - Only passive-recon plans can enter the durable request boundary.
 - Queue creation delegates to the shared Core workflow service.
+- The removed recon dispatcher and Nmap-to-Nikto queue both fail closed.
 
-Approval, supervised execution, provider-specific network qualification, and
-deployment-level recovery remain outside this bounded slice.
+This closes the direct-dispatch migration. It does not claim complete recon
+capability parity, real-target qualification, provider readiness, supervised
+execution qualification, or deployment-level recovery. Those remain tracked
+under the Engine V2 provider and release gates.

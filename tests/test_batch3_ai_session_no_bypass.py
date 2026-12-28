@@ -67,10 +67,12 @@ def test_ai_and_session_effect_callsites_are_an_explicit_inventory():
         ("ai/executor.py", "core/ai_bridge.py", "core/session_v2.py"),
         {"self.run_tool", "self.run_in_session", "core.runner.run_tool",
          "core.runner.run_in_session", "self.runner.run_in_session",
-         "self.runner._run_secretsdump_session", "self.msf.session_exec"},
+         "self.runner._run_secretsdump_session", "self.runner._run_smb_session",
+         "self.msf.session_exec", "self.runner.execute_session_transport"},
     )
     expected = Counter({
-        ("core/session_v2.py", "SmbSessionCapabilityProvider.dispatch", "self.runner._run_secretsdump_session"): 1,
+        ("core/session_v2.py", "MsfSessionCapabilityProvider.dispatch", "self.runner.execute_session_transport"): 1,
+        ("core/session_v2.py", "SmbSessionCapabilityProvider.dispatch", "self.runner.execute_session_transport"): 2,
         ("core/session_v2.py", "CommandSessionCapabilityProvider.dispatch", "self.runner.run_in_session"): 1,
     })
     assert actual == expected, (
@@ -112,7 +114,10 @@ def test_session_provider_dispatches_gate_before_effect():
         if isinstance(node, ast.AsyncFunctionDef) and node.name == "dispatch"
     ]
     assert len(dispatches) == 3
-    effects = {"self.msf.is_up", "self.runner._run_secretsdump_session", "self.runner.run_in_session", "asyncio.to_thread"}
+    effects = {
+        "self.msf.is_up", "self.runner.execute_session_transport",
+        "self.runner.run_in_session", "asyncio.to_thread",
+    }
     for dispatch in dispatches:
         calls = [
             (_dotted(node.func), node.lineno)

@@ -103,6 +103,8 @@ def test_catalog_adapter_provider_executes_through_core_runner(monkeypatch):
     assert runner.calls[0]["tool_id"] == "nmap"
     assert runner.calls[0]["target"] == "192.0.2.10"
     assert runner.calls[0]["phase"] == "workflow"
+    assert runner.calls[0]["task_context"] is not None
+    assert runner.calls[0]["task_context"].id == "scan"
 
 
 def test_catalog_provider_uses_durable_v2_execution_identity(monkeypatch):

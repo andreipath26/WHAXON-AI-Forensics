@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-28 — Complete legacy execution-authority migration
+
+- Retired executable passive-recon dispatch and the Nmap-to-Nikto pending-job
+  auto-chain; both now fail closed outside the durable Engine V2 workflow.
+- Consolidated MSF, SMB and secretsdump provider transport calls behind the
+  scheduler-owned `ToolRunner.execute_session_transport` broker. SSH/WMI
+  command execution remains behind the existing `run_in_session` V2 gate.
+- Made the generic catalog provider pass its exact `WorkflowTask` into every
+  runner invocation so per-attempt confinement and identity fencing apply to
+  every catalog-backed process, not only credential-audit tools.
+- Retired `MsfAdapter.run_module()` as an execution authority. MSF module
+  execution is owned by typed `session.msf.*` providers; the adapter remains
+  parse-only for compatibility.
+- Reconciled architecture, recon migration, baseline acceptance and legacy
+  execution inventory documents. Older dated entries remain historical records
+  and are no longer current execution instructions.
+
 ## 1.0.0 — release candidate metadata (unpublished)
 
 - Synchronized package and runtime version metadata at `1.0.0` and changed the

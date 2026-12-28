@@ -63,6 +63,7 @@ class ToolRunner:
         self._route_resolver = route_resolver  # optional callable(target_host) -> Route | None
         self._vulndb = vulndb  # optional VulnDB, used to resolve severity from CVSS
         self._session_lookup = None
+        self._msf_client = None
         self._procs: dict[str, asyncio.subprocess.Process] = {}
         self._proc_loops: dict[str, asyncio.AbstractEventLoop] = {}
         self._lines_by_job: dict[str, list[tuple[str, str]]] = {}
@@ -134,6 +135,10 @@ class ToolRunner:
     def bind_session_lookup(self, lookup) -> None:
         """Bind persisted session metadata used for dispatch-time authorization."""
         self._session_lookup = lookup
+
+    def bind_msf_client(self, client) -> None:
+        """Bind the typed MSF RPC client used by the session transport broker."""
+        self._msf_client = client
 
     def _check_execution_scope(self, target: str) -> ScopeMatch:
         """Resolve authorization through the shared V2 execution scope gate.
@@ -763,7 +768,7 @@ class ToolRunner:
     ) -> str:
         """Run a command inside a Metasploit session."""
         from .msf import MSFClient, MSFUnavailableError
-        client = MSFClient()
+        client = self._msf_client or MSFClient()
         if not client.is_up():
             raise MSFUnavailableError("Metasploit RPC is not reachable")
         sessions = client.sessions()
@@ -1208,6 +1213,88 @@ class ToolRunner:
             text = "[error] ssh exit " + str(proc.returncode)
         return _SessionProcessResult(text, int(proc.returncode or 0))
 
+
+    async def execute_session_transport(
+        self,
+        *,
+        session_id: str,
+        command: str,
+        timeout_s: float,
+        task_context,
+        transport: str,
+        job_id: str | None = None,
+    ):
+        """Execute one approved session transport behind the canonical broker.
+
+        Providers use this method for raw transport output and retain
+        provider-specific parsing/evidence sealing above it. Private
+        ``_run_*_session`` helpers are intentionally reachable only here or
+        from the legacy-compatible ``run_in_session`` implementation.
+        """
+        from .workflow import WorkflowTask
+
+        if not isinstance(task_context, WorkflowTask):
+            raise RuntimeError(
+                "session transport execution requires a scheduler-owned Engine V2 task"
+            )
+        transport = str(transport or "").strip().lower()
+        capability_id = str(getattr(task_context, "capability_id", ""))
+        expected_prefix = {
+            "msf_session": "session.msf.",
+            "smb": "session.smb.",
+            "ssh": "session.ssh.command",
+            "wmi": "session.wmi.command",
+        }.get(transport)
+        if expected_prefix is None:
+            raise RuntimeError(f"unsupported session transport: {transport}")
+        if (
+            capability_id != expected_prefix
+            if transport in {"ssh", "wmi"}
+            else not capability_id.startswith(expected_prefix)
+        ):
+            raise RuntimeError(
+                f"{transport.upper()} session execution requires {expected_prefix}"
+            )
+        plan_id, task_id, attempt_id = self._scheduler_attempt_ids(
+            task_context,
+            "session transport execution requires an active workflow attempt",
+        )
+        del plan_id, task_id, attempt_id
+
+        if transport == "msf_session":
+            # The typed MSF provider has just performed the live session,
+            # peer-host, scope and durable upsert checks. Reuse the approved
+            # task target here rather than creating a second provider-owned
+            # session lookup authority.
+            stored_host = self._authorize_session_host(
+                task_context.target, source="approved-task"
+            )
+            return await asyncio.to_thread(
+                self._run_msf_session,
+                session_id, command, timeout_s, expected_host=stored_host,
+            )
+        if transport == "smb":
+            if capability_id == "session.smb.secretsdump":
+                return await self._run_secretsdump_session(session_id, command, timeout_s)
+            return await self._run_smb_session(session_id, command, timeout_s)
+        if transport == "ssh":
+            return await self._run_ssh_session(session_id, command, timeout_s)
+
+        from .network_confinement import NetworkConfinementClient
+        network_client = NetworkConfinementClient()
+        network_lease = network_client.prepare(
+            plan_id=task_context._plan_id,
+            task_id=task_context.id,
+            attempt_id=task_context._attempt_id,
+        )
+        try:
+            return await self._run_wmi_session(
+                session_id, command, timeout_s, network_lease=network_lease,
+                job_id=job_id or uuid.uuid4().hex[:12],
+            )
+        finally:
+            if not network_client.release(network_lease.lease_id):
+                raise RuntimeError("WMI network confinement lease could not be released")
 
     async def run_in_session(
         self,

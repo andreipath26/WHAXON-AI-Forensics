@@ -4,6 +4,23 @@
 
 **Canonical shared application and developer reference, consolidated 2026-11-05.** This master covers the application outside the separately governed Engine V2 and UI V2 contracts. Operational and implementation assertions in original snapshots must be checked against current code/tests. Security authorization remains deterministic; AI proposals never grant execution permission. The root roadmap controls priorities.
 
+## Current execution contract — 2026-12-28
+
+All new execution is owned by the durable Engine V2 workflow lifecycle:
+interfaces create provider-bound plans, approvals are recorded per task, and
+the supervised worker dispatches the approved task. `ToolRunner` remains the
+low-level process/session transport primitive, but it is not an interface
+authority: current production callers reach it only from an authorized V2
+provider with scheduler-owned task context. The same rule applies to
+Metasploit RPC, SMB, SSH, WMI and Nemesis transports.
+
+The direct-dispatch migration is complete. `ReconRunner.run()` and the
+Nmap-to-Nikto auto-chain fail closed; legacy run/AI/recon/MSF execution routes
+are retired or return HTTP 410. Legacy history, findings, export and read-only
+inspection routes remain only as compatibility readers and are not execution
+paths. The older data-flow description below is retained as a historical
+architecture reference and must not be used as an implementation instruction.
+
 ## Navigation
 
 - Part 1: architecture.md
@@ -51,7 +68,11 @@ WHAXON is a shared Python assessment core exposed through CLI, terminal, desktop
             register()    module-level self-registration
             built-ins     catalog-backed adapters; see adapters.md and the live catalog
 
-## Data flow - one job end to end
+## Historical v1 data flow — compatibility reference
+
+The following describes the former direct JobStore/EventBus path. It is
+preserved to explain older records and adapters; new code must use the Engine
+V2 workflow path described above.
 
 1. Interface calls core.runner.run_tool(tool_id, target, extra_args=...).
 2. ScopeManager checks target. Out of scope and no allow_out_of_scope -> OutOfScopeError, no process spawned.
@@ -100,7 +121,9 @@ Two things are deliberately strict:
 
 - New tool: add an entry to data/tools.json (id, binary, args template).
 - New adapter: subclass Adapter, implement parse, register(MyAdapter()) at module level, and import it from whaxon/adapters/__init__.py.
-- New interface: import Core, subscribe to the EventBus, call runner.run_tool. No core changes needed.
+- New interface: create a provider-bound workflow proposal through Core, then
+  use the shared approval and durable run-request services. Do not call
+  `ToolRunner` directly; only an authorized provider may dispatch it.
 
 ---
 
@@ -1001,14 +1024,19 @@ The registry's built-in loader currently includes Nmap, Nikto, Burp, SQLmap, Gob
 
 # AI Planning and Execution
 
-> **Current CLI behavior — 2026-11-11:** `whaxon ai "<goal>"` creates a
+> **Current CLI behavior — 2026-12-28:** `whaxon ai "<goal>"` creates a
 > scope-checked, provider-pinned Engine V2 review plan and stops before approval
-> or execution. The legacy autonomous executor and `--resume` flow require
-> `--legacy`. The implementation description below records the older v1 AI
-> executor architecture; use it to understand compatibility behavior, not as
-> the default CLI dispatch contract.
+> or execution. Legacy autonomous execution, `--resume`, and `--legacy` are
+> retired and fail closed. The implementation description below records the
+> older v1 AI executor architecture; use it only to understand historical
+> records, not as the default CLI dispatch contract.
 
-WHAXON's optional AI subsystem separates **planning** from **execution**. The provider proposes one typed action at a time. The deterministic executor validates the proposal and, when allowed, invokes the existing tool runner. The model itself does not own a process runner, database or scope manager.
+WHAXON's optional AI subsystem separates **planning** from **execution**. The
+current provider proposes a typed, provider-bound Engine V2 workflow plan. The
+durable worker validates approval, scope, capability binding and attempt
+ownership before invoking the transport primitive. The model itself does not
+own a process runner, database or scope manager. The remaining v1 executor
+description in this section is historical compatibility context.
 
 AI is disabled by default. With the default `null` provider, a run stops without invoking tools.
 
@@ -1021,7 +1049,7 @@ export WHAXON_AI_ENABLED=true
 export WHAXON_AI_PROVIDER=ollama   # null, rules, ollama, openai, anthropic, google
 export WHAXON_AI_MODEL=qwen2.5:1.5b
 whaxon ai "assess the explicitly authorized lab target"
-# Legacy autonomous execution requires explicit opt-in:
+# Retired compatibility flag; this fails closed:
 whaxon ai "assess the explicitly authorized lab target" --legacy
 ```
 

@@ -150,11 +150,12 @@ class MsfSessionCapabilityProvider:
         },
     }
 
-    def __init__(self, *, store, registry: CapabilityRegistry, scope, msf) -> None:
+    def __init__(self, *, store, registry: CapabilityRegistry, scope, msf, runner) -> None:
         self.store = store
         self.registry = registry
         self.scope = scope
         self.msf = msf
+        self.runner = runner
         self._manifests: dict[str, CapabilityManifest] = {}
         input_schema = {
             "type": "object",
@@ -314,10 +315,13 @@ class MsfSessionCapabilityProvider:
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
 
         try:
+            self.runner.bind_msf_client(self.msf)
             output = await _session_call_with_reconnect(
                 self.store, session_id,
-                lambda: asyncio.to_thread(
-                    self.msf.session_exec, session_id, spec["command"], timeout=timeout_s,
+                lambda: self.runner.execute_session_transport(
+                    session_id=session_id, command=spec["command"],
+                    timeout_s=timeout_s, task_context=task,
+                    transport="msf_session", job_id=job_id,
                 ),
             )
             text = str(output or "")
@@ -734,8 +738,9 @@ class SmbSessionCapabilityProvider:
             if task.capability_id in self.SECRETS_CAPABILITIES:
                 result = await _session_call_with_reconnect(
                     self.store, session_id,
-                    lambda: self.runner._run_secretsdump_session(
-                        session_id, command, timeout_s,
+                    lambda: self.runner.execute_session_transport(
+                        session_id=session_id, command=command, timeout_s=timeout_s,
+                        task_context=task, transport="smb", job_id=job_id,
                     ),
                 )
                 text = str(result or "")
@@ -839,7 +844,10 @@ class SmbSessionCapabilityProvider:
             else:
                 result = await _session_call_with_reconnect(
                     self.store, session_id,
-                    lambda: self.runner._run_smb_session(session_id, command, timeout_s),
+                    lambda: self.runner.execute_session_transport(
+                        session_id=session_id, command=command, timeout_s=timeout_s,
+                        task_context=task, transport="smb", job_id=job_id,
+                    ),
                 )
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
