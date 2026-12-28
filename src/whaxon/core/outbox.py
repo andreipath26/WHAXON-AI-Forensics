@@ -47,6 +47,11 @@ class WorkflowEventOutbox:
                 if inspect.iscoroutine(result):
                     result.close()
                 raise TypeError("publish must be synchronous; async result not delivered")
+            if result is False:
+                # A transport may explicitly decline an event without raising.
+                # Treat that as a failed acknowledgement so the same event is
+                # redelivered after the transport recovers.
+                raise RuntimeError("publish did not acknowledge event")
             self.store.acknowledge_workflow_events(
                 plan_id, consumer_id, event["id"],
             )
