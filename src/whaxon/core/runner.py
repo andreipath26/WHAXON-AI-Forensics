@@ -759,11 +759,11 @@ class ToolRunner:
 
     def _run_msf_session(
         self, session_id: str, command: str, timeout_s: float,
-        *, expected_host: str | None = None,
+        *, expected_host: str | None = None, client=None,
     ) -> str:
         """Run a command inside a Metasploit session."""
         from .msf import MSFClient, MSFUnavailableError
-        client = MSFClient()
+        client = client or MSFClient()
         if not client.is_up():
             raise MSFUnavailableError("Metasploit RPC is not reachable")
         sessions = client.sessions()
@@ -788,6 +788,40 @@ class ToolRunner:
             )
         return client.session_exec(session_id, command, timeout=timeout_s)
 
+    async def execute_session_transport(
+        self,
+        transport: str,
+        session_id: str,
+        operation: str,
+        timeout_s: float,
+        *,
+        expected_host: str | None = None,
+        client=None,
+    ):
+        """Execute a typed session operation through the Engine V2 boundary.
+
+        Session providers must use this boundary instead of invoking the
+        private legacy transport helpers directly. The operation vocabulary
+        is deliberately narrow: MSF receives a fixed session command, SMB
+        receives either a fixed interactive command or one of the two typed
+        secretsdump modes.
+        """
+        if transport == "msf":
+            return await asyncio.to_thread(
+                self._run_msf_session,
+                session_id,
+                operation,
+                timeout_s,
+                expected_host=expected_host,
+                client=client,
+            )
+        if transport == "smb":
+            if operation in {"default_remote", "ntds_ntlm"}:
+                return await self._run_secretsdump_session(
+                    session_id, operation, timeout_s,
+                )
+            return await self._run_smb_session(session_id, operation, timeout_s)
+        raise ValueError(f"unsupported session transport: {transport}")
 
     async def _run_smb_session(self, session_id: str, command: str,
                               timeout_s: float) -> _SessionProcessResult:
