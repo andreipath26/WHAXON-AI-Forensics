@@ -13,7 +13,7 @@ jobs:
     name: Validate Compose profiles
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42b5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate base Compose profile
         run: docker compose -f docker-compose.yml config --quiet
       - name: Validate PostgreSQL profile
