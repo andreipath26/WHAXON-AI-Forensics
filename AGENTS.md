@@ -2,6 +2,12 @@
 
 Before changing V2 UI routes, templates, designs, browser tests, or UI-facing API contracts, read and apply [the UI crosswalk](docs/V2_UI_MANDATORY_CROSSWALK.md). Preserve supplied design inputs and the product's supported desktop scope.
 
+## Agent execution standard
+
+Agents must execute the complete requested batch at the agreed scope before reporting progress. Prefer parallel agents for independent work, then integrate their results and resolve conflicts in one coherent pass. Do not stop after a plan, a partial implementation, a fixture-only change, or a status update when implementation was requested.
+
+Work in large, outcome-oriented batches. Keep going through implementation, integration, tests, qualification, and merge readiness in the same run. Report only after verifying the resulting tree and current checks. If a genuine external blocker remains, state it precisely and continue all non-blocked work; never describe partial work as complete.
+
 ## Delivery order
 
 Complete the agreed V2 engine, V2 UI, and remaining v1.0 implementation scope before starting final external validation. Run unit, integration, static, and browser tests continuously during implementation; these are internal development checks and must not be postponed.
