@@ -37,6 +37,9 @@ class RetestAttempt:
     reason: str
     evidence_ref: str
     recorded_at: float
+    remediation_id: str | None = None
+    state_before: str | None = None
+    state_after: str | None = None
 
 
 @dataclass
@@ -53,11 +56,18 @@ class RetestHistoryLedger:
         outcome: str,
         reason: str,
         evidence_ref: str,
+        remediation_id: str | None = None,
+        state_before: str | None = None,
+        state_after: str | None = None,
     ) -> RetestAttempt:
         if outcome not in RETEST_OUTCOMES:
             raise ValueError(f"invalid retest outcome: {outcome!r}")
         if not reason.strip() or not evidence_ref.strip():
             raise ValueError("reason and evidence_ref are required")
+        if remediation_id is not None and not remediation_id.strip():
+            raise ValueError("remediation_id must be non-empty when supplied")
+        if (state_before is None) != (state_after is None):
+            raise ValueError("state_before and state_after must be supplied together")
         entry = RetestAttempt(
             attempt_id=attempt_id,
             finding_id=finding_id,
@@ -65,6 +75,9 @@ class RetestHistoryLedger:
             reason=reason.strip(),
             evidence_ref=evidence_ref.strip(),
             recorded_at=time.time(),
+            remediation_id=remediation_id.strip() if remediation_id else None,
+            state_before=state_before,
+            state_after=state_after,
         )
         self._attempts.setdefault(finding_id, []).append(entry)
         return entry

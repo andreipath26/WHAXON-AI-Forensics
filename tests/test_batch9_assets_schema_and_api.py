@@ -44,3 +44,16 @@ async def test_v2_services_extended_endpoints(tmp_path) -> None:
     assert client.get("/api/v2/graph").status_code == 200
     assert client.get("/api/v2/traffic/search?host=example.com").status_code == 200
     assert client.get("/api/v2/archives").status_code == 200
+
+    response = client.post(
+        "/api/v2/assessment/plan",
+        json={
+            "assessment_id": "api-plan",
+            "authorization": "engagement-2026-001",
+            "targets": ["127.0.0.1"],
+            "capabilities": [{"id": "port-scan", "target_types": ["ip"]}],
+        },
+    )
+    assert response.status_code == 201
+    assert response.json["checks"][0]["status"] == "planned"
+    assert client.get("/api/v2/assessment/plan/api-plan").status_code == 200

@@ -61,6 +61,7 @@ class Core:
         from .archive_journal import ArchiveTransactionJournal
         from .archive_manager import ArchiveCatalogManager
         from .asset_graph import AssetGraphStore
+        from .authorized_assessment import AuthorizedAssessmentPlan
         from .browser_workspace import BrowserWorkspaceManager
         from .coverage_ledger import CoverageLedger
         from .finding_traffic_links import FindingTrafficLinkStore
@@ -85,6 +86,7 @@ class Core:
         self.provider_pool: Any = None
         self.budget_ledger: Any = None
         self.coverage_ledger = CoverageLedger()
+        self.assessment_plans: dict[str, AuthorizedAssessmentPlan] = {}
         self.knowledge_base = SecurityKnowledgeBase()
         self.translator = Translator()
         self.browser_workspaces = BrowserWorkspaceManager(self.data_dir / "browser_workspaces")

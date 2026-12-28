@@ -502,6 +502,54 @@ def register_v2_services_routes(app: Flask, core) -> None:
             "calibrated_sample": calibrated_confidence(base_score=0.8, evidence_count=2),
         })
 
+    @app.post("/api/v2/assessment/plan")
+    def api_v2_assessment_plan():
+        """Create an authorized, explicit assessment matrix.
+
+        Discovery candidates are never added implicitly. The caller must bind
+        the request to an engagement authorization and every capability is
+        represented as planned, unsupported, or blocked.
+        """
+        from whaxon.core.authorized_assessment import (
+            AuthorizedAssessmentError,
+            build_authorized_plan,
+            discover_authorized_dns,
+            plan_checks,
+        )
+
+        body = request.get_json(silent=True) or {}
+        assessment_id = str(body.get("assessment_id") or "").strip()
+        authorization = str(body.get("authorization") or "").strip()
+        targets = body.get("targets")
+        if not assessment_id or not authorization or not isinstance(targets, list) or not targets:
+            return jsonify({"error": "assessment_id, authorization, and non-empty targets are required"}), 400
+        try:
+            plan = build_authorized_plan(
+                assessment_id,
+                targets,
+                authorization=authorization,
+                source=str(body.get("source") or "operator"),
+                exclusions=body.get("exclusions") or (),
+                max_assets=int(body.get("max_assets") or 256),
+            )
+            if bool(body.get("resolve_dns")):
+                discover_authorized_dns(plan)
+            capabilities = body.get("capabilities") or []
+            if not isinstance(capabilities, list):
+                raise AuthorizedAssessmentError("capabilities must be a list")
+            plan_checks(plan, [item for item in capabilities if isinstance(item, dict)], scope=core.scope)
+        except (AuthorizedAssessmentError, ValueError, TypeError, OSError) as exc:
+            return jsonify({"error": str(exc)}), 400
+        core.assessment_plans[plan.assessment_id] = plan
+        return jsonify(plan.to_dict()), 201
+
+    @app.get("/api/v2/assessment/plan/<assessment_id>")
+    def api_v2_assessment_plan_get(assessment_id: str):
+        plan = getattr(core, "assessment_plans", {}).get(assessment_id)
+        if plan is None:
+            return jsonify({"error": "assessment plan not found"}), 404
+        return jsonify(plan.to_dict())
+
     @app.get("/api/v2/scope/targets")
     def api_v2_scope_targets():
         from whaxon.core.asset_sync import TargetIdentity, diff_external_inventory
