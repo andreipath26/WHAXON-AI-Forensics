@@ -9,6 +9,7 @@ the executor has not explicitly authorised.
 """
 from __future__ import annotations
 
+import inspect
 import os
 from typing import Any
 
@@ -80,17 +81,26 @@ class Agent:
                 rationale=f"step budget exhausted ({self.max_steps})",
                 ai_source=self.provider.name,
             )
-        action = self.provider.plan_step(
-            goal=goal,
-            history=history,
-            catalog=catalog,
-            scope_summary=scope_summary,
-            step=step,
-            max_steps=self.max_steps,
-            phase=phase,
-            prior_runs=prior_runs,
-            planner_context=planner_context,
-        )
+        plan_kwargs = {
+            "goal": goal,
+            "history": history,
+            "catalog": catalog,
+            "scope_summary": scope_summary,
+            "step": step,
+            "max_steps": self.max_steps,
+            "phase": phase,
+            "prior_runs": prior_runs,
+        }
+        # Older read-only providers remain compatible after the optional
+        # planner context was added. Do not catch TypeError from inside a
+        # provider, where it could conceal a real planning defect.
+        parameters = inspect.signature(self.provider.plan_step).parameters
+        if "planner_context" in parameters or any(
+            p.kind is inspect.Parameter.VAR_KEYWORD
+            for p in parameters.values()
+        ):
+            plan_kwargs["planner_context"] = planner_context
+        action = self.provider.plan_step(**plan_kwargs)
         if action.confidence and action.confidence < self.min_confidence \
                 and action.kind == "run_tool":
             return Action.ask_human(
