@@ -9,6 +9,13 @@ from whaxon.core.workflow import WorkflowPlan
 from whaxon.interfaces.cli.workflow_cmd import main as workflow_main
 
 
+def _provision_vault_key(tmp_path, monkeypatch):
+    key_file = tmp_path / "sensitive-vault.key"
+    key_file.write_bytes(b"msf-network-parity-vault-key-32!")
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+
+
 def test_core_registers_all_msf_network_capabilities(tmp_path):
     core = Core(tmp_path)
     expected = {
@@ -23,7 +30,8 @@ def test_core_registers_all_msf_network_capabilities(tmp_path):
     assert expected <= actual
 
 
-def test_cli_proposes_msf_network_plan_without_execution(tmp_path, capsys):
+def test_cli_proposes_msf_network_plan_without_execution(tmp_path, capsys, monkeypatch):
+    _provision_vault_key(tmp_path, monkeypatch)
     core = Core(tmp_path)
     core.create_mission("network-parity", "typed MSF network contract")
     assert workflow_main([
@@ -38,7 +46,8 @@ def test_cli_proposes_msf_network_plan_without_execution(tmp_path, capsys):
     assert result["plan"]["tasks"][0]["capability_id"] == "session.msf.portfwd.list"
 
 
-def test_readonly_msf_rpc_catalog_and_cli_lifecycle(tmp_path, capsys):
+def test_readonly_msf_rpc_catalog_and_cli_lifecycle(tmp_path, capsys, monkeypatch):
+    _provision_vault_key(tmp_path, monkeypatch)
     core = Core(tmp_path)
     core.create_mission("msf-readonly", "typed MSF inspection")
     assert workflow_main([
@@ -63,6 +72,7 @@ def test_readonly_msf_rpc_catalog_and_cli_lifecycle(tmp_path, capsys):
 
 
 def test_readonly_msf_rpc_api_proposal_is_inert(tmp_path, monkeypatch):
+    _provision_vault_key(tmp_path, monkeypatch)
     from whaxon.interfaces.web.server import AsyncRunner, JobRegistry, create_app
 
     core = Core(tmp_path)
