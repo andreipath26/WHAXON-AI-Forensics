@@ -1332,7 +1332,7 @@ class ToolRunner:
             raise RuntimeError("SMB session execution requires a typed Engine V2 session capability")
         if expected_capability is not None and not capability_id.startswith(expected_capability):
             raise RuntimeError(
-                f"{transport.upper()} session execution requires a typed {expected_capability} capability"
+                f"{transport.upper()} session execution requires {expected_capability}command capability"
             )
         self._scheduler_attempt_ids(
             task_context,
