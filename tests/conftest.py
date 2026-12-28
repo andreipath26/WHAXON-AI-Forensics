@@ -217,12 +217,24 @@ def browser():
     # Prefer an explicit path from env. Otherwise use the system Chrome if it
     # exists (fast local runs), and fall back to Playwright's bundled Chromium
     # (which CI installs) when neither is present.
-    explicit = os.environ.get("WHAXON_TEST_CHROMIUM")
-    system_chrome = "/usr/bin/google-chrome"
+    system_chrome = None
+    for candidate in (
+        os.environ.get("WHAXON_TEST_CHROMIUM"),
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+    ):
+        if not candidate:
+            continue
+        path = Path(candidate)
+        # A package wrapper can exist while its real browser target is absent
+        # (common in stripped-down containers). Do not select such a path and
+        # turn a missing browser into a misleading Playwright launch error.
+        if path.is_file() and path.resolve().exists() and os.access(path, os.X_OK):
+            system_chrome = str(path)
+            break
     with sync_playwright() as p:
-        if explicit and Path(explicit).exists():
-            b = p.chromium.launch(executable_path=explicit, headless=True)
-        elif Path(system_chrome).exists():
+        if system_chrome:
             b = p.chromium.launch(executable_path=system_chrome, headless=True)
         else:
             b = p.chromium.launch(headless=True)
