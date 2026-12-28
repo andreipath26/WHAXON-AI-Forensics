@@ -213,9 +213,13 @@ def _worker(conn, target: str, scope_path: str) -> None:
             return
         scope = ScopeManager(Path(scope_path))
         findings = []
+        visited_urls: set[str] = set()
         current_url = _root_url(target.strip("[]").rstrip("."))
         root = urlsplit(current_url)
         for _hop in range(MAX_REDIRECT_HOPS):
+            if current_url in visited_urls:
+                break
+            visited_urls.add(current_url)
             parsed = urlsplit(current_url)
             host = parsed.hostname or ""
             scheme = parsed.scheme.lower()

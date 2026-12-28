@@ -204,7 +204,7 @@ class Core:
         )
         msf_session_provider = MsfSessionCapabilityProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
-            msf=self.msf, runner=self.runner,
+            msf=self.msf,
         )
         msf_network_provider = MsfNetworkCapabilityProvider(
             store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
