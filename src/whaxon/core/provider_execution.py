@@ -48,6 +48,12 @@ FIRST_PARTY_PROVIDER_CAPABILITY_IDS = frozenset({
     "session.smb.secretsdump",
     "session.ssh.command",
     "session.wmi.command",
+    "session.ssh.identity",
+    "session.ssh.system_info",
+    "session.ssh.hostname",
+    "session.wmi.identity",
+    "session.wmi.system_info",
+    "session.wmi.hostname",
 })
 
 
