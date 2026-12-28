@@ -7,10 +7,10 @@ resolver settings.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import socket
 import ssl
 import time
-import ipaddress
 from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
@@ -450,8 +450,8 @@ class TlsCertificateProvider:
             raise CapabilityUnavailable(CAPABILITY_ID, ("task capability does not match provider",))
         try:
             target, _port = _normalize_tls_target(task.target)
-        except ValueError:
-            raise CapabilityUnavailable(CAPABILITY_ID, ("target must be a hostname/IP or HTTPS URL without a path",))
+        except ValueError as exc:
+            raise CapabilityUnavailable(CAPABILITY_ID, ("target must be a hostname/IP or HTTPS URL without a path",)) from exc
         if not isinstance(task.inputs, dict) or task.inputs:
             raise CapabilityUnavailable(CAPABILITY_ID, ("TLS task inputs must be empty",))
         if (
