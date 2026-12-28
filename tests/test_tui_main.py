@@ -233,7 +233,7 @@ async def test_cancel_v2_job_uses_durable_workflow_path_only(tmp_path, monkeypat
         await pilot.pause()
 
         assert cancelled == []
-        assert "V2 Workflows" in screen.query_one("#status", Static).content
+        assert "open Workflows to cancel it" in screen.query_one("#status", Static).content
 
 
 async def test_graceful_quit_does_not_raw_cancel_v2_job(tmp_path, monkeypatch):
