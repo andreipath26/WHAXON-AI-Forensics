@@ -62,9 +62,22 @@ jobs:
           openssl rand 32 > "$key"
           chmod 0400 "$key"
           echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$key" >> "$GITHUB_ENV"
+      - name: Provision pinned Playwright Chromium
+        run: |
+          set -euo pipefail
+          python -m playwright install --with-deps chromium
+          chromium="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              print(playwright.chromium.executable_path)
+          PY
+          )"
+          test -x "$chromium"
+          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
       - name: Run route, control, navigation and accessibility contract tests
         run: |
           python -m pytest -q -ra \
+            tests/test_web_smoke.py \
             tests/test_web_ui_v2_route_matrix.py \
             tests/test_web_ui_v2_control_inventory.py \
             tests/test_web_ui_v2_navigation.py \
