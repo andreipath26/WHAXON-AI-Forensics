@@ -81,3 +81,9 @@ def test_artifact_verifier_rejects_record_hash_tampering(tmp_path: Path):
         archive.writestr("whaxon/__init__.py", b"x" * len(b"__version__ = '1.2.3'\n"))
     with pytest.raises(ValueError, match="RECORD hash mismatch"):
         verify_artifacts(tmp_path, "d" * 40, "whaxon", "1.2.3", tmp_path / "candidate.json")
+
+
+def test_artifact_manifest_requires_full_candidate_sha(tmp_path: Path):
+    _build_artifacts(tmp_path)
+    with pytest.raises(ValueError, match="full 40-digit"):
+        verify_artifacts(tmp_path, "abc1234", "whaxon", "1.2.3", tmp_path / "candidate.json")
