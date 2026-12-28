@@ -56,6 +56,8 @@ class MainWindow(QMainWindow):
         self.current_run_request_id: str | None = None
         self.tools: dict[str, object] = {}
         self.typed_capabilities: dict[str, dict] = {}
+        self.pending_capability_plan_id: str | None = None
+        self._drain_task: asyncio.Task | None = None
 
         self.setWindowTitle(BRAND)
         self.resize(1300, 780)
@@ -122,7 +124,7 @@ class MainWindow(QMainWindow):
         capability_layout = QHBoxLayout(capability_row)
         capability_layout.setContentsMargins(0, 0, 0, 0)
         self.capability_select = QComboBox()
-        self.capability_select.addItem("Choose SMB, SSH, or WMI capability", "")
+        self.capability_select.addItem("Choose an Engine V2 capability", "")
         self.capability_select.currentIndexChanged.connect(self._on_capability_changed)
         capability_layout.addWidget(self.capability_select, 2)
         self.capability_target_input = QLineEdit()
@@ -133,13 +135,17 @@ class MainWindow(QMainWindow):
             'typed inputs JSON, e.g. {"username":"alice","command":"whoami"}'
         )
         capability_layout.addWidget(self.capability_inputs, 3)
-        self.propose_capability_button = QPushButton("Propose / approve / queue")
+        self.propose_capability_button = QPushButton("Propose plan")
         self.propose_capability_button.setEnabled(False)
         self.propose_capability_button.clicked.connect(self._propose_capability)
         capability_layout.addWidget(self.propose_capability_button, 1)
+        self.approve_capability_button = QPushButton("Approve / queue selected plan")
+        self.approve_capability_button.setEnabled(False)
+        self.approve_capability_button.clicked.connect(self._approve_and_queue_capability)
+        capability_layout.addWidget(self.approve_capability_button, 1)
         rlayout.addWidget(capability_row)
         self.capability_hint = QLabel(
-            "SMB shares/list/secretsdump; SSH command; WMI command. Inputs are validated by the provider manifest."
+            "All registered typed providers are available here. Inputs are validated by the provider manifest; proposals remain unapproved until explicitly queued."
         )
         rlayout.addWidget(self.capability_hint)
 
@@ -283,14 +289,18 @@ class MainWindow(QMainWindow):
         self.capability_select.blockSignals(True)
         self.capability_select.clear()
         self.capability_select.addItem("Choose SMB, SSH, or WMI capability", "")
-        wanted = {
-            "session.smb.shares", "session.smb.list", "session.smb.secretsdump",
-            "session.ssh.command", "session.wmi.command",
-        }
         try:
             for row in self.core.capability_inventory():
                 capability_id = str(row.get("capability_id", ""))
-                if capability_id not in wanted or capability_id in self.typed_capabilities:
+                if (
+                    not capability_id
+                    or capability_id in self.typed_capabilities
+                    or not (
+                        capability_id.startswith("session.")
+                        or capability_id in {"tool.hydra", "credentials.authentication.audit"}
+                    )
+                    or row.get("readiness") == "blocked"
+                ):
                     continue
                 self.typed_capabilities[capability_id] = row
                 self.capability_select.addItem(capability_id, capability_id)
@@ -309,6 +319,7 @@ class MainWindow(QMainWindow):
             "session.smb.secretsdump": '{"username":"alice","mode":"default_remote"}',
             "session.ssh.command": '{"username":"alice","command":"uname -a","port":22}',
             "session.wmi.command": '{"username":"alice","command":"whoami","port":445,"rpc_port_min":49152,"rpc_port_max":49200}',
+            "tool.hydra": '{"credential_mode":"catalog_wordlist","username":"admin","service":"ssh","port":22,"max_runtime_s":60,"max_attempts":100,"attempt_interval_s":1}',
         }
         self.capability_inputs.setPlaceholderText(
             examples.get(capability_id, 'typed inputs JSON, e.g. {"username":"alice"}')
@@ -336,7 +347,7 @@ class MainWindow(QMainWindow):
         )
 
     async def _propose_capability_async(self, capability_id: str, target: str, inputs: dict) -> None:
-        """Create, explicitly approve, and queue one typed V2 capability plan."""
+        """Create and save one typed V2 capability plan for explicit review."""
         suffix = uuid.uuid4().hex[:16]
         mission_id = f"desktop-session-mission-{suffix}"
         plan_id = f"desktop-session-plan-{suffix}"
@@ -362,26 +373,43 @@ class MainWindow(QMainWindow):
             )
             if not saved:
                 raise RuntimeError("typed capability plan ID already exists")
-            approval_id = f"qt-session-approval-{uuid.uuid4().hex}"
-            approved = await asyncio.to_thread(
-                self.core.grant_workflow_approval, plan_id, "task-1", approval_id,
-                "desktop-operator", expires_at=time.time() + 3600,
-            )
-            if not approved:
-                raise RuntimeError("typed capability approval was not recorded")
-            queued = await asyncio.to_thread(
-                self.core.enqueue_workflow_run, plan_id, principal_id="desktop-operator",
-            )
-            self.current_run_request_id = queued["id"]
             self.output.appendPlainText(
-                f"Engine V2 {capability_id} proposed, approved, and queued: {queued['id']}"
+                f"Engine V2 {capability_id} proposal saved for review: {plan_id}"
             )
-            self.statusBar().showMessage("typed Engine V2 workflow submitted")
-            if not queued.get("deduplicated", False):
-                await self.core.drain_workflow_run_requests(max_runs=1)
+            self.pending_capability_plan_id = plan_id
+            self.approve_capability_button.setEnabled(True)
+            self.statusBar().showMessage("typed Engine V2 plan saved; approve it explicitly to queue")
         except Exception as exc:
             self.output.appendPlainText(f"typed capability error: {exc}")
             self.statusBar().showMessage(f"typed capability error: {exc}")
+
+    def _approve_and_queue_capability(self) -> None:
+        """Apply the same explicit approval lifecycle used by the other clients."""
+        plan_id = self.pending_capability_plan_id
+        if not plan_id:
+            self.statusBar().showMessage("propose a capability plan first")
+            return
+        try:
+            approval_id = f"qt-capability-approval-{uuid.uuid4().hex}"
+            if not self.core.grant_workflow_approval(
+                plan_id, "task-1", approval_id, "desktop-operator",
+                expires_at=time.time() + 3600,
+            ):
+                raise RuntimeError("typed capability approval was not recorded")
+            queued = self.core.enqueue_workflow_run(
+                plan_id, principal_id="desktop-operator",
+            )
+            self.current_run_request_id = queued["id"]
+            self.output.appendPlainText(f"Engine V2 plan approved and queued: {queued['id']}")
+            self.statusBar().showMessage("typed Engine V2 workflow queued")
+            if not queued.get("deduplicated", False):
+                self._drain_task = asyncio.create_task(
+                    self.core.drain_workflow_run_requests(max_runs=1)
+                )
+            self.approve_capability_button.setEnabled(False)
+        except Exception as exc:
+            self.output.appendPlainText(f"typed capability approval error: {exc}")
+            self.statusBar().showMessage(f"typed capability approval error: {exc}")
 
     def _on_job_started(self, job_id: str, tool_id: str, target: str) -> None:
         self.current_job_id = job_id
