@@ -633,6 +633,43 @@ def propose_msf_rpc_plan(core, *, mission_id: str, plan_id: str,
     )
 
 
+def propose_msf_session_plan(core, *, mission_id: str, plan_id: str,
+                             capability_id: str, target: str,
+                             inputs: dict | None = None) -> dict:
+    """Prepare one fixed MSF session operation through the common planner."""
+    from .session_v2 import MsfSessionCapabilityProvider
+
+    if capability_id not in {
+        MsfSessionCapabilityProvider.SYSINFO,
+        MsfSessionCapabilityProvider.GETUID,
+        MsfSessionCapabilityProvider.HASHDUMP,
+    }:
+        return {"status": "blocked", "reason": "unsupported MSF session capability"}
+    return propose_capability_workflow_plan(
+        core, mission_id=mission_id, plan_id=plan_id,
+        capability_id=capability_id, target=target, inputs=inputs or {},
+    )
+
+
+def propose_smb_session_plan(core, *, mission_id: str, plan_id: str,
+                             capability_id: str, target: str,
+                             inputs: dict | None = None) -> dict:
+    """Prepare one typed SMB operation through the common planner."""
+    from .session_v2 import SmbSessionCapabilityProvider
+
+    if capability_id not in {
+        SmbSessionCapabilityProvider.SHARES,
+        SmbSessionCapabilityProvider.LIST,
+        SmbSessionCapabilityProvider.SECRETS_DUMP,
+        SmbSessionCapabilityProvider.IMPACKET_ALIAS,
+    }:
+        return {"status": "blocked", "reason": "unsupported SMB session capability"}
+    return propose_capability_workflow_plan(
+        core, mission_id=mission_id, plan_id=plan_id,
+        capability_id=capability_id, target=target, inputs=inputs or {},
+    )
+
+
 def propose_finding_verification_plan(
     core,
     *,
