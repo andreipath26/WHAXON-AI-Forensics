@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 
-from .providers import SEMANTIC_OPERATION_IDS, FindingVerificationProvider
+from .providers import SEMANTIC_OPERATION_IDS
 from .workflow import WorkflowPlan, WorkflowTask
 
 PASSIVE_RECON_CHECKS = (
@@ -119,14 +119,15 @@ def propose_tls_certificate_plan(
     target: str,
 ) -> dict:
     """Prepare one fixed-port pinned TLS certificate observation for approval."""
-    from .tls_cert_v2 import CAPABILITY_ID, _valid_hostname
+    from .tls_cert_v2 import CAPABILITY_ID, _normalize_tls_target
 
     for name, value in (("mission_id", mission_id), ("plan_id", plan_id), ("target", target)):
         if not isinstance(value, str) or not value.strip() or value != value.strip():
             return {"status": "blocked", "reason": f"{name} must be normalized non-empty text"}
-    normalized = target.lower().rstrip(".")
-    if not _valid_hostname(target) or target != normalized:
-        return {"status": "blocked", "reason": "target must be a normalized hostname"}
+    try:
+        normalized, port = _normalize_tls_target(target)
+    except ValueError:
+        return {"status": "blocked", "reason": "target must be a hostname/IP or HTTPS URL without a path"}
     if core.store.get_mission(mission_id) is None:
         return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
     try:
@@ -150,7 +151,7 @@ def propose_tls_certificate_plan(
         manifest.capability_id != CAPABILITY_ID
         or manifest.scope_mode != "pinned_network"
         or manifest.impact != "moderate"
-        or manifest.target_types != ("hostname",)
+        or set(manifest.target_types) != {"hostname", "ip"}
         or manifest.input_schema.get("properties") != {}
         or bool(manifest.input_schema.get("required"))
         or manifest.input_schema.get("additionalProperties") is not False
@@ -490,14 +491,14 @@ def propose_tool_workflow_plan(
     if manifest.capability_id != capability_id:
         return {"status": "blocked", "reason": "provider capability does not match the requested tool"}
     if (
-        manifest.impact not in {"read_only", "low", "moderate"}
+        manifest.impact != "moderate"
         or manifest.input_schema.get("properties") != {}
         or bool(manifest.input_schema.get("required"))
         or manifest.input_schema.get("additionalProperties") is not False
     ):
         return {
             "status": "blocked",
-            "reason": "V2 plan proposals support only fixed-argument read-only, low, or moderate-impact providers",
+            "reason": "V2 plan proposals support only fixed-argument moderate-impact providers",
         }
 
     readiness = next((
@@ -553,86 +554,6 @@ def propose_tool_workflow_plan(
     }
 
 
-def propose_msf_network_plan(core, *, mission_id: str, plan_id: str,
-                             capability_id: str, target: str,
-                             inputs: dict) -> dict:
-    """Create a reviewable typed MSF networking/session plan."""
-    import uuid
-
-    from .msf_network_v2 import MsfNetworkCapabilityProvider
-    from .workflow import WorkflowPlan, WorkflowTask
-
-    if core.store.get_mission(mission_id) is None:
-        return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
-    if capability_id not in {
-        MsfNetworkCapabilityProvider.LIST, MsfNetworkCapabilityProvider.ADD,
-        MsfNetworkCapabilityProvider.REMOVE, MsfNetworkCapabilityProvider.PIVOT,
-        MsfNetworkCapabilityProvider.ROUTES, MsfNetworkCapabilityProvider.PIVOTS,
-    }:
-        return {"status": "blocked", "reason": "unsupported MSF network capability"}
-    if not isinstance(inputs, dict):
-        return {"status": "blocked", "reason": "typed operation inputs are required"}
-    try:
-        core.scope.load()
-        decision = core.scope.check_for_execution(target)
-        manifest = core.providers.manifest_for(capability_id)
-        if not decision.allowed:
-            return {"status": "blocked", "reason": f"target is outside current scope: {decision.reason}"}
-        task = WorkflowTask(
-            id="task-1", capability_id=capability_id, target=target,
-            inputs=inputs, permissions=manifest.permissions, impact=manifest.impact,
-            timeout_s=manifest.timeout_s,
-            idempotency_key=uuid.uuid5(uuid.NAMESPACE_URL, f"whaxon:msf-network:{mission_id}:{plan_id}").hex,
-        )
-        core.providers.resolve_task(task, require_installed=True)
-    except Exception as exc:
-        return {"status": "blocked", "reason": str(exc)}
-    plan = WorkflowPlan(mission_id=mission_id, metadata={"provider_bindings": {"task-1": {
-        "provider_id": manifest.provider_id, "provider_version": manifest.provider_version,
-        "manifest_fingerprint": manifest.fingerprint,
-    }}}, tasks=(task,))
-    return {"status": "proposed", "plan_id": plan_id, "plan": plan.to_dict(),
-            "digest": plan.digest, "capability_id": capability_id,
-            "provider_id": manifest.provider_id, "provider_version": manifest.provider_version,
-            "manifest_fingerprint": manifest.fingerprint,
-            "execution_submitted": False, "approval_granted": False}
-
-
-def propose_msf_rpc_plan(core, *, mission_id: str, plan_id: str,
-                         capability_id: str, target: str,
-                         inputs: dict | None = None) -> dict:
-    """Prepare one admitted non-network MSF RPC operation.
-
-    This named facade keeps the MSF proposal boundary explicit while reusing
-    the same manifest-pinned generic workflow planner used by other clients.
-    """
-    from .msf_rpc_v2 import (
-        EXECUTE,
-        HANDLER,
-        JOB_INFO,
-        JOB_STOP,
-        JOBS,
-        MODULE_INFO,
-        MODULE_LIST,
-        MODULES,
-        OPTIONS,
-        PAYLOADS,
-        SESSION_INFO,
-        SESSIONS,
-        VERSION,
-    )
-    admitted = {
-        VERSION, MODULES, MODULE_LIST, MODULE_INFO, OPTIONS, EXECUTE,
-        PAYLOADS, SESSIONS, SESSION_INFO, JOBS, JOB_INFO, JOB_STOP, HANDLER,
-    }
-    if capability_id not in admitted:
-        return {"status": "blocked", "reason": "unsupported MSF RPC capability"}
-    return propose_capability_workflow_plan(
-        core, mission_id=mission_id, plan_id=plan_id,
-        capability_id=capability_id, target=target, inputs=inputs or {},
-    )
-
-
 def propose_finding_verification_plan(
     core,
     *,
@@ -669,7 +590,19 @@ def propose_finding_verification_plan(
     kind = selected.get("kind")
     if not isinstance(kind, str):
         return {"status": "blocked", "reason": "finding kind is missing or invalid"}
-    capability_id = FindingVerificationProvider.capability_for_finding(mode, kind)
+    capability_by_kind = {
+        ("verify", "sqli"): "tool.verify_sqli",
+        ("verify", "sql_injection"): "tool.verify_sqli",
+        ("verify", "xss"): "tool.verify_xss",
+        ("verify", "http_header_missing"): "tool.verify_http_observation",
+        ("verify", "cookie_insecure"): "tool.verify_http_observation",
+        ("retest", "sqli"): "tool.retest_sqli",
+        ("retest", "sql_injection"): "tool.retest_sqli",
+        ("retest", "xss"): "tool.retest_xss",
+        ("retest", "http_header_missing"): "tool.retest_http_observation",
+        ("retest", "cookie_insecure"): "tool.retest_http_observation",
+    }
+    capability_id = capability_by_kind.get((mode, kind))
     if capability_id is None:
         return {"status": "blocked", "reason": "finding kind is unsupported by the V2 verifier"}
     target = source_job.get("target")
@@ -1069,110 +1002,6 @@ def propose_passive_headers_recon_plan(
         "execution_submitted": False, "approval_granted": False}
 
 
-def _propose_single_pinned_https_recon_plan(
-    core,
-    *,
-    mission_id: str,
-    plan_id: str,
-    target: str,
-    capability_id: str,
-    label: str,
-    task_id: str,
-) -> dict:
-    from .http_recon_v2 import _valid_target
-
-    for name, value in (("mission_id", mission_id), ("plan_id", plan_id),
-                        ("target", target)):
-        if not isinstance(value, str) or not value.strip() or value != value.strip():
-            return {"status": "blocked", "reason": f"{name} must be normalized non-empty text"}
-    if not _valid_target(target):
-        return {"status": "blocked", "reason": "target must be a bare hostname or IP literal"}
-    if core.store.get_mission(mission_id) is None:
-        return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
-    try:
-        reload_scope = getattr(core.scope, "load", None)
-        if callable(reload_scope):
-            reload_scope()
-        scope = core.scope.check_for_pinned_execution(target)
-    except Exception:
-        return {"status": "blocked", "reason": f"pinned {label} scope evaluation failed; no plan was created"}
-    if not getattr(scope, "allowed", False):
-        return {"status": "blocked", "reason": f"target is outside current pinned-network scope: {getattr(scope, 'reason', '')}"}
-    try:
-        manifest = core.providers.manifest_for(capability_id)
-    except (LookupError, ValueError, TypeError, RuntimeError):
-        return {"status": "blocked", "reason": f"no V2 {label} provider is registered"}
-    target_type = "ip" if _is_ip_literal(target) else "hostname"
-    if (manifest.capability_id != capability_id or manifest.scope_mode != "pinned_network"
-            or "https" not in manifest.protocols or manifest.impact != "moderate"
-            or target_type not in manifest.target_types
-            or manifest.input_schema.get("properties") != {}
-            or bool(manifest.input_schema.get("required"))
-            or manifest.input_schema.get("additionalProperties") is not False):
-        return {"status": "blocked", "reason": f"{label} provider contract differs from the fixed HTTPS operation"}
-    readiness = next((item for item in core.capability_inventory()
-        if isinstance(item, dict) and item.get("capability_id") == capability_id
-        and item.get("provider_id") == manifest.provider_id), None)
-    if not readiness or any(readiness.get(key) is not True
-            for key in ("selected_for_execution", "installed", "executable")):
-        return {"status": "blocked", "reason": f"V2 {label} provider is not selected and ready"}
-    task = WorkflowTask(id=task_id, capability_id=capability_id, target=target, inputs={},
-        permissions=manifest.permissions, impact=manifest.impact, timeout_s=manifest.timeout_s,
-        idempotency_key=uuid.uuid5(uuid.NAMESPACE_URL,
-            f"whaxon:passive-{label}-recon:{mission_id}:{plan_id}").hex)
-    try:
-        core.providers.resolve_task(task, require_installed=True)
-    except (LookupError, ValueError, TypeError, RuntimeError):
-        return {"status": "blocked", "reason": f"V2 {label} provider or target compatibility check failed"}
-    plan = WorkflowPlan(mission_id=mission_id, metadata={"provider_bindings": {task_id: {
-        "provider_id": manifest.provider_id,
-        "provider_version": manifest.provider_version,
-        "manifest_fingerprint": manifest.fingerprint,
-    }}}, tasks=(task,))
-    return {"status": "proposed", "plan_id": plan_id, "plan": plan.to_dict(),
-        "digest": plan.digest, "capability_id": capability_id,
-        "provider_id": manifest.provider_id,
-        "provider_version": manifest.provider_version,
-        "manifest_fingerprint": manifest.fingerprint,
-        "execution_submitted": False, "approval_granted": False}
-
-
-def propose_passive_tech_recon_plan(
-    core, *, mission_id: str, plan_id: str, target: str,
-) -> dict:
-    """Prepare one fixed root-response technology fingerprinting request for review."""
-    from .web_recon_checks_v2 import TECH_CAPABILITY_ID
-
-    return _propose_single_pinned_https_recon_plan(
-        core, mission_id=mission_id, plan_id=plan_id, target=target,
-        capability_id=TECH_CAPABILITY_ID, label="tech", task_id="tech-1",
-    )
-
-
-def propose_passive_cookies_recon_plan(
-    core, *, mission_id: str, plan_id: str, target: str,
-) -> dict:
-    """Prepare one fixed root-response Set-Cookie flag audit request for review."""
-    from .web_recon_checks_v2 import COOKIES_CAPABILITY_ID
-
-    return _propose_single_pinned_https_recon_plan(
-        core, mission_id=mission_id, plan_id=plan_id, target=target,
-        capability_id=COOKIES_CAPABILITY_ID, label="cookies", task_id="cookies-1",
-    )
-
-
-def propose_passive_waf_recon_plan(
-    core, *, mission_id: str, plan_id: str, target: str,
-) -> dict:
-    """Prepare one fixed root-response WAF/CDN fingerprinting request for review."""
-    from .web_recon_checks_v2 import WAF_CAPABILITY_ID
-
-    return _propose_single_pinned_https_recon_plan(
-        core, mission_id=mission_id, plan_id=plan_id, target=target,
-        capability_id=WAF_CAPABILITY_ID, label="waf", task_id="waf-1",
-    )
-
-
 def propose_passive_recon_plan(
     core,
     *,
@@ -1375,139 +1204,3 @@ def propose_passive_recon_plan(
         "approval_granted": False,
     }
 
-
-
-def propose_capability_workflow_plan(
-    core,
-    *,
-    mission_id: str,
-    plan_id: str,
-    capability_id: str,
-    target: str,
-    inputs: dict | None = None,
-) -> dict:
-    """Prepare one typed V2 capability plan from its registered input contract.
-
-    The provider's own resolver revalidates exact target, schema, installation,
-    authorization mode, and manifest binding. This helper does not save,
-    approve, queue, or execute the plan.
-    """
-    for name, value in (
-        ("mission_id", mission_id), ("plan_id", plan_id),
-        ("capability_id", capability_id), ("target", target),
-    ):
-        if not isinstance(value, str) or not value.strip() or value != value.strip():
-            return {"status": "blocked", "reason": f"{name} must be normalized non-empty text"}
-    if len(target) > 2048:
-        return {"status": "blocked", "reason": "target exceeds allowed limits"}
-    if inputs is None:
-        inputs = {}
-    if not isinstance(inputs, dict):
-        return {"status": "blocked", "reason": "inputs must be a JSON object"}
-    if core.store.get_mission(mission_id) is None:
-        return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
-
-    try:
-        reload_scope = getattr(core.scope, "load", None)
-        if not callable(reload_scope):
-            return {"status": "blocked", "reason": "scope refresh is unavailable"}
-        reload_scope()
-        check_scope = getattr(core.scope, "check_for_execution", None)
-        if not callable(check_scope):
-            return {"status": "blocked", "reason": "execution scope check is unavailable"}
-        decision = check_scope(target)
-    except Exception:
-        return {"status": "blocked", "reason": "scope evaluation failed; no plan was created"}
-    if not getattr(decision, "allowed", False):
-        return {
-            "status": "blocked",
-            "reason": f"target is outside current scope: {getattr(decision, 'reason', '')}",
-        }
-
-    try:
-        manifest = core.providers.manifest_for(capability_id)
-        if manifest.capability_id != capability_id:
-            raise ValueError("provider capability does not match the request")
-        from .providers import pin_hydra_credential_sources
-        inputs = pin_hydra_credential_sources(capability_id, inputs)
-        task_id = "task-1"
-        task = WorkflowTask(
-            id=task_id,
-            capability_id=capability_id,
-            target=target,
-            inputs=inputs,
-            permissions=manifest.permissions,
-            impact=manifest.impact,
-            timeout_s=manifest.timeout_s,
-            idempotency_key=uuid.uuid5(
-                uuid.NAMESPACE_URL,
-                f"whaxon:capability-proposal:{mission_id}:{plan_id}",
-            ).hex,
-        )
-        resolution = core.providers.resolve_task(task, require_installed=True)
-        if capability_id == "tool.hydra":
-            authorize_secondary = getattr(core, "_authorize_hydra_secondary_targets", None)
-            if not callable(authorize_secondary) or authorize_secondary(task) is not True:
-                raise ValueError("Hydra proxy URL effects are outside current exact scope or cannot be pinned")
-        if resolution.manifest.fingerprint != manifest.fingerprint:
-            raise ValueError("provider manifest binding changed during proposal")
-    except (LookupError, ValueError, TypeError, RuntimeError) as exc:
-        return {"status": "blocked", "reason": f"capability is not ready for this task: {str(exc)[:512]}"}
-
-    plan = WorkflowPlan(
-        mission_id=mission_id,
-        metadata={
-            "proposal_type": "capability",
-            "coverage_contract": {
-                "schema_version": 1,
-                "checklist": [capability_id],
-                "requested": [capability_id],
-                "included": [capability_id],
-                "dispositions": [],
-            },
-            "provider_bindings": {task_id: {
-                "provider_id": manifest.provider_id,
-                "provider_version": manifest.provider_version,
-                "manifest_fingerprint": manifest.fingerprint,
-            }},
-        },
-        tasks=(task,),
-    )
-    return {
-        "status": "proposed",
-        "plan_id": plan_id,
-        "plan": plan.to_dict(),
-        "digest": plan.digest,
-        "capability_id": capability_id,
-        "provider_id": manifest.provider_id,
-        "provider_version": manifest.provider_version,
-        "manifest_fingerprint": manifest.fingerprint,
-        "registry_digest": resolution.registry_digest,
-        "execution_submitted": False,
-        "approval_granted": False,
-    }
-
-
-def propose_impacket_workflow_plan(
-    core, *, mission_id: str, plan_id: str, operation: str,
-    target: str, inputs: dict | None = None,
-) -> dict:
-    """Prepare a plan for one canonical, typed Impacket operation."""
-    from .impacket_v2 import operation_for_name
-    try:
-        selected = operation_for_name(operation)
-    except LookupError as exc:
-        return {"status": "blocked", "reason": str(exc)}
-    if inputs is not None and not isinstance(inputs, dict):
-        return {"status": "blocked", "reason": "inputs must be a JSON object"}
-    proposal = propose_capability_workflow_plan(
-        core, mission_id=mission_id, plan_id=plan_id,
-        capability_id=selected.capability_id, target=target, inputs=inputs or {},
-    )
-    if proposal.get("status") == "proposed":
-        proposal = dict(proposal)
-        proposal["impacket_operation"] = selected.operation_id
-        proposal["catalog_tool_id"] = selected.catalog_tool_id
-        proposal["credential_policy"] = selected.credential_policy
-        proposal["evidence_policy"] = selected.evidence_policy
-    return proposal

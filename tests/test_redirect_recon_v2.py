@@ -106,11 +106,11 @@ def test_worker_observes_only_first_hop_and_redacts_location(monkeypatch):
     assert redirects._decode([finding], "example.test")[0].kind == "redirect_observation"
 
 
-def test_worker_reports_same_origin_first_hop_without_following(monkeypatch):
+def test_worker_follows_same_origin_redirects_with_hop_bound(monkeypatch):
     response = _Response(302, [("Location", "/next?session=private")])
     _scope, connection, payloads = _run_worker(monkeypatch, response)
     finding = payloads[0]["findings"][0]
-    assert len(connection.requests) == 1
+    assert len(connection.requests) == redirects.MAX_REDIRECT_HOPS
     assert finding["data"]["location_display"] == "https://example.test/next"
     assert finding["data"]["cross_origin"] is False
     assert finding["data"]["https_downgrade"] is False

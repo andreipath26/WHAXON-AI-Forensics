@@ -102,7 +102,7 @@ def test_tls_manifest_is_pinned_fixed_port_and_closed() -> None:
     from whaxon.core.tls_cert_v2 import _MANIFEST
 
     assert _MANIFEST.scope_mode == "pinned_network"
-    assert _MANIFEST.target_types == ("hostname",)
+    assert set(_MANIFEST.target_types) == {"hostname", "ip"}
     assert _MANIFEST.input_schema["additionalProperties"] is False
     assert set(_MANIFEST.output_schema["required"]) == set(_MANIFEST.output_schema["properties"])
     assert "443" in " ".join(_MANIFEST.limitations)
@@ -393,7 +393,7 @@ def test_tls_plan_proposal_is_fixed_and_requires_exact_approval_before_socket(
 
 
 
-def test_tls_plan_proposal_rejects_out_of_scope_and_url_targets(tmp_path) -> None:
+def test_tls_plan_proposal_accepts_safe_https_url_input(tmp_path) -> None:
     core = Core(tmp_path)
     core.create_mission("tls-mission", "Review a TLS certificate")
     _write_scope(core, in_scope=["other.test"])
@@ -404,12 +404,12 @@ def test_tls_plan_proposal_rejects_out_of_scope_and_url_targets(tmp_path) -> Non
     assert "outside current scope" in denied["reason"]
 
     _write_scope(core, in_scope=[HOST])
-    invalid = propose_tls_certificate_plan(
+    accepted = propose_tls_certificate_plan(
         core, mission_id="tls-mission", plan_id="tls-plan-url",
         target=f"https://{HOST}/",
     )
-    assert invalid["status"] == "blocked"
-    assert "normalized hostname" in invalid["reason"]
+    assert accepted["status"] == "proposed"
+    assert accepted["plan"]["tasks"][0]["target"] == HOST
 
 def test_tls_dispatch_persists_sealed_evidence_and_marks_job_v2(tmp_path, monkeypatch) -> None:
     core = Core(tmp_path)

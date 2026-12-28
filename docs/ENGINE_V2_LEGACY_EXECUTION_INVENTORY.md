@@ -1,36 +1,21 @@
-# Engine V2 execution-path inventory — current main snapshot after PR #331 (2026-12-11)
+# Engine V2 current execution-path reconciliation — 2026-11-23
 
-> **Status — 2026-12-23:** Engine V2 is active and deployed per owner confirmation. Full-roadmap implementation and qualification work remain active. No catalog, adapter, transport, protocol mode, or workflow capability is owner-approved for exclusion or deferral; open gaps do not put the engine on hold. The current execution-boundary slice is reconciled below; broader acceptance remains open.
+This status supersedes older route-gate descriptions where they conflict with current PR #268 source at exact source snapshot 27faf26ecb20f5b22dad33fab031c240fbfcf47e. The web compatibility endpoints `POST /api/run`, `POST /api/ai/run`, `POST /api/ai/runs/<run_id>/answer`, `POST /api/validate/<job_id>/<seq>`, and `POST /api/retest/<job_id>/<seq>` return HTTP 410 without dispatch, approval, replay, resume, or finding mutation. V2 proposal creation still requires separate review, exact-task approval, and durable run submission. The legacy human-resolution endpoint now returns HTTP 409 for every request, before reading or changing findings. Regression coverage includes legacy, V2-owned, and missing jobs.
 
-> **Current source state — reconciled at `109bca9c` (2026-12-23):** The exact migration-slice reconciliation is recorded in [ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md](ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md). The implementation ledger remains the authority for the wider roadmap and qualification state; this document does not close broader gates.
-
-> **Historical execution-path snapshot — 2026-11-23, PR #268, source 27faf26ecb20f5b22dad33fab031c240fbfcf47e:** The following route and CLI dispositions describe that source snapshot only. At that time, the listed web compatibility endpoints returned HTTP 410, the human-resolution endpoint returned HTTP 409, and legacy CLI dispatch paths were classified as stated below. Preserve these records as historical behavior; do not use them to classify the current source. Current classifications are reconciled below against `109bca9c`.
+Legacy implementation modules remain in the repository, but exposed legacy `run --legacy`, `ai --legacy`/resume, and `recon --legacy` CLI execution paths are retired before dispatch. Bare CLI validation/retest is blocked; only the explicit V2 finding-proposal alias can create a plan. Metasploit session and port-forward operations, the dormant GUI compatibility module, and fixed Automator follow-ups remain separately classified legacy surfaces; they are not V2 client paths. This note records source behavior, not deployment acceptance, and does not close G01–G10 or change HOLD.
 
 ---
 
 # Engine V2 legacy execution inventory
 
-## Current-source reconciliation for the completed migration slice
-
-The current source no longer treats the AI executor, AI bridge, rules provider,
-desktop GUI, or MSF port-forward/pivot HTTP handlers as direct legacy execution
-owners. They are proposal or workflow clients, and their external work is
-owned by the durable Engine V2 scheduler/provider path. The exact boundary,
-source evidence, and remaining limitations are maintained in
-[ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md](ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md).
-
-This correction does **not** mean that all session capabilities, provider
-effects, client parity, or release qualification are complete. Unsupported
-operations remain unavailable, and all broader roadmap gates remain open.
-
 This inventory records Python callsites that invoke `run_tool` or
-`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 145 API method/path bindings. It is guarded by
+`run_in_session` directly. The exact API decorator census is pinned in the same guard; its current expected mapping contains 115 API method/path bindings. It is guarded by
 `tests/test_engine_v2_legacy_callsite_inventory.py`: adding, removing, or moving
 a callsite requires reviewing its execution path and updating the classification.
 
-> **Historical inventory evidence — main source `f32ce0913d460f046f6d984ec54a1f7f5d775409` (2026-11-21):** the guarded census pins runner calls, recon/validation/retest service calls, API route method/handler pairs, UI route handlers, packaged catalog transports, V2 catalog admission and semantic aliases. PR #226's exact head passed CI (20/20), README freeze, and dashboard acceptance before merge. This census includes the explicit compatibility/disposition ledger and a regression for cancellation after a real provider side effect; focused local tests confirmed the outcome remains uncertain and cannot be replayed. This is source/callsite and bounded-test coverage, not full UI or cross-client acceptance. The 808-control UI inventory is separately recorded in [the UI crosswalk](V2_UI_MANDATORY_CROSSWALK.md).
+> **Current inventory evidence — main source `f32ce0913d460f046f6d984ec54a1f7f5d775409` (2026-11-21):** the guarded census pins runner calls, recon/validation/retest service calls, API route method/handler pairs, UI route handlers, packaged catalog transports, V2 catalog admission and semantic aliases. PR #226's exact head passed CI (20/20), README freeze, and dashboard acceptance before merge. This census includes the explicit compatibility/disposition ledger and a regression for cancellation after a real provider side effect; focused local tests confirmed the outcome remains uncertain and cannot be replayed. This is source/callsite and bounded-test coverage, not full UI or cross-client acceptance. The 808-control UI inventory is separately recorded in [the UI crosswalk](V2_UI_MANDATORY_CROSSWALK.md).
 
-> **Historical draft-branch inventory extension — 2026-11-20:** all 12 non-admitted catalog entries now have explicit solo-V1.0 dispositions. The inventory guard pins 60 direct process/network callsite locations and verifies their source files are named in this document; the focused inventory suite passes **9/9** locally. Exact-head hosted CI for the draft branch is still running. Dynamic/reflection-based effects and complete per-control/UI workflow acceptance remain outside this static guard.
+> **Draft-branch inventory extension — 2026-11-20:** all 12 non-admitted catalog entries now have explicit solo-V1.0 dispositions. The inventory guard pins 60 direct process/network callsite locations and verifies their source files are named in this document; the focused inventory suite passes **9/9** locally. Exact-head hosted CI for the draft branch is still running. Dynamic/reflection-based effects and complete per-control/UI workflow acceptance remain outside this static guard.
 
 ## V2 release surface and legacy compatibility disposition
 
@@ -43,40 +28,41 @@ ready; those readiness states remain separate.
 
 | Surface | Current disposition for V2 release | Boundary |
 | --- | --- | --- |
-| V2 catalog tools | The repository catalog contains 26 IDs. The table below records each ID's current V2 implementation state and transport; generic fixed-argument catalog bindings are listed in the semantic-operation crosswalk, while session and specialized providers have their own contracts. | Catalog presence or provider binding does not establish installation, readiness, qualification, or release acceptance. Scope, plan-bound approval, and provider-specific lifecycle checks still apply. |
+| V2 catalog tools | The 12 admitted catalog IDs in the table below are the bounded local-process catalog surface. | Fixed catalog arguments/provider binding only; installed/readiness checks and exact plan approval still apply. |
 | V2 verification | `tool.verify_sqli`, `tool.retest_sqli`, `tool.verify_xss`, `tool.retest_xss`, `tool.verify_http_observation`, and `tool.retest_http_observation` are the bounded HTTP verification operations. | V2-sealed source evidence and separate plan approval required. Provider smoke/lab/end-to-end acceptance flags remain false in the provider inventory. |
 | V2 recon | Only the fixed, explicitly listed V2 recon proposals/providers are in scope. | No full legacy parity. Aggregated `headers`, `tech`, `cookies`, and `waf` checks bind to the same fixed HTTPS profile task, which emits those observations in one request. Redirect handling is first-hop only. |
 | V2 clients | CLI workflow commands, TUI workflow screen, V2 API, and `/ui-v2` are clients of shared Core services. | UI route presence does not close per-control wiring or full client-parity acceptance. |
-| Legacy direct execution | Retired and fail-closed across exposed and dormant compatibility surfaces. | Web `/api/run` and `/api/ai/run` return 410; `run --legacy` and `recon --legacy` exit before dispatch; `ai --legacy` and legacy resume exit before state/provider access; `ReconRunner.run()` and `Automator._queue_nikto()` raise `LegacyExecutionRetired`. None can be presented as V2 workflows. |
-| Session transports | Metasploit inspection/network operations, SMB, SSH, and WMI are routed through typed V2 providers. | Provider-specific authorization, scope, confinement, secret handling, evidence, reconnect and recovery requirements apply. The repository-supported MSF surface is fully typed; external qualification remains open. |
+| Legacy direct execution | Retired at exposed web and CLI entry points; implementation callsites remain inventoried. | Web `/api/run` and `/api/ai/run` return 410; `run --legacy` and `recon --legacy` exit before dispatch; `ai --legacy` and legacy resume exit before state/provider access. None can be presented as V2 workflows. |
+| Session transports | Metasploit session, SMB, SSH, and WMI execution are not admitted V2 transports. | Web Metasploit execution and port-forward creation helpers return disabled responses because the execution gate is hard-disabled; session inspection/cleanup are separate legacy operations. No V2 task/attempt evidence is produced. |
 
-This inventory records current implementation but does not limit the requested scope. The repository-supported MSF client surface is now brought through the shared V2 lifecycle with typed plans, current authorization, bounded execution, cancellation, redacted durable evidence, and provider binding. RPC operations outside the explicit catalog/provider surface remain default-denied until separately specified and typed. Documentation alone does not establish live-provider qualification.
+This is a release-boundary statement about current implementation, not a claim
+that the V2 release is accepted. Any legacy path needed by the solo proof must
+either be migrated to the shared lifecycle or be explicitly excluded from that
+proof and remain visibly legacy-only. Do not widen the admitted set by changing
+documentation alone.
 
 | Source | Caller | Classification | Notes |
 | --- | --- | --- | --- |
 | `interfaces/web/server.py` | `run_tool` compatibility handler | Retired; HTTP 410 | `/api/run` validates the request and scope, then returns 410 without calling `_run_job_blocking`, ToolRunner, or creating a job. |
-| `core/ai_bridge.py` | `_V2AIExecutionService` / `build_executor` | Engine V2 proposal boundary | AI actions are converted into immutable, provider-bound workflow plans. The service does not call `ToolRunner`, grant approval, or enqueue execution; the durable V2 workflow lifecycle remains authoritative. |
-| `ai/executor.py`, `ai/providers/*` | Executor/provider actions | Engine V2 proposal client | The executor accepts a typed V2 submission service, not runner callables. RulesProvider emits explicit proposal constructors; results stop at `pending_approval` until a human-approved durable workflow run. |
+| `core/ai_bridge.py` | `_run_tool`, `build_executor._run_in_session` | Retained legacy implementation; exposed AI execution retired | Web `/api/ai/run` and `whaxon ai --legacy`/resume are retired before executor dispatch. `propose_v2_workflow_plan` creates reviewable plan tasks and does not dispatch. |
+| `ai/executor.py`, `ai/providers/*` | Executor/provider actions | Legacy implementation, not an admitted V2 path | Executor callbacks can dispatch through `ToolRunner` if invoked directly; the exposed `whaxon ai --legacy` and resume commands retire before reaching them. |
 | `interfaces/cli/run_cmd.py` | default proposal path / `main._go` | V2 proposal/submission plus retired legacy flag | `whaxon run <tool> <target>` saves a provider-pinned review plan; `--v2-plan` submits an existing approved plan to the durable worker. `--legacy` and legacy direct-dispatch options exit before Core initialization; this command has no ToolRunner or session-transport fallback. |
-| `core/worker.py` | `drain_async` | Retired inert compatibility entry point | `Core.initialize()` does not dispatch legacy JobStore rows. `drain_async` now claims nothing and invokes no runner; the `jobs drain` CLI command is retired even when `WHAXON_LEGACY_QUEUE_DRAIN_ENABLED=true`. V2 work is owned by `Core.drain_workflow_run_requests`. |
-| `interfaces/gui/main_window.py` | `_run_tool` | Engine V2 workflow client | The desktop widget creates a provider-bound plan, records explicit approval, queues a durable workflow request and cancels through the durable request boundary. It does not call `ToolRunner`; out-of-scope overrides and free-form arguments are rejected. |
+| `core/worker.py` | `drain_async` | Low-level legacy worker implementation; no longer an exposed V2 path | `Core.initialize()` does not dispatch legacy JobStore rows. The `jobs drain` CLI command is retired even when `WHAXON_LEGACY_QUEUE_DRAIN_ENABLED=true`; `test_legacy_queue_drain_is_retired_even_with_explicit_opt_in` covers the stale flag. |
+| `interfaces/gui/main_window.py` | `_run_tool` | Legacy; dormant module; hard-disabled | The shipped `whaxon-gui` entry point embeds `/ui-v2`; the older widget remains packaged for import compatibility. `legacy_gui_execution_enabled()` always returns false, including with stale environment opt-in, and tests assert the gate runs before queuing or dispatch. |
 | `interfaces/tui/screens/main.py` | catalog Run handoff / workflow screen | Engine V2 workflow client | Catalog Run opens V2 authoring with tool and target prefilled. The workflow screen proposes fixed-tool and sealed-evidence plans, reviews task bindings, records per-task approval, submits durable requests, reconnects and requests cancellation through shared Core services. No direct ToolRunner call remains in the TUI. |
-| `core/providers.py` | `dispatch` | Engine V2 | Canonical provider dispatch after workflow authorization and scheduler checks. The remaining `run_tool`/`run_in_session` calls are provider-owned primitives after V2 authorization, not legacy callers. |
+| `core/providers.py` | `dispatch` | Engine V2 | Canonical provider dispatch after workflow authorization and scheduler checks. |
 
-The migrated AI, GUI, and MSF port-forward/pivot routes now create typed plans
-and use the durable V2 request boundary. Their remaining gaps are capability
-coverage and qualification, not a legacy execution gate. Other legacy service
-families remain separately classified where no complete V2 mapping exists.
-Durable session identity, cancellation, reconnect and provider-effect
-reconciliation primitives exist, but external recovery and full client parity
-remain open. This inventory is evidence of caller coverage, not release
-acceptance.
+The legacy routes already apply scope checks and tool validation. Their remaining
+gap is lifecycle and policy parity: workflow-bound authorization, durable request
+identity, task leases, plan-bound approval, cancellation, reconnect, and recovery.
+This inventory is evidence of caller coverage, not a claim that those controls
+are absent from every legacy path or that a migration is safe.
 
 The workflow CLI also provides `plan propose-tool` for supported catalog tools.
 It creates a fixed-argument, provider-pinned review proposal only after current
 scope and provider readiness checks. Saving remains explicit; approval and
 execution are separate commands. The default `whaxon run <tool> <target>` now
-uses this proposal path and persists the plan; SSH/WMI command tasks now use typed V2 providers; other session operations are handled by their explicit providers; exposed direct execution via `--legacy` is retired.
+uses this proposal path and persists the plan; unsupported/session transports are not admitted to V2; exposed direct execution via `--legacy` is retired.
 
 `plan propose-verification` similarly prepares V2 verify/retest plans for
 supported SQLi and reflected-XSS findings. The selected verifier rechecks the
@@ -124,9 +110,9 @@ runner inventory.
 | `interfaces/cli/retest_cmd.py` | `main` with explicit `--mission-id` and `--plan-id` | `propose_finding_verification_plan(mode="retest")` | Requires sealed V2 provenance and an exact matching prior V2 verification; the provider rechecks current scope and source eligibility. Without explicit context it refuses without replay. | Prints an unapproved proposal; only `--save` persists the immutable plan. Approval and run submission remain separate. |
 | `interfaces/web/server.py` | `create_app.api_validate` | Retired static HTTP 410 response | Always refuses with `legacy_validation_enabled=false`, `approval_granted=false`, and `replay_attempted=false`; points clients to `/api/v2/workflow-proposals`. | No Validator call or JobStore finding mutation; V2 plan review, approval and durable submission remain separate. |
 | `interfaces/web/server.py` | `create_app.api_retest` | Retired static HTTP 410 response | Always refuses with `legacy_validation_enabled=false`, `approval_granted=false`, and `replay_attempted=false`; points clients to `/api/v2/workflow-proposals`. | No Validator call or JobStore finding mutation; V2 plan review, approval and durable submission remain separate. |
-| `interfaces/web/server.py` | `create_app.msf_run` | Retired; HTTP 410 | Direct MSF module execution is refused. Supported MSF operations must use typed Engine V2 workflow proposals and durable approval/run requests. |
-| `interfaces/web/server.py` | `create_app.msf_session_exec` | `MSFClient.session_exec` | Legacy session-command route is hard-disabled with HTTP 410; it does not inspect scope or call the RPC client. | No direct output or legacy job is created; callers must use a typed V2 session plan. |
-| `core/runner.py` | `run_in_session` → `_run_msf_session` | `MSFClient.session_exec` | Public dispatch requires a scheduler-owned `WorkflowTask`, matching `session.msf.*` capability, and active plan/attempt identity before the existing persisted/live session and scope checks run. | This is an admission-gated transport primitive for typed V2 execution; bare legacy calls are rejected before RPC. |
+| `interfaces/web/server.py`, `adapters/msf.py` | `create_app.msf_run._do_run` → `MSFAdapter.run_module` | `MSFClient.execute` (module and optional auto-chain post modules) | The MSF route validates module/target inputs and checks target scope before enqueueing its worker. This direct adapter path is not a `ToolRunner` dispatch. The optional post-module auto-chain is not plan-bound V2 dispatch. | Persists job output/findings through `JobStore`; no V2 workflow task, lease, attempt or cancellation record. Keep separate from catalog tools routed through `ToolRunner`. |
+| `interfaces/web/server.py` | `create_app.msf_session_exec` | `MSFClient.session_exec` | `_msf_session_scope_error` resolves the session host and checks current scope before sending the supplied session command. | Returns output directly; no V2 task/attempt record or durable workflow evidence link. |
+| `core/runner.py` | `run_in_session` → `_run_msf_session` | `MSFClient.session_exec` | Runner requires a persisted open session, authorizes its stored host, re-reads the live RPC session and authorizes its host, rejects host identity drift, and enforces a required session type when available before dispatch. | Emits legacy job events and stores capped output; this session-scoped execution path is not scheduler-owned V2 workflow dispatch. |
 
 The legacy validation/retest web routes are retired (HTTP 410); the CLI aliases call the shared V2 proposal service for sealed V2 evidence. The following validator limitations describe remaining legacy CLI/service behavior only.
 For SQLi, the current replay uses three baseline and three injected samples
@@ -148,9 +134,13 @@ separate capability mapping and migration with rollback evidence is accepted.
 
 ## Adapter subprocess ownership
 
-`HashcatAdapter.run_module` and `ImpacketAdapter.run_module` are default-deny compatibility gates; neither adapter can spawn a subprocess. The canonical `core.impacket_v2` contract now enumerates every Impacket operation represented by the repository/catalog surface: the `tool.impacket` secretsdump alias, fixed-mode `session.smb.secretsdump`, SMB share/list, and WMI command execution. Each has a typed manifest, exact workflow proposal path, scope/authorization checks, isolated credentials and evidence handling. Unsupported Impacket modules are explicitly classified in `docs/IMPACKET_ENGINE_V2_COVERAGE.md` and cannot enter the admitted catalog path without a new provider contract.
-
-The public `ToolRunner.run_in_session()` seam is also admission-gated: it requires a scheduler-owned `WorkflowTask`, matching session capability, and active plan/attempt identity before reaching Metasploit, SSH, SMB, or WMI transport code. See `docs/ENGINE_V2_SESSION_TRANSPORT_CONTRACT.md`.
+`HashcatAdapter.run_module` and `ImpacketAdapter.run_module` contain direct
+subprocess hooks, but repository callsite search found no callers for either
+hook. The only direct `adapter.run_module(...)` invocation is in the MSF route,
+which resolves the MSF adapter. Do not treat the Hashcat/Impacket hooks as
+reachable execution paths until a caller is added and its authorization owner
+is reviewed. Current Impacket catalog and SMB/WMI session execution goes through
+`ToolRunner`, which applies target/scope checks before dispatch.
 
 ### Direct process and network effect sinks
 
@@ -164,19 +154,19 @@ is supported or authorized.
 
 | Sink family and source paths | Owner and authorization boundary | Persistence and V2 disposition | Regression guard |
 | --- | --- | --- | --- |
-| Target-tool process: `core/runner.py::run`, reached through `core/providers.py` and the durable worker | V2 provider dispatch follows persisted plan policy, approval, current scope and worker checks. AI, GUI and web proposal clients no longer own direct runner dispatch. | V2 attempts and sealed evidence belong to workflow stores. Explicit legacy flags and retired compatibility routes remain blocked; unsupported operations are not admitted. | AST runner and external-sink inventories; `test_runner.py`, workflow/provider tests, legacy-callsite tests. |
-| Session subprocesses: `core/runner.py::_run_smb_session`, `_run_wmi_session`, `_run_ssh_session` | V2 SMB/SSH/WMI providers use typed plan tasks, current target scope, and session-specific checks. | V2 provider output is recorded and sealed; complete API/UI parity and lab qualification remain active. | AST runner and external-sink inventories; runner session/scope regressions. |
-| Direct target probes: `core/validator.py`, `core/recon_checks.py`, `core/tls_cert_v2.py`, `core/headers_v2.py`, `core/http_recon_v2.py`, `core/redirect_recon_v2.py`, `core/robots_recon_v2.py`, `core/security_txt_v2.py`, `core/web_recon_checks_v2.py` | Legacy validator/recon callers recheck current scope; V2 verifier/recon operations require fixed provider contracts, validated/pinned destinations, exact-plan approval and dispatch-time scope checks. A provider response remains untrusted observation data. | Legacy job/finding state for old callers; V2 attempt/evidence references for scheduler-owned providers. Redirect and hostname-verification limits remain as stated in the provider entries above. | External-sink and service-call AST guards; `test_validator_security_regressions.py`, V2 recon/verifier scope and transport tests. |
-| Metasploit RPC: `core/msf.py` (`requests.post`, socket probe), `core/portfwd.py`, `core/lab_access.py`, `core/session_v2.py`, `core/msf_network_v2.py`, `core/msf_rpc_v2.py` | Current MSF routes and supported client operations create typed `session.msf.*` plans; provider dispatch requires loopback RPC, matching live peer host where applicable, active scope, and exact approval. Direct module/session compatibility routes remain retired. The MSF adapter is parse-only and default-deny. | The supported MSF client surface has typed provider ownership, durable attempts, redacted evidence and effect-state reconciliation. External qualification remains open. | Source inventory, provider binding checks, and narrow compile/diff checks. |
+| Target-tool process: `core/runner.py::run`; callers in `core/providers.py`, `core/worker.py`, `interfaces/cli/run_cmd.py`, `ai/executor.py`, `core/ai_bridge.py`, `interfaces/web/server.py`, and dormant `interfaces/gui/main_window.py` | V2 provider dispatch follows persisted plan policy, approval, current scope and worker checks. Legacy callers retain their separate explicit legacy or gated boundaries. | V2 attempts and sealed evidence belong to workflow stores; legacy jobs/AI runs remain legacy records. This is the only supported catalog process family for admitted tools. | AST runner and external-sink inventories; `test_runner.py`, workflow/provider tests, legacy-callsite tests. |
+| Session subprocesses: `core/runner.py::_run_smb_session`, `_run_wmi_session`, `_run_ssh_session` | Legacy session identity, live target scope, and session-specific checks apply; no V2 session provider is admitted. | Legacy job output only; unsupported as V2 task/attempt work in solo V1.0. | AST runner and external-sink inventories; runner session/scope regressions. |
+| Direct target probes: `core/validator.py`, `core/recon_checks.py`, `core/tls_cert_v2.py`, `core/headers_v2.py`, `core/http_recon_v2.py`, `core/redirect_recon_v2.py`, `core/robots_recon_v2.py`, `core/security_txt_v2.py` | Legacy validator/recon callers recheck current scope; V2 verifier/recon operations require fixed provider contracts, validated/pinned destinations, exact-plan approval and dispatch-time scope checks. A provider response remains untrusted observation data. | Legacy job/finding state for old callers; V2 attempt/evidence references for scheduler-owned providers. Redirect and hostname-verification limits remain as stated in the provider entries above. | External-sink and service-call AST guards; `test_validator_security_regressions.py`, V2 recon/verifier scope and transport tests. |
+| Metasploit RPC: `core/msf.py` (`requests.post`, socket probe), `core/portfwd.py`, `core/lab_access.py`, `adapters/msf.py` | Legacy route gates and session/target scope checks govern assessment calls; port-forward cleanup remains a separate cleanup operation. | MSF jobs/sessions/pivots are legacy-owned; no V2 attempt/evidence lifecycle. Excluded from V2 release transports. | External-sink and service-call AST guards; `test_server_msf.py`, `test_server_portfwd.py`, scope regressions. |
 | Provider egress broker and authorization IPC: `core/provider_egress_broker.py`, `core/provider_authorization_ipc.py` | External provider requests route strictly through the isolated broker with signed single-request capability validation, destination pinning, and connect-time scope rechecks. Internal capability queries route over dedicated local IPC sockets. | Provider broker exchanges are AI-run/proposal records, not target evidence. Only a later approved V2 plan creates attempts. | External-sink AST guard; provider egress broker and capability tests. |
 | Hardened security launcher: `security_launcher.py::run_hardened_entrypoint` | Launches CLI/app entry points under deny-by-default systemd network confinement with scrubbed environment and dropped ambient proxies. | Process execution only; outside target workflow execution. | External-sink AST guard; standalone sandbox regressions. |
-| Authorization, ingestion, and metadata network access: `core/scope.py`, `core/bounty_ingest.py`, `core/bounty/invariants.py`, `core/vulndb.py`, `interfaces/cli/cve_cmd.py`, `interfaces/tui/app.py`, `interfaces/tui/screens/main.py` | Scope DNS resolution is part of fail-closed authorization. Bounty ingestion is pinned HTTPS and creates an inert review draft. Bounty invariant execution is gated by both `program_policy` and `ScopeManager`. CVE/VulnDB/TUI requests are lookups or presentation data, not target execution. | Scope decisions, imported drafts, invariant checks, local vulnerability data, or UI state only; no V2 target attempt. | External-sink AST guard; scope fail-closed, bounty-ingest, bounty-full, lookup and TUI regressions. |
-| Approved host setup and service control: `core/dependencies.py`, `core/installer.py`, `core/setup_installers.py`, `interfaces/cli/init_cmd.py`, `install_cmd.py`, `up_cmd.py`, `down_cmd.py`, `interfaces/gui/embed.py` | Dependency changes require a current approved install plan and applicable OS elevation; service/container commands are explicit local operator actions. They are not target-scope approvals. The desktop starts only its own foreground `embed.py` child on an exclusive loopback socket; the private startup acknowledgment is required before loading the UI, and stopping uses its own process handle. Busy ports refuse startup before Core initialization. | Dependency operation/history state and local process/container state; outside workflow task attempts. | External-sink AST guard; dependency/installer, CLI setup, GUI entrypoint and ownership/occupied-port regressions, systemd and Docker tests. Installed Qt and Windows lifecycle qualification remains open. |
+| Authorization, ingestion, and metadata network access: `core/scope.py`, `core/bounty_ingest.py`, `core/vulndb.py`, `interfaces/cli/cve_cmd.py`, `interfaces/tui/app.py`, `interfaces/tui/screens/main.py` | Scope DNS resolution is part of fail-closed authorization. Bounty ingestion is pinned HTTPS and creates an inert review draft. CVE/VulnDB/TUI requests are lookups or presentation data, not target execution. | Scope decisions, imported drafts, local vulnerability data, or UI state only; no V2 target attempt. | External-sink AST guard; scope fail-closed, bounty-ingest, lookup and TUI regressions. |
+| Approved host setup and service control: `core/dependencies.py`, `core/installer.py`, `core/setup_installers.py`, `interfaces/cli/init_cmd.py`, `install_cmd.py`, `up_cmd.py`, `down_cmd.py`, `interfaces/gui/embed.py` | Dependency changes require a current approved install plan and applicable OS elevation; service/container commands are explicit local operator actions. They are not target-scope approvals. | Dependency operation/history state and local process/container state; outside workflow task attempts. | External-sink AST guard; dependency/installer, CLI setup, GUI entrypoint, systemd and Docker tests. |
 | Reporting and helper processes: `core/report.py`, `interfaces/cli/lookup_cmd.py`, `report_cmd.py`, `tools/state.py` | SearchSploit lookup, PDF rendering, clipboard/open-file helpers and local state helpers do not authorize target execution. Report inputs remain evidence-bound by their originating stores. | Report bytes and local helper effects; no new target attempt. | External-sink AST guard; report/PDF, CLI helper and state tests. |
-| Adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | Both legacy adapter execution hooks are default-deny; all currently admitted Impacket operations use separate V2 providers. | Unsupported operations are deliberately not admitted; no untracked adapter dispatch is permitted. Future operations require typed provider contracts. | Default-deny guard; provider, scope, evidence and lifecycle coverage. |
+| Uncalled adapter hooks: `adapters/hashcat.py`, `adapters/impacket.py` | AST callsite search finds no production caller for either direct `run_module` hook; no release authorization owner is assigned until a caller is proposed and reviewed. | Not reachable product actions in the inspected runtime; exclude from V2 admission. | External-sink guard pins the hook locations; runner/service callsite census catches a new dispatch caller. |
 
-Historical recon helpers once wrapped socket connect/receive calls for their
-legacy context; their public caller and authorization boundary are classified in
+`core/recon.py` temporarily wraps socket connect/receive calls for its legacy
+recon context; its public caller and authorization boundary are classified in
 the dedicated recon entry above. The direct-sink guard intentionally pins
 callable constructors/request/process launches, while the runner and service
 inventories pin the higher-level dispatch and recon entry points. A changed sink
@@ -184,9 +174,9 @@ must be reviewed at both levels when it can reach a target.
 
 ## Packaged catalog and Engine V2 admission
 
-The packaged catalog contains 25 tool IDs across five declared transports:
-18 `cli`, three `msf_session`, two `smb`, one `ssh`, and one `wmi`. The V2
-catalog bridge admits 15 of the CLI entries. For each admitted entry it creates
+The packaged catalog contains 24 tool IDs across five declared transports:
+17 `cli`, three `msf_session`, two `smb`, one `ssh`, and one `wmi`. The V2
+catalog bridge admits 12 of the CLI entries. For each admitted entry it creates
 both a `tool.<id>` compatibility capability and one stable semantic operation
 alias. These aliases share the same local-process provider, fixed catalog argv,
 `network.scan` permission, moderate impact, network-traffic/service-log side
@@ -196,27 +186,23 @@ verification.
 
 | Catalog IDs | V2 status | Transport and reason |
 | --- | --- | --- |
-| `arjun`, `commix`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `netexec`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `wapiti`, `wapiti_getcookie`, `whatweb`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
-| `echo` | Admitted | `cli` → `local_process`, V2 execution-pipeline fixture; emits a non-security finding. |
-| `hashcat` | Typed V2 offline credential-audit provider with registered wordlist/rule sources and five attack modes. | `cli`; exact sealed-source NTLM evidence, private tmpfs inputs and encrypted recovery artifacts. |
-| `hydra` | Typed V2 credential-audit provider now bound; full credential-source and workflow parity remain active. | `cli`; exact approved target/service/port/runtime, fixed local wordlist, one worker, redaction, wordlist digest and execution deadline. |
-| `impacket` | Every Impacket operation represented by the WHAXON catalog/adapter surface is bound to a typed V2 capability; unsupported external Impacket modules remain default-denied. | Exact scope, plan approval, isolated credentials, operation-specific evidence and reconciliation. |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Fixed V2 operations exist under `session.msf.*` | Session workflow parity is routed through the shared Run/Workflow clients; external qualification remains open. |
-| `smb_ls`, `smb_shares` | Complete typed V2 operations | `smb`; CLI, API, TUI and GUI proposal/approval/run parity. |
-| `ssh_cmd` | Complete typed V2 operation | `ssh`; CLI, API, TUI and GUI proposal/approval/run parity. |
-| `wmi_exec` | Complete typed V2 operation | `wmi`; CLI, API, TUI and GUI proposal/approval/run parity. |
+| `arjun`, `dig`, `dnsrecon`, `ffuf`, `gobuster`, `nikto`, `nmap`, `nuclei`, `sqlmap`, `theharvester`, `whois`, `wpscan` | Admitted | `cli` → `local_process`, provider-bound; target-type allowlist applies. |
+| `commix`, `echo`, `hydra`, `impacket`, `netexec` | Not admitted | `cli`; no Engine V2 provider admission. Some have legacy adapters. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Unsupported in V2 | `msf_session`; requires a separately accepted session provider. |
+| `smb_ls`, `smb_shares` | Unsupported in V2 | `smb`; requires a separately accepted session provider. |
+| `ssh_cmd` | Unsupported in V2 | `ssh`; no registered adapter in the inspected runtime. |
+| `wmi_exec` | Unsupported in V2 | `wmi`; requires a separately accepted session provider. |
 
-Current session-provider coverage and remaining integration work:
+The non-admitted entries have these explicit solo-V1.0 dispositions:
 
-| Catalog IDs | Current V2 status | Active implementation work |
+| Catalog IDs | Release disposition | Compatibility behavior and owner |
 | --- | --- | --- |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Complete typed V2 operations under `session.msf.*`. | External qualification only. |
-| `smb_ls`, `smb_shares` | Complete typed V2 operations under `session.smb.*`. | External qualification only. |
-| `ssh_cmd` | Complete typed V2 operation. | External qualification only. |
-| `wmi_exec` | Complete typed V2 operation. | External qualification only. |
-| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session catalog bridge entries are not directly bound as generic catalog tools; fixed V2 operations (`session.msf.getuid`, `session.msf.hashdump`, `session.msf.sysinfo`) are provided separately by `MsfSessionCapabilityProvider`. | Separate loopback-only Metasploit session provider requires matching peer host, active scope, exact high/critical plan approval, durable session identity and recovery handling. |
-| `smb_ls`, `smb_shares` | SMB catalog bridge entries are not directly bound as generic catalog tools; fixed/bounded V2 operations (`session.smb.shares`, `session.smb.list`) are provided separately by `SmbSessionCapabilityProvider`. | Separate SMB session provider keeps credentials strictly in `WHAXON_SMB_PASS`, enforces share-name regex bounds, active scope, exact high-impact approval, durable session identity and recovery handling. |
-| `ssh_cmd`, `wmi_exec` | Typed arbitrary-command SSH and WMI operations use V2 plans and exact approval across clients. | Commands are preserved in immutable task inputs; current scope is rechecked at dispatch, target egress is pinned through systemd, credentials stay out of plans/argv, and output is sealed. External qualification remains separate. |
+| `commix` | Excluded from the V2 release surface; no V2 provider migration in solo V1.0. | Retained only through separately selected legacy execution where available; V2 plan proposals, approvals and workers cannot dispatch it. Capability owner: provider registry; reassess only with a bounded command-injection contract, impact policy and independent evidence rules. |
+| `echo` | Test-only; not a supported assessment capability and not admitted to V2. | Keep only where repository tests or compatibility fixtures require it; do not advertise it as an assessment action. Catalog cleanup requires fixture/default-catalog compatibility review. |
+| `hydra` | Excluded from solo-V1.0 V2; credential-attack support is not promised. | Any remaining legacy use is explicitly legacy and outside V2 plan/attempt guarantees. No V2 migration in this release; a future proposal would need credential-specific authorization, rate/budget controls and evidence policy. |
+| `impacket`, `netexec` | Excluded from the V2 catalog bridge in solo V1.0. | Existing legacy catalog compatibility remains separate from V2 and must not be surfaced as V2 actions. A future migration requires per-operation capability contracts rather than a broad protocol toolbox entry. |
+| `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Metasploit session transports are excluded from the V2 release surface. | Existing gated legacy Metasploit routes remain separately classified; no V2 task/attempt evidence is produced. Migration requires a session-provider contract and accepted session identity, pivot, cancellation and recovery checks. |
+| `smb_ls`, `smb_shares`, `ssh_cmd`, `wmi_exec` | SMB, SSH and WMI session transports are excluded from the V2 release surface. | Any existing explicit legacy session path remains outside the V2 guarantee. Migration requires a separately accepted transport provider, identity/scope rechecks, bounded command semantics, cancellation and durable evidence. |
 
 These are release-surface dispositions, not authorization to perform legacy
 execution. Legacy compatibility gates and CLI `--legacy` selection remain
@@ -228,59 +214,47 @@ Exact V2 operation aliases and declared target types:
 | Tool | Compatibility capability | Semantic capability | Target types |
 | --- | --- | --- | --- |
 | `arjun` | `tool.arjun` | `web.parameters.discover` | URL |
-| `commix` | `tool.commix` | `web.command_injection.assess` | URL |
 | `dig` | `tool.dig` | `dns.records.query` | Hostname |
-| `echo` | `tool.echo` | `testing.fixture.echo` | Hostname, IP, URL |
 | `dnsrecon` | `tool.dnsrecon` | `dns.records.enumerate` | Hostname |
 | `ffuf` | `tool.ffuf` | `web.paths.fuzz` | URL |
 | `gobuster` | `tool.gobuster` | `web.directories.enumerate` | Hostname, IP |
-| `hydra` | `tool.hydra` | `credentials.authentication.audit` | Hostname, IP |
-| `netexec` | `tool.netexec` | `network.smb.enumerate` | Hostname, IP |
 | `nikto` | `tool.nikto` | `web.server.audit` | Hostname, IP, URL |
 | `nmap` | `tool.nmap` | `network.services.discover` | Hostname, IP |
 | `nuclei` | `tool.nuclei` | `web.templates.assess` | URL |
 | `sqlmap` | `tool.sqlmap` | `web.sql_injection.assess` | URL |
 | `theharvester` | `tool.theharvester` | `osint.domain.contacts.search` | Hostname |
-| `whatweb` | `tool.whatweb` | `web.technologies.fingerprint` | URL |
 | `whois` | `tool.whois` | `domain.registration.lookup` | Hostname, IP |
-| `wapiti` | `tool.wapiti` | `web.application.scan` | URL |
-| `wapiti_getcookie` | `tool.wapiti_getcookie` | `web.cookies.capture` | URL |
 | `wpscan` | `tool.wpscan` | `web.wordpress.audit` | URL |
 
-The supplemental direct-effect census contains 69 source locations. Current
-V2 additions include `core/hashcat_v2.py`, `core/network_confinement.py`,
-`core/network_confinement_service.py`, `core/runner.py` secretsdump capture,
-and `core/sensitive_rekey.py`. Session-provider dispatch in
-`core/session_v2.py` is also included in the runner-callsite inventory.
-
-The separately bound HTTP verifier adds twelve V2-only operations outside the
+The separately bound HTTP verifier adds five V2-only operations outside the
 local-process catalog table:
 
 | Capability | Provider | Target and permission | Supported contract | Readiness |
 | --- | --- | --- | --- | --- |
-| `tool.verify_sqli` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 SQLi finding with an intact workflow evidence seal; separate exact-plan approval; fixed quote probe; scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.retest_sqli` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_sqli`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.verify_xss` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 reflected-XSS finding with an intact workflow evidence seal; separate exact-plan approval; unique non-destructive SVG console probe; scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.retest_xss` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_xss`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.verify_http_observation` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `http_header_missing` or `cookie_insecure` finding with an intact evidence seal; separate exact-plan approval; one bounded GET; exact-path scope recheck before dispatch; redirects blocked; result stored as a separate sealed job. The result verifies current observation only; it is not a retest and never claims a remediation is fixed. | Registered; focused fixture acceptance passes; CI smoke, independent lab, and release end-to-end flags remain false. |
-| `tool.retest_http_observation` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior same-target Engine V2 verified header/cookie observation; separate exact-plan approval; one bounded GET; exact-path scope recheck before dispatch; redirects blocked; result stored as a separate sealed job. Reports `fixed` only when the previously missing header is present or the named cookie now includes the previously missing flag; a missing cookie is inconclusive. | Registered; focused fixed/inconclusive fixture acceptance passes; CI smoke, independent lab, and release end-to-end flags remain false. |
-| `tool.verify_cmdi` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `command_injection` finding with an intact workflow evidence seal; separate exact-plan approval; shell-evaluated canary probe (`whaxon_cmdi_<hex>`); scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.retest_cmdi` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_cmdi`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.verify_open_port` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP literal or IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `open_port` finding with an intact workflow evidence seal; separate exact-plan approval; single bounded TCP connect check on the finding's pinned IP and port; scope reload before connecting; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.retest_open_port` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP literal or IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_open_port`; reports `still_vulnerable` or `inconclusive`; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.verify_tls_observation` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP literal or IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `ssl_cert_invalid` finding with an intact workflow evidence seal; separate exact-plan approval; single bounded TLS certificate validation check on the finding's pinned IP and port; scope reload before connecting; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
-| `tool.retest_tls_observation` | `whaxon.verifier.http` (`v2-http-verifier.5`) | IP literal or IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_tls_observation`; reports `still_vulnerable` or `inconclusive`; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.verify_sqli` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 SQLi finding with an intact workflow evidence seal; separate exact-plan approval; fixed quote probe; scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.retest_sqli` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_sqli`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.verify_xss` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 reflected-XSS finding with an intact workflow evidence seal; separate exact-plan approval; unique non-destructive SVG console probe; scope reload before each request; redirects and changed paths blocked; result stored as a separate sealed job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.retest_xss` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior V2 `verified` result from `tool.verify_xss`; reports `still_vulnerable` or `inconclusive`, never `fixed` when proof is absent; separate exact-plan approval and sealed result job. | Registered; smoke, lab and end-to-end flags remain false. |
+| `tool.verify_http_observation` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | A successful same-target Engine V2 `http_header_missing` or `cookie_insecure` finding with an intact evidence seal; separate exact-plan approval; one bounded GET; exact-path scope recheck before dispatch; redirects blocked; result stored as a separate sealed job. The result verifies current observation only; it is not a retest and never claims a remediation is fixed. | Registered; focused fixture acceptance passes; CI smoke, independent lab, and release end-to-end flags remain false. |
+| `tool.retest_http_observation` | `whaxon.verifier.http` (`v2-http-verifier.3`) | IP-literal HTTP(S) URL; `network.verify`; moderate impact | Requires a prior same-target Engine V2 verified header/cookie observation; separate exact-plan approval; one bounded GET; exact-path scope recheck before dispatch; redirects blocked; result stored as a separate sealed job. Reports `fixed` only when the previously missing header is present or the named cookie now includes the previously missing flag; a missing cookie is inconclusive. | Registered; focused fixed/inconclusive fixture acceptance passes; CI smoke, independent lab, and release end-to-end flags remain false. |
 
 These operations require separate plans because their source job and finding
 sequence must already exist when each task is authorized. The provider supports
-SQLi, reflected-XSS, command-injection, HTTP header/cookie, TCP open-port, and
-TLS certificate verification and retesting; timing validation remains
-unsupported. Every outbound observation probe invokes the request authorization
-callback before connecting. IP literals avoid DNS rebinding in the current
-transport; hostname verification remains unsupported until the transport pins
-the validated destination address.
+SQLi, reflected-XSS, and bounded HTTP header/cookie verification and retesting;
+timing validation remains unsupported. Every outbound
+observation probe invokes the request authorization callback before connecting.
+IP literals avoid DNS rebinding in the current urllib transport; hostname
+verification remains unsupported until the transport pins the validated
+destination address.
 
-The built-in adapter registry and catalog relationships have since changed: `echo`, `ssh_cmd`, and `wmi_exec` have registered V2 adapter paths; `whatweb` remains cataloged; Nemesis remains separately registered through `NemesisProvider`. Treat the prior adapter-only list and provider counts below as a dated snapshot, not a current implementation inventory. Impacket now has fixed-mode `session.smb.secretsdump`; its legacy adapter execution hook is default-deny and full module parity remains active. Hydra now has a typed V2 credential-audit path; multi-user and alternate credential-source modes remain active work.
+The built-in adapter registry also reports four adapter-only IDs—`burp`,
+`hashcat`, `msf`, and `whatweb`—without packaged catalog entries. The prior
+V2 allowlist declared `whatweb` even though no catalog item could bind it. The
+allowlist and semantic alias map now exclude that stale declaration; the
+catalog/transport guard will fail if the shipped catalog or admitted set drifts
+without explicit G01 review. `echo` and `ssh_cmd` are catalog entries without a
+registered adapter. Portfolio classification for non-admitted tools does not
+replace this separate adapter-presence fact.
 
 ### Read-only live snapshot
 
@@ -305,9 +279,9 @@ execution evidence; deployment-host readiness remains unverified.
 | Client surface | V2 path | Existing legacy path | Durable owner / relevant evidence |
 | --- | --- | --- | --- |
 | CLI workflow | `whaxon run`, default `whaxon ai`, default `whaxon recon`, and `whaxon workflow` use shared `Core` workflow/proposal/approval/provider services; `recon --engine v2 --plan-id` submits a durable request for an approved fixed recon plan | `run --legacy`, `ai --legacy`/resume, and `recon --legacy` are retired before dispatch; bare `validate` and `retest` do not send requests, while explicit mission/plan flags may create inert V2 proposals from eligible V2 evidence; `whaxon msf` is inspection only | Default recon saves a reviewable plan from ready fixed providers and does not approve or dispatch. Explicit checks fail as a unit if unsupported or unavailable. V2 lifecycle records use `JobStore`/`WorkflowRunQueue`; see `test_run_cmd_v2_bridge.py`, `test_ai_cli_legacy_retired.py`, `test_recon_v2_cli.py`, `test_v2_finding_cli_aliases.py`, and `test_workflow_run_requests.py`. |
-| HTTP API and web clients | `/api/v2/ai/proposals`, `/api/v2/workflow-proposals`, workflow lifecycle APIs and V2 AI, Findings, BAS, Retest and Approvals clients use shared Core services | `POST /api/run`, `POST /api/ai/run`, `POST /api/ai/runs/<id>/answer`, `POST /api/validate/<job_id>/<seq>`, and `POST /api/retest/<job_id>/<seq>` are retired compatibility endpoints (HTTP 410). MSF module/session compatibility routes remain retired; port-forward creation/list/removal and pivot detection now create typed V2 plans. | Retired compatibility endpoints do not dispatch or mutate findings. V2 MSF network handlers do not execute RPC or grant approval; they create provider-bound plans for separate review, approval and durable submission. Full API/client parity and external qualification remain open. |
-| Headless service | `whaxon serve` plus `whaxon workflow plan serve-requests` | Legacy worker and event-driven Automator execution are retired; V2 follow-ups are compiled from sealed workflow evidence | V2 worker claims durable requests; see `test_workflow_continuous_worker.py`, E5 systemd and Docker tests. Legacy `jobs drain` is retired even with `WHAXON_LEGACY_QUEUE_DRAIN_ENABLED=true`. `Automator` remains only as the persisted V2-origin fence; `Core.propose_workflow_followups` is the sole follow-up planner. |
-| Native desktop and terminal | `whaxon-gui` embeds `/ui-v2`; TUI workflow screen, catalog Run handoff and the desktop widget use shared V2 workflow services | `interfaces/gui/main_window.py` now creates provider-bound plans and durable run requests; no direct `Core.runner` execution remains | Clean-wheel desktop launch and broader UI acceptance remain open. |
+| HTTP API and web clients | `/api/v2/ai/proposals`, `/api/v2/workflow-proposals`, workflow lifecycle APIs and V2 AI, Findings, BAS, Retest and Approvals clients use shared Core services | `POST /api/run`, `POST /api/ai/run`, `POST /api/ai/runs/<id>/answer`, `POST /api/validate/<job_id>/<seq>`, and `POST /api/retest/<job_id>/<seq>` are retired compatibility endpoints (HTTP 410); `/api/msf/run`, session commands, port-forward creation, and legacy human resolution remain separately scoped | The retired tool/AI/validation/retest endpoints return 410 and do not dispatch or mutate findings. The human-resolution route returns 409 for all requests without looking up or mutating findings. Metasploit module launch, session execution, and port-forward creation are hard-disabled regardless of stale `WHAXON_LEGACY_MSF_EXECUTION_ENABLED`; inspection and port-forward cleanup remain separately scoped. V2 clients use shared workflow services; proposal creation, exact approval, and durable submission remain separate steps. |
+| Headless service | `whaxon serve` plus `whaxon workflow plan serve-requests` | Legacy worker/Automator follow-ups remain separate and do not auto-drain by default | V2 worker claims durable requests; see `test_workflow_continuous_worker.py`, E5 systemd and Docker tests. Legacy `jobs drain` is retired even with `WHAXON_LEGACY_QUEUE_DRAIN_ENABLED=true`. The legacy fixed Automator remains an opt-in `WHAXON_AUTOCHAIN` Nmap-to-Nikto follow-up for non-V2 legacy findings; it is not the V2 evidence/capability planner. |
+| Native desktop and terminal | `whaxon-gui` embeds `/ui-v2`; TUI workflow screen and catalog Run-to-plan handoff use shared V2 workflow services | The older `interfaces/gui/main_window.py` retains direct `Core.runner` code, but its hard-disabled gate cannot be reopened by `WHAXON_LEGACY_GUI_EXECUTION_ENABLED`; no TUI catalog legacy action remains | The legacy gate has explicit default-deny coverage. Desktop destination/root-route behavior is covered by `test_gui_entrypoint.py`; see also `test_tui_main.py`. Clean-wheel desktop launch and broader UI acceptance remain open. |
 
 ### Consequential HTTP route ownership
 
@@ -316,7 +290,7 @@ handler binding for all Flask `/api/*` routes, including read/status/export
 routes. The matrix below summarizes consequential ownership and authorization
 boundaries; it does not claim to guard UI controls.
 
-A static decorator census currently finds 145 `/api/*` method/path bindings,
+A static decorator census currently finds 115 `/api/*` method/path bindings,
 22 distinct `/ui-v2/*` page handlers with 23 route aliases, and five other
 health/root/settings/favicon routes in `interfaces/web/server.py`. The matrix below covers consequential
 execution, authorization-state, cancellation and provisioning routes. This census makes every method/path/handler binding reviewable. It does not replace the handler-family semantics, persistence, access-control or test evidence mapped below; those remain bounded and are not inferred from route registration.
@@ -353,167 +327,136 @@ is not UI acceptance or authorization to change the frozen pages.
 
 #### Exact Flask API method/path/handler census
 
-The following index lists every Flask API decorator binding from the AST guard. It is a binding census, not an authorization approval; ownership and side-effect classification are recorded in the route-family tables below.
+The following index lists every one of the **115** `/api/*` decorator bindings
+from the AST guard. It is a binding census, not a security approval: GET routes
+are reads/status/exports; POST and DELETE routes may mutate state or dispatch
+work, as classified in the family tables below. Handler source and the cited
+test family remain authoritative for side effects and access-control limits.
 
 | Method | Exact path | Handler | Owning state/service |
 | --- | --- | --- | --- |
-| `DELETE` | `/api/jobs/<job_id>/evidence/<int:seq>` | `delete_evidence` | See route-family classification below. |
-| `DELETE` | `/api/msf/sessions/<session_id>/portfwd` | `pf_del` | See route-family classification below. |
-| `GET` | `/api/ai/pending` | `ai_pending_list` | See route-family classification below. |
-| `GET` | `/api/ai/runs` | `ai_runs_list` | See route-family classification below. |
-| `GET` | `/api/ai/runs/<run_id>` | `ai_run_get` | See route-family classification below. |
-| `GET` | `/api/ai/runs/<run_id>/stream` | `ai_run_stream` | See route-family classification below. |
-| `GET` | `/api/bounty/policies` | `bounty_policies_list` | See route-family classification below. |
-| `GET` | `/api/bounty/policies/<slug>/overrides` | `bounty_policy_overrides` | See route-family classification below. |
-| `GET` | `/api/coverage/<job_id>` | `api_coverage` | See route-family classification below. |
-| `GET` | `/api/dependencies` | `api_dependencies_get` | See route-family classification below. |
-| `GET` | `/api/dependencies/audit` | `api_dependencies_audit_get` | See route-family classification below. |
-| `GET` | `/api/dependencies/drift` | `api_dependencies_drift_get` | See route-family classification below. |
-| `GET` | `/api/dependencies/history` | `api_dependencies_history_get` | See route-family classification below. |
-| `GET` | `/api/dependencies/install/<operation_id>` | `api_dependencies_install_status` | See route-family classification below. |
-| `GET` | `/api/health` | `health_probe` | See route-family classification below. |
-| `GET` | `/api/health/simple` | `health_simple` | See route-family classification below. |
-| `GET` | `/api/history` | `list_history` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>` | `get_job` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>/evidence` | `list_evidence` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>/evidence/<int:seq>/download` | `download_evidence` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>/findings` | `get_job_findings` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>/findings.csv` | `download_findings_csv` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>/findings.json` | `download_findings_json` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>/output.txt` | `download_output_txt` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>/report` | `get_report` | See route-family classification below. |
-| `GET` | `/api/jobs/<job_id>/stream` | `stream_job` | See route-family classification below. |
-| `GET` | `/api/jobs/active` | `list_active_jobs` | See route-family classification below. |
-| `GET` | `/api/loot` | `api_loot` | See route-family classification below. |
-| `GET` | `/api/msf/modules/<module_type>` | `msf_list_modules` | See route-family classification below. |
-| `GET` | `/api/msf/sessions` | `msf_sessions` | See route-family classification below. |
-| `GET` | `/api/msf/sessions/<session_id>` | `msf_session_info` | See route-family classification below. |
-| `GET` | `/api/msf/sessions/<session_id>/portfwd` | `pf_list` | See route-family classification below. |
-| `GET` | `/api/msf/status` | `msf_status` | See route-family classification below. |
-| `GET` | `/api/pivot/candidates` | `api_pivot_candidates` | See route-family classification below. |
-| `GET` | `/api/pivot/graph` | `api_pivot_graph` | See route-family classification below. |
-| `GET` | `/api/pivot/sessions/<session_id>/chain` | `api_pivot_chain` | See route-family classification below. |
-| `GET` | `/api/report` | `api_report` | See route-family classification below. |
-| `GET` | `/api/scope` | `get_scope` | See route-family classification below. |
-| `GET` | `/api/settings` | `api_settings_get` | See route-family classification below. |
-| `GET` | `/api/status` | `api_status` | See route-family classification below. |
-| `GET` | `/api/tools` | `list_tools` | See route-family classification below. |
-| `GET` | `/api/tree` | `get_tree` | See route-family classification below. |
-| `GET` | `/api/ui-v2/findings` | `api_ui_v2_findings` | See route-family classification below. |
-| `GET` | `/api/v2/approval-history` | `workflow_v2_approval_history` | See route-family classification below. |
-| `GET` | `/api/v2/approval-queue` | `workflow_v2_approval_queue` | See route-family classification below. |
-| `GET` | `/api/v2/approval-stats` | `workflow_v2_approval_stats` | See route-family classification below. |
-| `GET` | `/api/v2/capabilities` | `workflow_v2_capabilities` | See route-family classification below. |
-| `GET` | `/api/v2/credential-sources/hydra` | `workflow_v2_hydra_credential_sources` | Opaque Hydra source IDs and safe availability metadata only. |
-| `GET` | `/api/v2/dashboard/summary` | `workflow_v2_dashboard_summary` | See route-family classification below. |
-| `GET` | `/api/v2/findings` | `api_ui_v2_findings` | See route-family classification below. |
-| `GET` | `/api/v2/findings/<job_id>/<int:seq>/export` | `api_v2_finding_export` | See route-family classification below. |
-| `GET` | `/api/v2/missions` | `workflow_v2_missions` | See route-family classification below. |
-| `GET` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | See route-family classification below. |
-| `GET` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | See route-family classification below. |
-| `GET` | `/api/v2/missions/<mission_id>/mode` | `workflow_v2_mission_mode` | See route-family classification below. |
-| `GET` | `/api/v2/missions/<mission_id>/plans` | `workflow_v2_mission_plans` | See route-family classification below. |
-| `GET` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | See route-family classification below. |
-| `GET` | `/api/v2/missions/<mission_id>/report` | `workflow_v2_mission_report` | See route-family classification below. |
-| `GET` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | See route-family classification below. |
-| `GET` | `/api/v2/missions/<mission_id>/supervised-ai` | `workflow_v2_mission_supervised_ai` | See route-family classification below. |
-| `GET` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | See route-family classification below. |
-| `GET` | `/api/v2/provider-effects/reconciliation` | `provider_effects_v2_reconciliation` | See route-family classification below. |
-| `GET` | `/api/v2/providers` | `workflow_v2_providers` | See route-family classification below. |
-| `GET` | `/api/v2/providers/portfolio-audit` | `workflow_v2_portfolio_audit` | See route-family classification below. |
-| `GET` | `/api/v2/scope/authorization` | `get_scope_authorization` | See route-family classification below. |
-| `GET` | `/api/v2/verification/<job_id>/<int:seq>` | `api_v2_verification_eligibility` | See route-family classification below. |
-| `GET` | `/api/v2/workflow-runs/<request_id>` | `workflow_v2_run_request_status` | See route-family classification below. |
-| `GET` | `/api/v2/workflow-runs/<request_id>/snapshot` | `workflow_v2_run_snapshot` | See route-family classification below. |
-| `GET` | `/api/v2/workflow-runs/summary` | `workflow_v2_run_queue_summary` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>` | `workflow_v2_plan_details` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/approvals` | `workflow_v2_approvals` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/attempts` | `workflow_v2_attempts` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/audit` | `workflow_v2_audit` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/audit-snapshot` | `workflow_v2_audit_snapshot` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/event-inbox` | `workflow_v2_event_inbox` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/events` | `workflow_v2_events` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/evidence` | `workflow_v2_evidence` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/limits` | `workflow_v2_limits` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/progress` | `workflow_v2_progress` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/readiness` | `workflow_v2_readiness` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/reconciliation` | `workflow_v2_reconciliation` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/report` | `workflow_v2_plan_report` | See route-family classification below. |
-| `GET` | `/api/v2/workflows/<plan_id>/resources` | `workflow_v2_resources` | See route-family classification below. |
-| `POST` | `/api/ai/run` | `ai_run` | See route-family classification below. |
-| `POST` | `/api/ai/runs/<run_id>/answer` | `ai_run_answer` | See route-family classification below. |
-| `POST` | `/api/approvals/<job_id>/<int:seq>/resolve` | `api_approval_resolve` | See route-family classification below. |
-| `POST` | `/api/bounty/diff` | `bounty_diff_sessions` | See route-family classification below. |
-| `POST` | `/api/bounty/import` | `import_bounty_program` | See route-family classification below. |
-| `POST` | `/api/bounty/policies` | `bounty_policies_save` | See route-family classification below. |
-| `POST` | `/api/bounty/policies/<slug>/activate` | `bounty_policy_activate` | See route-family classification below. |
-| `POST` | `/api/bounty/policies/<slug>/overrides` | `bounty_policy_override_record` | See route-family classification below. |
-| `POST` | `/api/bounty/report` | `bounty_report_generate` | See route-family classification below. |
-| `POST` | `/api/bounty/workflow` | `bounty_workflow_analyze` | See route-family classification below. |
-| `POST` | `/api/dependencies/install` | `api_dependencies_install` | See route-family classification below. |
-| `POST` | `/api/dependencies/install-batch` | `api_dependencies_install_batch` | See route-family classification below. |
-| `POST` | `/api/dependencies/install/<operation_id>/cancel` | `api_dependencies_install_cancel` | See route-family classification below. |
-| `POST` | `/api/dependencies/plan` | `api_dependencies_plan` | See route-family classification below. |
-| `POST` | `/api/dependencies/snapshots` | `api_dependencies_snapshot_post` | See route-family classification below. |
-| `POST` | `/api/dependencies/verify` | `api_dependencies_verify_post` | See route-family classification below. |
-| `POST` | `/api/import/burp` | `import_burp` | See route-family classification below. |
-| `POST` | `/api/jobs/<job_id>/cancel` | `cancel_job` | See route-family classification below. |
-| `POST` | `/api/jobs/<job_id>/evidence` | `add_evidence` | See route-family classification below. |
-| `POST` | `/api/msf/run` | `msf_run` | See route-family classification below. |
-| `POST` | `/api/msf/sessions/<session_id>/exec` | `msf_session_exec` | See route-family classification below. |
-| `POST` | `/api/msf/sessions/<session_id>/portfwd` | `pf_add` | See route-family classification below. |
-| `POST` | `/api/retest/<job_id>/<int:seq>` | `api_retest` | See route-family classification below. |
-| `POST` | `/api/run` | `retired_run_tool_endpoint` | See route-family classification below. |
-| `POST` | `/api/scope` | `save_scope` | See route-family classification below. |
-| `POST` | `/api/scope/check` | `check_scope` | See route-family classification below. |
-| `POST` | `/api/scope/override` | `log_override` | See route-family classification below. |
-| `POST` | `/api/settings` | `api_settings_post` | See route-family classification below. |
-| `POST` | `/api/v2/ai/proposals` | `workflow_v2_ai_proposal` | See route-family classification below. |
-| `POST` | `/api/v2/findings/<job_id>/<int:seq>/triage` | `api_v2_finding_triage` | See route-family classification below. |
-| `POST` | `/api/v2/findings/<job_id>/<int:seq>/verify-evidence` | `api_v2_finding_verify_evidence` | See route-family classification below. |
-| `POST` | `/api/v2/jobs/<job_id>/requeue` | `api_v2_job_requeue` | See route-family classification below. |
-| `POST` | `/api/v2/jobs/<job_id>/verify-integrity` | `api_v2_job_verify_integrity` | See route-family classification below. |
-| `POST` | `/api/v2/missions` | `workflow_v2_missions` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/deadline` | `workflow_v2_mission_deadline` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/mode` | `workflow_v2_mission_mode` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/advance` | `workflow_v2_mission_supervised_ai_advance` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/start` | `workflow_v2_mission_supervised_ai_start` | See route-family classification below. |
-| `POST` | `/api/v2/missions/<mission_id>/supervised-ai/stop` | `workflow_v2_mission_supervised_ai_stop` | See route-family classification below. |
-| `POST` | `/api/v2/operation-mode` | `workflow_v2_operation_mode` | See route-family classification below. |
-| `POST` | `/api/v2/providers/select` | `workflow_v2_provider_select` | See route-family classification below. |
-| `POST` | `/api/v2/reports/generate` | `api_v2_reports_generate` | See route-family classification below. |
-| `POST` | `/api/v2/reports/verify-manifest` | `api_v2_reports_verify_manifest` | See route-family classification below. |
-| `POST` | `/api/v2/scope/authorization/epoch/advance` | `advance_scope_authorization_epoch` | See route-family classification below. |
-| `POST` | `/api/v2/scope/canonicalize` | `canonicalize_scope_target` | See route-family classification below. |
-| `POST` | `/api/v2/scope/check` | `check_v2_authoring_scope` | See route-family classification below. |
-| `POST` | `/api/v2/workflow-proposals` | `workflow_v2_workflow_proposal` | See route-family classification below. |
-| `POST` | `/api/v2/workflow-runs/<request_id>/cancel` | `workflow_v2_cancel_run_request` | See route-family classification below. |
-| `POST` | `/api/v2/workflows` | `workflow_v2_save_plan` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/approvals` | `workflow_v2_approvals` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/approvals/<approval_id>/revoke` | `workflow_v2_revoke_approval` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/attempts/<attempt_id>/recover-provider-result` | `workflow_v2_recover_provider_result` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/audit-verify` | `workflow_v2_audit_verify` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/cancel` | `workflow_v2_cancel` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/deadline` | `workflow_v2_set_deadline` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/event-ack` | `workflow_v2_event_ack` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/followups` | `workflow_v2_followups` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/limits` | `workflow_v2_set_limits` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/rate-limit` | `workflow_v2_set_rate_limit` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/reconcile` | `workflow_v2_reconcile` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/<plan_id>/run` | `workflow_v2_run` | See route-family classification below. |
-| `POST` | `/api/v2/workflows/attempts/<attempt_id>/cost` | `workflow_v2_attempt_cost` | See route-family classification below. |
-| `POST` | `/api/validate/<job_id>/<int:seq>` | `api_validate` | See route-family classification below. |
+| `GET` | `/api/ai/pending` | `ai_pending_list` | Legacy AI run state/executor |
+| `POST` | `/api/ai/run` | `ai_run` | Retired no-dispatch compatibility response (HTTP 410) |
+| `GET` | `/api/ai/runs` | `ai_runs_list` | Legacy AI run state/executor |
+| `GET` | `/api/ai/runs/<run_id>` | `ai_run_get` | Legacy AI run state/executor |
+| `POST` | `/api/ai/runs/<run_id>/answer` | `ai_run_answer` | Retired no-dispatch compatibility response (HTTP 410) |
+| `GET` | `/api/ai/runs/<run_id>/stream` | `ai_run_stream` | Legacy AI run state/executor |
+| `POST` | `/api/approvals/<job_id>/<int:seq>/resolve` | `api_approval_resolve` | Legacy finding review state; HTTP 409 before mutation for Engine V2 jobs |
+| `POST` | `/api/bounty/import` | `import_bounty_program` | Bounty import/review draft |
+| `GET` | `/api/coverage/<job_id>` | `api_coverage` | Legacy coverage records |
+| `GET` | `/api/dependencies` | `api_dependencies_get` | Local dependency/readiness or installer service |
+| `GET` | `/api/dependencies/audit` | `api_dependencies_audit_get` | Local dependency/readiness or installer service |
+| `GET` | `/api/dependencies/drift` | `api_dependencies_drift_get` | Local dependency/readiness or installer service |
+| `GET` | `/api/dependencies/history` | `api_dependencies_history_get` | Local dependency/readiness or installer service |
+| `POST` | `/api/dependencies/install` | `api_dependencies_install` | Local dependency/readiness or installer service |
+| `POST` | `/api/dependencies/install-batch` | `api_dependencies_install_batch` | Local dependency/readiness or installer service |
+| `GET` | `/api/dependencies/install/<operation_id>` | `api_dependencies_install_status` | Local dependency/readiness or installer service |
+| `POST` | `/api/dependencies/install/<operation_id>/cancel` | `api_dependencies_install_cancel` | Local dependency/readiness or installer service |
+| `POST` | `/api/dependencies/plan` | `api_dependencies_plan` | Local dependency/readiness or installer service |
+| `POST` | `/api/dependencies/snapshots` | `api_dependencies_snapshot_post` | Local dependency/readiness or installer service |
+| `POST` | `/api/dependencies/verify` | `api_dependencies_verify_post` | Local dependency/readiness or installer service |
+| `GET` | `/api/health` | `health_probe` | Runtime diagnostics |
+| `GET` | `/api/health/simple` | `health_simple` | Runtime diagnostics |
+| `GET` | `/api/history` | `list_history` | Legacy job history |
+| `POST` | `/api/import/burp` | `import_burp` | Legacy imported finding/evidence store |
+| `GET` | `/api/jobs/<job_id>` | `get_job` | Legacy JobStore, evidence and job registry |
+| `POST` | `/api/jobs/<job_id>/cancel` | `cancel_job` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/<job_id>/evidence` | `list_evidence` | Legacy JobStore, evidence and job registry |
+| `POST` | `/api/jobs/<job_id>/evidence` | `add_evidence` | Legacy JobStore, evidence and job registry |
+| `DELETE` | `/api/jobs/<job_id>/evidence/<int:seq>` | `delete_evidence` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/<job_id>/evidence/<int:seq>/download` | `download_evidence` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/<job_id>/findings` | `get_job_findings` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/<job_id>/findings.csv` | `download_findings_csv` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/<job_id>/findings.json` | `download_findings_json` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/<job_id>/output.txt` | `download_output_txt` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/<job_id>/report` | `get_report` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/<job_id>/stream` | `stream_job` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/jobs/active` | `list_active_jobs` | Legacy JobStore, evidence and job registry |
+| `GET` | `/api/loot` | `api_loot` | Legacy report, finding or loot view |
+| `GET` | `/api/msf/modules/<module_type>` | `msf_list_modules` | Legacy Metasploit RPC/session service |
+| `POST` | `/api/msf/run` | `msf_run` | Legacy Metasploit RPC/session service |
+| `GET` | `/api/msf/sessions` | `msf_sessions` | Legacy Metasploit RPC/session service |
+| `GET` | `/api/msf/sessions/<session_id>` | `msf_session_info` | Legacy Metasploit RPC/session service |
+| `POST` | `/api/msf/sessions/<session_id>/exec` | `msf_session_exec` | Legacy Metasploit RPC/session service |
+| `DELETE` | `/api/msf/sessions/<session_id>/portfwd` | `pf_del` | Legacy Metasploit RPC/session service |
+| `GET` | `/api/msf/sessions/<session_id>/portfwd` | `pf_list` | Legacy Metasploit RPC/session service |
+| `POST` | `/api/msf/sessions/<session_id>/portfwd` | `pf_add` | Legacy Metasploit RPC/session service |
+| `GET` | `/api/msf/status` | `msf_status` | Legacy Metasploit RPC/session service |
+| `GET` | `/api/pivot/candidates` | `api_pivot_candidates` | Legacy pivot/session graph |
+| `GET` | `/api/pivot/graph` | `api_pivot_graph` | Legacy pivot/session graph |
+| `GET` | `/api/pivot/sessions/<session_id>/chain` | `api_pivot_chain` | Legacy pivot/session graph |
+| `GET` | `/api/report` | `api_report` | Legacy report, finding or loot view |
+| `POST` | `/api/retest/<job_id>/<int:seq>` | `api_retest` | Retired static HTTP 410; no replay, approval, Validator call, or finding mutation; points to `/api/v2/workflow-proposals` |
+| `POST` | `/api/run` | `run_tool` | Retired no-dispatch compatibility response (HTTP 410) |
+| `GET` | `/api/scope` | `get_scope` | Scope policy service/configuration |
+| `POST` | `/api/scope` | `save_scope` | Scope policy service/configuration |
+| `POST` | `/api/scope/check` | `check_scope` | Scope policy service/configuration |
+| `POST` | `/api/scope/override` | `log_override` | Scope policy service/configuration |
+| `POST` | `/api/v2/scope/check` | `check_v2_authoring_scope` | Capability-aware authoring scope preview; scheduler rechecks before execution |
+| `GET` | `/api/settings` | `api_settings_get` | Application settings store |
+| `POST` | `/api/settings` | `api_settings_post` | Application settings store |
+| `GET` | `/api/status` | `api_status` | Runtime diagnostics |
+| `GET` | `/api/tools` | `list_tools` | Packaged catalog advertisement |
+| `GET` | `/api/tree` | `get_tree` | Legacy report, finding or loot view |
+| `GET` | `/api/ui-v2/findings` | `api_ui_v2_findings` | Legacy finding/evidence API adapter |
+| `GET` | `/api/v2/capabilities` | `workflow_v2_capabilities` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/ai/proposals` | `workflow_v2_ai_proposal` | AI Action to V2 workflow proposal; optional immutable plan persistence; no approval or execution |
+| `POST` | `/api/v2/workflow-proposals` | `workflow_v2_workflow_proposal` | Fixed-argument tool or evidence-bound verification plan proposal; optional immutable plan persistence; no approval or execution |
+| `GET` | `/api/v2/missions` | `workflow_v2_missions` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/missions` | `workflow_v2_missions` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/missions/<mission_id>/budget` | `workflow_v2_mission_budget` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/missions/<mission_id>/cost` | `workflow_v2_mission_cost` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/missions/<mission_id>/deadline` | `workflow_v2_mission_deadline` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/missions/<mission_id>/plans` | `workflow_v2_mission_plans` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/missions/<mission_id>/report` | `workflow_v2_mission_report` | Ordered mission-level, evidence-bound report; partial status is preserved |
+| `GET` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/missions/<mission_id>/rate-limit` | `workflow_v2_mission_rate_limit` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | Durable cumulative runtime budget across all plans in the mission |
+| `POST` | `/api/v2/missions/<mission_id>/runtime-budget` | `workflow_v2_mission_runtime_budget` | Tightening-only durable runtime cap; dispatch and active async work recheck the barrier |
+| `GET` | `/api/v2/providers` | `workflow_v2_providers` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/providers/portfolio-audit` | `workflow_v2_portfolio_audit` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflow-runs/<request_id>` | `workflow_v2_run_request_status` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflow-runs/<request_id>/cancel` | `workflow_v2_cancel_run_request` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflow-runs/<request_id>/snapshot` | `workflow_v2_run_snapshot` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflow-runs/summary` | `workflow_v2_run_queue_summary` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows` | `workflow_v2_save_plan` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>` | `workflow_v2_plan_details` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/approvals` | `workflow_v2_approvals` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/<plan_id>/approvals` | `workflow_v2_approvals` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/approval-queue` | `workflow_v2_approval_queue` | Bounded pending/blocked moderate+ V2 tasks with exact approval state for the V2 Approvals UI |
+| `POST` | `/api/v2/workflows/<plan_id>/approvals/<approval_id>/revoke` | `workflow_v2_revoke_approval` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/attempts` | `workflow_v2_attempts` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/audit` | `workflow_v2_audit` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/<plan_id>/cancel` | `workflow_v2_cancel` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/<plan_id>/followups` | `workflow_v2_followups` | Evidence-sealed, scope-checked follow-up proposal; optional plan persistence without approval or execution |
+| `POST` | `/api/v2/workflows/<plan_id>/deadline` | `workflow_v2_set_deadline` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/<plan_id>/event-ack` | `workflow_v2_event_ack` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/event-inbox` | `workflow_v2_event_inbox` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/events` | `workflow_v2_events` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/evidence` | `workflow_v2_evidence` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/limits` | `workflow_v2_limits` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/<plan_id>/limits` | `workflow_v2_set_limits` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/progress` | `workflow_v2_progress` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/<plan_id>/rate-limit` | `workflow_v2_set_rate_limit` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/report` | `workflow_v2_plan_report` | Evidence-scoped persisted plan report; never implies release approval |
+| `GET` | `/api/v2/workflows/<plan_id>/audit-snapshot` | `workflow_v2_audit_snapshot` | Read-only lifecycle digest; not an independent anchor |
+| `GET` | `/api/v2/workflows/<plan_id>/readiness` | `workflow_v2_readiness` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/<plan_id>/audit-verify` | `workflow_v2_audit_verify` | Compare caller-retained digest without claiming third-party anchoring |
+| `POST` | `/api/v2/workflows/<plan_id>/reconcile` | `workflow_v2_reconcile` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/reconciliation` | `workflow_v2_reconciliation` | Core workflow registry, stores and lifecycle services |
+| `GET` | `/api/v2/workflows/<plan_id>/resources` | `workflow_v2_resources` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/<plan_id>/run` | `workflow_v2_run` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/v2/workflows/attempts/<attempt_id>/cost` | `workflow_v2_attempt_cost` | Core workflow registry, stores and lifecycle services |
+| `POST` | `/api/validate/<job_id>/<int:seq>` | `api_validate` | Retired static HTTP 410; no replay, approval, Validator call, or finding mutation; points to `/api/v2/workflow-proposals` |
 
 | Route group | Paths and owner | Authorization/effect boundary | V2 ownership and evidence |
 | --- | --- | --- | --- |
 | V2 capability and lifecycle | `GET /api/v2/capabilities`, `/providers`, `/providers/portfolio-audit`; `POST /api/v2/workflows`; `POST /api/v2/workflows/<plan_id>/run`; `POST /api/v2/workflow-runs/<request_id>/cancel` | Core capability registry, workflow contracts, approvals and durable request queue. A run submission is persisted work, not a success result. | Shared Core path; see `test_server_workflow_v2.py`, `test_workflow_run_requests.py`, and `test_workflow.py`. |
 | Retired web tool and AI compatibility routes | `POST /api/run`, `POST /api/ai/run`, `POST /api/ai/runs/<run_id>/answer` | Each returns HTTP 410 without dispatch, approval, answer persistence, or resume; request-shape and relevant scope checks remain fail-closed before retirement responses. | No separate web execution authority remains on these routes. V2 proposal, approval, and durable submission are separate; see `test_server.py`, `test_server_ai.py`, and V2 workflow tests. |
 | Legacy Metasploit | `POST /api/msf/run`; `POST /api/msf/sessions/<session_id>/exec` | Execution gate is hard-disabled, independent of environment flags; no module/session command dispatch occurs. | Legacy route inventory only; no V2 task/attempt lifecycle. |
-| Metasploit pivot forwarding | `GET`, `POST`, and `DELETE /api/msf/sessions/<session_id>/portfwd` | All three routes create typed `session.msf.portfwd.*` plans; no Flask handler executes RPC or grants approval. | Network/pivot operations are owned by the V2 provider, durable task lifecycle and reconciliation. External qualification remains open. |
+| Metasploit pivot forwarding | `GET`, `POST`, and `DELETE /api/msf/sessions/<session_id>/portfwd` | GET inspects; POST creation is hard-disabled regardless of environment flags; DELETE remains a scoped cleanup operation. | Network/pivot operations remain outside V2 task ownership. See `test_server_portfwd.py` and scope-denial cases in `test_server.py`. |
 | Verification and human resolution | `POST /api/validate/<job_id>/<seq>`; `POST /api/retest/<job_id>/<seq>`; `POST /api/approvals/<job_id>/<seq>/resolve` | Validation/retest endpoints return HTTP 410 without replay or mutation. Human resolution now returns HTTP 409 for all jobs, before lookup or mutation. | V2 proposal/workflow paths remain scheduler-owned. Route evidence includes the CLI alias tests, the route no-replay tests, and `test_human_resolution_route_is_retired_for_all_findings`. |
 | V2 authoring scope preview | `POST /api/v2/scope/check` | Uses the selected capability's target policy for authoring feedback; passive DNS requires a hostname and DNS-query scope. This preview does not authorize or dispatch a task. | Core scheduler and the supervised DNS child recheck current scope before execution. |
 | Scope policy | `GET`, `POST /api/scope`; `POST /api/scope/check`; `POST /api/scope/override` | Scope POST persists rules and requires explicit confirmation to disable enforcement. Scope check evaluates a target. Override only writes a legacy audit-style record; it does not authorize dispatch. | Scope configuration feeds shared Core checks, but the legacy override record is not a V2 approval. See `test_web_scope.py`, `test_scope_failclosed.py`, and `test_server.py`. |
@@ -532,7 +475,7 @@ which state each family reads and what it cannot establish.
 
 | API family | Handlers/routes | Data owner and truth limit | Existing evidence |
 | --- | --- | --- | --- |
-| V2 capabilities and providers | `/api/v2/capabilities`, `/providers`, `/providers/portfolio-audit`, `/credential-sources/hydra` | Core registries and inventory; registered, bound, installed and executable are distinct from smoke/lab/end-to-end acceptance. Hydra source inventory exposes only opaque IDs and safe availability/size metadata. | `test_server_workflow_v2.py`, `test_providers.py` |
+| V2 capabilities and providers | `/api/v2/capabilities`, `/providers`, `/portfolio-audit` | Core registries and inventory; registered, bound, installed and executable are distinct from smoke/lab/end-to-end acceptance. | `test_server_workflow_v2.py`, `test_providers.py` |
 | V2 mission state | `/api/v2/missions`, `/missions/<id>/budget`, `/cost`, `/plans`, `/rate-limit`, `/runtime-budget` | Core mission, plan, budget, rate-limit and cumulative runtime records. Configuration/readiness is not execution. | `test_server_workflow_v2.py`, `test_workflow.py` |
 | V2 run and plan state | `/api/v2/workflow-runs/summary`, `/workflow-runs/<id>`, `/snapshot`, `/workflows/<id>` | Durable run request, queue and workflow store. Queued, active, terminal and successful remain distinct; snapshots are not atomic cross-table reads. | `test_workflow_run_requests.py`, `test_server_workflow_v2.py` |
 | V2 approval, attempts and proof | `/api/v2/workflows/<id>/approvals`, `/attempts`, `/audit`, `/event-inbox`, `/events`, `/evidence`, `/limits`, `/progress`, `/readiness`, `/reconciliation`, `/resources` | Core store and workflow integrity/readiness services; only persisted attempts/evidence count, unavailable cost/worker signals are not inferred. | `test_server_workflow_v2.py`, `test_workflow.py`, `test_engine_v2_e3_audit_semantic_integrity.py` |
@@ -585,9 +528,9 @@ registration alone.
 
 Top-level CLI modes from `src/whaxon/cli.py` are `setup`, `doctor`, `init`,
 `up`, `down`, `serve`, `web`, `tui`, `gui`, `msf`, `bounty`, `scope`,
-`install`, `suggest`, `burp-import`, `sarif-import`, `evidence`, `sensitive-vault-key`, `report`, `jobs`, `ai`,
+`install`, `suggest`, `burp-import`, `evidence`, `report`, `jobs`, `ai`,
 `cve`, `vulndb`, `lookup`, `validate`, `retest`, `coverage`, `recon`,
-`findings`, `run`, `workflow`, and `state`. `sarif-import` parses bounded offline SARIF 2.1.0 and stores its results as unverified legacy observations with the source artifact digest; it creates no V2 plan or sealed evidence. `workflow` and the default `recon`
+`findings`, `run`, `workflow`, and `state`. `workflow` and the default `recon`
 proposal path use Engine V2 capability and plan services. Of the assessment
 commands, `run` and `ai` default to reviewable V2 plans; `recon` defaults to a
 reviewable multi-provider plan containing ready fixed checks. Legacy recon
@@ -599,7 +542,7 @@ web/runner legacy gates. Environment/bootstrap commands and read/report
 commands do not become V2 assessment dispatch merely because they share the
 `whaxon` binary. `bounty run` is also not an execution path today: it validates
 the stored program policy and prints a gate result, then explicitly reports
-that dispatch is not wired. Bounty execution remains an active V2 integration requirement outside the current solo-path slice;
+that dispatch is not wired. Bounty execution is deferred outside the solo
 V1.0/V2 release surface.
 
 Installed terminal and desktop paths need a separate packaging check: `WhaxonApp`
@@ -676,13 +619,12 @@ runner and service callsite guards.
 
 ## Migration constraint
 
-Direct web, GUI and AI execution authority is retired for the migrated slices.
-`/api/run`, `/api/ai/run`, `/api/msf/run`, direct MSF session execution and the
-legacy job-cancel endpoint refuse with compatibility errors. New work must use
-typed provider-bound plans, explicit approval and durable workflow requests.
-Remaining catalog, recon and adapter parity gaps still require their own typed
-capability mappings and qualification; UI-10 and broader E6 acceptance remain
-open.
+Do not redirect `/api/run`, `/api/ai/run`, CLI tool/session execution, recon, or
+retest in bulk. The Run and AI Gate pages now hand off to persisted V2 plans;
+the legacy HTTP routes remain for older clients, CLI AI still uses separate
+legacy run records, and recon retains its dedicated service. Each migration
+needs an explicit capability mapping and parity before retiring the legacy
+caller. UI-10 and broader E6 acceptance remain open.
 
 ## AI-to-V2 proposal boundary
 
@@ -723,28 +665,21 @@ plans still require review, approval, and separate run submission.
 ## Cancellation ownership boundary — 2026-11-11
 
 `GET /api/jobs/active` now marks each row with its durable Engine V2 ownership.
-All execution cancellation uses
-`POST /api/v2/workflow-runs/<request_id>/cancel`; the legacy job-cancel route is
-retired with HTTP 410, so a client cannot bypass the workflow plan's persisted
-stop barrier. Durable cancellation records a request to stop; it does not prove
-that an already-dispatched external effect stopped.
+V2 UI emergency-halt controls must cancel legacy rows through
+`POST /api/jobs/<job_id>/cancel` and V2 runs through
+`POST /api/v2/workflow-runs/<request_id>/cancel`. The legacy job-cancel route
+rejects a marked V2 execution job with HTTP 409, so a client cannot bypass the
+workflow plan's persisted stop barrier. Durable cancellation records a request
+to stop; it does not prove that an already-dispatched external effect stopped.
 The V2 request and its task outcomes may require reconciliation. This boundary
 covers cancellation ownership; it does not migrate the remaining legacy
 execution routes listed above.
 
 ## Recon capability parity ledger — 2026-11-12
 
-The legacy passive-recon dispatcher is now permanently retired. `ReconRunner`
-is proposal/queue-only: `propose_v2()` persists a reviewable plan and
-`queue_v2()` creates the durable workflow request; neither executes registered
-checks. The old `run()` method raises `LegacyExecutionRetired`, and Core no
-longer registers the legacy check table. Passive recon execution therefore
-belongs exclusively to typed V2 providers and the supervised workflow worker.
-The Nmap-to-Nikto auto-chain is likewise permanently retired; its former queue
-helper raises `LegacyExecutionRetired` and cannot create a pending legacy job.
-
-The historical `ReconRunner` implementation ran named protocol checks directly
-and published legacy `JobStarted`/`JobFindings` events. The default CLI proposes a reviewable V2
+The legacy `ReconRunner` implementation runs named protocol checks directly
+and publishes legacy `JobStarted`/`JobFindings` events, but the exposed CLI
+`--legacy` route is retired before invoking it. The default CLI proposes a reviewable V2
 plan from ready fixed providers. `--engine v2 --plan-id` validates fixed task
 bindings and submits a durable request; only the supervised worker dispatches
 an approved plan. V2 providers are migrated individually; wrapping
@@ -754,21 +689,22 @@ legacy event writes outside scheduler attempt ownership.
 | Legacy check | Current behavior / output contract | V2 capability overlap | Parity |
 | --- | --- | --- | --- |
 | `dns` | Queries A, AAAA, MX, NS, TXT and SOA through dnspython; emits `dns_record` findings and per-query errors. | `dns.records.query` (`dig`) and `dns.records.enumerate` (`dnsrecon`) are admitted fixed-argv catalog providers. Dedicated `dns.recon.passive` provider implemented with fixed inputs and a supervised child process. | Catalog tools remain partial. The dedicated provider preserves the query/finding contract in source, but is not yet test-qualified or wired into the legacy CLI; no recon parity is claimed. |
-| `ssl` | Connects to port 443, checks certificate validity, SANs and expiry; emits certificate/error findings. | `tls.certificate.inspect` (`whaxon.recon.tls_cert`) uses a supervised child, scope-pinned numeric socket addresses, fixed port 443, and certificate verification before any bounded invalid-certificate detail retry. Focused provider tests cover scope denial, socket pinning, findings, output bounds, and registration. | The V2 provider covers bounded certificate inspection and is runtime-tested at the provider boundary; exact legacy finding/output parity and full recon release qualification remain open. |
-| `headers` | Fetches the target (HTTPS first, HTTP fallback) and reports configured security headers missing from the response. | Aggregated plans bind `headers` to `web.recon.passive`, which emits the same bounded missing-header observations alongside technology, cookie, and WAF observations from one root GET. The separately registered `web.recon.headers` provider remains fixed to header observations only. | Bounded HTTPS header observations are implemented and covered by focused tests; HTTP fallback and complete legacy parity/release qualification remain open. |
+| `ssl` | Connects to a normalized hostname/IP or HTTPS URL, checks certificate validity, SANs and expiry; emits certificate/error findings. | `tls.certificate.inspect` (`whaxon.recon.tls_cert`) uses a supervised child, scope-pinned numeric socket addresses, a bounded TLS port (443 by default), and certificate verification before any bounded invalid-certificate detail retry. Focused provider tests cover URL normalization, scope denial, socket pinning, findings, output bounds, and registration. | The V2 provider covers bounded certificate inspection; independent lab and release qualification remain separate gates. |
+| `headers` | Fetches the target (HTTPS first, HTTP fallback on transport failure) and reports configured security headers missing from the response. | Aggregated plans bind `headers` to `web.recon.passive`, which emits the same bounded missing-header observations alongside technology, cookie, and WAF observations from one root GET. The separately registered `web.recon.headers` provider remains fixed to header observations only. | Bounded HTTPS-first/HTTP-fallback observations are covered by focused tests; independent lab and release qualification remain separate gates. |
 | `tech` | Detects server/framework markers from HTTP headers and emits technology/port findings. | Fixed `web.recon.passive` HTTPS profile emits `tech_detected` and `open_port` observations in one root GET. | Implemented as a bundled check alias; findings are tied to the same fixed HTTPS task and request. |
-| `robots` | Fetches at most 64 KiB from `robots.txt` and `sitemap.xml` without following redirects; emits disallowed paths, sitemap references and up to 100 sitemap URLs. | Dedicated `web.recon.robots` V2 provider makes only two fixed HTTPS GETs, checks pinned scope inside a supervised child, bounds parsing/output, and persists attempt-linked evidence. | Bounded provider is implemented and covered by source/tests; full legacy parity/release qualification remains open. |
-| `security_txt` | Fetches `/.well-known/security.txt`, parses recognized RFC 9116 fields, and emits field observations or an informational missing/no-recognized-fields finding; it does not validate `Expires`. | Dedicated `web.recon.security_txt` V2 provider makes one fixed HTTPS GET, checks pinned scope inside a supervised child, bounds headers/body/output, and persists attempt-linked evidence. | Bounded provider is implemented and covered by focused tests; full legacy parity/release qualification remains open. |
+| `robots` | Fetches at most 64 KiB from `robots.txt` and `sitemap.xml` with HTTPS-first HTTP fallback on transport failure, without following redirects; emits disallowed paths, sitemap references and up to 100 sitemap URLs. | Dedicated `web.recon.robots` V2 provider makes only two fixed GETs, checks pinned scope inside a supervised child, bounds parsing/output, and persists attempt-linked evidence. | Bounded provider is implemented and covered by source/tests; independent lab and release qualification remain separate gates. |
+| `security_txt` | Fetches `/.well-known/security.txt` with HTTPS-first HTTP fallback on transport failure, parses recognized RFC 9116 fields, and emits field observations or an informational missing/no-recognized-fields finding; it does not validate `Expires`. | Dedicated `web.recon.security_txt` V2 provider makes one fixed endpoint GET, checks pinned scope inside a supervised child, bounds headers/body/output, and persists attempt-linked evidence. | Bounded provider is implemented and covered by focused tests; independent lab and release qualification remain separate gates. |
 | `cookies` | Fetches the target and audits `Set-Cookie` flags (`Secure`, `HttpOnly`, `SameSite`). | Fixed `web.recon.passive` HTTPS profile emits `cookie_insecure` observations from its root GET. | Implemented as a bundled check alias; no separate cookie-only request or contract. |
-| `redirects` | Manually follows at most 10 hops, records HTTPS-to-HTTP and cross-origin hops, and stops before contacting a new cross-origin destination. | Dedicated `web.recon.redirect_observe` provider makes exactly one scope-pinned HTTPS GET to `/`, records status and a credential/query/fragment-redacted Location display, classifies HTTP(S) downgrade/cross-origin, and never follows Location. Other schemes are displayed as unsupported destinations, not classified as web origins. Hostname scope resolution may also produce a DNS query and resolver log. | Bounded first-hop observation only; not redirect-chain parity. |
+| `redirects` | Manually follows at most 10 same-origin HTTP(S) hops, records HTTPS-to-HTTP and cross-origin hops, and stops before contacting a new cross-origin destination. | Dedicated `web.recon.redirect_observe` provider makes bounded scope-pinned GETs, records status and credential/query/fragment-redacted Location displays, follows same-origin paths only, and stops before any cross-origin destination. Other schemes are displayed as unsupported destinations, not classified as web origins. | Bounded same-origin chain observation is implemented; independent lab and release qualification remain separate gates. |
 | `waf` | Fingerprints known WAF/CDN signatures from response headers and cookies. | Fixed `web.recon.passive` HTTPS profile emits `waf_detected` observations from its root GET. | Implemented as a bundled check alias; fingerprint coverage remains limited to the provider's fixed signature set. |
 | `dns_full` | Checks CAA, DMARC and SPF posture and emits dedicated policy findings. | Dedicated `dns.recon.full` V2 provider makes only fixed CAA(host), TXT(_dmarc.host), and TXT(host) queries with DNS-query scope checks and bounded child execution. | Bounded provider is implemented and covered by focused tests; complete legacy parity/release qualification remains open. |
 
 The legacy HTTP helpers use short per-request socket timeouts, and the DNS
-resolver has a timeout setting. Those helpers are no longer reachable through
-`ReconRunner`; V2 providers select fixed inputs, recheck scope in supervised
-workers, and record results in attempt-linked evidence. Their broader release
-qualification remains open; absent checks still require separate migrations. The two DNS catalog capabilities are partial overlap, not recon parity. The first
+resolver has a timeout setting. However, `ReconRunner` waits for its
+`ThreadPoolExecutor` context to close; a scheduler timeout cannot guarantee
+that a stuck Python thread has stopped. A V2 implementation therefore needs
+hard-bounded execution ownership (for example, a supervised worker process)
+before it can claim durable cancellation. The implemented TLS, headers, robots, security.txt, and dns_full providers select fixed inputs, recheck scope in supervised workers, and record results in attempt-linked evidence. Their broader release qualification remains open; absent checks still require separate migrations. The two DNS catalog capabilities are partial overlap, not recon parity. The first
 `dns.recon.passive` implementation requires an explicit hostname scope rule
 when IP/CIDR rules are configured; Core preflight avoids uncancellable DNS
 resolution, then the provider repeats the full scope decision in its supervised

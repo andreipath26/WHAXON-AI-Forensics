@@ -1,8 +1,4 @@
-# Engine V2 P0 — Historical capability, caller, and deployment inventory
-
-> **Historical record:** This inventory is a 2026-11-28 snapshot. It is not the
-> current operating status. Use `docs/BASELINE_INVENTORY_CURRENT.md` and the
-> current roadmap ledger for the 2026-12-22 source baseline.
+# Engine V2 P0 — Current capability, caller, and deployment inventory
 
 **Review date:** 2026-11-28  
 **Repository:** `andreipath26/WHAXON-AI-Forensics`  
@@ -10,7 +6,7 @@
 **P0 refresh branch base:** `08ef67f83c695cc8acbe94c8bb8b208e1c7ec8ae` (documentation-only readiness-audit merge)  
 **Latest code commit reviewed:** `2de40a7d6ca7a9ef6c842635295e0393713c8f47`  
 **Evidence cutoff:** 2026-11-28 16:20 UTC. Latest code commit reviewed in this pass: `2de40a7d6ca7a9ef6c842635295e0393713c8f47`; the documentation-only readiness-audit merge `08ef67f83c695cc8acbe94c8bb8b208e1c7ec8ae` was the branch base observed for this refresh. Since the prior inventory cutoff at `9b4b2417fa37557e7d726905dec39d93716234d8`, merged PRs #286–#288 changed approval-record validation, optional-install diagnostics, and Gobuster output normalization/loopback evidence. Review of those deltas found no new top-level CLI mode, API binding, UI control, worker, transport, deployment mode, catalog ID, or V2 provider admission, so the census counts below remain the same. The Gobuster provider now normalizes real relative directory output; PR #288's bounded loopback assertion is not full provider qualification. The exact 21/21 main CI run #46157672540 and README freeze #46157672587 are for the prior candidate `9b4b2417fa37557e7d726905dec39d93716234d8`; the combined-status lookup returned no checks for `2de40a7d6ca7a9ef6c842635295e0393713c8f47`, so exact-current-head CI is not established by this inventory refresh. No runtime, target, deployment-host, or operator sign-off was performed.  
-**Disposition at that historical cutoff:** P0 static inventory was complete at its stated census cutoff, while runtime readiness, target authorization, and release sign-off remained open. This is not a current operating decision or release decision.
+**Disposition:** P0 static inventory is complete at its stated census cutoff, while runtime readiness, target authorization, and release sign-off remain open. This is not approval to execute against a target or a release decision. Repository status remains **HOLD**.
 
 ## P0-01–P0-06 requirement reconciliation
 
@@ -83,12 +79,12 @@ The adapter registry also discovers built-in parsers and Python entry points; pa
 | Capability family | Current bounded V2 implementation | Known limit / readiness boundary |
 |---|---|---|
 | DNS passive/full posture | `dns.recon.passive`, `dns.recon.full`; separately `dig`/`dnsrecon` catalog operations | DNS query scope applies; catalog overlap is partial, not legacy `ReconRunner` parity. |
-| TLS certificate | `tls.certificate.inspect` via `core/tls_cert_v2.py` | Fixed port 443, pinned scope addresses and supervised child; legacy output parity and end-to-end qualification remain open. |
-| HTTP passive profile | `web.recon.passive`, with bundled header, technology, cookie and WAF observations from one fixed HTTPS request | Fixed signature set; no independent request per bundled check; no HTTP fallback; legacy parity remains open. |
-| Header-only | `web.recon.headers` | Bounded HTTPS header observations; no full legacy HTTP fallback. |
-| Robots / sitemap | `web.recon.robots` | Fixed HTTPS GETs, bounded body and output, no redirect following; legacy parity remains open. |
-| Security.txt | `web.recon.security_txt` | Fixed HTTPS GET and bounded parser; not a general web fetcher. |
-| Redirect observation | `web.recon.redirect_observe` | One root GET, records sanitized first Location and never follows it; not multi-hop redirect parity. |
+| TLS certificate | `tls.certificate.inspect` via `core/tls_cert_v2.py` | Normalized hostname/IP or HTTPS URL, bounded TLS port (443 by default), pinned scope addresses and supervised child. |
+| HTTP passive profile | `web.recon.passive`, with bundled header, technology, cookie and WAF observations | One bounded HTTPS root request with HTTP port-80 fallback only after transport failure; no independent request per bundled check. |
+| Header-only | `web.recon.headers` | Bounded HTTPS-first header observations with scope-pinned HTTP fallback. |
+| Robots / sitemap | `web.recon.robots` | Fixed robots/sitemap GETs with bounded bodies, HTTPS-first HTTP fallback, and no external-reference following. |
+| Security.txt | `web.recon.security_txt` | Fixed endpoint with bounded parser and HTTPS-first HTTP fallback; response URLs are evidence only. |
+| Redirect observation | `web.recon.redirect_observe` | Bounded same-origin HTTP(S) redirect chain; cross-origin destinations are recorded and denied before contact. |
 
 Recon CLI default mode creates a reviewable plan from ready fixed providers and reports omitted checks; it does not approve or execute. An explicit V2 plan submission still needs approval and the supervised workflow worker. Legacy recon requires explicit `--legacy` plus its legacy feature flag; it remains outside V2 lifecycle/evidence guarantees. Tests: `test_recon_v2_cli.py`, `test_engine_v2_recon_plan_proposal.py`, `test_dns_full_v2.py`, `test_tls_cert_v2.py`, `test_headers_v2.py`, `test_http_recon_v2.py`, `test_robots_recon_v2.py`, `test_security_txt_recon_v2.py`, `test_redirect_recon_v2.py`.
 

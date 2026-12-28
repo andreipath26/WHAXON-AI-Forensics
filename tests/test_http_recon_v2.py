@@ -223,6 +223,60 @@ def test_https_worker_does_not_follow_redirect_or_try_http(monkeypatch):
     assert "status 302" in errors[0]["raw_line"]
 
 
+def test_http_worker_falls_back_to_http_only_after_https_transport_failure(monkeypatch):
+    calls = []
+
+    class _Scope:
+        def __init__(self, _path):
+            pass
+
+        def resolve_for_execution(self, _target, *, port):
+            return SimpleNamespace(allowed=True, reason="", addresses=(object(),))
+
+    class _Https:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def request(self, method, path, *, headers):
+            calls.append(("https", method, path))
+            raise OSError("TLS endpoint unavailable")
+
+        def close(self):
+            pass
+
+    class _Http:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def request(self, method, path, *, headers):
+            calls.append(("http", method, path))
+
+        def getresponse(self):
+            return SimpleNamespace(
+                status=200,
+                getheaders=lambda: [("Server", "nginx/1.2")],
+                read=lambda _size: b"",
+                close=lambda: None,
+            )
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr("whaxon.core.http_recon_v2.ScopeManager", _Scope)
+    monkeypatch.setattr("whaxon.core.http_recon_v2._PinnedHTTPSConnection", _Https)
+    monkeypatch.setattr("whaxon.core.http_recon_v2._PinnedHTTPConnection", _Http)
+    receiver, sender = multiprocessing.Pipe(duplex=False)
+    try:
+        _https_worker(sender, "api.acme.test", "/unused/scope.json")
+        payload = json.loads(receiver.recv_bytes())
+    finally:
+        receiver.close()
+        sender.close()
+    assert payload["status"] == "complete"
+    assert calls == [("https", "GET", "/"), ("http", "GET", "/")]
+    assert any(item["data"].get("url") == "http://api.acme.test/" for item in payload["findings"])
+
+
 def test_https_header_parser_enforces_count_and_aggregate_caps():
     with pytest.raises(ValueError, match="header count"):
         _checked_headers([("X-Test", "v")] * 101)
