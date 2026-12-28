@@ -39,18 +39,12 @@ def test_impacket_catalog_capabilities_have_matching_core_bindings(tmp_path) -> 
         manifest.capability_id
         for provider in core._provider_candidates
         for manifest in provider.bindings()
-        if getattr(provider, "PROVIDER_ID", None) in {
-            "whaxon.session.smb",
-            "whaxon.session.command",
-        }
+        if getattr(provider, "PROVIDER_ID", None) == "whaxon.session.smb"
     }
     assert declared <= bound
     assert {
-        "tool.impacket",
-        "session.smb.secretsdump",
-        "session.smb.shares",
-        "session.smb.list",
-        "session.wmi.command",
+        "tool.impacket", "session.smb.secretsdump", "session.smb.shares",
+        "session.smb.list", "session.wmi.command",
     } <= bound
 
 

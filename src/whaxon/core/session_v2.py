@@ -150,12 +150,11 @@ class MsfSessionCapabilityProvider:
         },
     }
 
-    def __init__(self, *, store, registry: CapabilityRegistry, scope, msf, runner) -> None:
+    def __init__(self, *, store, registry: CapabilityRegistry, scope, msf) -> None:
         self.store = store
         self.registry = registry
         self.scope = scope
         self.msf = msf
-        self.runner = runner
         self._manifests: dict[str, CapabilityManifest] = {}
         input_schema = {
             "type": "object",
@@ -315,13 +314,10 @@ class MsfSessionCapabilityProvider:
         timeout_s = min(float(task.timeout_s), expected.timeout_s)
 
         try:
-            self.runner.bind_msf_client(self.msf)
             output = await _session_call_with_reconnect(
                 self.store, session_id,
-                lambda: self.runner.execute_session_transport(
-                    session_id=session_id, command=spec["command"],
-                    timeout_s=timeout_s, task_context=task,
-                    transport="msf_session", job_id=job_id,
+                lambda: asyncio.to_thread(
+                    self.msf.session_exec, session_id, spec["command"], timeout=timeout_s,
                 ),
             )
             text = str(output or "")
@@ -738,9 +734,8 @@ class SmbSessionCapabilityProvider:
             if task.capability_id in self.SECRETS_CAPABILITIES:
                 result = await _session_call_with_reconnect(
                     self.store, session_id,
-                    lambda: self.runner.execute_session_transport(
-                        session_id=session_id, command=command, timeout_s=timeout_s,
-                        task_context=task, transport="smb", job_id=job_id,
+                    lambda: self.runner._run_secretsdump_session(
+                        session_id, command, timeout_s,
                     ),
                 )
                 text = str(result or "")
@@ -844,10 +839,7 @@ class SmbSessionCapabilityProvider:
             else:
                 result = await _session_call_with_reconnect(
                     self.store, session_id,
-                    lambda: self.runner.execute_session_transport(
-                        session_id=session_id, command=command, timeout_s=timeout_s,
-                        task_context=task, transport="smb", job_id=job_id,
-                    ),
+                    lambda: self.runner._run_smb_session(session_id, command, timeout_s),
                 )
                 text = str(result or "")
                 exit_code = int(getattr(result, "exit_code", 0))
@@ -950,12 +942,32 @@ class CommandSessionCapabilityProvider:
 
     SSH = "session.ssh.command"
     WMI = "session.wmi.command"
+    SSH_IDENTITY = "session.ssh.identity"
+    SSH_SYSTEM_INFO = "session.ssh.system_info"
+    SSH_HOSTNAME = "session.ssh.hostname"
+    WMI_IDENTITY = "session.wmi.identity"
+    WMI_SYSTEM_INFO = "session.wmi.system_info"
+    WMI_HOSTNAME = "session.wmi.hostname"
     PROVIDER_ID = "whaxon.session.command"
-    PROVIDER_VERSION = "v2-command-session.1"
+    PROVIDER_VERSION = "v2-command-session.2"
+    # The command capability is retained for compatibility with the existing
+    # reviewed transport.  The fixed operations below are the preferred typed
+    # parity surface: callers select an operation, never a command string.
     _TOOLS = {
-        SSH: ("ssh_cmd", "ssh", "ssh"),
-        WMI: ("wmi_exec", "wmi", "impacket-wmiexec"),
+        SSH: ("ssh_cmd", "ssh", "ssh", None),
+        WMI: ("wmi_exec", "wmi", "impacket-wmiexec", None),
+        SSH_IDENTITY: ("ssh_cmd", "ssh", "ssh", "id"),
+        SSH_SYSTEM_INFO: ("ssh_cmd", "ssh", "ssh", "uname -a"),
+        SSH_HOSTNAME: ("ssh_cmd", "ssh", "ssh", "hostname"),
+        WMI_IDENTITY: ("wmi_exec", "wmi", "impacket-wmiexec", "whoami"),
+        WMI_SYSTEM_INFO: ("wmi_exec", "wmi", "impacket-wmiexec", "systeminfo"),
+        WMI_HOSTNAME: ("wmi_exec", "wmi", "impacket-wmiexec", "hostname"),
     }
+
+    FIXED_OPERATIONS = frozenset(
+        capability_id for capability_id, spec in _TOOLS.items()
+        if spec[3] is not None
+    )
 
     def __init__(self, *, store, registry: CapabilityRegistry, scope, runner, suppress_legacy_followup=None) -> None:
         self.store = store
@@ -964,14 +976,18 @@ class CommandSessionCapabilityProvider:
         self.runner = runner
         self._suppress_legacy_followup = suppress_legacy_followup
         self._manifests = {}
-        for capability_id, (_tool, transport, _binary) in self._TOOLS.items():
+        for capability_id, (_tool, transport, _binary, fixed_command) in self._TOOLS.items():
             properties = {
                 "username": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
-                "command": {"type": "string", "minLength": 1, "maxLength": 8192},
                 "port": {"type": "integer", "minimum": 1, "maximum": 65535},
             }
-            required = ["username", "command"]
-            if capability_id == self.WMI:
+            required = ["username"]
+            if fixed_command is None:
+                properties["command"] = {
+                    "type": "string", "minLength": 1, "maxLength": 8192,
+                }
+                required.append("command")
+            if transport == "wmi":
                 # The exact Windows DCOM dynamic RPC window is part of the
                 # approved task digest. It must match the target's configured
                 # RPC range; no implicit/all-port allowance is created.
@@ -992,12 +1008,13 @@ class CommandSessionCapabilityProvider:
                 provider_version=self.PROVIDER_VERSION,
                 transports=(transport,),
                 target_types=("hostname", "ip"),
-                permissions=("session.command",),
+                permissions=("session.command",) if fixed_command is None else ("session.inspect",),
                 side_effects=(
-                    "network_traffic", "remote_command_execution",
-                    "target_system_state", "target_service_logs",
+                    ("network_traffic", "remote_command_execution", "target_system_state", "target_service_logs")
+                    if fixed_command is None else
+                    ("network_traffic", "remote_session_query", "target_service_logs")
                 ),
-                impact="critical",
+                impact="critical" if fixed_command is None else "moderate",
                 readiness="registered",
                 timeout_s=300.0,
                 input_schema=input_schema,
@@ -1010,10 +1027,18 @@ class CommandSessionCapabilityProvider:
                     ],
                 },
                 limitations=(
-                    "Executes the exact command bound into the approved workflow plan.",
+                    (
+                        f"Executes only the fixed, read-only operation {fixed_command!r}."
+                        if fixed_command is not None else
+                        "Executes the exact command bound into the approved workflow plan."
+                    ),
                     "Requires current scope, exact task approval, and operator-managed credentials.",
                     "SSH uses the operator's configured OpenSSH credentials; WMI reads WHAXON_WMI_PASS or WHAXON_SMB_PASS from the process environment.",
-                    "Commands can change remote system state; output and command provenance are retained as evidence.",
+                    (
+                        "Commands can change remote system state; output and command provenance are retained as evidence."
+                        if fixed_command is None else
+                        "The fixed operation is observational and does not accept caller-supplied command text."
+                    ),
                 ),
             )
             registry.register(manifest)
@@ -1033,7 +1058,8 @@ class CommandSessionCapabilityProvider:
         if not isinstance(task.inputs, dict):
             raise ValueError("session command inputs must be an object")
         username = task.inputs.get("username")
-        command = task.inputs.get("command")
+        fixed_command = self._TOOLS[task.capability_id][3]
+        command = task.inputs.get("command") if fixed_command is None else fixed_command
         port = task.inputs.get("port")
         rpc_port_min = task.inputs.get("rpc_port_min")
         rpc_port_max = task.inputs.get("rpc_port_max")
@@ -1043,16 +1069,20 @@ class CommandSessionCapabilityProvider:
             raise ValueError("session command must be non-empty text of at most 8192 characters")
         if port is not None and (type(port) is not int or not 1 <= port <= 65535):
             raise ValueError("session command port must be an integer from 1 to 65535")
-        if task.capability_id == self.WMI:
+        if self._TOOLS[task.capability_id][1] == "wmi":
             if (type(rpc_port_min) is not int or type(rpc_port_max) is not int
                     or not 1 <= rpc_port_min <= rpc_port_max <= 65535
                     or rpc_port_max - rpc_port_min + 1 > 16384):
                 raise ValueError("WMI requires an explicit RPC port range of at most 16384 ports")
-            allowed_inputs = {"username", "command", "port", "rpc_port_min", "rpc_port_max"}
+            allowed_inputs = {"username", "port", "rpc_port_min", "rpc_port_max"}
+            if fixed_command is None:
+                allowed_inputs.add("command")
         else:
             if rpc_port_min is not None or rpc_port_max is not None:
                 raise ValueError("RPC port ranges are only valid for WMI")
-            allowed_inputs = {"username", "command", "port"}
+            allowed_inputs = {"username", "port"}
+            if fixed_command is None:
+                allowed_inputs.add("command")
         if set(task.inputs) - allowed_inputs:
             raise ValueError("unexpected session command input")
         if task.impact != expected.impact or set(task.permissions) != set(expected.permissions):
@@ -1077,7 +1107,7 @@ class CommandSessionCapabilityProvider:
                 allowed_side_effects=expected.side_effects,
             ),
         )
-        _tool_id, _transport, binary = self._TOOLS[task.capability_id]
+        _tool_id, _transport, binary, _fixed_command = self._TOOLS[task.capability_id]
         if require_installed and shutil.which(binary) is None:
             raise RuntimeError(f"required tool is not installed: {binary}")
         return resolution
@@ -1100,7 +1130,7 @@ class CommandSessionCapabilityProvider:
             }, transport=transport,
         )
         tool_id = self._TOOLS[task.capability_id][0]
-        command = task.inputs["command"]
+        command = self._TOOLS[task.capability_id][3] or task.inputs["command"]
         job_id = provider_execution_job_id(task)
         if self.store.get(job_id) is not None:
             raise RuntimeError("session command evidence job id collision")
@@ -1271,6 +1301,69 @@ def propose_session_command_workflow_plan(
         "status": "proposed", "plan_id": plan_id, "plan": plan.to_dict(),
         "digest": plan.digest, "capability_id": capability_id,
         "provider_id": manifest.provider_id, "provider_version": manifest.provider_version,
+        "manifest_fingerprint": manifest.fingerprint,
+        "registry_digest": resolution.registry_digest,
+        "execution_submitted": False, "approval_granted": False,
+    }
+
+
+def propose_fixed_session_workflow_plan(
+    core, *, mission_id: str, plan_id: str, target: str, operation: str,
+    username: str, port: int | None = None,
+    rpc_port_min: int | None = None, rpc_port_max: int | None = None,
+) -> dict[str, Any]:
+    """Prepare a proposal for a fixed read-only SSH/WMI operation.
+
+    This facade intentionally has no command parameter.  It maps a reviewed
+    operation identity to its provider manifest and then uses the same saved
+    plan, approval, queue, and scheduler path as every other V2 capability.
+    """
+    if operation not in CommandSessionCapabilityProvider.FIXED_OPERATIONS:
+        return {"status": "blocked", "reason": "unsupported fixed session operation"}
+    spec = CommandSessionCapabilityProvider._TOOLS[operation]
+    transport = spec[1]
+    if not isinstance(username, str) or not _COMMAND_USERNAME_RE.fullmatch(username):
+        return {"status": "blocked", "reason": "username is invalid"}
+    inputs: dict[str, Any] = {"username": username}
+    if port is not None:
+        inputs["port"] = port
+    if transport == "wmi":
+        inputs.update({"rpc_port_min": rpc_port_min, "rpc_port_max": rpc_port_max})
+    elif rpc_port_min is not None or rpc_port_max is not None:
+        return {"status": "blocked", "reason": "RPC port ranges are only valid for WMI"}
+    try:
+        manifest = core.providers.manifest_for(operation)
+        task = WorkflowTask(
+            id="task-1", capability_id=operation, target=_canonical_host(target),
+            inputs=inputs, permissions=manifest.permissions, impact=manifest.impact,
+            timeout_s=manifest.timeout_s,
+            idempotency_key=uuid.uuid5(
+                uuid.NAMESPACE_URL, f"whaxon:fixed-session:{mission_id}:{plan_id}",
+            ).hex,
+        )
+        if core.store.get_mission(mission_id) is None:
+            return {"status": "blocked", "reason": f"unknown mission: {mission_id}"}
+        core.scope.load()
+        decision = core.scope.check_for_execution(task.target)
+        if not decision.allowed:
+            return {"status": "blocked", "reason": "target is outside current scope"}
+        resolution = core.providers.resolve_task(task, require_installed=True)
+    except (LookupError, TypeError, ValueError, RuntimeError) as exc:
+        return {"status": "blocked", "reason": f"fixed session provider is not ready: {exc}"}
+    plan = WorkflowPlan(
+        mission_id=mission_id,
+        metadata={"provider_bindings": {"task-1": {
+            "provider_id": manifest.provider_id,
+            "provider_version": manifest.provider_version,
+            "manifest_fingerprint": manifest.fingerprint,
+        }}},
+        tasks=(task,),
+    )
+    return {
+        "status": "proposed", "plan_id": plan_id, "plan": plan.to_dict(),
+        "digest": plan.digest, "capability_id": operation,
+        "provider_id": manifest.provider_id,
+        "provider_version": manifest.provider_version,
         "manifest_fingerprint": manifest.fingerprint,
         "registry_digest": resolution.registry_digest,
         "execution_submitted": False, "approval_granted": False,
