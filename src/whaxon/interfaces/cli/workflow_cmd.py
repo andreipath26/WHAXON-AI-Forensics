@@ -264,6 +264,21 @@ def _parser() -> argparse.ArgumentParser:
     msf_readonly_propose.add_argument("--save", action="store_true",
                                       help="persist only; approval and execution remain separate")
 
+    smb_readonly_propose = plan_commands.add_parser(
+        "propose-smb-readonly", help="prepare one bounded read-only SMB parity plan",
+    )
+    smb_readonly_propose.add_argument("--mission-id", required=True)
+    smb_readonly_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    smb_readonly_propose.add_argument("--capability-id", required=True, choices=(
+        "session.smb.shares", "session.smb.list",
+    ))
+    smb_readonly_propose.add_argument("--target", required=True)
+    smb_readonly_inputs = smb_readonly_propose.add_mutually_exclusive_group()
+    smb_readonly_inputs.add_argument("--inputs-json", default="{}")
+    smb_readonly_inputs.add_argument("--inputs-file", type=Path)
+    smb_readonly_propose.add_argument("--save", action="store_true",
+                                      help="persist only; approval and execution remain separate")
+
     fixed_session_propose = plan_commands.add_parser(
         "propose-session-operation",
         help="prepare one fixed, read-only SSH or WMI session operation",
@@ -824,6 +839,26 @@ def main(args: list[str] | None = None) -> int:
             if not isinstance(inputs, dict):
                 raise ValueError("provider inputs must be a JSON object")
             proposal = propose_msf_readonly_plan(
+                core, mission_id=options.mission_id, plan_id=options.id,
+                target=options.target, capability_id=options.capability_id,
+                inputs=inputs,
+            )
+            created = False
+            if options.save and proposal.get("status") == "proposed":
+                created = core.save_workflow_plan(
+                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
+                )
+            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
+            return 0 if proposal.get("status") == "proposed" else 1
+
+        if options.command == "plan" and options.plan_command == "propose-smb-readonly":
+            from whaxon.core.workflow_proposals import propose_smb_readonly_plan
+            input_path = getattr(options, "inputs_file", None)
+            raw_inputs = input_path.read_text(encoding="utf-8") if input_path else options.inputs_json
+            inputs = json.loads(raw_inputs)
+            if not isinstance(inputs, dict):
+                raise ValueError("provider inputs must be a JSON object")
+            proposal = propose_smb_readonly_plan(
                 core, mission_id=options.mission_id, plan_id=options.id,
                 target=options.target, capability_id=options.capability_id,
                 inputs=inputs,
