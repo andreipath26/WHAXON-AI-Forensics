@@ -704,6 +704,21 @@ def propose_smb_session_plan(core, *, mission_id: str, plan_id: str,
     )
 
 
+def propose_smb_readonly_plan(core, *, mission_id: str, plan_id: str,
+                              capability_id: str, target: str,
+                              inputs: dict | None = None) -> dict:
+    """Prepare only bounded read-only SMB adapter parity operations."""
+    from .session_v2 import SmbSessionCapabilityProvider
+
+    readonly = {SmbSessionCapabilityProvider.SHARES, SmbSessionCapabilityProvider.LIST}
+    if capability_id not in readonly:
+        return {"status": "blocked", "reason": "unsupported read-only SMB capability"}
+    return propose_capability_workflow_plan(
+        core, mission_id=mission_id, plan_id=plan_id,
+        capability_id=capability_id, target=target, inputs=inputs or {},
+    )
+
+
 def propose_finding_verification_plan(
     core,
     *,
