@@ -414,6 +414,25 @@ def _resolve_addresses(scope: ScopeManager, target: str, port: int):
     return resolution.addresses
 
 
+def _rebind_pinned_addresses(
+    addresses: tuple[PinnedSocketAddress, ...], port: int,
+) -> tuple[PinnedSocketAddress, ...]:
+    """Reuse vetted numeric hosts while changing only the fixed service port."""
+    rebound: list[PinnedSocketAddress] = []
+    for address in addresses:
+        sockaddr = address.sockaddr
+        if address.family == socket.AF_INET:
+            sockaddr = (sockaddr[0], port)
+        elif address.family == socket.AF_INET6:
+            sockaddr = (sockaddr[0], port, *sockaddr[2:])
+        else:
+            raise ValueError("unsupported pinned address family")
+        rebound.append(PinnedSocketAddress(
+            address.family, address.socktype, address.proto, sockaddr,
+        ))
+    return tuple(rebound)
+
+
 def _request_pinned(
     scope: ScopeManager, target: str, path: str, scheme: str, *,
     timeout: float = CONNECT_TIMEOUT_S, body_limit: int = 0,
@@ -469,12 +488,19 @@ def _https_worker(conn: Connection, target: str, scope_path: str) -> None:
             return
         scope = ScopeManager(Path(scope_path))
         host = target.strip("[]").rstrip(".")
+        resolution = scope.resolve_for_execution(target, port=443)
+        if not resolution.allowed or not resolution.addresses:
+            _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(resolution.reason or "scope denied")})
+            return
         scheme = "https"
         try:
-            status, headers, _ = _request_pinned(scope, target, "/", "https")
+            status, headers, _ = _request_pinned(scope, target, "/", "https", pinned_addresses=resolution.addresses)
+        except PermissionError as exc:
+            _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
+            return
         except (OSError, ssl.SSLError, TimeoutError):
             try:
-                status, headers, _ = _request_pinned(scope, target, "/", "http")
+                status, headers, _ = _request_pinned(scope, target, "/", "http", pinned_addresses=_rebind_pinned_addresses(resolution.addresses, 80))
                 scheme = "http"
             except PermissionError as exc:
                 _send_child_result(conn, {"status": "scope_denied", "reason": str(exc)})
@@ -482,9 +508,6 @@ def _https_worker(conn: Connection, target: str, scope_path: str) -> None:
             except BaseException as exc:
                 _send_child_result(conn, {"status": "complete", "findings": [_finding_error(target, f"HTTPS failed; HTTP failed: {exc}", "http").to_dict()]})
                 return
-        except PermissionError as exc:
-            _send_child_result(conn, {"status": "scope_denied", "reason": str(exc)})
-            return
         findings = _collect_findings(target, host, headers, scheme)
         if status < 200 or status >= 300:
             findings.append(_finding_error(target, f"{scheme.upper()} returned status {status}", scheme))
