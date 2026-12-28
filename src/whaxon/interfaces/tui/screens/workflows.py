@@ -118,7 +118,7 @@ class WorkflowScreen(Screen):
             if not visible:
                 widget.update("No typed session or Hydra capabilities are registered.")
                 return
-            widget.update("Typed capabilities: " + ", ".join(
+            widget.update("Typed capabilities (SMB read-only parity: session.smb.shares/list): " + ", ".join(
                 f"{row.get('capability_id')} [{row.get('readiness', 'unknown')}]"
                 for row in visible
             ))
