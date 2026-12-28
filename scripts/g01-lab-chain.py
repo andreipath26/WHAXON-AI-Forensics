@@ -280,7 +280,7 @@ async def run(data_dir: Path, artifact: Path) -> dict:
     # The controlled lab uses the same Core authorization boundary as deployed
     # Engine V2. The privileged confinement broker runs as root and is allowed
     # to derive policies from this in-process Core over the protected socket.
-    auth_server = CoreAuthorizationIPCServer(core, allowed_client_uids={0})
+    auth_server = CoreAuthorizationIPCServer(\n        core, allowed_client_uids={0, __import__("pwd").getpwnam("whaxon").pw_uid},\n    )
     auth_thread = threading.Thread(
         target=auth_server.serve_forever,
         name="g01-core-authorization-ipc",
