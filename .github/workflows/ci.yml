@@ -621,9 +621,12 @@ jobs:
           G01_MSF_PASS="$(python -c 'import secrets; print(secrets.token_hex(24))')"
           echo "::add-mask::$G01_MSF_PASS"
           echo "G01_MSF_PASS=$G01_MSF_PASS" >> "$GITHUB_ENV"
-          G01_VAULT_KEY_FILE="$(mktemp "$RUNNER_TEMP/whaxon-g01-vault.XXXXXX")"
-          openssl rand 32 > "$G01_VAULT_KEY_FILE"
-          chmod 0400 "$G01_VAULT_KEY_FILE"
+          G01_VAULT_KEY_FILE="/var/lib/whaxon-g01-vault.key"
+          sudo rm -f "$G01_VAULT_KEY_FILE"
+          sudo install -d -m 0755 /var/lib
+          openssl rand 32 | sudo tee "$G01_VAULT_KEY_FILE" >/dev/null
+          sudo chown whaxon:whaxon-egress "$G01_VAULT_KEY_FILE"
+          sudo chmod 0400 "$G01_VAULT_KEY_FILE"
           echo "G01_SENSITIVE_KEY_FILE=$G01_VAULT_KEY_FILE" >> "$GITHUB_ENV"
       - name: Validate isolated fixed-address lab topology
         run: docker compose -f docker-compose.g01-lab.yml config --quiet
