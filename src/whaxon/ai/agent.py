@@ -81,7 +81,7 @@ class Agent:
                 rationale=f"step budget exhausted ({self.max_steps})",
                 ai_source=self.provider.name,
             )
-        plan_kwargs = {
+        plan_kwargs: dict[str, Any] = {
             "goal": goal,
             "history": history,
             "catalog": catalog,
