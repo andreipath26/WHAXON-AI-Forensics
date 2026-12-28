@@ -54,6 +54,7 @@ def test_offline_qualification_script_is_retained_and_release_covers_packaging()
     workflow = (ROOT / ".github/workflows/g08-exact-candidate.yml").read_text(encoding="utf-8")
     script = (ROOT / "scripts/qualify_offline_install.py").read_text(encoding="utf-8")
     assert "Build wheel and sdist" in workflow
+    assert "scripts/check_dashboard_distribution.py" in workflow
     assert "--no-index" in script
     assert "Clean wheel smoke" in workflow
 

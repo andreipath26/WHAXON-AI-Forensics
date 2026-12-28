@@ -66,14 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m playwright install --with-deps chromium
-          chromium="$(python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as playwright:
-              print(playwright.chromium.executable_path)
-          PY
-          )"
-          test -x "$chromium"
-          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+          python scripts/check_chromium.py --github-env "$GITHUB_ENV"
       - name: Run route, control, navigation and accessibility contract tests
         run: |
           python -m pytest -q -ra \

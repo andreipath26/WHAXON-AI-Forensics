@@ -173,15 +173,8 @@ jobs:
         run: |
           set -euo pipefail
           python -m playwright install --with-deps chromium
-          chromium="$(python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as playwright:
-              print(playwright.chromium.executable_path)
-          PY
-          )"
-          test -x "$chromium"
-          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
-          echo "Provisioned Chromium: $chromium"
+          python scripts/check_chromium.py --github-env "$GITHUB_ENV"
+          python scripts/check_chromium.py --github-env "$GITHUB_ENV"
       - name: Run G06 UI and browser qualification
         run: |
           python -m pytest -q \
@@ -230,6 +223,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip build
           python -m build --wheel --sdist --outdir dist
+          python scripts/check_dashboard_distribution.py
           version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
           python scripts/verify_release_artifacts.py \
             --artifact-dir dist \
