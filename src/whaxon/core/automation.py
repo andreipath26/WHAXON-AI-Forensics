@@ -135,36 +135,11 @@ class Automator:
     def _queue_nikto(
         self, target: str, port: int, service: str, *, source_job_id: str = "",
     ) -> str | None:
-        """Queue a nikto job as a durable pending row against target:port.
+        """Reject the retired legacy Nmap-to-Nikto execution path."""
+        from whaxon.interfaces.legacy_execution import LegacyExecutionRetired
 
-        The row survives process exit. A worker (started by any long-lived
-        host, or by the jobs drain command) claims and runs it. Replaces the
-        old daemon-thread design, which died with the CLI process and left
-        the job stuck at 'running' forever.
-        """
-        try:
-            if not self.runner.has_tool('nikto'):
-                return None
-        except Exception:
-            return None
-        import uuid
-        job_id = uuid.uuid4().hex[:12]
-        # Register provenance while holding the same lock used by terminal
-        # cleanup. A fast worker may finish as soon as the durable row exists.
-        with self._lock:
-            if source_job_id:
-                self._followups_by_source.setdefault(source_job_id, set()).add(job_id)
-                self._source_by_followup[job_id] = source_job_id
-            try:
-                self.store.create_pending(job_id, 'nikto', f'{target}:{port}')
-            except Exception:
-                if source_job_id:
-                    self._source_by_followup.pop(job_id, None)
-                    followups = self._followups_by_source.get(source_job_id)
-                    if followups is not None:
-                        followups.discard(job_id)
-                        if not followups:
-                            self._followups_by_source.pop(source_job_id, None)
-                raise
-        return job_id
-
+        del target, port, service, source_job_id
+        raise LegacyExecutionRetired(
+            "legacy Nmap-to-Nikto auto-chain is retired; create an evidence-bound "
+            "Engine V2 follow-up plan and submit it through the durable workflow"
+        )

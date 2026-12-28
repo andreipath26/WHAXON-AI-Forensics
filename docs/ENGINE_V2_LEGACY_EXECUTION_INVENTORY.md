@@ -47,7 +47,7 @@ ready; those readiness states remain separate.
 | V2 verification | `tool.verify_sqli`, `tool.retest_sqli`, `tool.verify_xss`, `tool.retest_xss`, `tool.verify_http_observation`, and `tool.retest_http_observation` are the bounded HTTP verification operations. | V2-sealed source evidence and separate plan approval required. Provider smoke/lab/end-to-end acceptance flags remain false in the provider inventory. |
 | V2 recon | Only the fixed, explicitly listed V2 recon proposals/providers are in scope. | No full legacy parity. Aggregated `headers`, `tech`, `cookies`, and `waf` checks bind to the same fixed HTTPS profile task, which emits those observations in one request. Redirect handling is first-hop only. |
 | V2 clients | CLI workflow commands, TUI workflow screen, V2 API, and `/ui-v2` are clients of shared Core services. | UI route presence does not close per-control wiring or full client-parity acceptance. |
-| Legacy direct execution | Retired at exposed web and CLI entry points; implementation callsites remain inventoried. | Web `/api/run` and `/api/ai/run` return 410; `run --legacy` and `recon --legacy` exit before dispatch; `ai --legacy` and legacy resume exit before state/provider access. None can be presented as V2 workflows. |
+| Legacy direct execution | Retired and fail-closed across exposed and dormant compatibility surfaces. | Web `/api/run` and `/api/ai/run` return 410; `run --legacy` and `recon --legacy` exit before dispatch; `ai --legacy` and legacy resume exit before state/provider access; `ReconRunner.run()` and `Automator._queue_nikto()` raise `LegacyExecutionRetired`. None can be presented as V2 workflows. |
 | Session transports | Metasploit inspection/network operations, SMB, SSH, and WMI are routed through typed V2 providers. | Provider-specific authorization, scope, confinement, secret handling, evidence, reconnect and recovery requirements apply. The repository-supported MSF surface is fully typed; external qualification remains open. |
 
 This inventory records current implementation but does not limit the requested scope. The repository-supported MSF client surface is now brought through the shared V2 lifecycle with typed plans, current authorization, bounded execution, cancellation, redacted durable evidence, and provider binding. RPC operations outside the explicit catalog/provider surface remain default-denied until separately specified and typed. Documentation alone does not establish live-provider qualification.
@@ -61,7 +61,7 @@ This inventory records current implementation but does not limit the requested s
 | `core/worker.py` | `drain_async` | Retired inert compatibility entry point | `Core.initialize()` does not dispatch legacy JobStore rows. `drain_async` now claims nothing and invokes no runner; the `jobs drain` CLI command is retired even when `WHAXON_LEGACY_QUEUE_DRAIN_ENABLED=true`. V2 work is owned by `Core.drain_workflow_run_requests`. |
 | `interfaces/gui/main_window.py` | `_run_tool` | Engine V2 workflow client | The desktop widget creates a provider-bound plan, records explicit approval, queues a durable workflow request and cancels through the durable request boundary. It does not call `ToolRunner`; out-of-scope overrides and free-form arguments are rejected. |
 | `interfaces/tui/screens/main.py` | catalog Run handoff / workflow screen | Engine V2 workflow client | Catalog Run opens V2 authoring with tool and target prefilled. The workflow screen proposes fixed-tool and sealed-evidence plans, reviews task bindings, records per-task approval, submits durable requests, reconnects and requests cancellation through shared Core services. No direct ToolRunner call remains in the TUI. |
-| `core/providers.py` | `dispatch` | Engine V2 | Canonical provider dispatch after workflow authorization and scheduler checks. |
+| `core/providers.py` | `dispatch` | Engine V2 | Canonical provider dispatch after workflow authorization and scheduler checks. The remaining `run_tool`/`run_in_session` calls are provider-owned primitives after V2 authorization, not legacy callers. |
 
 The migrated AI, GUI, and MSF port-forward/pivot routes now create typed plans
 and use the durable V2 request boundary. Their remaining gaps are capability
@@ -733,9 +733,17 @@ execution routes listed above.
 
 ## Recon capability parity ledger — 2026-11-12
 
-The legacy `ReconRunner` implementation runs named protocol checks directly
-and publishes legacy `JobStarted`/`JobFindings` events, but the exposed CLI
-`--legacy` route is retired before invoking it. The default CLI proposes a reviewable V2
+The legacy passive-recon dispatcher is now permanently retired. `ReconRunner`
+is proposal/queue-only: `propose_v2()` persists a reviewable plan and
+`queue_v2()` creates the durable workflow request; neither executes registered
+checks. The old `run()` method raises `LegacyExecutionRetired`, and Core no
+longer registers the legacy check table. Passive recon execution therefore
+belongs exclusively to typed V2 providers and the supervised workflow worker.
+The Nmap-to-Nikto auto-chain is likewise permanently retired; its former queue
+helper raises `LegacyExecutionRetired` and cannot create a pending legacy job.
+
+The historical `ReconRunner` implementation ran named protocol checks directly
+and published legacy `JobStarted`/`JobFindings` events. The default CLI proposes a reviewable V2
 plan from ready fixed providers. `--engine v2 --plan-id` validates fixed task
 bindings and submits a durable request; only the supervised worker dispatches
 an approved plan. V2 providers are migrated individually; wrapping
@@ -756,11 +764,10 @@ legacy event writes outside scheduler attempt ownership.
 | `dns_full` | Checks CAA, DMARC and SPF posture and emits dedicated policy findings. | Dedicated `dns.recon.full` V2 provider makes only fixed CAA(host), TXT(_dmarc.host), and TXT(host) queries with DNS-query scope checks and bounded child execution. | Bounded provider is implemented and covered by focused tests; complete legacy parity/release qualification remains open. |
 
 The legacy HTTP helpers use short per-request socket timeouts, and the DNS
-resolver has a timeout setting. However, `ReconRunner` waits for its
-`ThreadPoolExecutor` context to close; a scheduler timeout cannot guarantee
-that a stuck Python thread has stopped. A V2 implementation therefore needs
-hard-bounded execution ownership (for example, a supervised worker process)
-before it can claim durable cancellation. The implemented TLS, headers, robots, security.txt, and dns_full providers select fixed inputs, recheck scope in supervised workers, and record results in attempt-linked evidence. Their broader release qualification remains open; absent checks still require separate migrations. The two DNS catalog capabilities are partial overlap, not recon parity. The first
+resolver has a timeout setting. Those helpers are no longer reachable through
+`ReconRunner`; V2 providers select fixed inputs, recheck scope in supervised
+workers, and record results in attempt-linked evidence. Their broader release
+qualification remains open; absent checks still require separate migrations. The two DNS catalog capabilities are partial overlap, not recon parity. The first
 `dns.recon.passive` implementation requires an explicit hostname scope rule
 when IP/CIDR rules are configured; Core preflight avoids uncancellable DNS
 resolution, then the provider repeats the full scope decision in its supervised
