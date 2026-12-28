@@ -672,7 +672,12 @@ jobs:
             if sudo test -S /run/whaxon-net/confinement.sock; then break; fi
             sleep 0.1
           done
-          sudo test -S /run/whaxon-net/confinement.sock
+          if ! sudo test -S /run/whaxon-net/confinement.sock; then
+            echo "network confinement broker did not create its socket" >&2
+            sudo cat "$RUNNER_TEMP/whaxon-network-confinement.log" >&2 || true
+            sudo systemctl --no-pager status systemd-logind.service >&2 || true
+            exit 1
+          fi
           scanner_runtime="$RUNNER_TEMP/whaxon-scanner"
           install -d -m 0750 "$scanner_runtime"
           operator="$(id -un)"
