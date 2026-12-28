@@ -294,7 +294,17 @@ jobs:
           python -m pip install ".[tui,web,dev]" pytest-timeout==2.4.0
 
       - name: Install Playwright Chromium
-        run: python -m playwright install --with-deps chromium
+        run: |
+          set -euo pipefail
+          python -m playwright install --with-deps chromium
+          chromium="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              print(playwright.chromium.executable_path)
+          PY
+          )"
+          test -x "$chromium"
+          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
 
       - name: Boundary check — enforced by tests/test_ai_boundary.py
         run: python -m pytest tests/test_ai_boundary.py -v
