@@ -1,0 +1,272 @@
+name: Current main qualification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact main commit SHA to qualify
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: current-main-qualification-${{ github.event_name }}-${{ inputs.candidate_sha || github.sha }}
+  cancel-in-progress: false
+
+env:
+  CANDIDATE_SHA: ${{ inputs.candidate_sha || github.sha }}
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  identity:
+    name: Qualify exact current-main candidate
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.identity.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          fetch-depth: 0
+      - id: identity
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "$CANDIDATE_SHA"
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$actual" origin/main
+          printf 'sha=%s\n' "$actual" >> "$GITHUB_OUTPUT"
+
+  lab:
+    name: Controlled lab qualification
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - name: Install lab dependencies
+        run: python -m pip install --upgrade pip && python -m pip install ".[dev,metasploit]"
+      - name: Provision sensitive vault key
+        run: |
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-lab-vault.key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$RUNNER_TEMP/whaxon-lab-vault.key" >> "$GITHUB_ENV"
+      - name: Validate and run lab qualification tests
+        run: |
+          docker compose -f docker-compose.g01-lab.yml config --quiet
+          python -m pytest -q \
+            tests/test_engine_v2_g01_lab_compose.py \
+            tests/test_engine_v2_g01_surface_inventory.py \
+            tests/test_engine_v2_core_providers_qualification.py
+
+  deployment:
+    name: Deployment qualification
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - name: Install deployment dependencies
+        run: python -m pip install --upgrade pip && python -m pip install ".[dev,web]"
+      - name: Provision sensitive vault key
+        run: |
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-deployment-vault.key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$RUNNER_TEMP/whaxon-deployment-vault.key" >> "$GITHUB_ENV"
+      - name: Run deployment qualification
+        run: |
+          python -m pytest -q \
+            tests/test_deployment_profiles.py \
+            tests/test_engine_v2_e5_core_readiness.py \
+            tests/test_engine_v2_e5_docker_compose.py \
+            tests/test_engine_v2_e5_process_claims.py \
+            tests/test_engine_v2_e5_systemd_deployment.py \
+            tests/test_release_preflight.py
+
+  recovery:
+    name: Recovery and rollback qualification
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - name: Install recovery dependencies
+        run: python -m pip install --upgrade pip && python -m pip install ".[dev]"
+      - name: Provision sensitive vault key
+        run: |
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-recovery-vault.key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$RUNNER_TEMP/whaxon-recovery-vault.key" >> "$GITHUB_ENV"
+      - name: Run recovery qualification
+        run: |
+          python -m pytest -q \
+            tests/test_engine_v2_e3_provider_job_recovery.py \
+            tests/test_engine_v2_e3_recovery_boundaries.py \
+            tests/test_engine_v2_e3_external_effect_crash.py \
+            tests/test_engine_v2_e5_backup_restore.py \
+            tests/test_engine_v2_e5_queue_head_recovery.py \
+            tests/test_engine_v2_e5_state_snapshot.py \
+            tests/test_batch6_g07_backup_restore_controlled_lab.py
+          python scripts/qualify_upgrade_rollback.py --help >/dev/null
+
+  e1:
+    name: E1 authorization and queue qualification
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - name: Install E1 dependencies
+        run: python -m pip install --upgrade pip && python -m pip install ".[dev]"
+      - name: Provision sensitive vault key
+        run: |
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-e1-vault.key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$RUNNER_TEMP/whaxon-e1-vault.key" >> "$GITHUB_ENV"
+      - name: Run E1 qualification
+        run: |
+          python -m pytest -q \
+            tests/test_engine_v2_e1_boundary.py \
+            tests/test_engine_v2_e1_queue_lease_privacy.py \
+            tests/test_e1_nikto_regressions.py
+
+  browser:
+    name: G06 and browser qualification
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - name: Install web qualification dependencies
+        run: python -m pip install --upgrade pip && python -m pip install ".[web,dev]"
+      - name: Provision sensitive vault key
+        run: |
+          umask 077
+          openssl rand 32 > "$RUNNER_TEMP/whaxon-browser-vault.key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$RUNNER_TEMP/whaxon-browser-vault.key" >> "$GITHUB_ENV"
+      - name: Provision pinned Playwright Chromium
+        run: |
+          set -euo pipefail
+          python -m playwright install --with-deps chromium
+          chromium="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              print(playwright.chromium.executable_path)
+          PY
+          )"
+          test -x "$chromium"
+          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+          echo "Provisioned Chromium: $chromium"
+      - name: Run G06 UI and browser qualification
+        run: |
+          python -m pytest -q \
+            tests/test_web_smoke.py \
+            tests/test_web_ui_v2_route_matrix.py \
+            tests/test_web_ui_v2_control_inventory.py \
+            tests/test_web_ui_v2_navigation.py \
+            tests/test_web_ui_v2_control_accessibility.py \
+            tests/test_web_ui_v2_sidebar_keyboard.py \
+            tests/test_web_navigation.py \
+            tests/test_batch5_slice_c_ui03_acceptance_inventory.py
+
+  g08:
+    name: G08 exact-candidate packaging qualification
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - name: Run G08 exact-candidate checks
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m pip install ".[dev]"
+          ruff check src tests scripts
+          python -m compileall -q src tests scripts
+          python -m pytest -q tests/test_release_preflight.py tests/test_documentation_integrity.py tests/test_g07_service_platform_matrix.py
+          python -m build --wheel --sdist --outdir dist
+          python -m twine check dist/*
+
+  production:
+    name: Production qualification evidence
+    needs: identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - name: Build and validate production evidence
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --sdist --outdir dist
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          python scripts/verify_release_artifacts.py \
+            --artifact-dir dist \
+            --candidate-sha "${{ needs.identity.outputs.sha }}" \
+            --version "$version" \
+            --manifest "$RUNNER_TEMP/release-artifact-manifest.json"
+          python scripts/validate_production_qualification.py \
+            --candidate-sha "${{ needs.identity.outputs.sha }}" \
+            --artifact-dir dist \
+            --artifact-manifest "$RUNNER_TEMP/release-artifact-manifest.json" \
+            --evidence-dir "$RUNNER_TEMP/production-evidence" \
+            --output "$RUNNER_TEMP/production-report.json" \
+            --allow-missing
+      - uses: actions/upload-artifact@v4
+        with:
+          name: current-main-production-${{ needs.identity.outputs.sha }}
+          path: |
+            ${{ runner.temp }}/production-report.json
+            ${{ runner.temp }}/production-report.json.sha256
+            ${{ runner.temp }}/release-artifact-manifest.json
+          if-no-files-found: error
+
+  gate:
+    name: Current main qualification gate
+    if: always()
+    needs: [identity, lab, deployment, recovery, e1, browser, g08, production]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every current-main qualification to pass
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ["NEEDS_JSON"])
+          failed = [name for name, result in results.items() if result["result"] != "success"]
+          if failed:
+              raise SystemExit(f"Current-main qualification failed: {failed}")
+          print("All current-main qualification gates passed.")
+          PY
