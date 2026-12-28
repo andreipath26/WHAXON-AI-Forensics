@@ -21,7 +21,11 @@ def test_core_registers_all_msf_network_capabilities(tmp_path):
     assert expected <= actual
 
 
-def test_cli_proposes_msf_network_plan_without_execution(tmp_path, capsys):
+def test_cli_proposes_msf_network_plan_without_execution(tmp_path, capsys, monkeypatch):
+    key_file = tmp_path / "sensitive-vault.key"
+    key_file.write_bytes(b"msf-network-parity-vault-key-32!")
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
     core = Core(tmp_path)
     core.create_mission("network-parity", "typed MSF network contract")
     assert workflow_main([
