@@ -40,9 +40,28 @@ def test_ssh_legacy_catalog_is_bound_to_typed_provider(tmp_path, monkeypatch):
     tool = core.catalog.get("ssh_cmd")
     assert tool is not None
     assert tool.transport == "ssh"
-    assert tuple(tool.v2_capability_ids) == ("session.ssh.command",)
+    assert tuple(tool.v2_capability_ids) == (
+        "session.ssh.command", "session.ssh.identity",
+        "session.ssh.system_info", "session.ssh.hostname",
+    )
     rows = {row["capability_id"]: row for row in core.capability_inventory()}
-    assert rows["session.ssh.command"]["provider_id"] == "whaxon.session.command"
+    for capability_id in tool.v2_capability_ids:
+        assert rows[capability_id]["provider_id"] == "whaxon.session.command"
+
+
+def test_catalog_transport_capabilities_match_registered_typed_provider_surface(
+    tmp_path, monkeypatch,
+):
+    core = _core(tmp_path, monkeypatch)
+    for tool_id in ("ssh_cmd", "smb_shares", "smb_ls", "wmi_exec"):
+        tool = core.catalog.get(tool_id)
+        assert tool is not None
+        assert tool.v2_capability_ids
+        for capability_id in tool.v2_capability_ids:
+            manifest = core.providers.manifest_for(capability_id)
+            assert manifest.provider_id in {
+                "whaxon.session.command", "whaxon.session.smb",
+            }
 
 
 def test_cli_ssh_command_proposal_is_typed_and_inert(tmp_path, monkeypatch, capsys):
