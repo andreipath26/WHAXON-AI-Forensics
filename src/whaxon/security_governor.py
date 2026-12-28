@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 from whaxon.ai.prompt_guard import UntrustedOutputEnvelope, wrap_untrusted_tool_output
 from whaxon.ai.scope_policy import read_policy
-from whaxon.core.command_policy import CommandPolicyDecision, validate_argv_command, validate_session_command
+from whaxon.core.command_policy import (
+    CommandPolicyDecision,
+    validate_argv_command,
+    validate_session_command,
+)
 from whaxon.core.fs_confinement import TaskFilesystemSandbox
 from whaxon.core.upload_validator import ValidatedUpload, validate_upload
 
