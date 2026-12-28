@@ -37,7 +37,7 @@ jobs:
           resolved="$(git rev-parse "$CANDIDATE_SHA^{commit}")"
           test "$(git rev-parse HEAD)" = "$resolved"
           git fetch --no-tags origin main
-          git merge-base --is-ancestor "$resolved" origin/main
+          git merge-base --is-ancestor origin/main "$resolved"
 
   adversarial:
     name: E1 adversarial boundary suites
