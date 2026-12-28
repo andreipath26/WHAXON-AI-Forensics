@@ -84,6 +84,14 @@ def main(args: list[str] | None = None) -> int:
         return EXIT_V2_WORKFLOW_REQUIRED
 
     target = positional[0]
+
+    # Reject the obsolete filtered direct-run shape before constructing Core.
+    # Besides being a clearer usage error, this keeps a retired invocation from
+    # touching provider registration or any persisted state.
+    if engine == "v2" and plan_id and mission_id is None and checks is not None:
+        _usage()
+        return EXIT_USAGE
+
     core = Core(data_dir)
 
     if verbose:
@@ -94,9 +102,6 @@ def main(args: list[str] | None = None) -> int:
 
     if engine == "v2":
         if plan_id and mission_id is None:
-            if checks is not None:
-                _usage()
-                return EXIT_USAGE
             return _run_v2(core, target, plan_id, verbose=verbose)
         return _propose_v2(
             core, target, checks=checks, mission_id=mission_id,
