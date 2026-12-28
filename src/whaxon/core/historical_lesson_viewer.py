@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from collections.abc import Iterable
 from typing import Any
 
 from .lesson_records import LessonRecord
@@ -26,7 +27,7 @@ class HistoricalLessonViewer:
         review_state: str | None = None,
         outcome: str | None = None,
     ) -> list[dict[str, Any]]:
-        records = self._records.values()
+        records: Iterable[LessonRecord] = self._records.values()
         if assessment_id:
             records = (x for x in records if x.assessment_id == assessment_id)
         if review_state:
