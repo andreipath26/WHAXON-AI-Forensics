@@ -26,6 +26,7 @@ from .http_recon_v2 import (
     PROCESS_TIMEOUT_S,
     TRANSPORT,
     _BoundedHttpsWorker,
+    _request_pinned,
     _checked_headers,
     _PinnedHTTPSConnection,
     _safe_text,
@@ -59,7 +60,7 @@ _MANIFEST = CapabilityManifest(
     provider_id=PROVIDER_ID,
     provider_version=PROVIDER_VERSION,
     transports=(TRANSPORT,),
-    protocols=("https",),
+    protocols=("http", "https"),
     scope_mode="pinned_network",
     target_types=("hostname", "ip"),
     permissions=("network.scan",),
@@ -100,22 +101,22 @@ _MANIFEST = CapabilityManifest(
         "additionalProperties": False,
     },
     limitations=(
-        "Exactly GET /robots.txt and GET /sitemap.xml over HTTPS port 443.",
+        "Exactly GET /robots.txt and GET /sitemap.xml, trying HTTPS first and using HTTP port 80 only after a transport failure.",
         "The child resolves once, checks every answer against scope, and reuses numeric pinned addresses for both requests.",
-        "Redirects and HTTP fallback are disabled; sitemap references and locations are evidence only and are never fetched.",
+        "Redirects and sitemap references/locations are never followed; HTTP fallback is limited to transport failure and remains scope-pinned.",
         "Each response body is capped at 64 KiB; response headers, findings, IPC output and child lifetime are bounded.",
         "Non-2xx and redirect responses produce error evidence and are not reported as missing files.",
     ),
 )
 
 
-def _response_url(host: str, path: str) -> str:
+def _response_url(host: str, path: str, scheme: str = "https") -> str:
     authority = f"[{host}]" if ":" in host else host
-    return f"https://{authority}{path}"
+    return f"{scheme}://{authority}{path}"
 
 
-def _error_finding(target: str, path: str, message: str) -> Finding:
-    url = _response_url(target.strip("[]").rstrip("."), path)
+def _error_finding(target: str, path: str, message: str, scheme: str = "https") -> Finding:
+    url = _response_url(target.strip("[]").rstrip("."), path, scheme)
     message = _safe_text(message)
     return Finding(
         kind="recon_error",
@@ -136,9 +137,9 @@ def _finding(kind: str, data: dict[str, Any], raw_line: str) -> Finding:
     )
 
 
-def _parse_robots(host: str, body: bytes) -> list[Finding]:
+def _parse_robots(host: str, body: bytes, scheme: str = "https") -> list[Finding]:
     text = body.decode("utf-8", errors="replace")
-    url = _response_url(host, "/robots.txt")
+    url = _response_url(host, "/robots.txt", scheme)
     findings: list[Finding] = []
     for line in text.splitlines():
         line = line.strip()
@@ -172,9 +173,9 @@ def _parse_robots(host: str, body: bytes) -> list[Finding]:
     return findings
 
 
-def _parse_sitemap(host: str, body: bytes) -> list[Finding]:
+def _parse_sitemap(host: str, body: bytes, scheme: str = "https") -> list[Finding]:
     text = body.decode("utf-8", errors="replace")
-    sitemap_url = _response_url(host, "/sitemap.xml")
+    sitemap_url = _response_url(host, "/sitemap.xml", scheme)
     findings: list[Finding] = []
     for loc in _LOC_RE.findall(text)[:MAX_SITEMAP_URLS]:
         if len(loc) > MAX_TEXT:
@@ -231,39 +232,46 @@ def _robots_worker(conn, target: str, scope_path: str) -> None:
         scope = ScopeManager(Path(scope_path))
         resolution = scope.resolve_for_execution(target, port=443)
         if not resolution.allowed or not resolution.addresses:
-            _send_child_result(conn, {
-                "status": "scope_denied",
-                "reason": _safe_text(resolution.reason or "scope denied"),
-            })
+            _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(resolution.reason or "scope denied")})
             return
         host = target.strip("[]").rstrip(".")
-        connection = _PinnedHTTPSConnection(
-            host, resolution.addresses, timeout=CONNECT_TIMEOUT_S,
-        )
         findings: list[Finding] = []
         try:
             for path in REQUEST_PATHS:
+                scheme = "https"
                 try:
-                    status, body = _request_fixed_path(connection, host, path)
+                    status, headers, body = _request_pinned(scope, target, path, "https", body_limit=MAX_BODY_BYTES, https_connection_cls=_PinnedHTTPSConnection, pinned_addresses=resolution.addresses)
+                except (OSError, TimeoutError, ConnectionError) as https_error:
+                    try:
+                        status, headers, body = _request_pinned(scope, target, path, "http", body_limit=MAX_BODY_BYTES)
+                        scheme = "http"
+                    except PermissionError as exc:
+                        findings.append(_error_finding(target, path, str(exc), "http"))
+                        continue
+                    except BaseException as http_error:
+                        findings.append(_error_finding(target, path, f"HTTPS: {https_error}; HTTP: {http_error}", "http"))
+                        continue
+                    # Preserve the fact that HTTP was selected after HTTPS failed.
+                try:
                     if status < 200 or status >= 300:
                         findings.append(_error_finding(
-                            target, path, f"HTTPS returned status {status}",
+                            target, path, f"{scheme.upper()} returned status {status}", scheme,
                         ))
                         continue
                     if body is None:
                         findings.append(_error_finding(
-                            target, path, "HTTPS response did not include a readable body",
+                            target, path, f"{scheme.upper()} response did not include a readable body", scheme,
                         ))
                         continue
                     if len(body) > MAX_BODY_BYTES:
                         findings.append(_error_finding(
-                            target, path, "response body exceeded the 64 KiB limit",
+                            target, path, "response body exceeded the 64 KiB limit", scheme,
                         ))
                         continue
                     parsed = (
-                        _parse_robots(host, body)
+                        _parse_robots(host, body, scheme)
                         if path == "/robots.txt"
-                        else _parse_sitemap(host, body)
+                        else _parse_sitemap(host, body, scheme)
                     )
                     if len(findings) + len(parsed) > MAX_FINDINGS:
                         findings = findings[:MAX_FINDINGS - 1]
@@ -277,7 +285,7 @@ def _robots_worker(conn, target: str, scope_path: str) -> None:
                     # reinterpret a failed request as an absent file.
                     findings = findings[:MAX_FINDINGS - 1]
                     findings.append(_error_finding(
-                        target, path, f"{type(exc).__name__}: {exc}",
+                        target, path, f"{type(exc).__name__}: {exc}", scheme,
                     ))
                 if len(findings) > MAX_FINDINGS:
                     raise ValueError("robots recon produced too many findings")
@@ -286,7 +294,7 @@ def _robots_worker(conn, target: str, scope_path: str) -> None:
                 "findings": [finding.to_dict() for finding in findings],
             })
         finally:
-            connection.close()
+            pass
     except BaseException as exc:
         try:
             _send_child_result(conn, {

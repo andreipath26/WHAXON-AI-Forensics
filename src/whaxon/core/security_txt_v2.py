@@ -25,6 +25,7 @@ from .http_recon_v2 import (
     PROCESS_TIMEOUT_S,
     TRANSPORT,
     _BoundedHttpsWorker,
+    _request_pinned,
     _checked_headers,
     _PinnedHTTPSConnection,
     _safe_text,
@@ -53,7 +54,7 @@ _MANIFEST = CapabilityManifest(
     capability_id=CAPABILITY_ID,
     provider_id=PROVIDER_ID,
     provider_version=PROVIDER_VERSION,
-    transports=(TRANSPORT,), protocols=("https",), scope_mode="pinned_network",
+    transports=(TRANSPORT,), protocols=("http", "https"), scope_mode="pinned_network",
     target_types=("hostname", "ip"), permissions=("network.scan",),
     side_effects=("https_requests", "network_traffic", "target_service_logs"),
     impact="moderate", readiness="registered", timeout_s=PROCESS_TIMEOUT_S,
@@ -81,18 +82,18 @@ _MANIFEST = CapabilityManifest(
         "additionalProperties": False,
     },
     limitations=(
-        "Exactly one GET /.well-known/security.txt over HTTPS port 443.",
+        "One GET /.well-known/security.txt over HTTPS port 443, with HTTP port-80 fallback only after a transport failure.",
         "The child resolves once, checks every answer against current scope, and connects only to returned numeric pinned addresses.",
-        "Redirects, HTTP fallback, and URLs in the response are never followed.",
+        "Redirects and URLs in the response are never followed; fallback is transport-failure-only and scope-pinned.",
         "Response headers are capped at 100 fields and 64 KiB; body at 64 KiB; findings, IPC output and child lifetime are bounded.",
         "RFC 9116 known fields are emitted as informational observations; no expiry or URL is fetched or independently validated.",
     ),
 )
 
 
-def _url(host: str) -> str:
+def _url(host: str, scheme: str = "https") -> str:
     authority = f"[{host}]" if ":" in host else host
-    return f"https://{authority}{PATH}"
+    return f"{scheme}://{authority}{PATH}"
 
 
 def _finding(kind: str, host: str, data: dict[str, Any], raw: str) -> Finding:
@@ -100,8 +101,8 @@ def _finding(kind: str, host: str, data: dict[str, Any], raw: str) -> Finding:
                    data=data, raw_line=_safe_text(raw))
 
 
-def _parse(host: str, body: bytes) -> list[Finding]:
-    url = _url(host)
+def _parse(host: str, body: bytes, scheme: str = "https") -> list[Finding]:
+    url = _url(host, scheme)
     text = body.decode("utf-8", errors="replace")
     seen: dict[str, list[str]] = {}
     allowed = {field.lower(): field for field in _SECURITY_TXT_FIELDS}
@@ -142,35 +143,36 @@ def _worker(conn, target: str, scope_path: str) -> None:
             _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(resolution.reason or "scope denied")})
             return
         host = target.strip("[]").rstrip(".")
-        connection = _PinnedHTTPSConnection(host, resolution.addresses, timeout=CONNECT_TIMEOUT_S)
-        response = None
         try:
-            host_header = f"[{host}]" if ":" in host else host
-            connection.request("GET", PATH, headers={
-                "Host": host_header, "User-Agent": "WHAXON-recon/2.0",
-                "Connection": "close",
-            })
-            response = connection.getresponse()
-            _checked_headers(response.getheaders())
-            status = int(response.status)
-            if status < 200 or status >= 300:
+            status, _headers, body = _request_pinned(scope, target, PATH, "https", body_limit=MAX_BODY_BYTES, https_connection_cls=_PinnedHTTPSConnection, pinned_addresses=resolution.addresses)
+            scheme = "https"
+        except (OSError, TimeoutError, ConnectionError) as https_error:
+            try:
+                status, _headers, body = _request_pinned(scope, target, PATH, "http", body_limit=MAX_BODY_BYTES)
+                scheme = "http"
+            except PermissionError as exc:
+                _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
+                return
+            except BaseException as http_error:
+                findings = [_finding("recon_error", host, {"url": _url(host, "http"), "error": _safe_text(f"HTTPS: {https_error}; HTTP: {http_error}")}, f"security.txt fetch failed: {https_error}; {http_error}")]
+                _send_child_result(conn, {"status": "complete", "findings": [x.to_dict() for x in findings]})
+                return
+        except PermissionError as exc:
+            _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
+            return
+        if status < 200 or status >= 300:
+            findings = [_finding("recon_error", host,
+                {"url": _url(host, scheme), "error": f"{scheme.upper()} returned status {status}"},
+                f"security.txt fetch failed for {_url(host, scheme)}: {scheme.upper()} returned status {status}")]
+        else:
+            if not isinstance(body, bytes):
+                raise TypeError("HTTP body reader returned non-bytes")
+            if len(body) > MAX_BODY_BYTES:
                 findings = [_finding("recon_error", host,
-                    {"url": _url(host), "error": f"HTTPS returned status {status}"},
-                    f"security.txt fetch failed for {_url(host)}: HTTPS returned status {status}")]
+                    {"url": _url(host, scheme), "error": "response body exceeded the 64 KiB limit"},
+                    f"security.txt fetch failed for {_url(host, scheme)}: response body exceeded the 64 KiB limit")]
             else:
-                body = response.read(MAX_BODY_BYTES + 1)
-                if not isinstance(body, bytes):
-                    raise TypeError("HTTPS body reader returned non-bytes")
-                if len(body) > MAX_BODY_BYTES:
-                    findings = [_finding("recon_error", host,
-                        {"url": _url(host), "error": "response body exceeded the 64 KiB limit"},
-                        f"security.txt fetch failed for {_url(host)}: response body exceeded the 64 KiB limit")]
-                else:
-                    findings = _parse(host, body)
-        finally:
-            if response is not None:
-                response.close()
-            connection.close()
+                findings = _parse(host, body, scheme)
         _send_child_result(conn, {"status": "complete", "findings": [x.to_dict() for x in findings]})
     except BaseException as exc:
         try:
@@ -185,7 +187,8 @@ def _decode(value: object, target: str) -> list[Finding]:
     if not isinstance(value, list) or len(value) > MAX_FINDINGS:
         raise RuntimeError("security.txt child returned an invalid finding list")
     findings = []
-    expected_url = _url(target.strip("[]").rstrip("."))
+    host = target.strip("[]").rstrip(".")
+    expected_urls = {_url(host, "https"), _url(host, "http")}
     known_fields = set(_SECURITY_TXT_FIELDS)
     for item in value:
         if not isinstance(item, dict) or set(item) != _FINDING_KEYS:
@@ -207,16 +210,16 @@ def _decode(value: object, target: str) -> list[Finding]:
         if item["kind"] == "security_txt":
             if (set(data) != {"url", "field", "value"} or data.get("field") not in known_fields
                     or not isinstance(data.get("value"), str) or len(data["value"]) > MAX_TEXT
-                    or data.get("url") != expected_url
+                    or data.get("url") not in expected_urls
                     or item["raw_line"] != f"{data['url']}: {data['field']}: {data['value']}"):
                 raise RuntimeError("security.txt child returned an invalid field observation")
         elif item["kind"] == "security_txt_missing":
             if (set(data) != {"url", "body_present", "fields_found"}
                     or data.get("body_present") is not True or data.get("fields_found") != []
-                    or data.get("url") != expected_url):
+                    or data.get("url") not in expected_urls):
                 raise RuntimeError("security.txt child returned an invalid missing observation")
         elif (set(data) != {"url", "error"} or not isinstance(data.get("url"), str)
-              or data.get("url") != expected_url or not isinstance(data.get("error"), str)
+              or data.get("url") not in expected_urls or not isinstance(data.get("error"), str)
               or len(data["error"]) > MAX_TEXT):
             raise RuntimeError("security.txt child returned an invalid error observation")
         findings.append(Finding(**item))
