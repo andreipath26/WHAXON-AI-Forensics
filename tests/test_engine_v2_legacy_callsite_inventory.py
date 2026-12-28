@@ -30,6 +30,7 @@ EXPECTED_CATALOG_TRANSPORTS = {
     "msf_sysinfo": "msf_session",
     "msf_getuid": "msf_session",
     "msf_hashdump": "msf_session",
+    "msf_rpc_readonly": "msf_rpc_loopback",
     "ssh_cmd": "ssh",
     "smb_shares": "smb",
     "smb_ls": "smb",
@@ -104,6 +105,17 @@ EXPECTED_SERVICE_CALLS = Counter(
         ("core/validator.py", "revalidate", "self.validate"): 1,
         ("core/providers.py", "_finding_verification_process", "validator.validate"): 1,
         ("core/providers.py", "_finding_verification_process", "validator.revalidate"): 1,
+    }
+)
+
+# Provider dispatch is the second execution boundary after ToolRunner. These
+# are the only production calls: the scheduler-owned Core callback enters the
+# router, and the router's semantic alias delegates to its admitted bridge.
+EXPECTED_PROVIDER_DISPATCH_CALLS = Counter(
+    {
+        ("core/__init__.py", "workflow_scheduler.dispatch_with_runtime_provider_context", "self.providers.dispatch"): 1,
+        ("core/providers.py", "dispatch", "self.bridge.dispatch"): 1,
+        ("core/providers.py", "dispatch", "provider.dispatch"): 1,
     }
 )
 
@@ -430,6 +442,18 @@ class _ExternalSinkVisitor(_RunnerCallVisitor):
         self.generic_visit(node)
 
 
+class _ProviderDispatchVisitor(_RunnerCallVisitor):
+    def __init__(self, path: str) -> None:
+        super().__init__(path)
+        self.dispatch_calls: Counter[tuple[str, str, str]] = Counter()
+
+    def visit_Call(self, node: ast.Call) -> None:
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "dispatch":
+            scope = ".".join(self.functions)
+            self.dispatch_calls[(self.path, scope, _dotted_name(node.func) or "")] += 1
+        self.generic_visit(node)
+
+
 def _runner_call_inventory() -> Counter[tuple[str, str, str]]:
     calls: Counter[tuple[str, str, str]] = Counter()
     for source in sorted(SOURCE_ROOT.rglob("*.py")):
@@ -464,6 +488,23 @@ def test_recon_validation_and_retest_service_callsites_are_explicit() -> None:
         "updating this map. "
         f"Unexpected: {actual - EXPECTED_SERVICE_CALLS}; "
         f"missing: {EXPECTED_SERVICE_CALLS - actual}"
+    )
+
+
+def test_provider_dispatch_boundary_is_explicit() -> None:
+    actual: Counter[tuple[str, str, str]] = Counter()
+    for source in sorted(SOURCE_ROOT.rglob("*.py")):
+        tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+        visitor = _ProviderDispatchVisitor(source.relative_to(SOURCE_ROOT).as_posix())
+        visitor.visit(tree)
+        actual.update(visitor.dispatch_calls)
+
+    assert actual == EXPECTED_PROVIDER_DISPATCH_CALLS, (
+        "Provider dispatch callsites changed. A new production dispatch caller "
+        "must be routed through the scheduler-owned boundary and classified before "
+        "it is admitted. "
+        f"Unexpected: {actual - EXPECTED_PROVIDER_DISPATCH_CALLS}; "
+        f"missing: {EXPECTED_PROVIDER_DISPATCH_CALLS - actual}"
     )
 
 
