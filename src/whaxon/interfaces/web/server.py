@@ -955,6 +955,56 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 404 if message.startswith("unknown mission:") else 400
             )
 
+    def _typed_proposal_alias(kind: str, payload: object):
+        """Adapt a typed client endpoint to the canonical proposal lifecycle."""
+        if not isinstance(payload, dict):
+            return jsonify({"error": "JSON object required"}), 400
+        normalized = dict(payload)
+        normalized["kind"] = kind
+        # Re-enter the canonical handler so validation, persistence, and the
+        # explicit approval/queue boundary remain exactly one implementation.
+        with app.test_request_context(
+            "/api/v2/workflow-proposals", method="POST", json=normalized,
+            headers={key: value for key, value in request.headers.items()
+                     if key.lower() in {"authorization", "cookie", "x-csrf-token"}},
+        ):
+            return workflow_v2_workflow_proposal()
+
+    @app.post("/api/v2/workflow-proposals/hydra")
+    @limiter.limit("20 per minute")
+    def workflow_v2_hydra_proposal():
+        payload = request.get_json(silent=True)
+        if isinstance(payload, dict):
+            payload.setdefault("capability_id", "tool.hydra")
+        return _typed_proposal_alias("capability", payload)
+
+    @app.post("/api/v2/workflow-proposals/smb")
+    @limiter.limit("20 per minute")
+    def workflow_v2_smb_proposal():
+        payload = request.get_json(silent=True)
+        return _typed_proposal_alias("capability", payload)
+
+    @app.post("/api/v2/workflow-proposals/ssh")
+    @limiter.limit("20 per minute")
+    def workflow_v2_ssh_proposal():
+        payload = request.get_json(silent=True)
+        if isinstance(payload, dict):
+            payload = {**payload, "transport": "ssh"}
+        return _typed_proposal_alias("session_command", payload)
+
+    @app.post("/api/v2/workflow-proposals/wmi")
+    @limiter.limit("20 per minute")
+    def workflow_v2_wmi_proposal():
+        payload = request.get_json(silent=True)
+        if isinstance(payload, dict):
+            payload = {**payload, "transport": "wmi"}
+        return _typed_proposal_alias("session_command", payload)
+
+    @app.post("/api/v2/workflow-proposals/msf")
+    @limiter.limit("20 per minute")
+    def workflow_v2_msf_proposal():
+        return _typed_proposal_alias("msf", request.get_json(silent=True))
+
     @app.post("/api/v2/workflows/<plan_id>/followups")
     @limiter.limit("10 per minute")
     def workflow_v2_followups(plan_id):
