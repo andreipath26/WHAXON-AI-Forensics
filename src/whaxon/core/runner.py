@@ -797,6 +797,9 @@ class ToolRunner:
         *,
         expected_host: str | None = None,
         client=None,
+        tool_id: str | None = None,
+        job_id: str | None = None,
+        task_context=None,
     ):
         """Execute a typed session operation through the Engine V2 boundary.
 
@@ -821,7 +824,37 @@ class ToolRunner:
                     session_id, operation, timeout_s,
                 )
             return await self._run_smb_session(session_id, operation, timeout_s)
+        if transport in {"ssh", "wmi"}:
+            if not tool_id or not job_id:
+                raise ValueError(
+                    f"{transport} session execution requires tool_id and job_id"
+                )
+            return await self.run_in_session(
+                tool_id=tool_id,
+                session_id=session_id,
+                job_id=job_id,
+                timeout_s=timeout_s,
+                extra_args=operation,
+                task_context=task_context,
+            )
         raise ValueError(f"unsupported session transport: {transport}")
+
+    async def execute_catalog_tool(self, *, task_context, **kwargs) -> str:
+        """Dispatch one catalog tool through the typed Engine V2 boundary.
+
+        Providers must use this seam instead of reaching the historical
+        ``run_tool`` entry point directly. The scheduler-owned task is
+        mandatory so the runner can enforce the exact attempt context before
+        creating the external process.
+        """
+        from .workflow import WorkflowTask
+
+        if not isinstance(task_context, WorkflowTask):
+            raise RuntimeError(
+                "catalog tool execution requires a scheduler-owned Engine V2 task"
+            )
+        kwargs["task_context"] = task_context
+        return await self.run_tool(**kwargs)
 
     async def _run_smb_session(self, session_id: str, command: str,
                               timeout_s: float) -> _SessionProcessResult:
