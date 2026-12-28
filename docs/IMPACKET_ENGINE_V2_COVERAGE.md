@@ -11,7 +11,10 @@ catalog surface.  Parser support does not grant execution permission.
 | Remote/SAM secretsdump | `session.smb.secretsdump` | `impacket` | `whaxon.session.smb` | encrypted task-bound evidence; terminal partial seal on failure |
 | Share enumeration | `session.smb.shares` | `smb_shares` | `whaxon.session.smb` | durable output/findings and sealed provider result |
 | Share root listing | `session.smb.list` | `smb_ls` | `whaxon.session.smb` | durable output/findings and sealed provider result |
-| WMI command | `session.wmi.command` | `wmi_exec` | `whaxon.session.command` | durable command/output evidence; explicit DCOM RPC range |
+| WMI command | `session.wmi.command` | `wmi_exec` | `whaxon.session.command` | durable command/output evidence; explicit DCOM RPC range; already-supported free-form command, still approval-gated |
+| WMI identity | `session.wmi.identity` | `wmi_exec` | `whaxon.session.command` | fixed `whoami`; durable output evidence; explicit DCOM RPC range |
+| WMI system info | `session.wmi.system_info` | `wmi_exec` | `whaxon.session.command` | fixed `systeminfo`; durable output evidence; explicit DCOM RPC range |
+| WMI hostname | `session.wmi.hostname` | `wmi_exec` | `whaxon.session.command` | fixed `hostname`; durable output evidence; explicit DCOM RPC range |
 
 All five operations have a `CapabilityManifest`, exact input schema, provider
 binding, scope re-check, approval-bound workflow task, credential isolation,
@@ -20,7 +23,7 @@ generic capability API or the dedicated `impacket` workflow proposal client.
 
 ## Scope boundary
 
-The current repository scope is the five operations above: those are the only
+The current repository scope is the eight operations above: those are the only
 Impacket operations present in the canonical catalog, registered adapter
 dispatch, typed session providers, and client proposal surfaces. Historical
 design references to other upstream Impacket scripts are recorded in
