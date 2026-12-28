@@ -6,10 +6,12 @@ import asyncio
 import hashlib
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
 from whaxon.core import Core
+from whaxon.core.provider_authorization_ipc import CoreAuthorizationIPCServer
 from whaxon.core.workflow import ApprovalBinding, WorkflowPlan, WorkflowTask
 
 MISSION_ID = "g01-controlled-lab"
@@ -275,6 +277,22 @@ async def run(data_dir: Path, artifact: Path) -> dict:
         raise RuntimeError("the isolated G01 runner must explicitly enable its fixed lab capability")
     core = Core(data_dir)
     await core.initialize(drain=False)
+    # The controlled lab uses the same Core authorization boundary as deployed
+    # Engine V2. The privileged confinement broker runs as root and is allowed
+    # to derive policies from this in-process Core over the protected socket.
+    auth_server = CoreAuthorizationIPCServer(core, allowed_client_uids={0})
+    auth_thread = threading.Thread(
+        target=auth_server.serve_forever,
+        name="g01-core-authorization-ipc",
+        daemon=True,
+    )
+    auth_thread.start()
+    auth_socket = Path("/run/whaxon-core/provider-auth.sock")
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline and not auth_socket.exists():
+        await asyncio.sleep(0.05)
+    if not auth_socket.exists():
+        raise RuntimeError("G01 Core authorization IPC did not start")
     core.create_mission(MISSION_ID, "Prove the fixed controlled G01 workflow chain")
 
     stages = []
