@@ -10,9 +10,11 @@ import asyncio
 import socket
 import ssl
 import time
+import ipaddress
 from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from .capabilities import (
     CapabilityManifest,
@@ -47,7 +49,7 @@ _MANIFEST = CapabilityManifest(
     provider_id=PROVIDER_ID,
     provider_version=PROVIDER_VERSION,
     transports=(TRANSPORT,),
-    target_types=("hostname",),
+    target_types=("hostname", "ip"),
     protocols=("tls",),
     permissions=("network.scan",),
     side_effects=("tls_connection", "certificate_metadata"),
@@ -105,7 +107,7 @@ _MANIFEST = CapabilityManifest(
         "additionalProperties": False,
     },
     limitations=(
-        "Connects only to TCP port 443 and checks one normalized hostname.",
+        "Accepts a normalized hostname/IP or https://host[:port] input; the default port is 443, other ports are bounded to 1-65535 and are scope-pinned.",
         "The supervised child resolves once and connects only to returned numeric socket addresses.",
         "Certificate SAN names are informational and never extend engagement scope.",
         "A failed certificate verification may trigger one CERT_NONE retry to collect certificate details; it uses the same vetted numeric address and SNI.",
@@ -129,6 +131,43 @@ def _socket_connect(
     except BaseException:
         raw.close()
         raise
+
+
+def _normalize_tls_target(value: object) -> tuple[str, int]:
+    """Normalize legacy hostname/HTTPS URL inputs without widening scope."""
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise ValueError("TLS target must be normalized text")
+    raw = value.strip()
+    if "://" in raw:
+        parsed = urlsplit(raw)
+        if parsed.scheme.lower() not in {"https", "tls"} or parsed.username or parsed.password:
+            raise ValueError("TLS target URL must use HTTPS/TLS without credentials")
+        if parsed.path not in {"", "/"} or parsed.query or parsed.fragment or not parsed.hostname:
+            raise ValueError("TLS target URL must not include a path, query, or fragment")
+        host = parsed.hostname
+        port = parsed.port or 443
+    else:
+        host = raw.strip("[]")
+        port = 443
+    if not host or any(ord(char) < 33 or ord(char) == 127 for char in host):
+        raise ValueError("TLS target host is invalid")
+    try:
+        normalized_host = ipaddress.ip_address(host).compressed
+    except ValueError:
+        normalized_host = host.lower().rstrip(".")
+        if not _valid_hostname(normalized_host):
+            raise ValueError("TLS target host is invalid")
+    if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+        raise ValueError("TLS target port is invalid")
+    return normalized_host, port
+
+
+def _is_ip(value: str) -> bool:
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _read_certificate(address: PinnedSocketAddress, hostname: str) -> tuple[dict[str, Any] | None, str]:
@@ -160,11 +199,13 @@ def _read_certificate(address: PinnedSocketAddress, hostname: str) -> tuple[dict
 def _tls_cert_worker(conn: Connection, target: str, scope_path: str) -> None:
     """Resolve and check scope once in the bounded child, then connect by IP."""
     try:
-        if not _valid_hostname(target) or target != target.lower().rstrip("."):
-            _send_child_result(conn, {"status": "error", "error": "invalid normalized TLS hostname"})
+        try:
+            hostname, port = _normalize_tls_target(target)
+        except ValueError as exc:
+            _send_child_result(conn, {"status": "error", "error": str(exc)[:MAX_TEXT]})
             return
         scope = ScopeManager(Path(scope_path))
-        resolution = scope.resolve_for_execution(target, port=443)
+        resolution = scope.resolve_for_execution(hostname, port=port)
         if not resolution.allowed or not resolution.addresses:
             _send_child_result(conn, {
                 "status": "scope_denied",
@@ -176,7 +217,7 @@ def _tls_cert_worker(conn: Connection, target: str, scope_path: str) -> None:
         errors: list[str] = []
         for address in resolution.addresses:
             try:
-                certificate, verification_error = _read_certificate(address, target)
+                certificate, verification_error = _read_certificate(address, hostname)
                 break
             except (OSError, ssl.SSLError, TimeoutError, ValueError) as exc:
                 errors.append(f"{type(exc).__name__}: {exc}"[:512])
@@ -407,9 +448,10 @@ class TlsCertificateProvider:
     ) -> CapabilityResolution:
         if not isinstance(task, WorkflowTask) or task.capability_id != CAPABILITY_ID:
             raise CapabilityUnavailable(CAPABILITY_ID, ("task capability does not match provider",))
-        target = task.target.lower().rstrip(".") if isinstance(task.target, str) else ""
-        if not _valid_hostname(task.target) or task.target != target:
-            raise CapabilityUnavailable(CAPABILITY_ID, ("target must be a normalized hostname",))
+        try:
+            target, _port = _normalize_tls_target(task.target)
+        except ValueError:
+            raise CapabilityUnavailable(CAPABILITY_ID, ("target must be a hostname/IP or HTTPS URL without a path",))
         if not isinstance(task.inputs, dict) or task.inputs:
             raise CapabilityUnavailable(CAPABILITY_ID, ("TLS task inputs must be empty",))
         if (
@@ -420,7 +462,7 @@ class TlsCertificateProvider:
         resolution = self.registry.resolve(
             CAPABILITY_ID,
             CapabilityRequirements(
-                target_type="hostname",
+                target_type="ip" if _is_ip(target) else "hostname",
                 transport=TRANSPORT,
                 required_permissions=self._manifest.permissions,
                 maximum_impact=self._manifest.impact,
