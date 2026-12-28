@@ -1,4 +1,4 @@
-"""Legacy Metasploit port-forward endpoints cannot dispatch session commands."""
+"""Metasploit port-forward endpoints only create typed V2 proposals."""
 from __future__ import annotations
 
 import pytest
@@ -33,7 +33,7 @@ def _make_app(tmp_path, monkeypatch):
     ("post", "/api/msf/sessions/1/portfwd", {"lport": 8080, "rhost": "127.0.0.1", "rport": 80}, "add_forward"),
     ("delete", "/api/msf/sessions/1/portfwd", {"lport": 8080}, "remove_forward"),
 ])
-def test_port_forward_operations_stay_blocked_with_stale_opt_in(
+def test_port_forward_operations_create_proposals_without_dispatch(
     tmp_path, monkeypatch, method, path, payload, operation,
 ):
     monkeypatch.setenv("WHAXON_LEGACY_MSF_EXECUTION_ENABLED", "true")
@@ -43,9 +43,14 @@ def test_port_forward_operations_stay_blocked_with_stale_opt_in(
 
     response = getattr(app.test_client(), method)(path, json=payload)
 
-    assert response.status_code == 410
+    assert response.status_code == 202
     body = response.get_json()
-    assert body["legacy_execution_enabled"] is False
+    assert body["status"] == "proposed"
+    assert body["capability_id"] in {
+        "session.msf.portfwd.list",
+        "session.msf.portfwd.add",
+        "session.msf.portfwd.remove",
+    }
     assert body["approval_granted"] is False
     assert body["execution_submitted"] is False
     assert calls == []
