@@ -251,7 +251,7 @@ def test_msf_run_stays_blocked_with_stale_opt_in_without_creating_job(tmp_path, 
     assert core.store.history() == before
 
 
-def test_pivot_candidates_stay_blocked_with_stale_opt_in(tmp_path, monkeypatch):
+def test_pivot_candidates_create_proposal_without_dispatch(tmp_path, monkeypatch):
     monkeypatch.setenv("WHAXON_LEGACY_MSF_EXECUTION_ENABLED", "true")
     fake = FakeMSF(up=True)
     fake._sessions = {"1": {"target_host": "127.0.0.1", "type": "shell"}}
@@ -264,11 +264,12 @@ def test_pivot_candidates_stay_blocked_with_stale_opt_in(tmp_path, monkeypatch):
         lambda *args: calls.append(args) or [{"cidr": "10.0.0.0/24"}],
     )
 
-    response = app.test_client().get("/api/pivot/candidates")
+    response = app.test_client().get("/api/pivot/candidates?session_id=1")
 
-    assert response.status_code == 410
+    assert response.status_code == 202
     body = response.get_json()
-    assert body["legacy_execution_enabled"] is False
+    assert body["status"] == "proposed"
+    assert body["capability_id"] == "session.msf.pivot.detect"
     assert body["approval_granted"] is False
     assert body["execution_submitted"] is False
     assert calls == []

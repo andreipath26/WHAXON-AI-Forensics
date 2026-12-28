@@ -1,6 +1,6 @@
 # Engine V2 Session Transport Contract
 
-Status: Batch 3 Slice B boundary implemented.
+Status: Engine V2 session transport boundary implemented.
 
 ## Admission rule
 
@@ -30,10 +30,15 @@ cancellation, and evidence sealing.
 - SMB shares/listing/secretsdump are owned by `SmbSessionCapabilityProvider`.
 - SSH and WMI commands are owned by `CommandSessionCapabilityProvider` and
   `propose_session_command_workflow_plan`.
-- Legacy web Metasploit command, session-command, and port-forward routes remain
-  default-deny (`410`) and do not call their transport clients.
-- Port-forward creation/inspection/cleanup has no admitted V2 capability yet;
-  it remains closed pending a typed plan-bound pivot provider.
+- Legacy web Metasploit command and session-command routes remain default-deny
+  (`410`) and do not call their transport clients.
+- Port-forward creation/inspection/cleanup and pivot discovery are admitted only
+  through the typed `MsfNetworkCapabilityProvider` capabilities
+  (`session.msf.portfwd.*`, `session.msf.pivot.detect`,
+  `session.msf.routes.list`, and `session.msf.pivots.detect`). Their HTTP
+  handlers create plan-bound proposals; they do not execute RPC or grant
+  approval. The provider performs the live-session identity, scope, approval,
+  durable-attempt, cancellation, and evidence-sealing checks at dispatch.
 
 Private transport primitives may still be exercised by their owning typed
 provider. They are not public admission surfaces.
@@ -42,5 +47,6 @@ provider. They are not public admission surfaces.
 
 `tests/test_runner_session_admission.py` proves that all four public session
 transport families reject bare legacy calls, reject missing scheduler attempt
-identity, and reject capability/transport mismatches. Existing Metasploit
-route and port-forward tests prove the legacy HTTP authorities remain closed.
+identity, and reject capability/transport mismatches. The MSF network-provider
+and route tests prove port-forward/pivot operations are proposal-only at the
+HTTP boundary and execute only through the typed provider after approval.

@@ -64,6 +64,11 @@ def _parser() -> argparse.ArgumentParser:
     select_provider.add_argument("--capability-id", required=True)
     select_provider.add_argument("--provider-id", required=True)
     commands.add_parser("portfolio-audit", help="reconcile catalog and adapters (read-only)")
+    hydra = commands.add_parser("hydra", help="inspect managed Hydra credential sources")
+    hydra_commands = hydra.add_subparsers(dest="hydra_command", required=True)
+    hydra_commands.add_parser(
+        "credential-sources", help="list opaque Hydra source IDs and safe metadata",
+    )
 
     mission = commands.add_parser("mission", help="manage missions")
     mission_commands = mission.add_subparsers(dest="mission_command", required=True)
@@ -512,6 +517,11 @@ def main(args: list[str] | None = None) -> int:
             return 0
         if options.command == "portfolio-audit":
             print(json.dumps(core.capability_portfolio_audit(), indent=2, sort_keys=True))
+            return 0
+        if options.command == "hydra" and options.hydra_command == "credential-sources":
+            from whaxon.core.providers import _hydra_credential_sources_inventory
+
+            print(json.dumps(_hydra_credential_sources_inventory(), indent=2, sort_keys=True))
             return 0
         if options.command == "mission" and options.mission_command == "cost-limit":
             core.configure_mission_cost_limit(
