@@ -625,7 +625,6 @@ jobs:
           sudo rm -f "$G01_VAULT_KEY_FILE"
           sudo install -d -m 0755 /var/lib
           openssl rand 32 | sudo tee "$G01_VAULT_KEY_FILE" >/dev/null
-          sudo chown whaxon:whaxon-egress "$G01_VAULT_KEY_FILE"
           sudo chmod 0400 "$G01_VAULT_KEY_FILE"
           echo "G01_SENSITIVE_KEY_FILE=$G01_VAULT_KEY_FILE" >> "$GITHUB_ENV"
       - name: Validate isolated fixed-address lab topology
