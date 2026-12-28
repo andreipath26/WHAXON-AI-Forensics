@@ -559,7 +559,7 @@ class ConfinementServer(HTTPServer):
                 body = json.dumps(result, sort_keys=True, separators=(",", ":")).encode()
                 self.send_response(200)
             except Exception as exc:
-                body = json.dumps({"error": type(exc).__name__}).encode()
+                body = json.dumps({"error": f"{type(exc).__name__}: {str(exc)[:240]}"}).encode()
                 self.send_response(403)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
