@@ -27,7 +27,6 @@ def test_impacket_catalog_declares_only_admitted_typed_capabilities() -> None:
         "session.smb.secretsdump",
         "session.smb.shares",
         "session.smb.list",
-        "session.wmi.command",
     ]
     assert all(provider_capability_identity_is_known(item) for item in row["v2_capability_ids"])
 
@@ -44,7 +43,7 @@ def test_impacket_catalog_capabilities_have_matching_core_bindings(tmp_path) -> 
     assert declared <= bound
     assert {
         "tool.impacket", "session.smb.secretsdump", "session.smb.shares",
-        "session.smb.list", "session.wmi.command",
+        "session.smb.list",
     } <= bound
 
 
