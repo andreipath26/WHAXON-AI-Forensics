@@ -235,6 +235,7 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('GET', '/api/ui-v2/findings'): 'api_ui_v2_findings',
     ('GET', '/api/v2/findings'): 'api_ui_v2_findings',
     ('GET', '/api/v2/capabilities'): 'workflow_v2_capabilities',
+    ('GET', '/api/v2/credential-sources/hydra'): 'workflow_v2_hydra_credential_sources',
     ('POST', '/api/v2/ai/proposals'): 'workflow_v2_ai_proposal',
     ('POST', '/api/v2/workflow-proposals'): 'workflow_v2_workflow_proposal',
     ('GET', '/api/v2/missions'): 'workflow_v2_missions',
