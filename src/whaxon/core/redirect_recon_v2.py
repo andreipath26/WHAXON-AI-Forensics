@@ -1,13 +1,14 @@
-"""Fixed, bounded first-hop Engine V2 redirect observation.
+"""Fixed, bounded same-origin redirect-chain Engine V2 observation.
 
-Exactly one scope-pinned HTTPS GET is made to ``/``. The response's status
-and Location header are recorded, but redirects are never followed. Persisted
-Location displays omit user-info, query strings and fragments.
+At most ten scope-pinned GETs are made. Same-origin HTTP(S) redirects are
+followed; cross-origin destinations are recorded and denied before contact.
+Persisted Location displays omit user-info, query strings and fragments.
 """
 from __future__ import annotations
 
 import asyncio
 import ipaddress
+import ssl
 import time
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ from .http_recon_v2 import (
     _BoundedHttpsWorker,
     _checked_headers,
     _PinnedHTTPSConnection,
+    _request_pinned,
     _safe_text,
     _send_child_result,
     _valid_target,
@@ -42,6 +44,7 @@ CAPABILITY_ID = "web.recon.redirect_observe"
 PROVIDER_ID = "whaxon.recon.redirect_observe"
 PROVIDER_VERSION = "1.0.0"
 MAX_LOCATION = 2048
+MAX_REDIRECT_HOPS = 10
 _ALLOWED_KINDS = {"redirect_observation", "recon_error"}
 _FINDING_KEYS = {
     "kind", "severity", "source", "data", "raw_line", "remediation",
@@ -53,7 +56,7 @@ _MANIFEST = CapabilityManifest(
     provider_id=PROVIDER_ID,
     provider_version=PROVIDER_VERSION,
     transports=(TRANSPORT,),
-    protocols=("https",),
+    protocols=("http", "https"),
     scope_mode="pinned_network",
     target_types=("hostname", "ip"),
     permissions=("network.scan",),
@@ -94,8 +97,8 @@ _MANIFEST = CapabilityManifest(
         "additionalProperties": False,
     },
     limitations=(
-        "Exactly one GET / over HTTPS port 443; status and Location are observed only.",
-        "Location is never followed, including same-origin and cross-origin destinations.",
+        "At most ten GETs are made; HTTPS is tried first and HTTP is used only after a transport failure.",
+        "Same-origin HTTP(S) redirects are followed; cross-origin destinations are recorded and denied before contact.",
         "Non-HTTP(S) Location values are displayed only as unsupported-scheme markers and are not classified as web origins.",
         "The child resolves once, checks every answer against current scope, and connects only to returned numeric pinned addresses.",
         "Location display omits credentials, query strings and fragments; response bodies are never read.",
@@ -167,9 +170,9 @@ def _finding_error(target: str, message: str) -> Finding:
     )
 
 
-def _make_observation(target: str, status: int, raw_location: str | None) -> Finding:
+def _make_observation(target: str, status: int, raw_location: str | None, source_url: str | None = None) -> Finding:
     host = target.strip("[]").rstrip(".")
-    url = _root_url(host)
+    url = source_url or _root_url(host)
     redirect_status = 300 <= status < 400
     location_present = raw_location is not None
     display = ""
@@ -209,43 +212,60 @@ def _worker(conn, target: str, scope_path: str) -> None:
             _send_child_result(conn, {"status": "error", "error": "invalid redirect target"})
             return
         scope = ScopeManager(Path(scope_path))
-        resolution = scope.resolve_for_execution(target, port=443)
-        if not resolution.allowed or not resolution.addresses:
-            _send_child_result(conn, {
-                "status": "scope_denied",
-                "reason": _safe_text(resolution.reason or "scope denied"),
-            })
-            return
-        host = target.strip("[]").rstrip(".")
-        connection = _PinnedHTTPSConnection(
-            host, resolution.addresses, timeout=CONNECT_TIMEOUT_S,
-        )
-        response = None
-        try:
-            host_header = f"[{host}]" if ":" in host else host
-            connection.request("GET", "/", headers={
-                "Host": host_header,
-                "User-Agent": "WHAXON-recon/2.0",
-                "Connection": "close",
-            })
-            response = connection.getresponse()
-            headers = _checked_headers(response.getheaders())
+        findings = []
+        current_url = _root_url(target.strip("[]").rstrip("."))
+        root = urlsplit(current_url)
+        for _hop in range(MAX_REDIRECT_HOPS):
+            parsed = urlsplit(current_url)
+            host = parsed.hostname or ""
+            scheme = parsed.scheme.lower()
+            path = parsed.path or "/"
+            if parsed.query:
+                path += "?" + parsed.query[:MAX_LOCATION]
+            try:
+                status, headers, _ = _request_pinned(scope, host, path, scheme, https_connection_cls=_PinnedHTTPSConnection)
+            except (OSError, ssl.SSLError, TimeoutError) as https_error:
+                if scheme != "https":
+                    findings.append(_finding_error(target, f"{scheme.upper()} request failed: {https_error}"))
+                    break
+                try:
+                    status, headers, _ = _request_pinned(scope, host, path, "http")
+                    scheme = "http"
+                    current_url = current_url.replace("https://", "http://", 1)
+                except PermissionError as exc:
+                    _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
+                    return
+                except BaseException as http_error:
+                    findings.append(_finding_error(target, f"HTTPS: {https_error}; HTTP: {http_error}"))
+                    break
+            except PermissionError as exc:
+                _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
+                return
             locations = [value for name, value in headers if name.lower() == "location"]
             if len(locations) > 1:
-                findings = [_finding_error(target, "response contained multiple Location headers")]
-            else:
-                status = int(response.status)
-                if isinstance(status, bool) or not 100 <= status <= 599:
-                    findings = [_finding_error(target, "response contained an invalid HTTP status")]
-                else:
-                    try:
-                        findings = [_make_observation(target, status, locations[0] if locations else None)]
-                    except ValueError:
-                        findings = [_finding_error(target, "response Location header could not be safely classified")]
-        finally:
-            if response is not None:
-                response.close()
-            connection.close()
+                findings.append(_finding_error(target, "response contained multiple Location headers"))
+                break
+            if isinstance(status, bool) or not 100 <= status <= 599:
+                findings.append(_finding_error(target, "response contained an invalid HTTP status"))
+                break
+            location = locations[0] if locations else None
+            try:
+                observation = _make_observation(target, status, location, current_url)
+            except ValueError:
+                findings.append(_finding_error(target, "response Location header could not be safely classified"))
+                break
+            findings.append(observation)
+            if not (300 <= status < 400) or not location:
+                break
+            resolved = urlsplit(urljoin(current_url, location.strip()))
+            if resolved.scheme.lower() not in {"http", "https"} or not resolved.hostname:
+                break
+            if _origin(resolved.scheme, resolved.hostname, resolved.port) != _origin(root.scheme, root.hostname or "", root.port):
+                break
+            safe_path = resolved.path or "/"
+            # Query strings are not needed for this passive check and may carry
+            # credentials/tokens; do not replay them into a later hop.
+            current_url = f"{resolved.scheme.lower()}://{resolved.hostname}{safe_path}"
         _send_child_result(conn, {"status": "complete", "findings": [f.to_dict() for f in findings]})
     except BaseException as exc:
         try:
@@ -263,7 +283,7 @@ def _decode(value: object, target: str) -> list[Finding]:
     if not isinstance(value, list) or len(value) > MAX_FINDINGS:
         raise RuntimeError("redirect child returned an invalid finding list")
     host = target.strip("[]").rstrip(".")
-    expected_url = _root_url(host)
+    expected_root = urlsplit(_root_url(host))
     findings: list[Finding] = []
     for item in value:
         if not isinstance(item, dict) or set(item) != _FINDING_KEYS:
@@ -295,12 +315,20 @@ def _decode(value: object, target: str) -> list[Finding]:
                 "location_display", "cross_origin", "https_downgrade",
             }
             status = data.get("status_code")
+            expected_url = data.get("url")
+            try:
+                source = urlsplit(expected_url) if isinstance(expected_url, str) else None
+                same_origin = source is not None and _origin(
+                    source.scheme, source.hostname or "", source.port,
+                ) == _origin(expected_root.scheme, expected_root.hostname or "", expected_root.port)
+            except ValueError:
+                same_origin = False
             redirect = isinstance(status, int) and not isinstance(status, bool) and 300 <= status < 400
             location = data.get("location_display")
             present = data.get("location_present")
             if (
                 set(data) != expected_keys
-                or data.get("url") != expected_url
+                or not same_origin
                 or not isinstance(status, int) or isinstance(status, bool) or not 100 <= status <= 599
                 or data.get("redirect_status") is not redirect
                 or not isinstance(present, bool)
