@@ -149,8 +149,7 @@
         "tool.impacket",
         "session.smb.secretsdump",
         "session.smb.shares",
-        "session.smb.list",
-        "session.wmi.command"
+        "session.smb.list"
       ]
     },
     {
