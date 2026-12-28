@@ -25,7 +25,7 @@ generic capability API or the dedicated `impacket` workflow proposal client.
 
 The current repository scope is the eight operations above: those are the only
 Impacket operations present in the canonical catalog, registered adapter
-dispatch, typed session providers, and client proposal surfaces. Historical
+dispatch, typed session providers, and client proposal surfaces. The legacy `ssh_cmd` row is separately reconciled to its typed fixed SSH identity, system-information, and hostname capabilities; those operations use OpenSSH, not Impacket, and are not part of this Impacket count. Historical
 design references to other upstream Impacket scripts are recorded in
 `core/impacket_v2.py` as audit markers, not treated as executable operations.
 They cannot enter the system merely because an executable happens to be
