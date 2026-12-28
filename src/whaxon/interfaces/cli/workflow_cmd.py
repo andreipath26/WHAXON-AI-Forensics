@@ -221,6 +221,45 @@ def _parser() -> argparse.ArgumentParser:
     capability_propose.add_argument("--save", action="store_true",
                                     help="persist only; approval and execution remain separate")
 
+    hydra_propose = plan_commands.add_parser(
+        "propose-hydra", help="prepare a typed Hydra credential-audit plan",
+    )
+    hydra_propose.add_argument("--mission-id", required=True)
+    hydra_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    hydra_propose.add_argument("--target", required=True, help="exact in-scope target")
+    hydra_inputs = hydra_propose.add_mutually_exclusive_group()
+    hydra_inputs.add_argument("--inputs-json", default="{}")
+    hydra_inputs.add_argument("--inputs-file", type=Path)
+    hydra_propose.add_argument("--save", action="store_true",
+                               help="persist only; approval and execution remain separate")
+
+    smb_propose = plan_commands.add_parser(
+        "propose-smb", help="prepare a typed SMB session plan",
+    )
+    smb_propose.add_argument("--mission-id", required=True)
+    smb_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    smb_propose.add_argument("--target", required=True, help="exact in-scope target")
+    smb_propose.add_argument("--capability-id", required=True,
+                             choices=("session.smb.shares", "session.smb.list", "session.smb.secretsdump"))
+    smb_inputs = smb_propose.add_mutually_exclusive_group()
+    smb_inputs.add_argument("--inputs-json", default="{}")
+    smb_inputs.add_argument("--inputs-file", type=Path)
+    smb_propose.add_argument("--save", action="store_true",
+                             help="persist only; approval and execution remain separate")
+
+    msf_propose = plan_commands.add_parser(
+        "propose-msf", help="prepare a typed Metasploit RPC plan",
+    )
+    msf_propose.add_argument("--mission-id", required=True)
+    msf_propose.add_argument("--id", required=True, help="immutable workflow plan ID")
+    msf_propose.add_argument("--target", required=True, help="exact in-scope target")
+    msf_propose.add_argument("--capability-id", required=True)
+    msf_inputs = msf_propose.add_mutually_exclusive_group()
+    msf_inputs.add_argument("--inputs-json", default="{}")
+    msf_inputs.add_argument("--inputs-file", type=Path)
+    msf_propose.add_argument("--save", action="store_true",
+                             help="persist only; approval and execution remain separate")
+
     impacket_propose = plan_commands.add_parser(
         "propose-impacket", help="prepare one admitted Impacket operation",
     )
@@ -693,6 +732,37 @@ def main(args: list[str] | None = None) -> int:
                 )
             print(json.dumps({**proposal, "created": bool(created)},
                              indent=2, sort_keys=True))
+            return 0 if proposal.get("status") == "proposed" else 1
+        if options.command == "plan" and options.plan_command in {"propose-hydra", "propose-smb", "propose-msf"}:
+            from whaxon.core.workflow_proposals import (
+                propose_capability_workflow_plan, propose_msf_rpc_plan,
+            )
+            input_path = getattr(options, "inputs_file", None)
+            raw_inputs = input_path.read_text(encoding="utf-8") if input_path else options.inputs_json
+            inputs = json.loads(raw_inputs)
+            if not isinstance(inputs, dict):
+                raise ValueError("provider inputs must be a JSON object")
+            if options.plan_command == "propose-hydra":
+                proposal = propose_capability_workflow_plan(
+                    core, mission_id=options.mission_id, plan_id=options.id,
+                    capability_id="tool.hydra", target=options.target, inputs=inputs,
+                )
+            elif options.plan_command == "propose-smb":
+                proposal = propose_capability_workflow_plan(
+                    core, mission_id=options.mission_id, plan_id=options.id,
+                    capability_id=options.capability_id, target=options.target, inputs=inputs,
+                )
+            else:
+                proposal = propose_msf_rpc_plan(
+                    core, mission_id=options.mission_id, plan_id=options.id,
+                    target=options.target, capability_id=options.capability_id, inputs=inputs,
+                )
+            created = False
+            if options.save and proposal.get("status") == "proposed":
+                created = core.save_workflow_plan(
+                    options.id, WorkflowPlan.from_dict(proposal["plan"]),
+                )
+            print(json.dumps({**proposal, "created": bool(created)}, indent=2, sort_keys=True))
             return 0 if proposal.get("status") == "proposed" else 1
         if options.command == "plan" and options.plan_command == "propose-capability":
             from whaxon.core.workflow_proposals import propose_capability_workflow_plan
