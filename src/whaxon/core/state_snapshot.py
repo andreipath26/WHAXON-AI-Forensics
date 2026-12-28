@@ -451,6 +451,7 @@ def main() -> int:
     verify = command.add_parser("verify")
     verify.add_argument("source", type=Path)
     verify.add_argument("--expected-manifest-sha256")
+    verify.add_argument("--integrity-key", help="hex-encoded Ed25519 public key")
     command.choices["restore"].add_argument("--expected-manifest-sha256")
     command.choices["restore"].add_argument("--integrity-key", help="hex-encoded Ed25519 public key")
     args = parser.parse_args()
