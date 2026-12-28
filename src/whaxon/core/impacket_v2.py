@@ -209,7 +209,7 @@ def assert_provider_bindings(manifests) -> None:
         }
     except (OSError, UnicodeError, ValueError, StopIteration, KeyError) as exc:
         raise RuntimeError("could not load the canonical Impacket/WMI catalog rows") from exc
-    expected_by_catalog = {}
+    expected_by_catalog: dict[str, set[str]] = {}
     for operation in ADMITTED_IMPACKET_OPERATIONS:
         expected_by_catalog.setdefault(operation.catalog_tool_id, set()).add(
             operation.capability_id
