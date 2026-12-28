@@ -335,7 +335,10 @@
       "args": "",
       "package": "",
       "v2_capability_ids": [
-        "session.wmi.command"
+        "session.wmi.command",
+        "session.wmi.identity",
+        "session.wmi.system_info",
+        "session.wmi.hostname"
       ]
     },
     {
