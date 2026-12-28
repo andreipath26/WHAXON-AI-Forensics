@@ -29,8 +29,8 @@ ALLOWED_CI_JOBS = {
 
 
 def _top_level_job_names(text: str) -> set[str]:
-    jobs = text.split("\\njobs:\\n", 1)[1]
-    return set(re.findall(r"^  ([a-z][a-z0-9_-]*):\\n", jobs, re.MULTILINE))
+    jobs = text.split("\njobs:\n", 1)[1]
+    return set(re.findall(r"^  ([a-z][a-z0-9_-]*):\n", jobs, re.MULTILINE))
 
 
 def test_workflow_set_is_explicit() -> None:
