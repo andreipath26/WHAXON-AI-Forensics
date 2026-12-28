@@ -179,6 +179,28 @@
       ]
     },
     {
+      "id": "msf_rpc_readonly",
+      "name": "Metasploit RPC inspection",
+      "category": "session",
+      "transport": "msf_rpc_loopback",
+      "binary": "",
+      "args": "",
+      "package": "",
+      "description": "Read-only typed Metasploit version, module, payload, session and job inspection",
+      "v2_capability_ids": [
+        "session.msf.version",
+        "session.msf.modules",
+        "session.msf.module.list",
+        "session.msf.module.info",
+        "session.msf.module.options",
+        "session.msf.payloads",
+        "session.msf.sessions",
+        "session.msf.session.info",
+        "session.msf.jobs",
+        "session.msf.job.info"
+      ]
+    },
+    {
       "id": "msf_sysinfo",
       "name": "MSF sysinfo",
       "category": "session",

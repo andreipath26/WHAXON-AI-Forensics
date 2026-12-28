@@ -122,7 +122,7 @@ class MainWindow(QMainWindow):
         capability_layout = QHBoxLayout(capability_row)
         capability_layout.setContentsMargins(0, 0, 0, 0)
         self.capability_select = QComboBox()
-        self.capability_select.addItem("Choose SMB, SSH, or WMI capability", "")
+        self.capability_select.addItem("Choose MSF, SMB, SSH, or WMI capability", "")
         self.capability_select.currentIndexChanged.connect(self._on_capability_changed)
         capability_layout.addWidget(self.capability_select, 2)
         self.capability_target_input = QLineEdit()
@@ -284,6 +284,10 @@ class MainWindow(QMainWindow):
         self.capability_select.clear()
         self.capability_select.addItem("Choose SMB, SSH, or WMI capability", "")
         wanted = {
+            "session.msf.version", "session.msf.modules", "session.msf.module.list",
+            "session.msf.module.info", "session.msf.module.options", "session.msf.payloads",
+            "session.msf.sessions", "session.msf.session.info", "session.msf.jobs",
+            "session.msf.job.info",
             "session.smb.shares", "session.smb.list", "session.smb.secretsdump",
             "session.ssh.command", "session.wmi.command",
             "session.ssh.identity", "session.ssh.system_info", "session.ssh.hostname",
@@ -306,6 +310,16 @@ class MainWindow(QMainWindow):
         capability_id = self.capability_select.currentData()
         self.propose_capability_button.setEnabled(bool(capability_id))
         examples = {
+            "session.msf.version": "{}",
+            "session.msf.modules": "{}",
+            "session.msf.module.list": '{"family":"auxiliary"}',
+            "session.msf.module.info": '{"module_type":"auxiliary","module_name":"scanner/ssh/ssh_version"}',
+            "session.msf.module.options": '{"module_type":"auxiliary","module_name":"scanner/ssh/ssh_version"}',
+            "session.msf.payloads": "{}",
+            "session.msf.sessions": "{}",
+            "session.msf.session.info": '{"session_id":"1"}',
+            "session.msf.jobs": "{}",
+            "session.msf.job.info": '{"job_id":"1"}',
             "session.smb.shares": '{"username":"alice","port":445}',
             "session.smb.list": '{"username":"alice","share":"ADMIN$","port":445}',
             "session.smb.secretsdump": '{"username":"alice","mode":"default_remote"}',
