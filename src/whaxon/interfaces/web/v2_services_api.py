@@ -24,6 +24,13 @@ def register_v2_services_routes(app: Flask, core) -> None:
             mission_max_tokens=100_000, mission_max_usd=10.0
         )
 
+    def request_actor() -> str:
+        """Resolve the audit actor from the authenticated request, not JSON."""
+        if request.remote_addr in {"127.0.0.1", "::1"}:
+            return "local"
+        auth = request.authorization
+        return auth.username if auth and auth.username else "authenticated-operator"
+
     @app.get("/api/v2/knowledge/crosswalk")
     def api_v2_knowledge_crosswalk():
         kind = request.args.get("kind", "").strip()
@@ -540,15 +547,100 @@ def register_v2_services_routes(app: Flask, core) -> None:
             plan_checks(plan, [item for item in capabilities if isinstance(item, dict)], scope=core.scope)
         except (AuthorizedAssessmentError, ValueError, TypeError, OSError) as exc:
             return jsonify({"error": str(exc)}), 400
+        if bool(body.get("persist")):
+            try:
+                core.assessment_store.save_authorized_assessment_plan(
+                    plan.assessment_id, request_actor(), plan,
+                )
+            except (KeyError, PermissionError, TypeError, ValueError) as exc:
+                return jsonify({"error": str(exc)}), 400
         core.assessment_plans[plan.assessment_id] = plan
         return jsonify(plan.to_dict()), 201
 
     @app.get("/api/v2/assessment/plan/<assessment_id>")
     def api_v2_assessment_plan_get(assessment_id: str):
         plan = getattr(core, "assessment_plans", {}).get(assessment_id)
-        if plan is None:
+        if plan is not None:
+            return jsonify(plan.to_dict())
+        try:
+            persisted = core.assessment_store.get_authorized_assessment_plan(
+                assessment_id, request_actor(),
+            )
+        except PermissionError as exc:
+            return jsonify({"error": str(exc)}), 403
+        if persisted is None:
             return jsonify({"error": "assessment plan not found"}), 404
-        return jsonify(plan.to_dict())
+        return jsonify(persisted["data"])
+
+    @app.get("/api/v2/assessment/plan/<assessment_id>/coverage")
+    def api_v2_assessment_plan_coverage(assessment_id: str):
+        """Return coverage only for the named authorized plan's assets."""
+        from whaxon.core.coverage_ledger import CoverageEntry, CoverageLedger
+        from whaxon.core.coverage_measurement import measure_assessment_coverage
+
+        plan = getattr(core, "assessment_plans", {}).get(assessment_id)
+        document = plan.to_dict() if plan is not None else None
+        if document is None:
+            try:
+                persisted = core.assessment_store.get_authorized_assessment_plan(
+                    assessment_id, request_actor(),
+                )
+            except PermissionError as exc:
+                return jsonify({"error": str(exc)}), 403
+            document = persisted["data"] if persisted else None
+        if document is None:
+            return jsonify({"error": "assessment plan not found"}), 404
+        identities = {
+            item["identity"] for item in document["target_set"].get("assets", [])
+        }
+        entries = [
+            entry.__dict__ for entry in core.coverage_ledger.entries()
+            if entry.asset_id in identities
+        ]
+        scoped_ledger = CoverageLedger()
+        for entry in entries:
+            scoped_ledger.record(CoverageEntry(**entry))
+        return jsonify({
+            "assessment_id": assessment_id,
+            "entries": entries,
+            "summary": measure_assessment_coverage(scoped_ledger),
+        })
+
+    @app.get("/api/v2/assessment/attack-paths")
+    def api_v2_assessment_attack_paths():
+        """Correlate persisted findings conservatively for graph/report clients."""
+        from whaxon.core.attack_paths import correlate_attack_paths
+
+        rows: list[dict] = []
+        for job in core.store.history(limit=200):
+            try:
+                rows.extend(core.store.get_findings(job["id"]) or [])
+            except Exception:
+                continue
+        paths = correlate_attack_paths(rows)
+        assessment_id = (request.args.get("assessment_id") or "").strip()
+        if assessment_id:
+            plan = getattr(core, "assessment_plans", {}).get(assessment_id)
+            document = plan.to_dict() if plan is not None else None
+            if document is None:
+                try:
+                    persisted = core.assessment_store.get_authorized_assessment_plan(
+                        assessment_id, request_actor(),
+                    )
+                except PermissionError as exc:
+                    return jsonify({"error": str(exc)}), 403
+                document = persisted["data"] if persisted else None
+            if document is None:
+                return jsonify({"error": "assessment plan not found"}), 404
+            allowed = {
+                item["identity"] for item in document["target_set"].get("assets", [])
+            }
+            paths = [path for path in paths if path.target in allowed]
+        return jsonify({
+            "assessment_id": assessment_id or None,
+            "count": len(paths),
+            "attack_paths": [path.to_dict() for path in paths],
+        })
 
     @app.get("/api/v2/scope/targets")
     def api_v2_scope_targets():
@@ -877,6 +969,9 @@ def register_v2_services_routes(app: Flask, core) -> None:
         outcome = str(body.get("outcome") or "").strip()
         reason = str(body.get("reason") or "retest").strip()
         evidence_ref = str(body.get("evidence_ref") or "").strip()
+        remediation_id = str(body.get("remediation_id") or "").strip() or None
+        state_before = str(body.get("state_before") or "").strip() or None
+        state_after = str(body.get("state_after") or "").strip() or None
         if not attempt_id or not finding_id or not outcome:
             return jsonify({"error": "attempt_id, finding_id, and outcome are required"}), 400
         try:
@@ -890,9 +985,75 @@ def register_v2_services_routes(app: Flask, core) -> None:
         ledger = getattr(core, "retest_history", None) or RetestHistoryLedger()
         core.retest_history = ledger
         attempt = ledger.record(
-            attempt_id=attempt_id, finding_id=finding_id, outcome=outcome, reason=reason, evidence_ref=evidence_ref
+            attempt_id=attempt_id, finding_id=finding_id, outcome=outcome, reason=reason,
+            evidence_ref=evidence_ref, remediation_id=remediation_id,
+            state_before=state_before, state_after=state_after,
         )
-        return jsonify({"attempt": attempt.__dict__, "quality": quality})
+        remediation = None
+        if remediation_id:
+            workflow = getattr(core, "finding_remediation_workflow", None)
+            if workflow is None:
+                return jsonify({"error": "remediation workflow is not initialized"}), 400
+            try:
+                remediation = workflow.link_retest(
+                    remediation_id, attempt,
+                    finding_lifecycle=getattr(core, "finding_lifecycle_history", None),
+                    actor=request_actor(),
+                )
+            except (KeyError, ValueError) as exc:
+                return jsonify({"error": str(exc)}), 400
+        return jsonify({
+            "attempt": attempt.__dict__, "quality": quality,
+            "remediation": remediation.__dict__ if remediation else None,
+        })
+
+    @app.post("/api/v2/findings/remediation")
+    def api_v2_findings_remediation_post():
+        from whaxon.core.finding_remediation import FindingRemediationWorkflow
+
+        body = request.get_json(silent=True) or {}
+        remediation_id = str(body.get("remediation_id") or "").strip()
+        finding_id = str(body.get("finding_id") or "").strip()
+        if not remediation_id or not finding_id:
+            return jsonify({"error": "remediation_id and finding_id are required"}), 400
+        workflow = getattr(core, "finding_remediation_workflow", None)
+        if workflow is None:
+            workflow = FindingRemediationWorkflow()
+            core.finding_remediation_workflow = workflow
+        try:
+            if remediation_id not in workflow._items:
+                item = workflow.create(
+                    remediation_id=remediation_id,
+                    finding_id=finding_id,
+                    action=str(body.get("action") or "remediate finding"),
+                    owner=str(body.get("owner") or request_actor()),
+                )
+            else:
+                item = workflow.get(remediation_id)
+            state = str(body.get("state") or "").strip()
+            if state and state != item.state:
+                item = workflow.transition(remediation_id, state=state, actor=request_actor())
+        except (KeyError, ValueError) as exc:
+            return jsonify({"error": str(exc)}), 400
+        return jsonify({"remediation": item.__dict__}), 201
+
+    @app.get("/api/v2/findings/remediation/<remediation_id>")
+    def api_v2_findings_remediation_get(remediation_id: str):
+        workflow = getattr(core, "finding_remediation_workflow", None)
+        if workflow is None:
+            return jsonify({"error": "remediation not found"}), 404
+        try:
+            item = workflow.get(remediation_id)
+        except KeyError:
+            return jsonify({"error": "remediation not found"}), 404
+        return jsonify({
+            "remediation": item.__dict__,
+            "events": [
+                {"from_state": event[0], "to_state": event[1],
+                 "actor": event[2], "recorded_at": event[3]}
+                for event in workflow.events_for(remediation_id)
+            ],
+        })
 
     @app.post("/api/v2/goals")
     def api_v2_goals_post():

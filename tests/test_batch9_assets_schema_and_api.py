@@ -5,6 +5,7 @@ import sqlite3
 
 from whaxon.core import Core
 from whaxon.core.assessment_categories import get_assessment_category
+from whaxon.core.assessment_records import Assessment, Organization
 from whaxon.core.asset_sync import TargetIdentity, diff_external_inventory
 from whaxon.core.platform_compat import check_docker_desktop_compatibility
 from whaxon.core.schema_compat import verify_sqlite_schema_and_indexes
@@ -34,9 +35,15 @@ def test_asset_sync_categories_schema_and_platform(tmp_path) -> None:
     assert any("WSL2" in str(n) for n in plat["notes"])  # type: ignore[attr-defined]
 
 
-async def test_v2_services_extended_endpoints(tmp_path) -> None:
+async def test_v2_services_extended_endpoints(tmp_path, monkeypatch) -> None:
+    key_file = tmp_path / "vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
     core = Core(data_dir=tmp_path / "data")
     await core.initialize(drain=False)
+    core.assessment_store.create_organization(Organization("org", "Org"), "local")
+    core.assessment_store.create_assessment(Assessment("api-plan", "org", "API plan"), "local")
     app = create_app(core, JobRegistry(core), AsyncRunner(core))
     client = app.test_client()
 
@@ -52,8 +59,27 @@ async def test_v2_services_extended_endpoints(tmp_path) -> None:
             "authorization": "engagement-2026-001",
             "targets": ["127.0.0.1"],
             "capabilities": [{"id": "port-scan", "target_types": ["ip"]}],
+            "persist": True,
         },
     )
     assert response.status_code == 201
     assert response.json["checks"][0]["status"] == "planned"
-    assert client.get("/api/v2/assessment/plan/api-plan").status_code == 200
+    core.assessment_plans.pop("api-plan")
+    persisted = client.get("/api/v2/assessment/plan/api-plan")
+    assert persisted.status_code == 200
+    assert persisted.json["schema_version"] == "whaxon.authorized-assessment-plan.v1"
+    assert client.get("/api/v2/assessment/plan/api-plan/coverage").status_code == 200
+    assert client.get("/api/v2/assessment/attack-paths?assessment_id=api-plan").status_code == 200
+
+    remediation = client.post(
+        "/api/v2/findings/remediation",
+        json={
+            "remediation_id": "rem-api-1",
+            "finding_id": "finding-api-1",
+            "action": "deploy patch",
+            "owner": "operator",
+            "state": "accepted",
+        },
+    )
+    assert remediation.status_code == 201
+    assert client.get("/api/v2/findings/remediation/rem-api-1").json["remediation"]["state"] == "accepted"

@@ -796,6 +796,103 @@ class AssessmentStore:
         finally:
             connection.close()
 
+    def save_authorized_assessment_plan(
+        self, assessment_id: str, principal_id: str, plan: Any,
+    ) -> dict:
+        """Persist the operator-bound assessment plan as an auditable context record.
+
+        The plan is intentionally stored through the existing assessment record
+        boundary so it inherits organization membership checks, revision history,
+        and the event journal. Re-saving the same plan ID creates a new revision
+        instead of overwriting history.
+        """
+        serializer = getattr(plan, "to_dict", None)
+        if not callable(serializer):
+            raise TypeError("plan must provide to_dict()")
+        document = serializer()
+        if not isinstance(document, dict):
+            raise TypeError("serialized plan must be an object")
+        record_id = f"authorized-plan:{assessment_id}"
+        connection = self._conn()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT organization_id FROM assessments WHERE id=?", (assessment_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(assessment_id)
+            self._membership(connection, row["organization_id"], principal_id, write=True)
+            now = time.time()
+            existing = connection.execute(
+                "SELECT revision,created_at FROM assessment_records WHERE id=? AND assessment_id=?",
+                (record_id, assessment_id),
+            ).fetchone()
+            revision = int(existing["revision"]) + 1 if existing else 1
+            created_at = float(existing["created_at"]) if existing else now
+            if existing:
+                connection.execute(
+                    "UPDATE assessment_records SET data_json=?,provenance_json=?,revision=?,"
+                    "updated_at=?,created_by=?,status='active' WHERE id=?",
+                    (_json(document), _json({"origin": "authorized_assessment_plan"}),
+                     revision, now, principal_id, record_id),
+                )
+            else:
+                connection.execute(
+                    "INSERT INTO assessment_records "
+                    "(id,organization_id,assessment_id,record_type,schema_version,label,status,"
+                    "data_json,provenance_json,revision,created_by,created_at,updated_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (record_id, row["organization_id"], assessment_id, "context",
+                     "whaxon.authorized-assessment-plan.v1", "Authorized assessment plan",
+                     "active", _json(document), _json({"origin": "authorized_assessment_plan"}),
+                     revision, principal_id, created_at, now),
+                )
+            connection.execute(
+                "INSERT INTO assessment_events "
+                "(id,organization_id,assessment_id,event_type,actor_id,payload_json,occurred_at) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (_id("assessment-event"), row["organization_id"], assessment_id,
+                 "authorized_assessment_plan_saved", principal_id,
+                 _json({"record_id": record_id, "revision": revision}), now),
+            )
+            connection.commit()
+            return {"record_id": record_id, "revision": revision, "data": document}
+        except Exception:
+            if connection.in_transaction:
+                connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    def get_authorized_assessment_plan(
+        self, assessment_id: str, principal_id: str,
+    ) -> dict | None:
+        """Load the latest authorized plan after enforcing organization membership."""
+        connection = self._conn()
+        try:
+            assessment = connection.execute(
+                "SELECT organization_id FROM assessments WHERE id=?", (assessment_id,)
+            ).fetchone()
+            if assessment is None:
+                return None
+            self._membership(connection, assessment["organization_id"], principal_id)
+            row = connection.execute(
+                "SELECT data_json,revision,created_at,updated_at FROM assessment_records "
+                "WHERE id=? AND assessment_id=? AND record_type='context' AND status='active'",
+                (f"authorized-plan:{assessment_id}", assessment_id),
+            ).fetchone()
+            if row is None:
+                return None
+            return {
+                "record_id": f"authorized-plan:{assessment_id}",
+                "revision": row["revision"],
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+                "data": json.loads(row["data_json"]),
+            }
+        finally:
+            connection.close()
+
     def list_assessment_records(
         self, assessment_id: str, principal_id: str, *,
         record_type: str | None = None, status: str | None = None,
