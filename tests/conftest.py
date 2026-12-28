@@ -15,7 +15,6 @@ Every test that drives a page uses both fixtures.
 """
 from __future__ import annotations
 
-import asyncio
 import inspect
 import os
 import signal
