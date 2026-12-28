@@ -139,7 +139,8 @@ class MainWindow(QMainWindow):
         capability_layout.addWidget(self.propose_capability_button, 1)
         rlayout.addWidget(capability_row)
         self.capability_hint = QLabel(
-            "SMB shares/list/secretsdump; SSH command; WMI command. Inputs are validated by the provider manifest."
+            "SMB read-only parity covers shares/list; secretsdump remains a separate sensitive operation. "
+            "Inputs are validated by the provider manifest."
         )
         rlayout.addWidget(self.capability_hint)
 
