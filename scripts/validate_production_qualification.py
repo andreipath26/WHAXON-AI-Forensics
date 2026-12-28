@@ -26,7 +26,7 @@ except ModuleNotFoundError:  # pragma: no cover - direct script execution
     from verify_release_artifacts import verify_artifacts as _verify_artifacts  # type: ignore[no-redef]
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[1] / "docs" / "PRODUCTION_QUALIFICATION_MANIFEST.json"
-HEX_SHA = re.compile(r"^[0-9a-fA-F]{7,64}$")
+HEX_SHA = re.compile(r"^[0-9a-fA-F]{40}$")
 
 
 def sha256(path: Path) -> str:
@@ -214,7 +214,7 @@ def validate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     if not candidate_sha:
         raise ValueError("--candidate-sha is required for exact-candidate validation")
     if not HEX_SHA.fullmatch(candidate_sha):
-        raise ValueError("--candidate-sha must be a 7-64 digit hexadecimal SHA")
+        raise ValueError("--candidate-sha must be the full 40-digit hexadecimal Git SHA")
     if args.version and args.version != version:
         raise ValueError(f"--version {args.version} does not match pyproject.toml version {version}")
     records, parse_errors = discover_evidence(args.evidence_dir.resolve())
