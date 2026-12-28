@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from whaxon.core.mcp_client import MCPEndpointPolicy, MCPDiscoveryClient, MCPToolDescriptor
+from whaxon.core.mcp_client import MCPDiscoveryClient, MCPEndpointPolicy, MCPToolDescriptor
 
 
 @dataclass
@@ -20,7 +20,7 @@ class BrowserMCPConnector:
         transport,
         *,
         allow_loopback_http: bool = False,
-    ) -> "BrowserMCPConnector":
+    ) -> BrowserMCPConnector:
         return cls(MCPDiscoveryClient(
             policy=MCPEndpointPolicy(
                 endpoint=endpoint,

@@ -13,8 +13,8 @@ from whaxon.core.evidence_governor import EvidenceGovernor
 from whaxon.core.notification_channels import email_envelope
 from whaxon.core.notification_governor import NotificationGovernor
 from whaxon.core.notification_outbox import NotificationOutbox
-from whaxon.quality_governor import QualityGovernor
 from whaxon.core.traffic_store import TrafficStore
+from whaxon.quality_governor import QualityGovernor
 from whaxon.security_governor import SecurityGovernor
 
 
@@ -39,7 +39,7 @@ def test_governance_batch_contracts(tmp_path: Path) -> None:
         coverage_omissions_disclosed=True,
     )["ready"] is True
 
-    notifications = NotificationGovernor(NotificationOutbox(tmp_path / "notify.db"))
+    _notifications = NotificationGovernor(NotificationOutbox(tmp_path / "notify.db"))
     assert email_envelope("operator@example.test", subject="x", body="y").channel == "email"
 
     assert QualityGovernor().ai_efficiency(

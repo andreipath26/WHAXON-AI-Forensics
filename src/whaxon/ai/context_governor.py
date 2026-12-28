@@ -11,7 +11,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from .agent_accounting import HierarchicalBudgetLedger
-from .context_budget import ContextAttribution, attribute_context_tokens, compact_history_preserving_evidence
+from .context_budget import (
+    ContextAttribution,
+    attribute_context_tokens,
+    compact_history_preserving_evidence,
+)
 from .context_window import HistoricalSnippet, retrieve_relevant_history
 from .costs import estimate_tokens
 from .tool_envelope import select_tools_for_phase

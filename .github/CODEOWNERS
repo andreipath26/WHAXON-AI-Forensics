@@ -2,3 +2,8 @@
 # Enable "Require review from Code Owners" in the main branch ruleset to enforce this.
 /README.md @andreipath26
 /.github/CODEOWNERS @andreipath26
+
+# CI topology is intentionally small and controlled.
+/.github/workflows/ @andreipath26
+/scripts/ci/select_tier.py @andreipath26
+/tests/test_ci_contract.py @andreipath26

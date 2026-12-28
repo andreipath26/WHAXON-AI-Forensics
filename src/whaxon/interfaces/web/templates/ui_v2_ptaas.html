@@ -919,9 +919,7 @@ api-v3-staging.internal.stripe.com
     });
  const expand=[...document.querySelectorAll("main button")].find(b=>/^EXPAND SCOPE$/i.test(label(b)));
  const schedule=[...document.querySelectorAll("main button")].find(b=>/^SCHEDULE RETEST$/i.test(label(b)));
- [expand,schedule].forEach(b=>{if(b){b.removeAttribute("onclick");b.disabled=false;b.hidden=false;b.style.display="";b.removeAttribute("aria-hidden");}});
- if(expand)expand.addEventListener("click",e=>{e.preventDefault();window.location.href="/ui-v2/scope";});
- if(schedule)schedule.addEventListener("click",e=>{e.preventDefault();window.location.href="/ui-v2/retest";});
+ [expand,schedule].forEach(b=>{if(b){b.removeAttribute("onclick");b.disabled=true;b.setAttribute("aria-disabled","true");}});
  document.querySelectorAll("main button").forEach(button=>{
   if(panel?.contains(button)||button===expand||button===schedule)return;
   button.removeAttribute("onclick");button.disabled=true;button.setAttribute("aria-disabled","true");

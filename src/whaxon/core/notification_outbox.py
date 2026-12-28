@@ -133,12 +133,17 @@ class NotificationOutbox:
     def dispatch_pending(
         self,
         sender: Callable[[OutboxItem], None],
+        *,
+        limit: int | None = None,
     ) -> dict[str, int]:
         """Attempt delivery for all pending items, transitioning exhausted items to dead_letter."""
         delivered = 0
         retried = 0
         dead_lettered = 0
-        for item in self.list_items(status="pending"):
+        items = self.list_items(status="pending")
+        if limit is not None:
+            items = items[:max(0, limit)]
+        for item in items:
             now = time.time()
             try:
                 sender(item)

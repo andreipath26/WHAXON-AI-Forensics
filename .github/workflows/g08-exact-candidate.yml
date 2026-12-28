@@ -140,6 +140,12 @@ jobs:
         run: ruff check src tests scripts
       - name: Mypy
         run: mypy src
+      - name: Provision isolated sensitive-vault key
+        run: |
+          key="$RUNNER_TEMP/whaxon-g08-vault.key"
+          openssl rand 32 > "$key"
+          chmod 0400 "$key"
+          echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$key" >> "$GITHUB_ENV"
       - name: Pytest
         run: python -m pytest tests/ -q
 

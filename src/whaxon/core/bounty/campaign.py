@@ -263,7 +263,7 @@ def create_campaign(
         if path.exists():
             raise CampaignError(f"campaign already exists: {campaign_id}")
         _atomic_json(path, state)
-        _append_audit(data_dir, campaign_key, {
+        _append_audit(data_dir, campaign_id, {
             "event": "campaign.created",
             "from_status": None,
             "to_status": "draft",
