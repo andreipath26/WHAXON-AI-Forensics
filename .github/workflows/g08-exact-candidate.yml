@@ -140,6 +140,14 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ".[web,dev]"
           python -m playwright install --with-deps chromium
+          chromium="$(python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              print(playwright.chromium.executable_path)
+          PY
+          )"
+          test -x "$chromium"
+          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
       - name: Provision ephemeral sensitive-vault key
         run: |
           key="$RUNNER_TEMP/whaxon-g08-browser-vault.key"
