@@ -682,7 +682,7 @@ jobs:
             sudo systemctl --no-pager status systemd-logind.service >&2 || true
             exit 1
           fi
-          scanner_runtime="/opt/whaxon-g01-scanner"
+          scanner_runtime="/var/lib/whaxon-g01-scanner"
           sudo install -d -o whaxon -g whaxon-egress -m 0750 "$scanner_runtime"
           operator="$(id -un)"
           sudo install -d -m 0755 /etc/polkit-1/rules.d
@@ -704,9 +704,9 @@ jobs:
         timeout-minutes: 12
         run: |
           set -euo pipefail
-          export WHAXON_DATA="/opt/whaxon-g01-data"
+          export WHAXON_DATA="/var/lib/whaxon-g01-data"
           export WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE"
-          export WHAXON_SCANNER_RUNTIME_DIR="/opt/whaxon-g01-scanner"
+          export WHAXON_SCANNER_RUNTIME_DIR="/var/lib/whaxon-g01-scanner"
           export WHAXON_MSF_HOST=127.0.0.1
           export WHAXON_MSF_PORT=55553
           export WHAXON_MSF_USER=msf
@@ -763,7 +763,7 @@ jobs:
             sudo kill "$(cat "$RUNNER_TEMP/whaxon-network-confinement.pid")" 2>/dev/null || true
           fi
           sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid
-          sudo rm -rf artifacts/g01 /opt/whaxon-g01-venv /opt/whaxon-g01-lab /opt/whaxon-g01-data /opt/whaxon-g01-scanner
+          sudo rm -rf artifacts/g01 /opt/whaxon-g01-venv /opt/whaxon-g01-lab /var/lib/whaxon-g01-data /var/lib/whaxon-g01-scanner
           if [[ -n "${G01_SENSITIVE_KEY_FILE:-}" ]]; then
             sudo rm -f -- "$G01_SENSITIVE_KEY_FILE"
           fi
