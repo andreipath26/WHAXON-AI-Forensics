@@ -61,7 +61,7 @@ This inventory records current implementation but does not limit the requested s
 | `core/worker.py` | `drain_async` | Retired inert compatibility entry point | `Core.initialize()` does not dispatch legacy JobStore rows. `drain_async` now claims nothing and invokes no runner; the `jobs drain` CLI command is retired even when `WHAXON_LEGACY_QUEUE_DRAIN_ENABLED=true`. V2 work is owned by `Core.drain_workflow_run_requests`. |
 | `interfaces/gui/main_window.py` | `_run_tool` | Engine V2 workflow client | The desktop widget creates a provider-bound plan, records explicit approval, queues a durable workflow request and cancels through the durable request boundary. It does not call `ToolRunner`; out-of-scope overrides and free-form arguments are rejected. |
 | `interfaces/tui/screens/main.py` | catalog Run handoff / workflow screen | Engine V2 workflow client | Catalog Run opens V2 authoring with tool and target prefilled. The workflow screen proposes fixed-tool and sealed-evidence plans, reviews task bindings, records per-task approval, submits durable requests, reconnects and requests cancellation through shared Core services. No direct ToolRunner call remains in the TUI. |
-| `core/providers.py` | `dispatch` | Engine V2 | Canonical provider dispatch after workflow authorization and scheduler checks. Catalog tools use `Runner.execute_catalog_tool`; session commands use `Runner.execute_session_transport`; the historical runner methods remain internal implementation primitives only. |
+| `core/providers.py` | `dispatch` | Engine V2 | Canonical provider dispatch after workflow authorization and scheduler checks. The remaining `run_tool`/`run_in_session` calls are provider-owned primitives after V2 authorization, not legacy callers. |
 
 The migrated AI, GUI, and MSF port-forward/pivot routes now create typed plans
 and use the durable V2 request boundary. Their remaining gaps are capability
@@ -404,7 +404,6 @@ The following index lists every Flask API decorator binding from the AST guard. 
 | `GET` | `/api/v2/approval-queue` | `workflow_v2_approval_queue` | See route-family classification below. |
 | `GET` | `/api/v2/approval-stats` | `workflow_v2_approval_stats` | See route-family classification below. |
 | `GET` | `/api/v2/capabilities` | `workflow_v2_capabilities` | See route-family classification below. |
-| `GET` | `/api/v2/credential-sources/hydra` | `workflow_v2_hydra_credential_sources` | Opaque Hydra source IDs and safe availability metadata only. |
 | `GET` | `/api/v2/dashboard/summary` | `workflow_v2_dashboard_summary` | See route-family classification below. |
 | `GET` | `/api/v2/findings` | `api_ui_v2_findings` | See route-family classification below. |
 | `GET` | `/api/v2/findings/<job_id>/<int:seq>/export` | `api_v2_finding_export` | See route-family classification below. |
@@ -532,7 +531,7 @@ which state each family reads and what it cannot establish.
 
 | API family | Handlers/routes | Data owner and truth limit | Existing evidence |
 | --- | --- | --- | --- |
-| V2 capabilities and providers | `/api/v2/capabilities`, `/providers`, `/providers/portfolio-audit`, `/credential-sources/hydra` | Core registries and inventory; registered, bound, installed and executable are distinct from smoke/lab/end-to-end acceptance. Hydra source inventory exposes only opaque IDs and safe availability/size metadata. | `test_server_workflow_v2.py`, `test_providers.py` |
+| V2 capabilities and providers | `/api/v2/capabilities`, `/providers`, `/providers/portfolio-audit` | Core registries and inventory; registered, bound, installed and executable are distinct from smoke/lab/end-to-end acceptance. | `test_server_workflow_v2.py`, `test_providers.py` |
 | V2 mission state | `/api/v2/missions`, `/missions/<id>/budget`, `/cost`, `/plans`, `/rate-limit`, `/runtime-budget` | Core mission, plan, budget, rate-limit and cumulative runtime records. Configuration/readiness is not execution. | `test_server_workflow_v2.py`, `test_workflow.py` |
 | V2 run and plan state | `/api/v2/workflow-runs/summary`, `/workflow-runs/<id>`, `/snapshot`, `/workflows/<id>` | Durable run request, queue and workflow store. Queued, active, terminal and successful remain distinct; snapshots are not atomic cross-table reads. | `test_workflow_run_requests.py`, `test_server_workflow_v2.py` |
 | V2 approval, attempts and proof | `/api/v2/workflows/<id>/approvals`, `/attempts`, `/audit`, `/event-inbox`, `/events`, `/evidence`, `/limits`, `/progress`, `/readiness`, `/reconciliation`, `/resources` | Core store and workflow integrity/readiness services; only persisted attempts/evidence count, unavailable cost/worker signals are not inferred. | `test_server_workflow_v2.py`, `test_workflow.py`, `test_engine_v2_e3_audit_semantic_integrity.py` |
