@@ -73,7 +73,7 @@ _MANIFEST = CapabilityManifest(
     provider_id=PROVIDER_ID,
     provider_version=PROVIDER_VERSION,
     transports=(TRANSPORT,),
-    protocols=("https",),
+    protocols=("http", "https"),
     scope_mode="pinned_network",
     target_types=("hostname", "ip"),
     permissions=("network.scan",),
@@ -139,7 +139,7 @@ _MANIFEST = CapabilityManifest(
         "additionalProperties": False,
     },
     limitations=(
-        "One fixed GET / request over HTTPS port 443; no redirect following or HTTP fallback.",
+        "One fixed GET / request over HTTPS port 443, with one HTTP port-80 fallback only after a transport failure; redirects are not followed.",
         "The child resolves the target once, scope-checks every address, then connects only to returned numeric addresses.",
         "TLS certificate verification and hostname validation use the standard trust store.",
         "Only response headers are inspected; response bodies are not read.",
@@ -184,18 +184,18 @@ def _safe_text(value: object, limit: int = MAX_TEXT) -> str:
     return "".join(output)
 
 
-def _response_url(host: str) -> str:
+def _response_url(host: str, scheme: str = "https") -> str:
     authority = f"[{host}]" if ":" in host else host
-    return f"https://{authority}/"
+    return f"{scheme}://{authority}/"
 
 
-def _finding_error(target: str, message: str) -> Finding:
+def _finding_error(target: str, message: str, scheme: str = "https") -> Finding:
     return Finding(
         kind="recon_error",
         severity="info",
         source="recon:https",
-        data={"target": target, "error": _safe_text(message)},
-        raw_line=_safe_text(f"https GET {target} failed: {message}"),
+        data={"target": target, "scheme": scheme, "error": _safe_text(message)},
+        raw_line=_safe_text(f"{scheme} GET {target} failed: {message}"),
     )
 
 
@@ -220,8 +220,8 @@ def _checked_headers(headers: object) -> list[tuple[str, str]]:
     return checked
 
 
-def _collect_findings(target: str, host: str, headers: list[tuple[str, str]]) -> list[Finding]:
-    url = _response_url(host)
+def _collect_findings(target: str, host: str, headers: list[tuple[str, str]], scheme: str = "https") -> list[Finding]:
+    url = _response_url(host, scheme)
     normalized = {key.lower(): value for key, value in headers}
     cookies = [value for key, value in headers if key.lower() == "set-cookie"]
     findings: list[Finding] = []
@@ -264,7 +264,7 @@ def _collect_findings(target: str, host: str, headers: list[tuple[str, str]]) ->
                     severity="info",
                     source="recon:tech",
                     data={
-                        "port": 443, "protocol": "tcp", "state": "open",
+                        "port": 443 if scheme == "https" else 80, "protocol": "tcp", "state": "open",
                         "service": canonical, "version": _safe_text(raw, 2048),
                     },
                     raw_line=_safe_text(f"443/tcp open  https   {raw}"),
@@ -380,6 +380,75 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         raise OSError("scope returned no vetted HTTPS socket addresses")
 
 
+
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    """HTTPConnection that dials only scope-vetted numeric socket addresses."""
+
+    def __init__(self, host: str, port: int, addresses: tuple[PinnedSocketAddress, ...], *, timeout: float, socket_factory=None) -> None:
+        super().__init__(host=host, port=port, timeout=timeout)
+        self._pinned_addresses = addresses
+        self._socket_factory = socket_factory or socket.socket
+
+    def connect(self) -> None:
+        last_error: OSError | None = None
+        for address in self._pinned_addresses:
+            raw = self._socket_factory(address.family, address.socktype, address.proto)
+            try:
+                raw.settimeout(self.timeout)
+                raw.connect(address.sockaddr)
+                self.sock = raw
+                return
+            except OSError as exc:
+                last_error = exc
+                try:
+                    raw.close()
+                except OSError:
+                    pass
+        raise last_error or OSError("scope returned no vetted HTTP socket addresses")
+
+
+def _resolve_addresses(scope: ScopeManager, target: str, port: int):
+    resolution = scope.resolve_for_execution(target, port=port)
+    if not resolution.allowed or not resolution.addresses:
+        raise PermissionError(_safe_text(resolution.reason or "scope denied"))
+    return resolution.addresses
+
+
+def _request_pinned(
+    scope: ScopeManager, target: str, path: str, scheme: str, *,
+    timeout: float = CONNECT_TIMEOUT_S, body_limit: int = 0,
+    https_connection_cls=None, http_connection_cls=None, pinned_addresses=None,
+) -> tuple[int, list[tuple[str, str]], bytes | None]:
+    """Make one bounded request after resolving and pinning the exact port."""
+    if scheme not in {"https", "http"}:
+        raise ValueError("unsupported HTTP scheme")
+    port = 443 if scheme == "https" else 80
+    addresses = pinned_addresses if pinned_addresses is not None else _resolve_addresses(scope, target, port)
+    host = target.strip("[]").rstrip(".")
+    if scheme == "https":
+        connection = (https_connection_cls or _PinnedHTTPSConnection)(host, addresses, timeout=timeout)
+    else:
+        connection = (http_connection_cls or _PinnedHTTPConnection)(host, port, addresses, timeout=timeout)
+    response = None
+    try:
+        host_header = f"[{host}]" if ":" in host else host
+        connection.request("GET", path, headers={"Host": host_header, "User-Agent": "WHAXON-recon/2.0", "Connection": "close"})
+        response = connection.getresponse()
+        headers = _checked_headers(response.getheaders())
+        status = int(response.status)
+        body = None
+        if body_limit and 200 <= status < 300:
+            body = response.read(body_limit + 1)
+            if not isinstance(body, bytes):
+                raise TypeError("HTTP body reader returned non-bytes")
+        return status, headers, body
+    finally:
+        if response is not None:
+            close = getattr(response, "close", None)
+            if callable(close):
+                close()
+        connection.close()
+
 def _send_child_result(conn: Connection, payload: dict[str, Any]) -> None:
     encoded = json.dumps(
         payload, ensure_ascii=False, allow_nan=False,
@@ -399,55 +468,34 @@ def _https_worker(conn: Connection, target: str, scope_path: str) -> None:
             _send_child_result(conn, {"status": "error", "error": "invalid HTTPS target"})
             return
         scope = ScopeManager(Path(scope_path))
-        resolution = scope.resolve_for_execution(target, port=443)
-        if not resolution.allowed or not resolution.addresses:
-            _send_child_result(conn, {
-                "status": "scope_denied",
-                "reason": _safe_text(resolution.reason or "scope denied"),
-            })
-            return
         host = target.strip("[]").rstrip(".")
-        connection = _PinnedHTTPSConnection(
-            host,
-            resolution.addresses,
-            timeout=CONNECT_TIMEOUT_S,
-        )
+        scheme = "https"
         try:
-            host_header = f"[{host}]" if ":" in host else host
-            connection.request(
-                "GET",
-                "/",
-                headers={
-                    "Host": host_header,
-                    "User-Agent": "WHAXON-recon/2.0",
-                    "Connection": "close",
-                },
-            )
-            response = connection.getresponse()
-            status = int(response.status)
-            headers = _checked_headers(response.getheaders())
-            findings = _collect_findings(target, host, headers)
-            if status < 200 or status >= 300:
-                findings.append(_finding_error(
-                    target, f"HTTPS returned status {status}",
-                ))
-            _send_child_result(conn, {
-                "status": "complete",
-                "findings": [finding.to_dict() for finding in findings],
-            })
-        finally:
-            connection.close()
+            status, headers, _ = _request_pinned(scope, target, "/", "https")
+        except (OSError, ssl.SSLError, TimeoutError):
+            try:
+                status, headers, _ = _request_pinned(scope, target, "/", "http")
+                scheme = "http"
+            except PermissionError as exc:
+                _send_child_result(conn, {"status": "scope_denied", "reason": str(exc)})
+                return
+            except BaseException as exc:
+                _send_child_result(conn, {"status": "complete", "findings": [_finding_error(target, f"HTTPS failed; HTTP failed: {exc}", "http").to_dict()]})
+                return
+        except PermissionError as exc:
+            _send_child_result(conn, {"status": "scope_denied", "reason": str(exc)})
+            return
+        findings = _collect_findings(target, host, headers, scheme)
+        if status < 200 or status >= 300:
+            findings.append(_finding_error(target, f"{scheme.upper()} returned status {status}", scheme))
+        _send_child_result(conn, {"status": "complete", "findings": [finding.to_dict() for finding in findings]})
     except BaseException as exc:
         try:
-            _send_child_result(conn, {
-                "status": "error",
-                "error": _safe_text(f"{type(exc).__name__}: {exc}"),
-            })
+            _send_child_result(conn, {"status": "error", "error": _safe_text(f"{type(exc).__name__}: {exc}")})
         except Exception:
             pass
     finally:
         conn.close()
-
 
 def _terminate_process(process) -> None:
     try:
