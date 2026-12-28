@@ -239,7 +239,7 @@ def _robots_worker(conn, target: str, scope_path: str) -> None:
             for path in REQUEST_PATHS:
                 scheme = "https"
                 try:
-                    status, headers, body = _request_pinned(scope, target, path, "https", body_limit=MAX_BODY_BYTES, https_connection_cls=_PinnedHTTPSConnection, pinned_addresses=resolution.addresses)
+                    status, _headers, body = _request_pinned(scope, target, path, "https", body_limit=MAX_BODY_BYTES, https_connection_cls=_PinnedHTTPSConnection, pinned_addresses=resolution.addresses)
                 except (OSError, TimeoutError, ConnectionError) as https_error:
                     try:
                         status, _headers, body = _request_pinned(scope, target, path, "http", body_limit=MAX_BODY_BYTES)
