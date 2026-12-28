@@ -1005,7 +1005,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
         return jsonify({
             "providers": health.snapshot() if health is not None else {},
             "budget": budget.snapshot() if budget is not None else {},
-            "pages": sorted(UI_V2_CANONICAL_TEMPLATES) if "UI_V2_CANONICAL_TEMPLATES" in globals() else [],
+            "pages": sorted(globals().get("UI_V2_CANONICAL_TEMPLATES", {})),
             "engine": {"status": "active", "dispatch": "approval-bound"},
         })
 
