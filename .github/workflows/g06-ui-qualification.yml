@@ -36,7 +36,7 @@ jobs:
           git merge-base --is-ancestor "$actual" origin/main
           echo "sha=$actual" >> "$GITHUB_OUTPUT"
           printf '{"candidate_sha":"%s","workflow":"G06 UI acceptance qualification"}\n' "$actual" > g06-candidate.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: g06-candidate-identity
           path: g06-candidate.json
@@ -82,7 +82,7 @@ jobs:
               'status': 'AUTOMATED_EVIDENCE_ONLY',
           }, indent=2) + '\n')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: g06-automated-ui-evidence
           path: g06-automated-evidence.json
