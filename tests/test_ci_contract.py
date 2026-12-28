@@ -40,3 +40,12 @@ def test_workflow_set_is_explicit() -> None:
 def test_ci_job_set_is_explicit() -> None:
     ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     assert _top_level_job_names(ci) == ALLOWED_CI_JOBS
+
+
+def test_all_workflows_use_the_resolvable_checkout_pin() -> None:
+    expected = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+    for workflow in WORKFLOWS.glob("*.yml"):
+        text = workflow.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            if "actions/checkout@" in line:
+                assert expected in line, f"stale checkout pin in {workflow.name}: {line}"
