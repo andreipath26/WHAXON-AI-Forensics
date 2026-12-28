@@ -19,6 +19,11 @@ def _impacket_catalog_row() -> dict:
     return next(row for row in document["tools"] if row["id"] == "impacket")
 
 
+def _catalog_row(tool_id: str) -> dict:
+    document = json.loads(CATALOG.read_text(encoding="utf-8"))
+    return next(row for row in document["tools"] if row["id"] == tool_id)
+
+
 def test_impacket_catalog_declares_only_admitted_typed_capabilities() -> None:
     row = _impacket_catalog_row()
     assert row["binary"] == "impacket-secretsdump"
@@ -27,6 +32,17 @@ def test_impacket_catalog_declares_only_admitted_typed_capabilities() -> None:
         "session.smb.secretsdump",
         "session.smb.shares",
         "session.smb.list",
+    ]
+    assert all(provider_capability_identity_is_known(item) for item in row["v2_capability_ids"])
+
+
+def test_wmi_catalog_declares_command_and_fixed_typed_operations() -> None:
+    row = _catalog_row("wmi_exec")
+    assert row["v2_capability_ids"] == [
+        "session.wmi.command",
+        "session.wmi.identity",
+        "session.wmi.system_info",
+        "session.wmi.hostname",
     ]
     assert all(provider_capability_identity_is_known(item) for item in row["v2_capability_ids"])
 
@@ -45,6 +61,13 @@ def test_impacket_catalog_capabilities_have_matching_core_bindings(tmp_path) -> 
         "tool.impacket", "session.smb.secretsdump", "session.smb.shares",
         "session.smb.list",
     } <= bound
+    command_bound = {
+        manifest.capability_id
+        for provider in core._provider_candidates
+        for manifest in provider.bindings()
+        if getattr(provider, "PROVIDER_ID", None) == "whaxon.session.command"
+    }
+    assert set(_catalog_row("wmi_exec")["v2_capability_ids"]) <= command_bound
 
 
 def test_impacket_readiness_is_truthful_and_requires_sensitive_evidence_key(tmp_path, monkeypatch) -> None:
