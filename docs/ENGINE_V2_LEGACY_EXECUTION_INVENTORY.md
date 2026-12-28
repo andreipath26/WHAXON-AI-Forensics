@@ -156,7 +156,7 @@ The public `ToolRunner.run_in_session()` seam is also admission-gated: it requir
 
 The runner/service census above is supplemented by
 `EXPECTED_EXTERNAL_SINKS` in `test_engine_v2_legacy_callsite_inventory.py`.
-It pins 66 direct process, HTTP request, urllib opener, and socket callsites,
+It pins 67 direct process, HTTP request, urllib opener, and socket callsites,
 including `subprocess`, `create_subprocess_exec`, `urlopen`,
 `HTTPConnection.request`, `requests.post`, and pinned numeric `socket.connect`.
 These are classified below; their presence is not itself evidence that a route
@@ -202,6 +202,7 @@ verification.
 | `hydra` | Typed V2 credential-audit provider now bound; full credential-source and workflow parity remain active. | `cli`; exact approved target/service/port/runtime, fixed local wordlist, one worker, redaction, wordlist digest and execution deadline. |
 | `impacket` | Every Impacket operation represented by the WHAXON catalog/adapter surface is bound to a typed V2 capability; unsupported external Impacket modules remain default-denied. | Exact scope, plan approval, isolated credentials, operation-specific evidence and reconciliation. |
 | `msf_getuid`, `msf_hashdump`, `msf_sysinfo` | Fixed V2 operations exist under `session.msf.*` | Session workflow parity is routed through the shared Run/Workflow clients; external qualification remains open. |
+| `msf_rpc_readonly` | Typed read-only V2 operations exist under `session.msf.*` | Loopback-only RPC inspection is provider-bound; external qualification remains open. |
 | `smb_ls`, `smb_shares` | Complete typed V2 operations | `smb`; CLI, API, TUI and GUI proposal/approval/run parity. |
 | `ssh_cmd` | Complete typed V2 operation | `ssh`; CLI, API, TUI and GUI proposal/approval/run parity. |
 | `wmi_exec` | Complete typed V2 operation | `wmi`; CLI, API, TUI and GUI proposal/approval/run parity. |
