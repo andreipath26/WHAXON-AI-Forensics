@@ -38,8 +38,4 @@ USER whaxon
 
 EXPOSE 5001
 
-CMD ["gunicorn", \
-     "--bind", "127.0.0.1:5001", \
-     "--workers", "2", \
-     "--access-logfile", "-", \
-     "whaxon.interfaces.web.server:create_app_factory(host='127.0.0.1')"]
+CMD ["sh", "-c", "exec gunicorn --bind ${WHAXON_HOST:-127.0.0.1}:${WHAXON_PORT:-5001} --workers 2 --access-logfile - \"whaxon.interfaces.web.server:create_app_factory(host='${WHAXON_HOST:-127.0.0.1}')\""]

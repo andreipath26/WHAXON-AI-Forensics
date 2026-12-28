@@ -93,7 +93,8 @@ To bind to external interfaces (`0.0.0.0` or a specific network interface), WHAX
 
 ## 3. Systemd Production Services
 
-WHAXON provides systemd service definitions in `src/whaxon/data/systemd/`:
+WHAXON provides systemd service definitions at the repository root (they are
+installed into the package during wheel builds):
 
 1. **`whaxon.service`**: Web application and API service.
 2. **`whaxon-workflow-worker.service`**: Background worker processing durable task queues with transactional leases.
@@ -102,8 +103,8 @@ WHAXON provides systemd service definitions in `src/whaxon/data/systemd/`:
 ### Installing Units
 
 ```bash
-sudo cp src/whaxon/data/systemd/whaxon*.service /etc/systemd/system/
-sudo cp src/whaxon/data/sysusers.d/whaxon-provider-egress.conf /etc/sysusers.d/
+sudo cp whaxon*.service /etc/systemd/system/
+sudo cp whaxon-provider-egress.conf whaxon-network-confinement.conf /etc/sysusers.d/
 sudo systemctl daemon-reload
 
 # Enable and start services

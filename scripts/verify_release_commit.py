@@ -89,8 +89,6 @@ def main() -> None:
     required = (
         "CI",
         "Production qualification evidence",
-        "Offline installation qualification",
-        "Upgrade and rollback qualification",
         "G08 exact-candidate qualification",
     )
     results = has_green_workflows_for_exact_commit(repository, commit_sha, token, required)

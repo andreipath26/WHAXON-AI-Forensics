@@ -5,6 +5,7 @@ import asyncio
 import os
 import queue
 import re
+import secrets
 import stat
 import tempfile
 import threading
@@ -80,6 +81,35 @@ UI_V2_CANONICAL_TEMPLATES: dict[str, str] = {
     "/ui-v2/approvals": "ui_v2_approvals.html",
 }
 
+# Keep navigation destinations present in the initial HTML. JavaScript still
+# controls active-state styling, but links must remain usable if it is blocked.
+UI_V2_PATHS: dict[str, str] = {
+    "dashboard-zero-state": "/ui-v2",
+    "scope-and-targets": "/ui-v2/scope",
+    "run-and-orchestration": "/ui-v2/run",
+    "trust-layer-and-findings": "/ui-v2/findings",
+    "ptes-coverage-and-reports": "/ui-v2/reports",
+    "ai-strategy-gate": "/ui-v2/ai",
+    "remediation-retest-studio": "/ui-v2/retest",
+    "correlated-attack-chains": "/ui-v2/chains",
+    "job-execution-history": "/ui-v2/history",
+    "evidence-file-inspector": "/ui-v2/evidence",
+    "cryptographic-audit-log": "/ui-v2/audit",
+    "system-diagnostics-and-health": "/ui-v2/diagnostics",
+    "adapter-and-plugin-manager": "/ui-v2/adapters",
+    "settings-and-api-explorer": "/ui-v2/settings",
+    "settings-and-secrets-vault": "/ui-v2/settings",
+    "system-diagnostics-health": "/ui-v2/diagnostics",
+    "adapter-plugin-manager": "/ui-v2/adapters",
+    "ptaas-client-portal": "/ui-v2/ptaas",
+    "attack-surface-and-continuous-monitoring": "/ui-v2/monitoring",
+    "bug-bounty-and-live-browser-studio": "/ui-v2/bug-bounty",
+    "threat-intel-and-exploit-arsenal": "/ui-v2/threat-intel",
+    "bas-and-detection-validation": "/ui-v2/bas",
+    "compliance-and-framework-crosswalk": "/ui-v2/compliance",
+    "trust-layer-approvals-queue-modal": "/ui-v2/approvals",
+}
+
 
 def _render_canonical_ui_v2(route: str):
     """Render a registered production UI V2 route only."""
@@ -87,7 +117,17 @@ def _render_canonical_ui_v2(route: str):
         template = UI_V2_CANONICAL_TEMPLATES[route]
     except KeyError as exc:
         raise RuntimeError(f"unregistered canonical UI V2 route: {route}") from exc
-    return render_template(template)
+    rendered = render_template(template)
+
+    def repair_anchor(match: re.Match[str]) -> str:
+        tag = match.group(0)
+        path_match = re.search(r'data-path="([^"]+)"', tag)
+        if not path_match:
+            return tag
+        path = UI_V2_PATHS.get(path_match.group(1))
+        return re.sub(r'href="#"', f'href="{path}"', tag, count=1) if path else tag
+
+    return re.sub(r'<a\b[^>]*>', repair_anchor, rendered, flags=re.IGNORECASE)
 
 
 def _v2_worker_externally_supervised() -> bool:
@@ -3230,6 +3270,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.get("/api/msf/sessions/<session_id>/portfwd")
     def pf_list(session_id: str):
+        return {"error": "Legacy Metasploit port forwarding is disabled; use the Engine V2 workflow API.", "legacy_execution_enabled": False, "approval_granted": False, "execution_submitted": False}, 410
         session_error = _msf_session_scope_error(session_id)
         if session_error:
             return session_error
@@ -3240,6 +3281,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.post("/api/msf/sessions/<session_id>/portfwd")
     def pf_add(session_id: str):
+        return {"error": "Legacy Metasploit port forwarding is disabled; use the Engine V2 workflow API.", "legacy_execution_enabled": False, "approval_granted": False, "execution_submitted": False}, 410
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return {"error": "request body must be a JSON object"}, 400
@@ -3282,6 +3324,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.delete("/api/msf/sessions/<session_id>/portfwd")
     def pf_del(session_id: str):
+        return {"error": "Legacy Metasploit port forwarding is disabled; use the Engine V2 workflow API.", "legacy_execution_enabled": False, "approval_granted": False, "execution_submitted": False}, 410
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             return {"error": "request body must be a JSON object"}, 400
@@ -4156,10 +4199,26 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "default-src 'self'; frame-ancestors 'none'",
-        )
+        if response.content_type.startswith("text/html"):
+            nonce = secrets.token_urlsafe(16)
+            body = response.get_data(as_text=True)
+            body = re.sub(
+                r"<script\b(?![^>]*\bnonce=)",
+                f'<script nonce="{nonce}"',
+                body,
+                flags=re.IGNORECASE,
+            )
+            response.set_data(body)
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self' 'nonce-" + nonce
+                + "'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+            )
+        else:
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; frame-ancestors 'none'",
+            )
         return response
 
     @app.get("/")

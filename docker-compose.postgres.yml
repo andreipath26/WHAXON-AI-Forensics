@@ -22,12 +22,17 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      WHAXON_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      WHAXON_BIND_HOST: 0.0.0.0
-      WHAXON_BIND_PORT: 5001
+      WHAXON_HOST: 0.0.0.0
+      WHAXON_PORT: 5001
+      WHAXON_AUTH_USER: ${WHAXON_AUTH_USER:?Set a non-default WHAXON_AUTH_USER}
+      WHAXON_AUTH_PASS: ${WHAXON_AUTH_PASS:?Set a strong unique WHAXON_AUTH_PASS}
+      WHAXON_DATA: /data
     ports:
       - "${WHAXON_PORT:-5001}:5001"
+    volumes:
+      - whaxon-data:/data
     restart: unless-stopped
 
 volumes:
   whaxon-postgres:
+  whaxon-data:

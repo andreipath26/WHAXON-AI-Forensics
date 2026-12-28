@@ -21,9 +21,9 @@ from typing import Any
 
 try:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from scripts.verify_release_artifacts import verify_artifacts
+    from scripts.verify_release_artifacts import verify_artifacts as _verify_artifacts
 except ModuleNotFoundError:  # pragma: no cover - direct script execution
-    from verify_release_artifacts import verify_artifacts
+    from verify_release_artifacts import verify_artifacts as _verify_artifacts  # type: ignore[no-redef]
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parents[1] / "docs" / "PRODUCTION_QUALIFICATION_MANIFEST.json"
 HEX_SHA = re.compile(r"^[0-9a-fA-F]{7,64}$")
@@ -180,14 +180,27 @@ def artifact_evidence(repo_root: Path, package_name: str, version: str, artifact
     inventory = [{"filename": path.name, "size_bytes": path.stat().st_size, "sha256": sha256(path)} for path in artifacts]
     detail = {"artifacts": inventory, "artifact_dir": str(artifact_dir)}
     status = "failed" if errors else "passed"
+    metadata_errors: list[str] = []
+    try:
+        import tomllib
+        project = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+        scripts = project.get("scripts", {})
+        missing_scripts = sorted({"whaxon", "whaxon-tui", "whaxon-gui"} - set(scripts))
+        if missing_scripts:
+            metadata_errors.append(f"missing console entry points: {', '.join(missing_scripts)}")
+        if not isinstance(project.get("requires-python"), str) or not project["requires-python"].strip():
+            metadata_errors.append("requires-python is missing")
+    except (OSError, KeyError, TypeError, ValueError, UnicodeDecodeError) as exc:
+        metadata_errors.append(f"cannot validate package metadata ({type(exc).__name__})")
+    metadata_status = "failed" if metadata_errors else "passed"
     rows.extend([
         {"id": "artifact_inventory", "status": status, "evidence": [str(artifact_dir)], "details": detail},
         {"id": "artifact_hashes", "status": status, "evidence": [str(artifact_dir)], "details": detail},
         {"id": "artifact_metadata", "status": status, "evidence": [str(artifact_dir)], "details": detail},
         {"id": "artifact_candidate", "status": status, "evidence": [str(artifact_dir)], "details": detail},
-        {"id": "package_metadata", "status": "passed", "evidence": [str(repo_root / "pyproject.toml")], "details": {"name": package_name, "version": version}},
+        {"id": "package_metadata", "status": metadata_status, "evidence": [str(repo_root / "pyproject.toml")], "details": {"name": package_name, "version": version, "errors": metadata_errors}},
         {"id": "package_version", "status": status, "evidence": [str(artifact_dir)], "details": {"name": package_name, "version": version}},
-        {"id": "package_entry_points", "status": "passed", "evidence": [str(repo_root / "pyproject.toml")], "details": {"source": "pyproject.toml"}},
+        {"id": "package_entry_points", "status": metadata_status, "evidence": [str(repo_root / "pyproject.toml")], "details": {"source": "pyproject.toml", "errors": metadata_errors}},
     ])
     return rows, errors
 
@@ -197,18 +210,20 @@ def validate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     manifest = load_manifest(args.manifest.resolve())
     required = required_checks(manifest)
     package_name, version = candidate_from_pyproject(repo_root)
-    candidate_sha = args.candidate_sha or "unknown"
-    if candidate_sha != "unknown" and not HEX_SHA.fullmatch(candidate_sha):
+    candidate_sha = args.candidate_sha
+    if not candidate_sha:
+        raise ValueError("--candidate-sha is required for exact-candidate validation")
+    if not HEX_SHA.fullmatch(candidate_sha):
         raise ValueError("--candidate-sha must be a 7-64 digit hexadecimal SHA")
     if args.version and args.version != version:
         raise ValueError(f"--version {args.version} does not match pyproject.toml version {version}")
     records, parse_errors = discover_evidence(args.evidence_dir.resolve())
     rows, row_errors = evidence_rows(records)
-    identity_errors_found = [] if candidate_sha == "unknown" else identity_errors(records, candidate_sha, version)
+    identity_errors_found = identity_errors(records, candidate_sha, version)
     generated, artifact_errors = artifact_evidence(repo_root, package_name, version, args.artifact_dir.resolve())
     if args.artifact_manifest:
         try:
-            verify_artifacts(
+            _verify_artifacts(
                 args.artifact_dir.resolve(),
                 candidate_sha,
                 package_name,
@@ -217,7 +232,7 @@ def validate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             )
         except (OSError, ValueError, json.JSONDecodeError, tarfile.TarError, zipfile.BadZipFile) as exc:
             artifact_errors.append(f"candidate artifact manifest: {exc}")
-    elif candidate_sha != "unknown":
+    else:
         artifact_errors.append("candidate artifact manifest is required for exact-candidate validation")
     for row in generated:
         rows.setdefault(row["id"], []).append(row)
@@ -244,6 +259,8 @@ def validate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             "evidence": sorted({str(row.get("_source", row.get("evidence", ""))) for row in candidates}),
         })
     structural_errors = parse_errors + row_errors + identity_errors_found
+    if not args.artifact_manifest:
+        structural_errors.append("candidate artifact manifest is required for exact-candidate validation")
     if structural_errors:
         checks.append({"id": "evidence_integrity", "category": "coverage", "title": "Evidence is structurally valid and candidate-bound", "status": "failed", "reason": "; ".join(structural_errors), "evidence": []})
     failed = [check for check in checks if check["status"] == "failed"]
