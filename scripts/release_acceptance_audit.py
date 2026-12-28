@@ -107,7 +107,7 @@ def check_scripts() -> list[dict[str, Any]]:
             ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         except (OSError, SyntaxError) as exc:
             errors.append(f"{path}: {exc}")
-    return [result("release_script_syntax", "passed" if not errors else "failed", "release/acceptance scripts parse successfully", [str(p) for p in paths] if not errors else errors)]
+    return [result("release_script_syntax", "passed" if not errors else "failed", "release/acceptance scripts parse successfully", errors if errors else [str(p) for p in paths])]
 
 
 def main() -> int:

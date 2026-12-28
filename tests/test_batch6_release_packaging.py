@@ -50,18 +50,17 @@ def test_offline_optional_lane_uses_exact_artifact_kind_and_extras(monkeypatch, 
     ]]
 
 
-def test_offline_workflow_has_core_and_optional_matrix_lanes():
-    workflow = (ROOT / ".github/workflows/offline-install-qualification.yml").read_text(encoding="utf-8")
-    assert "extras: [core, tui, web, tui-web]" in workflow
-    assert "--no-index" in (ROOT / "scripts/qualify_offline_install.py").read_text(encoding="utf-8")
-    assert "cp dist/* wheelhouse/" in workflow
+def test_offline_qualification_script_is_retained_and_release_covers_packaging():
+    workflow = (ROOT / ".github/workflows/g08-exact-candidate.yml").read_text(encoding="utf-8")
+    script = (ROOT / "scripts/qualify_offline_install.py").read_text(encoding="utf-8")
+    assert "Build wheel and sdist" in workflow
+    assert "--no-index" in script
+    assert "Clean wheel smoke" in workflow
 
 
-def test_upgrade_rollback_workflow_prepares_previous_release_locally():
-    workflow = (ROOT / ".github/workflows/upgrade-rollback-qualification.yml").read_text(encoding="utf-8")
+def test_upgrade_rollback_script_is_retained_for_manual_qualification():
     script = (ROOT / "scripts/qualify_upgrade_rollback.py").read_text(encoding="utf-8")
-    assert 'pip download --only-binary=:all: --dest previous "whaxon==0.11.16"' in workflow
-    assert "--previous-artifact" in workflow
+    assert "previous-artifact" in script
     assert '"--no-index"' in script
     assert '"--upgrade", "pip"' not in script
 

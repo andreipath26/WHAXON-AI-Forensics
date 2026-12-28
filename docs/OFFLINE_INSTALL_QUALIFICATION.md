@@ -1,8 +1,10 @@
 # Offline installation qualification
 
-`offline-install-qualification.yml` verifies the core package can be installed
-from locally prepared artifacts when an index is unavailable. It runs wheel and
-sdist lanes on Python 3.11, 3.12, and 3.13.
+`scripts/qualify_offline_install.py` verifies that the core package can be
+installed from locally prepared artifacts when an index is unavailable. The
+active G08 and release workflows build and smoke-test the exact candidate;
+offline installation remains an explicit qualification script rather than a
+separate always-on workflow.
 
 Each job has two distinct phases:
 

@@ -5,8 +5,8 @@ implementations. It verifies that the context, provider, evidence, assessment,
 notification, knowledge/browser, security, quality, AI workflow, MCP, deployment
 and UI-state services can be imported and exercised together.
 
-The authoritative workflow is
-`.github/workflows/completion-batch.yml`. It compiles the source tree and runs
-the complete batch contract suite. External target qualification, Docker Desktop
-runtime evidence, manual visual/accessibility review and release authorization
-remain fail-closed requirements.
+The completion contract is exercised by the current `ci.yml` and release
+qualification workflows. The former standalone completion workflow was retired
+when the CI topology was reduced; the contract tests remain in the main test
+suite. External target qualification, manual visual/accessibility review and
+release authorization remain fail-closed requirements.

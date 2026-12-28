@@ -1,15 +1,15 @@
 # Current P0 Baseline Inventory
 
-> Generated from source at `a8ec3b07ff6bbecbcdd578215db7fc981354a89a` on 2026-12-22T16:41:02Z.
+> Generated from source at `8a2ea1877da412594e6acdbc92787018f9e210e5` on 2026-12-28T13:38:13Z.
 > This report records existence and evidence references; it does not convert implementation into acceptance.
 
 ## Inventory counts
 
-- CLI parser entries: **66**
+- CLI parser entries: **67**
 - API routes: **8**
 - V2 UI templates: **22**
 - adapter modules: **33**
-- test modules: **335**
+- test modules: **405**
 - CI workflows: **6**
 
 ## Ledger state

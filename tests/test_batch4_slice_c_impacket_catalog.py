@@ -25,6 +25,9 @@ def test_impacket_catalog_declares_only_admitted_typed_capabilities() -> None:
     assert row["v2_capability_ids"] == [
         "tool.impacket",
         "session.smb.secretsdump",
+        "session.smb.shares",
+        "session.smb.list",
+        "session.wmi.command",
     ]
     assert all(provider_capability_identity_is_known(item) for item in row["v2_capability_ids"])
 
@@ -36,10 +39,19 @@ def test_impacket_catalog_capabilities_have_matching_core_bindings(tmp_path) -> 
         manifest.capability_id
         for provider in core._provider_candidates
         for manifest in provider.bindings()
-        if getattr(provider, "PROVIDER_ID", None) == "whaxon.session.smb"
+        if getattr(provider, "PROVIDER_ID", None) in {
+            "whaxon.session.smb",
+            "whaxon.session.command",
+        }
     }
     assert declared <= bound
-    assert {"tool.impacket", "session.smb.secretsdump"} <= bound
+    assert {
+        "tool.impacket",
+        "session.smb.secretsdump",
+        "session.smb.shares",
+        "session.smb.list",
+        "session.wmi.command",
+    } <= bound
 
 
 def test_impacket_readiness_is_truthful_and_requires_sensitive_evidence_key(tmp_path, monkeypatch) -> None:

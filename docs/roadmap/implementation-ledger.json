@@ -2,10 +2,10 @@
   "schema_version": "1.1.0",
   "ledger_id": "whaxon-a001-a282-implementation-ledger",
   "repository": "andreipath26/WHAXON-AI-Forensics",
-  "reviewed_at": "2026-12-26",
+  "reviewed_at": "2026-12-28",
   "baseline": {
     "branch": "main",
-    "commit": "a46bdc2c1502556932131de7047bea27f164c2f1",
+    "commit": "8a2ea1877da412594e6acdbc92787018f9e210e5",
     "ci_run": null
   },
   "status_definitions": {
@@ -23,8 +23,8 @@
   "counts": {
     "items": 282,
     "implementation_status": {
-      "present_bounded": 281,
-      "needs_proof": 1
+      "needs_proof": 1,
+      "present_bounded": 281
     },
     "acceptance_status": {
       "in_progress": 53,
@@ -12910,10 +12910,6 @@
         {
           "kind": "source_or_test_path",
           "path": "scripts/qualify_upgrade_rollback.py"
-        },
-        {
-          "kind": "source_or_test_path",
-          "path": ".github/workflows/upgrade-rollback-qualification.yml"
         }
       ],
       "source_assessment": "Current source contains a repository-supported implementation/qualification path for this capability, with the cited source and tests present on the completion branch.",

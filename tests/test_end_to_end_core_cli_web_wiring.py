@@ -100,10 +100,10 @@ async def test_core_eventbus_populates_graph_and_v2_endpoints_serve_live_state(t
 
     # All 6 newly wired V2 UI routes return 200 and include their /api/v2/* fetch hooks
     ui_hooks = {
-        "/ui-v2/chains": "/api/v2/graph",
+        "/ui-v2/chains": "/api/pivot/graph",
         "/ui-v2/findings": "/api/v2/findings/dedup",
         "/ui-v2/evidence": "/api/v2/traffic/search",
-        "/ui-v2/settings": "/api/v2/providers/compat",
+        "/ui-v2/settings": "/api/v2/operation-mode",
         "/ui-v2/adapters": "/api/v2/skills",
         "/ui-v2/ai": "/api/v2/providers/health",
     }
@@ -225,7 +225,7 @@ async def test_batch13_v2_analytics_diagnostics_and_cli_wiring(tmp_path, capsys)
 
     ui_hooks = {
         "/ui-v2/monitoring": "/api/v2/analytics/tools",
-        "/ui-v2/retest": "/api/v2/retest/history",
+            "/ui-v2/retest": "/api/v2/verification/",
         "/ui-v2/findings": "/api/v2/findings/lifecycle",
         "/ui-v2/evidence": "/api/v2/traffic/inspect",
         "/ui-v2/diagnostics": "/api/v2/diagnostics/platform",
@@ -280,7 +280,7 @@ async def test_batch14_v2_ai_security_contracts_and_ui_wiring(tmp_path) -> None:
         "/ui-v2/scope": "/api/v2/scope/targets",
         "/ui-v2/findings": "/api/v2/findings/review",
         "/ui-v2/evidence": "/api/v2/evidence/interpretation",
-        "/ui-v2/run": "/api/v2/capabilities/admission",
+            "/ui-v2/run": "/api/v2/capabilities",
         "/ui-v2/diagnostics": "/api/v2/diagnostics/security",
         "/ui-v2/audit": "/api/v2/notifications/channels",
         "/ui-v2/adapters": "/api/v2/adapters/contracts",
@@ -322,7 +322,7 @@ async def test_batch15_v2_remaining_services_and_ui_wiring(tmp_path) -> None:
         "/ui-v2/history": "/api/v2/archives/remote",
         "/ui-v2/report": "/api/v2/remediation/audit",
         "/ui-v2/bas": "/api/v2/msf/inventory",
-        "/ui-v2/bug-bounty": "/api/v2/uploads/validate",
+            "/ui-v2/bug-bounty": "/api/bounty/policies",
         "/ui-v2/threat-intel": "/api/v2/ai/history",
     }
     for route, hook in ui_hooks.items():

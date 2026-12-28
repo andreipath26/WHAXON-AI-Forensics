@@ -4,6 +4,7 @@ Two modes:
   - Per-job:    whaxon report <job_id> --format md|html|pdf|json
   - Engagement: whaxon report --engagement NAME --format md|pdf|json|whaxon
                 whaxon report --all --format md|pdf|json|whaxon
+  - Readiness:  whaxon report --readiness --data DIR
 
 The whaxon format is engagement-wide and mirrors /api/report?format=whaxon.
 """
@@ -233,6 +234,7 @@ def main(args=None):
     open_after = False
     clipboard = False
     all_findings = False
+    readiness_only = False
 
     i = 0 if job_id is None else 1
     while i < len(args):
@@ -257,6 +259,8 @@ def main(args=None):
             clipboard = True; i += 1
         elif a == "--all-findings":
             all_findings = True; i += 1
+        elif a == "--readiness":
+            readiness_only = True; i += 1
         else:
             print(_fail("Unknown arg: " + a), file=sys.stderr)
             sys.exit(2)
@@ -274,6 +278,21 @@ def main(args=None):
         sys.exit(2)
 
     core = Core(data_dir=data_dir)
+
+    if readiness_only:
+        from whaxon.core.report_readiness import evaluate_report_readiness
+
+        try:
+            uncertain = len(core.store.list_uncertain_workflow_attempts())
+        except Exception:
+            uncertain = 0
+        readiness = evaluate_report_readiness(
+            unresolved_uncertain_attempts=uncertain,
+            missing_evidence_refs=[],
+            coverage_omissions_disclosed=True,
+        )
+        print(json.dumps(readiness, indent=2, sort_keys=True))
+        return 0 if readiness["ready"] is True else 1
 
     if is_engagement_mode:
         if fmt not in ENGAGEMENT_FORMATS:

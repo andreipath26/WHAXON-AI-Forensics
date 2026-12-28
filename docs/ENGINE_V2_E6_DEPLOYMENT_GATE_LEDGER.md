@@ -1,4 +1,4 @@
-# Current full-scope delivery and deployment status — 2026-12-22
+# Current full-scope delivery and deployment status — 2026-12-28
 
 > **Active release classification:** `docs/RELEASE_ACCEPTANCE_STATUS.json` is
 > authoritative for E1–E9/D1–D6. This ledger contains dated implementation and

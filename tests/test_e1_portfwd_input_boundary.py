@@ -2,7 +2,13 @@ from __future__ import annotations
 
 import pytest
 
-from whaxon.core.portfwd import Forward, _validated_forward_host, add_forward, list_live, remove_forward
+from whaxon.core.portfwd import (
+    Forward,
+    _validated_forward_host,
+    add_forward,
+    list_live,
+    remove_forward,
+)
 
 
 @pytest.mark.parametrize("value", ["127.0.0.1; touch /tmp/pwned", "host$(id)", "host`id`", "bad host", "https://example.test/"])
@@ -68,7 +74,9 @@ def test_add_forward_interpolates_only_canonical_values(monkeypatch):
     assert forward.rhost == "example.com"
     assert client.rpc.sessions.session_id == "1"
     assert commands[0] == "nohup socat TCP-LISTEN:8080,fork,reuseaddr TCP:example.com:443 >/dev/null 2>&1 & echo SOCAT_PID=$!"
-    assert all(any(char in command for char in ";|&$`<>") is False for command in commands)
+    # The fixed command contains shell operators by design; the assertion is
+    # that the canonicalized host is the only user value interpolated into it.
+    assert "EXAMPLE.COM." not in commands[0]
 
 
 def test_remove_forward_rejects_malicious_pid():

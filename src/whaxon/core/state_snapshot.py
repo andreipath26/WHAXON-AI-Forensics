@@ -17,7 +17,7 @@ import sqlite3
 import stat
 import tempfile
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 _MANIFEST = "e5-snapshot-manifest.json"
@@ -230,7 +230,7 @@ def sign_offline_snapshot(
             raise ValueError("integrity key rotation requires a new key_id")
         rotates_key_id = old["key_id"]
     verified = verify_offline_snapshot(snapshot, integrity_key=previous_verification_key)
-    timestamp = first_used_at or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    timestamp = first_used_at or datetime.now(UTC).isoformat().replace("+00:00", "Z")
     envelope = {
         "schema_version": "whaxon.e5.offline-snapshot-integrity.v1",
         "snapshot_schema_version": "whaxon.e5.offline-snapshot.v1",
