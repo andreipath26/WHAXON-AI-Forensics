@@ -665,7 +665,7 @@ jobs:
           sudo /opt/whaxon-g01-venv/bin/pip install '.[metasploit]'
           sudo chown -R whaxon:whaxon-egress /opt/whaxon-g01-venv
           # Keep the executable outside the runner-private temp tree so the isolated user can traverse it.
-          sudo "$RUNNER_TEMP/whaxon-g01-venv/bin/python" -m whaxon.core.network_confinement_service \
+          sudo /opt/whaxon-g01-venv/bin/python -m whaxon.core.network_confinement_service \
             >"$RUNNER_TEMP/whaxon-network-confinement.log" 2>&1 &
           confinement_pid=$!
           echo "$confinement_pid" > "$RUNNER_TEMP/whaxon-network-confinement.pid"
