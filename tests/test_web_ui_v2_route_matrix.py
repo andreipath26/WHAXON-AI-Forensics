@@ -45,8 +45,5 @@ def test_every_canonical_ui_route_renders(page, live_server):
         if route == "/ui-v2/ai":
             # The AI page deliberately keeps its workspace hidden until the
             # asynchronous readiness/state load resolves.
-            page.wait_for_function(
-                "document.documentElement.dataset.aiGateReady === 'true'",
-                timeout=5000,
-            )
+            page.locator("main").wait_for(state="visible", timeout=5000)
         assert page.locator("main").inner_text().strip(), f"{route} rendered an empty workspace"
