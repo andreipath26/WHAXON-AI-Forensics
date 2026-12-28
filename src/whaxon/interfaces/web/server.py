@@ -4129,12 +4129,36 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
 
     @app.post("/api/jobs/<job_id>/cancel")
     def cancel_job(job_id: str):
+        # Preserve idempotent legacy behaviour for an unknown identifier while
+        # ensuring existing jobs cannot be cancelled through the retired
+        # direct-dispatch endpoint.
+        if registry.get(job_id) is None:
+            return jsonify({
+                "ok": False,
+                "job_id": job_id,
+                "error": "unknown job",
+                "cancellation_endpoint": "/api/v2/workflow-runs/<request_id>/cancel",
+            }), 200
         return jsonify({
             "ok": False,
             "job_id": job_id,
             "error": "Direct job cancellation is retired; cancel the durable Engine V2 workflow request",
             "cancellation_endpoint": "/api/v2/workflow-runs/<request_id>/cancel",
         }), 410
+
+    @app.after_request
+    def _security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; frame-ancestors 'none'",
+        )
+        return response
 
     @app.get("/")
     def index():
