@@ -153,10 +153,10 @@ def _normalize_tls_target(value: object) -> tuple[str, int]:
         raise ValueError("TLS target host is invalid")
     try:
         normalized_host = ipaddress.ip_address(host).compressed
-    except ValueError:
+    except ValueError as exc:
         normalized_host = host.lower().rstrip(".")
         if not _valid_hostname(normalized_host):
-            raise ValueError("TLS target host is invalid")
+            raise ValueError("TLS target host is invalid") from exc
     if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
         raise ValueError("TLS target port is invalid")
     return normalized_host, port
