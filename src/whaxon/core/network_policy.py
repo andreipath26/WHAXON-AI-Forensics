@@ -294,12 +294,12 @@ def _task_ports(core, task, manifest) -> tuple[list[int], list[int], list[int]]:
 
     if capability_id.startswith("session.smb."):
         return [445], [], []
-    if capability_id == "session.ssh.command":
-        session = str(task.inputs.get("session_id", ""))
-        match = re.search(r":([0-9]{1,5})$", session)
-        port = int(match.group(1)) if match else 22
+    if capability_id.startswith("session.ssh."):
+        port = task.inputs.get("port", 22)
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise NetworkPolicyError("SSH requires a valid TCP port")
         return [port], [], []
-    if capability_id == "session.wmi.command":
+    if capability_id.startswith("session.wmi."):
         # DCOM endpoint mapper and SMB transport are exact fixed ports. Its
         # separately approved bounded dynamic RPC interval is carried in the
         # policy range field and enforced by nft plus exact BPF flow tuples.
@@ -461,7 +461,7 @@ def derive_approved_task_network_policy(
             raise NetworkPolicyError("scope returned a non-routable destination address")
         target_ips.append(parsed.compressed)
     tcp_port_ranges = []
-    if capability_id == "session.wmi.command":
+    if capability_id.startswith("session.wmi."):
         tcp_port_ranges = [[task.inputs["rpc_port_min"], task.inputs["rpc_port_max"]]]
     remote_effect_targets = []
     if capability_id == "tool.hydra":
