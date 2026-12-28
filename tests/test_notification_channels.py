@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from whaxon.core.notification_channels import email_envelope, enterprise_webhook_envelope, telegram_envelope
+from whaxon.core.notification_channels import (
+    email_envelope,
+    enterprise_webhook_envelope,
+    telegram_envelope,
+)
 
 
 def test_notification_channel_adapters_create_bounded_envelopes() -> None:

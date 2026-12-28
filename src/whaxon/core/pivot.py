@@ -1,10 +1,12 @@
-"""Pivot graph — track exploit -> session -> forward chains."""
+"""Pivot graph with fail-closed validation for exploit/session/forward chains."""
 from __future__ import annotations
 
 import time
 
 KINDS = ("exploit", "session", "forward")
 RELATIONS = ("from_exploit", "tunnels_via", "reached_through")
+_MAX_ID = 256
+_MAX_EVIDENCE = 8192
 
 
 def ensure_table(conn):
@@ -14,18 +16,47 @@ def ensure_table(conn):
     conn.commit()
 
 
+def _validated_kind(value, name):
+    if not isinstance(value, str) or value not in KINDS:
+        raise ValueError(f"{name} must be one of {KINDS}")
+    return value
+
+
+def _validated_relation(value):
+    if not isinstance(value, str) or value not in RELATIONS:
+        raise ValueError(f"relation must be one of {RELATIONS}")
+    return value
+
+
+def _validated_text(value, name, maximum):
+    if not isinstance(value, str) or not value or len(value) > maximum:
+        raise ValueError(f"{name} must be a non-empty bounded string")
+    if any(ord(char) < 32 or ord(char) == 127 for char in value):
+        raise ValueError(f"{name} contains control characters")
+    return value
+
+
 def add_edge(conn, parent_kind, parent_id, child_kind, child_id, relation, evidence=""):
-    if parent_kind not in KINDS or child_kind not in KINDS: return
-    if relation not in RELATIONS: return
+    """Add a validated, deduplicated edge or raise without mutating state."""
+    parent_kind = _validated_kind(parent_kind, "parent_kind")
+    child_kind = _validated_kind(child_kind, "child_kind")
+    parent_id = _validated_text(parent_id, "parent_id", _MAX_ID)
+    child_id = _validated_text(child_id, "child_id", _MAX_ID)
+    relation = _validated_relation(relation)
+    evidence = _validated_text(evidence, "evidence", _MAX_EVIDENCE) if evidence else ""
     ensure_table(conn)
     row = conn.execute(
         "SELECT 1 FROM pivot_edges WHERE parent_kind=? AND parent_id=? AND child_kind=? AND child_id=? AND relation=? LIMIT 1",
-        (parent_kind, str(parent_id), child_kind, str(child_id), relation)
+        (parent_kind, parent_id, child_kind, child_id, relation),
     ).fetchone()
     if row is not None:
-        return
-    conn.execute("INSERT INTO pivot_edges (parent_kind, parent_id, child_kind, child_id, relation, evidence, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", (parent_kind, str(parent_id), child_kind, str(child_id), relation, evidence, time.time()))
+        return False
+    conn.execute(
+        "INSERT INTO pivot_edges (parent_kind, parent_id, child_kind, child_id, relation, evidence, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (parent_kind, parent_id, child_kind, child_id, relation, evidence, time.time()),
+    )
     conn.commit()
+    return True
 
 
 def list_edges(conn):
@@ -48,17 +79,19 @@ def graph(conn):
 
 
 def chain_for_session(conn, session_id):
+    session_id = _validated_text(session_id, "session_id", _MAX_ID)
     edges = list_edges(conn)
     adj = _adjacency(edges)
-    root_exploits = [e for e in edges if e["child"] == {"kind": "session", "id": str(session_id)} and e["relation"] == "from_exploit"]
+    root_exploits = [e for e in edges if e["child"] == {"kind": "session", "id": session_id} and e["relation"] == "from_exploit"]
     descendants = []
-    stack = [("session", str(session_id))]
+    stack = [("session", session_id)]
     seen = set()
     while stack:
         node = stack.pop()
-        if node in seen: continue
+        if node in seen:
+            continue
         seen.add(node)
         for e in adj.get(node, []):
             descendants.append(e)
             stack.append((e["child"]["kind"], e["child"]["id"]))
-    return {"session_id": str(session_id), "root_exploits": root_exploits, "descendants": descendants}
+    return {"session_id": session_id, "root_exploits": root_exploits, "descendants": descendants}

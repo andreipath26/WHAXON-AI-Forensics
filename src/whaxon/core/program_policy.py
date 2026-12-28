@@ -15,6 +15,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 PROGRAMS_DIR = "programs"
 KNOWN_PLATFORMS = ("yeswehack", "hackerone", "bugcrowd", "intigriti", "immunefi", "other")

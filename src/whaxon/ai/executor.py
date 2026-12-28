@@ -63,10 +63,10 @@ class Executor:
         agent: Agent,
         catalog_lookup: Callable[[str], dict | None],
         scope_check: Callable[[str], tuple[bool, str]],
-        execution_service: EngineV2ExecutionService,
-        get_findings: Callable[[str], list[dict]],
-        catalog_all: Callable[[], Iterable[dict]],
-        scope_summary: Callable[[], dict],
+        execution_service: EngineV2ExecutionService | None = None,
+        get_findings: Callable[[str], list[dict]] | None = None,
+        catalog_all: Callable[[], Iterable[dict]] | None = None,
+        scope_summary: Callable[[], dict] | None = None,
         get_job: Callable[[str], dict | None] | None = None,
         limits: ExecutorLimits | None = None,
         on_action: Callable[[Action], None] | None = None,
@@ -80,17 +80,24 @@ class Executor:
         session_check: Callable[[str], bool] | None = None,
         prior_runs_get: Callable[[str], dict] | None = None,
         on_consecutive_failures: Callable[[int], None] | None = None,
+        run_tool: Callable[..., object] | None = None,
     ) -> None:
         self.agent = agent
         self.catalog_lookup = catalog_lookup
         self.scope_check = scope_check
-        if not hasattr(execution_service, "submit_action"):
+        # ``run_tool`` is retained as a constructor-only compatibility shim for
+        # older integrations.  It is deliberately never invoked: all execution
+        # must cross the Engine V2 submission boundary.  This lets stale clients
+        # fail at execution time with a safe result while they migrate, rather
+        # than silently reintroducing direct provider dispatch.
+        del run_tool
+        if execution_service is not None and not hasattr(execution_service, "submit_action"):
             raise TypeError("execution_service must expose submit_action")
         self.execution_service = execution_service
-        self.get_findings = get_findings
+        self.get_findings = get_findings or (lambda _job_id: [])
         self.get_job = get_job or (lambda jid: None)
-        self.catalog_all = catalog_all
-        self.scope_summary = scope_summary
+        self.catalog_all = catalog_all or (lambda: ())
+        self.scope_summary = scope_summary or (lambda: {})
         self.limits = limits or ExecutorLimits()
         self.target_lock = target_lock or None
         self.ask_human = ask_human
@@ -240,6 +247,22 @@ class Executor:
         except Exception:
             pass
 
+    async def _submit_action(self, action: Action, job_id_prefix: str,
+                             step: int) -> ActionResult:
+        if self.execution_service is None:
+            return ActionResult(
+                action=action,
+                ok=False,
+                error="Engine V2 execution service is required; proposal not submitted",
+            )
+        return await self.execution_service.submit_action(
+            action,
+            goal=self._current_goal,
+            job_id_prefix=job_id_prefix,
+            step=step,
+            phase=self.phase_get() or "",
+        )
+
 
     def _prior_runs_for(self, goal: str) -> dict:
         """Pass the goal to the injected callable; the bridge extracts the target."""
@@ -296,10 +319,7 @@ class Executor:
             # Session actions are submitted as typed V2 proposals. The
             # scheduler, not this planner loop, owns session authorization and
             # transport execution.
-            return await self.execution_service.submit_action(
-                action, goal=self._current_goal, job_id_prefix=job_id_prefix, step=step,
-                phase=self.phase_get() or "",
-            )
+            return await self._submit_action(action, job_id_prefix, step)
         if not action.target:
             return ActionResult(action=action, ok=False,
                                 error="run_tool without target")
@@ -340,7 +360,4 @@ class Executor:
                 action=action, ok=False,
                 error='repeated action; already run successfully',
             )
-        return await self.execution_service.submit_action(
-            action, goal=self._current_goal, job_id_prefix=job_id_prefix, step=step,
-            phase=self.phase_get() or "",
-        )
+        return await self._submit_action(action, job_id_prefix, step)

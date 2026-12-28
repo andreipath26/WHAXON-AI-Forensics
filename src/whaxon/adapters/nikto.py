@@ -32,6 +32,28 @@ _SEE_RE = re.compile(r"\s+See:\s*<?(?P<url>https?://[^\s)>]+)>?\s*$", re.IGNOREC
 _URL_RE = re.compile(r"https?://[^\s)>]+", re.IGNORECASE)
 
 
+def _safe_reference_url(value: str) -> str:
+    """Redact URL credentials, query and fragment before evidence persistence."""
+    try:
+        parsed = urlsplit(value)
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+            return ""
+        host = parsed.hostname
+        if any(ord(char) < 32 or ord(char) == 127 for char in host):
+            return ""
+        display_host = f"[{host}]" if ":" in host else host
+        port = parsed.port
+        default_port = 443 if parsed.scheme.lower() == "https" else 80
+        authority = display_host if port in (None, default_port) else f"{display_host}:{port}"
+        path = parsed.path or "/"
+        if len(path) > 2048 or any(ord(char) < 32 or ord(char) == 127 for char in path):
+            return ""
+        return f"{parsed.scheme.lower()}://{authority}{path}"
+    except (TypeError, ValueError):
+        return ""
+
+
+
 # (pattern, severity, cwe, cvss, remediation, impact)
 # Patterns are matched (case-insensitive) against the issue body.
 ISSUE_PATTERNS: list[tuple[str, str, str, float | None, str, str]] = [
@@ -188,7 +210,7 @@ class NiktoAdapter(Adapter):
                 body = body[id_match.end():].strip()
 
             see_match = _SEE_RE.search(body)
-            see_url = see_match.group("url").rstrip(".,;") if see_match else ""
+            see_url = _safe_reference_url(see_match.group("url").rstrip(".,;")) if see_match else ""
             if see_match:
                 body = body[:see_match.start()].rstrip()
 
