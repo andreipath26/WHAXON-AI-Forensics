@@ -20,6 +20,22 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_PATH = ROOT / "docs" / "RELEASE_ACCEPTANCE_STATUS.json"
 UI_ROUTE_PATTERN = re.compile(r'^\s*"(/ui-v2[^" ]*)":\s*"([^"]+)"', re.MULTILINE)
+SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+RELEASE_SCRIPTS = (
+    "release_acceptance_audit.py",
+    "validate_production_qualification.py",
+    "verify_release_artifacts.py",
+    "verify_release_commit.py",
+    "qualify_offline_install.py",
+    "qualify_upgrade_rollback.py",
+    "verify_pypi_release.py",
+)
+SYSTEMD_UNITS = (
+    "whaxon.service",
+    "whaxon-workflow-worker.service",
+    "whaxon-provider-egress.service",
+    "whaxon-network-confinement.service",
+)
 
 
 def result(check_id: str, status: str, detail: str, evidence: list[str] | None = None) -> dict[str, Any]:
@@ -33,6 +49,32 @@ def sha() -> str:
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
+
+
+def check_candidate_identity() -> list[dict[str, Any]]:
+    candidate = sha()
+    clean = subprocess.run(
+        ["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=False
+    ).returncode == 0
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard"],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    clean = clean and not untracked
+    return [
+        result(
+            "exact_candidate_identity",
+            "passed" if SHA_PATTERN.fullmatch(candidate) else "failed",
+            "audit candidate is the full Git HEAD SHA",
+            [candidate],
+        ),
+        result(
+            "candidate_worktree_clean",
+            "passed" if clean else "failed",
+            "release evidence is evaluated from a clean candidate tree",
+            ["git status --porcelain"],
+        ),
+    ]
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -86,21 +128,87 @@ def check_ui_routes() -> list[dict[str, Any]]:
 
 
 def check_release_assets() -> list[dict[str, Any]]:
+    import tomllib
+
     pyproject = ROOT / "pyproject.toml"
-    text = pyproject.read_text(encoding="utf-8")
-    required = ["whaxon.service", "whaxon-workflow-worker.service", "whaxon-provider-egress.service", "whaxon-network-confinement.service"]
-    missing = [name for name in required if not (ROOT / name).is_file()]
-    force_include = all(name in text for name in required)
+    config = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    force_include = config.get("tool", {}).get("hatch", {}).get("build", {}).get(
+        "targets", {}
+    ).get("wheel", {}).get("force-include", {})
+    expected = {name: f"whaxon/data/systemd/{name}" for name in SYSTEMD_UNITS}
+    missing = [name for name in SYSTEMD_UNITS if not (ROOT / name).is_file()]
+    mapping_errors = [
+        f"{name} -> {force_include.get(name)!r} (expected {target!r})"
+        for name, target in expected.items() if force_include.get(name) != target
+    ]
     compose = all((ROOT / name).is_file() for name in ["docker-compose.yml", "docker-compose.e5.yml"])
+    compose_errors: list[str] = []
+    e5 = ROOT / "docker-compose.e5.yml"
+    if e5.is_file():
+        compose_text = e5.read_text(encoding="utf-8")
+        for service in ("web:", "workflow-worker:"):
+            if f"  {service}" not in compose_text:
+                compose_errors.append(f"missing service {service[:-1]}")
+        for token in (
+            "read_only: true", "cap_drop:\n      - ALL",
+            "no-new-privileges:true", "healthcheck:", "e5-state:/data",
+            "WHAXON_SENSITIVE_VAULT_KEY_FILE", "serve-requests",
+        ):
+            if token not in compose_text:
+                compose_errors.append(f"docker-compose.e5.yml missing {token!r}")
+    systemd_errors = check_systemd_contracts()
     return [
-        result("deployment_descriptor_inventory", "passed" if not missing and force_include and compose else "failed", "service descriptors, packaging entries and Compose descriptors are present", [str(pyproject)]),
+        result("deployment_descriptor_inventory", "passed" if not missing and not mapping_errors and compose else "failed", "service descriptors, packaging entries and Compose descriptors are present", [str(pyproject), *mapping_errors, *missing]),
+        result("systemd_descriptor_contract", "passed" if not systemd_errors else "failed", "all shipped systemd units have required fail-closed service contracts", [str(ROOT / unit) for unit in SYSTEMD_UNITS] + systemd_errors),
+        result("docker_descriptor_contract", "passed" if compose and not compose_errors else "failed", "the E5 Compose profile has bounded services, persistent state, healthchecks, and worker supervision", [str(e5), *compose_errors]),
         result("release_artifact_presence", "blocked", "no artifact is accepted until an exact candidate build is retained", ["external:exact-candidate-build"]),
         result("host_deployment_qualification", "blocked", "real systemd/Docker host start, restart, upgrade and rollback were not run", ["external:deployment-host"]),
     ]
 
 
+def _unit_values(path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    section = ""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith(("#", ";")):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif section == "Service" and "=" in line:
+            key, value = line.split("=", 1)
+            values[key] = f"{values[key]} {value}" if key in values else value
+    return values
+
+
+def check_systemd_contracts() -> list[str]:
+    errors: list[str] = []
+    required = {"ExecStart", "Restart", "NoNewPrivileges", "ProtectSystem", "ProtectHome", "UMask"}
+    for name in SYSTEMD_UNITS:
+        path = ROOT / name
+        if not path.is_file():
+            errors.append(f"{name}: missing")
+            continue
+        values = _unit_values(path)
+        errors.extend(f"{name}: missing Service.{key}" for key in sorted(required - values.keys()))
+        for key, expected in (("NoNewPrivileges", "true"), ("ProtectSystem", "strict"), ("ProtectHome", "true"), ("UMask", "0077")):
+            if values.get(key) != expected:
+                errors.append(f"{name}: Service.{key} must be {expected}")
+    web = _unit_values(ROOT / "whaxon.service") if (ROOT / "whaxon.service").is_file() else {}
+    worker = _unit_values(ROOT / "whaxon-workflow-worker.service") if (ROOT / "whaxon-workflow-worker.service").is_file() else {}
+    if "gunicorn" not in web.get("ExecStart", "") or "serve-requests" in web.get("ExecStart", ""):
+        errors.append("whaxon.service: web must run gunicorn without the workflow worker")
+    if "serve-requests" not in worker.get("ExecStart", "") or "--max-runs-per-batch 20" not in worker.get("ExecStart", ""):
+        errors.append("whaxon-workflow-worker.service: missing bounded foreground worker command")
+    if "IPAddressDeny" not in worker or worker.get("IPAddressDeny") != "any":
+        errors.append("whaxon-workflow-worker.service: egress must default-deny")
+    if "IPAddressDeny" not in web or web.get("IPAddressDeny") != "any":
+        errors.append("whaxon.service: egress must default-deny")
+    return errors
+
+
 def check_scripts() -> list[dict[str, Any]]:
-    paths = [ROOT / "scripts" / name for name in ["release_acceptance_audit.py", "validate_production_qualification.py", "verify_release_artifacts.py", "verify_release_commit.py"]]
+    paths = [ROOT / "scripts" / name for name in RELEASE_SCRIPTS]
     errors = []
     for path in paths:
         try:
@@ -114,7 +222,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="write JSON evidence to this path")
     args = parser.parse_args()
-    checks = [*check_status_manifest(), *check_ui_routes(), *check_release_assets(), *check_scripts()]
+    checks = [*check_candidate_identity(), *check_status_manifest(), *check_ui_routes(), *check_release_assets(), *check_scripts()]
     checks.extend([
         result("live_target_qualification", "blocked", "not run: no external credentials or authorized target was supplied"),
         result("manual_ui_visual_accessibility_security", "blocked", "not run: requires manual reviewer and supported browser/device"),
