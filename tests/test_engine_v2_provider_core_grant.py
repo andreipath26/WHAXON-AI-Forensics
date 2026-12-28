@@ -358,6 +358,15 @@ def test_core_authorization_ipc_rejects_wrong_peer_uid(tmp_path, monkeypatch):
         thread.join(timeout=2)
 
 
+def test_core_authorization_ipc_preserves_server_denial_reason():
+    from whaxon.core.provider_authorization_ipc import _ipc_error_reason
+
+    assert _ipc_error_reason(b'{"error":"approval binding was revoked"}') == (
+        "approval binding was revoked"
+    )
+    assert _ipc_error_reason(b"not-json") == "request denied"
+
+
 def test_ollama_prompt_without_core_context_fails_before_socket(monkeypatch):
     from whaxon.ai.providers.backends.base import BackendError
     from whaxon.ai.providers.backends.ollama import OllamaBackend
