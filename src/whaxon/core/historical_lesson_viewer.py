@@ -1,8 +1,8 @@
 """Read-only historical lesson viewer with review-state filtering."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 from collections.abc import Iterable
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from .lesson_records import LessonRecord
