@@ -6,10 +6,9 @@ Two session-scoped fixtures:
   directory seeded with two jobs and a handful of findings, waits for
   /api/health, yields the base URL, kills the server on teardown.
 
-- browser: launches Playwright's Chromium. Uses the WHAXON_TEST_CHROMIUM
-  env var when set (CI uses Playwright's bundled Chromium); falls back to
-  the system Google Chrome (which is what Kali ships and what a local dev
-  run uses).
+- browser: launches the explicitly provisioned Chromium executable. CI sets
+  WHAXON_TEST_CHROMIUM after installing Playwright's pinned browser. Local
+  runs use the same Playwright-managed executable after `playwright install`.
 
 Every test that drives a page uses both fixtures.
 """
@@ -214,30 +213,19 @@ def live_server(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def browser():
-    # Prefer an explicit path from env. Otherwise use the system Chrome if it
-    # exists (fast local runs), and fall back to Playwright's bundled Chromium
-    # (which CI installs) when neither is present.
-    system_chrome = None
-    for candidate in (
-        os.environ.get("WHAXON_TEST_CHROMIUM"),
-        "/usr/bin/google-chrome",
-        "/usr/bin/chromium",
-        "/usr/bin/chromium-browser",
-    ):
-        if not candidate:
-            continue
-        path = Path(candidate)
-        # A package wrapper can exist while its real browser target is absent
-        # (common in stripped-down containers). Do not select such a path and
-        # turn a missing browser into a misleading Playwright launch error.
-        if path.is_file() and path.resolve().exists() and os.access(path, os.X_OK):
-            system_chrome = str(path)
-            break
+    # Always pass the executable path explicitly. This prevents a test run
+    # from silently selecting a different system browser than the one CI
+    # provisioned and makes missing browser setup fail with a useful error.
     with sync_playwright() as p:
-        if system_chrome:
-            b = p.chromium.launch(executable_path=system_chrome, headless=True)
-        else:
-            b = p.chromium.launch(headless=True)
+        configured = os.environ.get("WHAXON_TEST_CHROMIUM")
+        executable = Path(configured) if configured else Path(p.chromium.executable_path)
+        if not executable.is_file():
+            raise RuntimeError(
+                "Chromium is not provisioned. Run `python -m playwright install chromium` "
+                "or set WHAXON_TEST_CHROMIUM to the provisioned executable. "
+                f"Expected: {executable}"
+            )
+        b = p.chromium.launch(executable_path=str(executable), headless=True)
         yield b
         b.close()
 
