@@ -125,8 +125,12 @@ def test_catalog_dig_crash_after_seal_recovers_without_replay(
             and time.monotonic() < deadline
         ):
             time.sleep(0.02)
+        worker_error = ""
+        if process.poll() is not None and process.stderr is not None:
+            worker_error = process.stderr.read()
         assert sealed_marker.exists(), (
-            "catalog provider did not persist and seal its result before timeout"
+            "catalog provider did not persist and seal its result before timeout; "
+            f"worker stderr: {worker_error[-4000:]}"
         )
         attempt_id = sealed_marker.read_text(encoding="utf-8")
         assert len(attempt_id) == 32
