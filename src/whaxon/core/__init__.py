@@ -163,6 +163,8 @@ class Core:
         from .headers_v2 import HeadersReconProvider
         from .http_recon_v2 import PassiveHttpsReconProvider
         from .lab_access import MetasploitableLabAccessProvider
+        from .msf_network_v2 import MsfNetworkCapabilityProvider
+        from .msf_rpc_v2 import MsfRpcCapabilityProvider
         from .nemesis_provider import NemesisProvider
         from .providers import (
             BoundProviderRouter,
@@ -203,6 +205,12 @@ class Core:
         msf_session_provider = MsfSessionCapabilityProvider(
             store=self.store, registry=self.capabilities, scope=self.scope,
             msf=self.msf, runner=self.runner,
+        )
+        msf_network_provider = MsfNetworkCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
+        )
+        msf_rpc_provider = MsfRpcCapabilityProvider(
+            store=self.store, registry=self.capabilities, scope=self.scope, msf=self.msf,
         )
         smb_session_provider = SmbSessionCapabilityProvider(
             store=self.store, registry=self.capabilities, scope=self.scope, runner=self.runner,
@@ -261,6 +269,8 @@ class Core:
             verification_provider,
             lab_access_provider,
             msf_session_provider,
+            msf_network_provider,
+            msf_rpc_provider,
             smb_session_provider,
             command_session_provider,
             passive_dns_provider,
