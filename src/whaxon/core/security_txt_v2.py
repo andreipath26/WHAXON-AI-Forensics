@@ -25,6 +25,7 @@ from .http_recon_v2 import (
     TRANSPORT,
     _BoundedHttpsWorker,
     _PinnedHTTPSConnection,
+    _rebind_pinned_addresses,
     _request_pinned,
     _safe_text,
     _send_child_result,
@@ -144,9 +145,12 @@ def _worker(conn, target: str, scope_path: str) -> None:
         try:
             status, _headers, body = _request_pinned(scope, target, PATH, "https", body_limit=MAX_BODY_BYTES, https_connection_cls=_PinnedHTTPSConnection, pinned_addresses=resolution.addresses)
             scheme = "https"
+        except PermissionError as exc:
+            _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
+            return
         except (OSError, TimeoutError, ConnectionError) as https_error:
             try:
-                status, _headers, body = _request_pinned(scope, target, PATH, "http", body_limit=MAX_BODY_BYTES)
+                status, _headers, body = _request_pinned(scope, target, PATH, "http", body_limit=MAX_BODY_BYTES, pinned_addresses=_rebind_pinned_addresses(resolution.addresses, 80))
                 scheme = "http"
             except PermissionError as exc:
                 _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
@@ -155,9 +159,6 @@ def _worker(conn, target: str, scope_path: str) -> None:
                 findings = [_finding("recon_error", host, {"url": _url(host, "http"), "error": _safe_text(f"HTTPS: {https_error}; HTTP: {http_error}")}, f"security.txt fetch failed: {https_error}; {http_error}")]
                 _send_child_result(conn, {"status": "complete", "findings": [x.to_dict() for x in findings]})
                 return
-        except PermissionError as exc:
-            _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
-            return
         if status < 200 or status >= 300:
             findings = [_finding("recon_error", host,
                 {"url": _url(host, scheme), "error": f"{scheme.upper()} returned status {status}"},

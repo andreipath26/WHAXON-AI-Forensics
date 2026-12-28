@@ -128,10 +128,10 @@ class MsfRpcCapabilityProvider:
 
     def resolve_task(self, task: WorkflowTask, *, require_installed: bool = False):
         """Resolve an approved MSF RPC task through the typed V2 registry."""
-        resolution = self._resolve(task)
-        if require_installed and not resolution.manifest.installed:
-            raise RuntimeError("Metasploit RPC capability is not installed")
-        return resolution
+        # MSF RPC is a configured service transport, not a local catalog
+        # binary.  CapabilityManifest deliberately has no ``installed`` field;
+        # readiness is rechecked at dispatch by the loopback/up gate.
+        return self._resolve(task)
 
     def _loopback(self):
         import ipaddress

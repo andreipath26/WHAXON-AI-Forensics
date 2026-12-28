@@ -73,7 +73,7 @@ def test_ai_and_session_effect_callsites_are_an_explicit_inventory():
     expected = Counter({
         ("core/session_v2.py", "MsfSessionCapabilityProvider.dispatch", "self.runner.execute_session_transport"): 1,
         ("core/session_v2.py", "SmbSessionCapabilityProvider.dispatch", "self.runner.execute_session_transport"): 2,
-        ("core/session_v2.py", "CommandSessionCapabilityProvider.dispatch", "self.runner.run_in_session"): 1,
+        ("core/session_v2.py", "CommandSessionCapabilityProvider.dispatch", "self.runner.execute_session_transport"): 1,
     })
     assert actual == expected, (
         "AI/session execution callsites changed. Classify every addition or removal "

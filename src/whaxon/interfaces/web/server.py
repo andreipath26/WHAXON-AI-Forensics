@@ -709,8 +709,10 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             propose_capability_workflow_plan,
             propose_finding_verification_plan,
             propose_impacket_workflow_plan,
+            propose_msf_readonly_plan,
             propose_msf_rpc_plan,
             propose_msf_session_plan,
+            propose_smb_readonly_plan,
             propose_smb_session_plan,
             propose_tool_workflow_plan,
         )
@@ -837,6 +839,44 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
                 "target": payload["target"],
                 "capability_id": payload["capability_id"], "inputs": inputs,
             }
+        elif kind == "smb_readonly":
+            required = ("mission_id", "id", "target", "capability_id")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "smb_readonly requires mission_id, id, target and capability_id",
+                }), 400
+            inputs = payload.get("inputs", {})
+            if not isinstance(inputs, dict):
+                return jsonify({"error": "inputs must be a JSON object"}), 400
+            if set(payload) - {"kind", "save", *required, "inputs"}:
+                return jsonify({"error": "unexpected smb_readonly property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_smb_readonly_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"],
+                "capability_id": payload["capability_id"], "inputs": inputs,
+            }
+        elif kind == "msf_rpc_readonly":
+            required = ("mission_id", "id", "target", "capability_id")
+            if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+                   for key in required):
+                return jsonify({
+                    "error": "msf_rpc_readonly requires mission_id, id, target and capability_id",
+                }), 400
+            inputs = payload.get("inputs", {})
+            if not isinstance(inputs, dict):
+                return jsonify({"error": "inputs must be a JSON object"}), 400
+            if set(payload) - {"kind", "save", *required, "inputs"}:
+                return jsonify({"error": "unexpected msf_rpc_readonly property"}), 400
+            plan_id = payload["id"]
+            proposal_fn = propose_msf_readonly_plan
+            proposal_args = {
+                "mission_id": payload["mission_id"], "plan_id": payload["id"],
+                "target": payload["target"],
+                "capability_id": payload["capability_id"], "inputs": inputs,
+            }
         elif kind == "session_command":
             required = ("mission_id", "id", "target", "transport", "username", "command")
             if any(not isinstance(payload.get(key), str) or not payload[key].strip()
@@ -942,7 +982,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             }
         else:
             return jsonify({
-                "error": "kind must be tool, verification, msf, capability, session_command, impacket or nemesis",
+                "error": "kind must be tool, verification, msf, msf_rpc_readonly, smb_readonly, capability, session_command, impacket or nemesis",
             }), 400
 
         try:

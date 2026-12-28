@@ -27,11 +27,14 @@ from .http_recon_v2 import (
     _BoundedHttpsWorker,
     _checked_headers,
     _PinnedHTTPSConnection,
+    _rebind_pinned_addresses,
     _request_pinned,
     _safe_text,
     _send_child_result,
     _valid_target,
 )
+
+CONNECT_TIMEOUT_S = 8.0
 from .provider_execution import provider_execution_job_id
 from .scope import ScopeManager
 from .workflow import WorkflowTask
@@ -240,13 +243,13 @@ def _robots_worker(conn, target: str, scope_path: str) -> None:
                 scheme = "https"
                 try:
                     status, _headers, body = _request_pinned(scope, target, path, "https", body_limit=MAX_BODY_BYTES, https_connection_cls=_PinnedHTTPSConnection, pinned_addresses=resolution.addresses)
+                except PermissionError as exc:
+                    _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
+                    return
                 except (OSError, TimeoutError, ConnectionError) as https_error:
                     try:
-                        status, _headers, body = _request_pinned(scope, target, path, "http", body_limit=MAX_BODY_BYTES)
+                        status, _headers, body = _request_pinned(scope, target, path, "http", body_limit=MAX_BODY_BYTES, pinned_addresses=_rebind_pinned_addresses(resolution.addresses, 80))
                         scheme = "http"
-                    except PermissionError as exc:
-                        findings.append(_error_finding(target, path, str(exc), "http"))
-                        continue
                     except BaseException as http_error:
                         findings.append(_error_finding(target, path, f"HTTPS: {https_error}; HTTP: {http_error}", "http"))
                         continue

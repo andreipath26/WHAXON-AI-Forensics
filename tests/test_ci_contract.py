@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 ALLOWED_WORKFLOWS = {
     "ci.yml",
+    "current-main-qualification.yml",
     "e1-adversarial-qualification.yml",
     "g06-ui-qualification.yml",
     "g08-exact-candidate.yml",

@@ -30,6 +30,7 @@ EXPECTED_CATALOG_TRANSPORTS = {
     "msf_sysinfo": "msf_session",
     "msf_getuid": "msf_session",
     "msf_hashdump": "msf_session",
+    "msf_rpc_readonly": "msf_rpc_loopback",
     "ssh_cmd": "ssh",
     "smb_shares": "smb",
     "smb_ls": "smb",
@@ -84,16 +85,15 @@ EXPECTED_V2_SEMANTIC_OPERATIONS = {
 }
 
 # (source path, containing function path, method) -> number of syntactic calls.
-# Core/providers.py contains both the catalog bridge's ToolRunner dispatch and
-# the separately bounded scheduler-owned validator calls. Keep each service
-# entry explicit; neither is a legacy CLI/web caller.
+# Provider callers cross the typed Engine V2 seams. The only remaining calls to
+# the historical primitives are inside Runner's boundary implementations.
 EXPECTED_RUNNER_CALLS = Counter(
     {
         ("ai/actions.py", "propose_tool", "run_tool"): 1,
         ("ai/actions.py", "propose_session_tool", "run_in_session"): 1,
         ("ai/providers/llm.py", "_to_action", "run_tool"): 1,
-        ("core/providers.py", "dispatch", "run_tool"): 1,
-        ("core/session_v2.py", "dispatch", "run_in_session"): 1,
+        ("core/runner.py", "execute_catalog_tool", "run_tool"): 1,
+        ("core/runner.py", "execute_session_transport", "run_in_session"): 1,
     }
 )
 
@@ -105,6 +105,17 @@ EXPECTED_SERVICE_CALLS = Counter(
         ("core/validator.py", "revalidate", "self.validate"): 1,
         ("core/providers.py", "_finding_verification_process", "validator.validate"): 1,
         ("core/providers.py", "_finding_verification_process", "validator.revalidate"): 1,
+    }
+)
+
+# Provider dispatch is the second execution boundary after ToolRunner. These
+# are the only production calls: the scheduler-owned Core callback enters the
+# router, and the router's semantic alias delegates to its admitted bridge.
+EXPECTED_PROVIDER_DISPATCH_CALLS = Counter(
+    {
+        ("core/__init__.py", "workflow_scheduler.dispatch_with_runtime_provider_context", "self.providers.dispatch"): 1,
+        ("core/providers.py", "dispatch", "self.bridge.dispatch"): 1,
+        ("core/providers.py", "dispatch", "provider.dispatch"): 1,
     }
 )
 
@@ -151,11 +162,9 @@ EXPECTED_EXTERNAL_SINKS = Counter(
         ("core/scope.py", "check", "socket.getaddrinfo"): 1,
         ("core/scope.py", "resolve_for_execution", "socket.getaddrinfo"): 1,
         ("core/headers_v2.py", "_headers_worker", "connection.request"): 1,
-        ("core/http_recon_v2.py", "connect", "raw.connect"): 1,
-        ("core/http_recon_v2.py", "_https_worker", "connection.request"): 1,
-        ("core/redirect_recon_v2.py", "_worker", "connection.request"): 1,
+        ("core/http_recon_v2.py", "connect", "raw.connect"): 2,
+        ("core/http_recon_v2.py", "_request_pinned", "connection.request"): 1,
         ("core/robots_recon_v2.py", "_request_fixed_path", "connection.request"): 1,
-        ("core/security_txt_v2.py", "_worker", "connection.request"): 1,
         ("core/web_recon_checks_v2.py", "_run_single_check_worker", "connection.request"): 1,
         ("core/setup_installers.py", "_run_bounded_package_command", "subprocess.Popen"): 1,
         ("core/tls_cert_v2.py", "_socket_connect", "socket.socket"): 1,
@@ -235,7 +244,6 @@ EXPECTED_API_ROUTE_HANDLERS = {
     ('GET', '/api/ui-v2/findings'): 'api_ui_v2_findings',
     ('GET', '/api/v2/findings'): 'api_ui_v2_findings',
     ('GET', '/api/v2/capabilities'): 'workflow_v2_capabilities',
-    ('GET', '/api/v2/credential-sources/hydra'): 'workflow_v2_hydra_credential_sources',
     ('POST', '/api/v2/ai/proposals'): 'workflow_v2_ai_proposal',
     ('POST', '/api/v2/workflow-proposals'): 'workflow_v2_workflow_proposal',
     ('GET', '/api/v2/missions'): 'workflow_v2_missions',
@@ -434,6 +442,18 @@ class _ExternalSinkVisitor(_RunnerCallVisitor):
         self.generic_visit(node)
 
 
+class _ProviderDispatchVisitor(_RunnerCallVisitor):
+    def __init__(self, path: str) -> None:
+        super().__init__(path)
+        self.dispatch_calls: Counter[tuple[str, str, str]] = Counter()
+
+    def visit_Call(self, node: ast.Call) -> None:
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "dispatch":
+            scope = ".".join(self.functions)
+            self.dispatch_calls[(self.path, scope, _dotted_name(node.func) or "")] += 1
+        self.generic_visit(node)
+
+
 def _runner_call_inventory() -> Counter[tuple[str, str, str]]:
     calls: Counter[tuple[str, str, str]] = Counter()
     for source in sorted(SOURCE_ROOT.rglob("*.py")):
@@ -468,6 +488,23 @@ def test_recon_validation_and_retest_service_callsites_are_explicit() -> None:
         "updating this map. "
         f"Unexpected: {actual - EXPECTED_SERVICE_CALLS}; "
         f"missing: {EXPECTED_SERVICE_CALLS - actual}"
+    )
+
+
+def test_provider_dispatch_boundary_is_explicit() -> None:
+    actual: Counter[tuple[str, str, str]] = Counter()
+    for source in sorted(SOURCE_ROOT.rglob("*.py")):
+        tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+        visitor = _ProviderDispatchVisitor(source.relative_to(SOURCE_ROOT).as_posix())
+        visitor.visit(tree)
+        actual.update(visitor.dispatch_calls)
+
+    assert actual == EXPECTED_PROVIDER_DISPATCH_CALLS, (
+        "Provider dispatch callsites changed. A new production dispatch caller "
+        "must be routed through the scheduler-owned boundary and classified before "
+        "it is admitted. "
+        f"Unexpected: {actual - EXPECTED_PROVIDER_DISPATCH_CALLS}; "
+        f"missing: {EXPECTED_PROVIDER_DISPATCH_CALLS - actual}"
     )
 
 
@@ -537,7 +574,7 @@ def test_direct_external_effect_sinks_are_classified() -> None:
         / "docs"
         / "ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
     ).read_text(encoding="utf-8")
-    assert len(EXPECTED_EXTERNAL_SINKS) == 69
+    assert len(EXPECTED_EXTERNAL_SINKS) == 67
     for source_path in {path for path, _scope, _call in EXPECTED_EXTERNAL_SINKS}:
         assert Path(source_path).name in inventory, source_path
 

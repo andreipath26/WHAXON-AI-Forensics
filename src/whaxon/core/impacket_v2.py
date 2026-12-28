@@ -82,6 +82,39 @@ ADMITTED_IMPACKET_OPERATIONS: tuple[ImpacketOperation, ...] = (
         credential_policy="WHAXON_WMI_PASS/DOMAIN or SMB fallback environment only; never plan inputs or argv",
         evidence_policy="durable command/output evidence and sealed provider result",
     ),
+    ImpacketOperation(
+        operation_id="wmiexec.identity",
+        capability_id="session.wmi.identity",
+        catalog_tool_id="wmi_exec",
+        provider_id="whaxon.session.command",
+        executable="impacket-wmiexec",
+        adapter_id="wmi_exec",
+        description="fixed read-only WMI identity inspection",
+        credential_policy="WHAXON_WMI_PASS/DOMAIN or SMB fallback environment only; never plan inputs or argv",
+        evidence_policy="durable command/output evidence and sealed provider result",
+    ),
+    ImpacketOperation(
+        operation_id="wmiexec.system_info",
+        capability_id="session.wmi.system_info",
+        catalog_tool_id="wmi_exec",
+        provider_id="whaxon.session.command",
+        executable="impacket-wmiexec",
+        adapter_id="wmi_exec",
+        description="fixed read-only WMI system-information inspection",
+        credential_policy="WHAXON_WMI_PASS/DOMAIN or SMB fallback environment only; never plan inputs or argv",
+        evidence_policy="durable command/output evidence and sealed provider result",
+    ),
+    ImpacketOperation(
+        operation_id="wmiexec.hostname",
+        capability_id="session.wmi.hostname",
+        catalog_tool_id="wmi_exec",
+        provider_id="whaxon.session.command",
+        executable="impacket-wmiexec",
+        adapter_id="wmi_exec",
+        description="fixed read-only WMI hostname inspection",
+        credential_policy="WHAXON_WMI_PASS/DOMAIN or SMB fallback environment only; never plan inputs or argv",
+        evidence_policy="durable command/output evidence and sealed provider result",
+    ),
 )
 
 # These names occur only in historical design prose; they are not current
@@ -170,14 +203,25 @@ def assert_provider_bindings(manifests) -> None:
     catalog_path = Path(__file__).resolve().parents[1] / "data" / "tools.json"
     try:
         document = json.loads(catalog_path.read_text(encoding="utf-8"))
-        row = next(item for item in document["tools"] if item.get("id") == "impacket")
+        rows = {
+            item["id"]: item for item in document["tools"]
+            if item.get("id") in {"impacket", "wmi_exec"}
+        }
     except (OSError, UnicodeError, ValueError, StopIteration, KeyError) as exc:
-        raise RuntimeError("could not load the canonical Impacket catalog row") from exc
-    declared = set(row.get("v2_capability_ids") or ())
-    expected = set(ADMITTED_IMPACKET_CAPABILITY_IDS)
-    if declared != expected:
-        raise RuntimeError(
-            "Impacket catalog/provider capability drift: "
-            f"catalog_only={sorted(declared - expected)}, "
-            f"provider_only={sorted(expected - declared)}"
+        raise RuntimeError("could not load the canonical Impacket/WMI catalog rows") from exc
+    expected_by_catalog: dict[str, set[str]] = {}
+    for operation in ADMITTED_IMPACKET_OPERATIONS:
+        expected_by_catalog.setdefault(operation.catalog_tool_id, set()).add(
+            operation.capability_id
         )
+    for catalog_tool_id, expected in expected_by_catalog.items():
+        row = rows.get(catalog_tool_id)
+        if row is None:
+            raise RuntimeError(f"missing canonical catalog row: {catalog_tool_id}")
+        declared = set(row.get("v2_capability_ids") or ())
+        if declared != expected:
+            raise RuntimeError(
+                f"{catalog_tool_id} catalog/provider capability drift: "
+                f"catalog_only={sorted(declared - expected)}, "
+                f"provider_only={sorted(expected - declared)}"
+            )

@@ -80,15 +80,9 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install ".[tui,web,dev]"
       - name: Provision Chromium for the full Python test matrix
         run: |
+          set -euo pipefail
           python -m playwright install --with-deps chromium
-          chromium="$(python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as playwright:
-              print(playwright.chromium.executable_path)
-          PY
-          )"
-          test -x "$chromium"
-          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+          python scripts/check_chromium.py --github-env "$GITHUB_ENV"
       - name: Ruff
         run: ruff check src tests scripts
       - name: Mypy
@@ -119,6 +113,7 @@ jobs:
       - name: Validate metadata and write checksums
         run: |
           set -euo pipefail
+          python scripts/check_dashboard_distribution.py
           python -m twine check dist/*
           sha256sum dist/* | tee g08-artifact-sha256.txt
       - name: Clean wheel smoke
@@ -151,14 +146,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ".[web,dev]"
           python -m playwright install --with-deps chromium
-          chromium="$(python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as playwright:
-              print(playwright.chromium.executable_path)
-          PY
-          )"
-          test -x "$chromium"
-          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+          python scripts/check_chromium.py --github-env "$GITHUB_ENV"
       - name: Provision ephemeral sensitive-vault key
         run: |
           key="$RUNNER_TEMP/whaxon-g08-browser-vault.key"

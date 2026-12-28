@@ -297,14 +297,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m playwright install --with-deps chromium
-          chromium="$(python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as playwright:
-              print(playwright.chromium.executable_path)
-          PY
-          )"
-          test -x "$chromium"
-          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+          python scripts/check_chromium.py --github-env "$GITHUB_ENV"
 
       - name: Boundary check — enforced by tests/test_ai_boundary.py
         run: python -m pytest tests/test_ai_boundary.py -v
@@ -621,9 +614,11 @@ jobs:
           G01_MSF_PASS="$(python -c 'import secrets; print(secrets.token_hex(24))')"
           echo "::add-mask::$G01_MSF_PASS"
           echo "G01_MSF_PASS=$G01_MSF_PASS" >> "$GITHUB_ENV"
-          G01_VAULT_KEY_FILE="$(mktemp "$RUNNER_TEMP/whaxon-g01-vault.XXXXXX")"
-          openssl rand 32 > "$G01_VAULT_KEY_FILE"
-          chmod 0400 "$G01_VAULT_KEY_FILE"
+          G01_VAULT_KEY_FILE="/var/lib/whaxon-g01-vault.key"
+          sudo rm -f "$G01_VAULT_KEY_FILE"
+          sudo install -d -m 0755 /var/lib
+          openssl rand 32 | sudo tee "$G01_VAULT_KEY_FILE" >/dev/null
+          sudo chmod 0400 "$G01_VAULT_KEY_FILE"
           echo "G01_SENSITIVE_KEY_FILE=$G01_VAULT_KEY_FILE" >> "$GITHUB_ENV"
       - name: Validate isolated fixed-address lab topology
         run: docker compose -f docker-compose.g01-lab.yml config --quiet
@@ -660,10 +655,15 @@ jobs:
           sudo install -d -m 0755 /usr/share/wordlists
           printf '%s\n' admin robots.txt search | sudo tee /usr/share/wordlists/whaxon-g01.txt >/dev/null
           sudo chmod 0644 /usr/share/wordlists/whaxon-g01.txt
-          python -m venv "$RUNNER_TEMP/whaxon-g01-venv"
-          "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install --upgrade pip
-          "$RUNNER_TEMP/whaxon-g01-venv/bin/pip" install '.[metasploit]'
-          sudo "$RUNNER_TEMP/whaxon-g01-venv/bin/python" -m whaxon.core.network_confinement_service \
+          sudo python -m venv /opt/whaxon-g01-venv
+          sudo /opt/whaxon-g01-venv/bin/pip install --upgrade pip
+          sudo /opt/whaxon-g01-venv/bin/pip install '.[metasploit]'
+          sudo chown -R whaxon:whaxon-egress /opt/whaxon-g01-venv
+          sudo install -d -o whaxon -g whaxon-egress -m 0755 /opt/whaxon-g01-lab/scripts /opt/whaxon-g01-lab/src/whaxon/data
+          sudo install -o whaxon -g whaxon-egress -m 0644 scripts/g01-lab-chain.py /opt/whaxon-g01-lab/scripts/g01-lab-chain.py
+          sudo install -o whaxon -g whaxon-egress -m 0644 src/whaxon/data/tools.json /opt/whaxon-g01-lab/src/whaxon/data/tools.json
+          # Keep the executable outside the runner-private temp tree so the isolated user can traverse it.
+          sudo /opt/whaxon-g01-venv/bin/python -m whaxon.core.network_confinement_service \
             >"$RUNNER_TEMP/whaxon-network-confinement.log" 2>&1 &
           confinement_pid=$!
           echo "$confinement_pid" > "$RUNNER_TEMP/whaxon-network-confinement.pid"
@@ -671,9 +671,14 @@ jobs:
             if sudo test -S /run/whaxon-net/confinement.sock; then break; fi
             sleep 0.1
           done
-          sudo test -S /run/whaxon-net/confinement.sock
-          scanner_runtime="$RUNNER_TEMP/whaxon-scanner"
-          install -d -m 0750 "$scanner_runtime"
+          if ! sudo test -S /run/whaxon-net/confinement.sock; then
+            echo "network confinement broker did not create its socket" >&2
+            sudo cat "$RUNNER_TEMP/whaxon-network-confinement.log" >&2 || true
+            sudo systemctl --no-pager status systemd-logind.service >&2 || true
+            exit 1
+          fi
+          scanner_runtime="/var/lib/whaxon-g01-scanner"
+          sudo install -d -o whaxon -g whaxon-egress -m 0750 "$scanner_runtime"
           operator="$(id -un)"
           sudo install -d -m 0755 /etc/polkit-1/rules.d
           sudo tee /etc/polkit-1/rules.d/49-whaxon-g01-scanner.rules >/dev/null <<EOF
@@ -694,9 +699,9 @@ jobs:
         timeout-minutes: 12
         run: |
           set -euo pipefail
-          export WHAXON_DATA="$RUNNER_TEMP/whaxon-g01-data"
+          export WHAXON_DATA="/var/lib/whaxon-g01-data"
           export WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE"
-          export WHAXON_SCANNER_RUNTIME_DIR="$RUNNER_TEMP/whaxon-scanner"
+          export WHAXON_SCANNER_RUNTIME_DIR="/var/lib/whaxon-g01-scanner"
           export WHAXON_MSF_HOST=127.0.0.1
           export WHAXON_MSF_PORT=55553
           export WHAXON_MSF_USER=msf
@@ -704,10 +709,10 @@ jobs:
           export WHAXON_MSF_TIMEOUT=30
           export WHAXON_MSF_SSL=0
           export WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1
-          mkdir -p "$WHAXON_DATA" artifacts/g01
-          sudo chown -R whaxon:whaxon-egress "$WHAXON_DATA" "$WHAXON_SCANNER_RUNTIME_DIR" artifacts/g01
+          sudo install -d -o whaxon -g whaxon-egress -m 0700 "$WHAXON_DATA" "$WHAXON_SCANNER_RUNTIME_DIR"
+          sudo install -d -o whaxon -g whaxon-egress -m 0750 /opt/whaxon-g01-lab/artifacts
           sudo chown whaxon:whaxon-egress "$G01_SENSITIVE_KEY_FILE"
-          sudo chmod 0440 "$G01_SENSITIVE_KEY_FILE"
+          sudo chmod 0400 "$G01_SENSITIVE_KEY_FILE"
           sudo -u whaxon env \
             WHAXON_DATA="$WHAXON_DATA" \
             WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE" \
@@ -716,9 +721,12 @@ jobs:
             WHAXON_MSF_USER="$WHAXON_MSF_USER" WHAXON_MSF_PASS="$WHAXON_MSF_PASS" \
             WHAXON_MSF_TIMEOUT="$WHAXON_MSF_TIMEOUT" WHAXON_MSF_SSL="$WHAXON_MSF_SSL" \
             WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1 \
-            "$RUNNER_TEMP/whaxon-g01-venv/bin/python" scripts/g01-lab-chain.py \
+            /opt/whaxon-g01-venv/bin/python /opt/whaxon-g01-lab/scripts/g01-lab-chain.py \
             --data-dir "$WHAXON_DATA" \
-            --artifact "$GITHUB_WORKSPACE/artifacts/g01/g01-mission-report.json"
+            --artifact "/opt/whaxon-g01-lab/artifacts/g01-mission-report.json"
+          install -d -m 0755 artifacts/g01
+          sudo cp /opt/whaxon-g01-lab/artifacts/g01-mission-report.json* artifacts/g01/
+          sudo chown -R "$(id -u):$(id -g)" artifacts/g01
           test -s artifacts/g01/g01-mission-report.json
           test -s artifacts/g01/g01-mission-report.json.sha256
           (cd artifacts/g01 && sha256sum -c g01-mission-report.json.sha256)
@@ -750,7 +758,7 @@ jobs:
             sudo kill "$(cat "$RUNNER_TEMP/whaxon-network-confinement.pid")" 2>/dev/null || true
           fi
           sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid
-          sudo rm -rf artifacts/g01
+          sudo rm -rf artifacts/g01 /opt/whaxon-g01-venv /opt/whaxon-g01-lab /var/lib/whaxon-g01-data /var/lib/whaxon-g01-scanner
           if [[ -n "${G01_SENSITIVE_KEY_FILE:-}" ]]; then
             sudo rm -f -- "$G01_SENSITIVE_KEY_FILE"
           fi

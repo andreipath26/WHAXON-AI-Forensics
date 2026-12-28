@@ -633,6 +633,40 @@ def propose_msf_rpc_plan(core, *, mission_id: str, plan_id: str,
     )
 
 
+def propose_msf_readonly_plan(core, *, mission_id: str, plan_id: str,
+                              capability_id: str, target: str,
+                              inputs: dict | None = None) -> dict:
+    """Prepare one read-only MSF RPC inspection plan.
+
+    The write-capable module/handler/job controls intentionally remain behind
+    their separate typed proposal surface; this facade exposes only the
+    existing inventory and metadata operations to catalog-facing clients.
+    """
+    from .msf_rpc_v2 import (
+        JOB_INFO,
+        JOBS,
+        MODULE_INFO,
+        MODULE_LIST,
+        MODULES,
+        OPTIONS,
+        PAYLOADS,
+        SESSION_INFO,
+        SESSIONS,
+        VERSION,
+    )
+
+    readonly = {
+        VERSION, MODULES, MODULE_LIST, MODULE_INFO, OPTIONS,
+        PAYLOADS, SESSIONS, SESSION_INFO, JOBS, JOB_INFO,
+    }
+    if capability_id not in readonly:
+        return {"status": "blocked", "reason": "unsupported read-only MSF RPC capability"}
+    return propose_capability_workflow_plan(
+        core, mission_id=mission_id, plan_id=plan_id,
+        capability_id=capability_id, target=target, inputs=inputs or {},
+    )
+
+
 def propose_msf_session_plan(core, *, mission_id: str, plan_id: str,
                              capability_id: str, target: str,
                              inputs: dict | None = None) -> dict:
@@ -664,6 +698,21 @@ def propose_smb_session_plan(core, *, mission_id: str, plan_id: str,
         SmbSessionCapabilityProvider.IMPACKET_ALIAS,
     }:
         return {"status": "blocked", "reason": "unsupported SMB session capability"}
+    return propose_capability_workflow_plan(
+        core, mission_id=mission_id, plan_id=plan_id,
+        capability_id=capability_id, target=target, inputs=inputs or {},
+    )
+
+
+def propose_smb_readonly_plan(core, *, mission_id: str, plan_id: str,
+                              capability_id: str, target: str,
+                              inputs: dict | None = None) -> dict:
+    """Prepare only bounded read-only SMB adapter parity operations."""
+    from .session_v2 import SmbSessionCapabilityProvider
+
+    readonly = {SmbSessionCapabilityProvider.SHARES, SmbSessionCapabilityProvider.LIST}
+    if capability_id not in readonly:
+        return {"status": "blocked", "reason": "unsupported read-only SMB capability"}
     return propose_capability_workflow_plan(
         core, mission_id=mission_id, plan_id=plan_id,
         capability_id=capability_id, target=target, inputs=inputs or {},

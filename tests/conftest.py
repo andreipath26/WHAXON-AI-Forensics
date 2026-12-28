@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 REPO = Path(__file__).resolve().parent.parent
@@ -225,7 +226,14 @@ def browser():
                 "or set WHAXON_TEST_CHROMIUM to the provisioned executable. "
                 f"Expected: {executable}"
             )
-        b = p.chromium.launch(executable_path=str(executable), headless=True)
+        try:
+            b = p.chromium.launch(executable_path=str(executable), headless=True)
+        except (OSError, PlaywrightError) as exc:
+            raise RuntimeError(
+                "Chromium is unavailable: the executable was found but could not launch "
+                f"headlessly ({type(exc).__name__}: {exc}). Check browser dependencies or "
+                "set WHAXON_TEST_CHROMIUM to a compatible Chromium executable."
+            ) from exc
         yield b
         b.close()
 

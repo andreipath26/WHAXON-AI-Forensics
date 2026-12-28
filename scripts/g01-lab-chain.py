@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import json
 import os
+import pwd
 import threading
 import time
 from pathlib import Path
@@ -280,7 +281,9 @@ async def run(data_dir: Path, artifact: Path) -> dict:
     # The controlled lab uses the same Core authorization boundary as deployed
     # Engine V2. The privileged confinement broker runs as root and is allowed
     # to derive policies from this in-process Core over the protected socket.
-    auth_server = CoreAuthorizationIPCServer(core, allowed_client_uids={0})
+    auth_server = CoreAuthorizationIPCServer(
+        core, allowed_client_uids={0, pwd.getpwnam("whaxon").pw_uid},
+    )
     auth_thread = threading.Thread(
         target=auth_server.serve_forever,
         name="g01-core-authorization-ipc",

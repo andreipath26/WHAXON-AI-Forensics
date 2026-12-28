@@ -759,11 +759,11 @@ class ToolRunner:
 
     def _run_msf_session(
         self, session_id: str, command: str, timeout_s: float,
-        *, expected_host: str | None = None,
+        *, expected_host: str | None = None, client=None,
     ) -> str:
         """Run a command inside a Metasploit session."""
         from .msf import MSFClient, MSFUnavailableError
-        client = MSFClient()
+        client = client or MSFClient()
         if not client.is_up():
             raise MSFUnavailableError("Metasploit RPC is not reachable")
         sessions = client.sessions()
@@ -788,6 +788,73 @@ class ToolRunner:
             )
         return client.session_exec(session_id, command, timeout=timeout_s)
 
+    async def execute_session_transport(
+        self,
+        transport: str,
+        session_id: str,
+        operation: str,
+        timeout_s: float,
+        *,
+        expected_host: str | None = None,
+        client=None,
+        tool_id: str | None = None,
+        job_id: str | None = None,
+        task_context=None,
+    ):
+        """Execute a typed session operation through the Engine V2 boundary.
+
+        Session providers must use this boundary instead of invoking the
+        private legacy transport helpers directly. The operation vocabulary
+        is deliberately narrow: MSF receives a fixed session command, SMB
+        receives either a fixed interactive command or one of the two typed
+        secretsdump modes.
+        """
+        if transport == "msf":
+            return await asyncio.to_thread(
+                self._run_msf_session,
+                session_id,
+                operation,
+                timeout_s,
+                expected_host=expected_host,
+                client=client,
+            )
+        if transport == "smb":
+            if operation in {"default_remote", "ntds_ntlm"}:
+                return await self._run_secretsdump_session(
+                    session_id, operation, timeout_s,
+                )
+            return await self._run_smb_session(session_id, operation, timeout_s)
+        if transport in {"ssh", "wmi"}:
+            if not tool_id or not job_id:
+                raise ValueError(
+                    f"{transport} session execution requires tool_id and job_id"
+                )
+            return await self.run_in_session(
+                tool_id=tool_id,
+                session_id=session_id,
+                job_id=job_id,
+                timeout_s=timeout_s,
+                extra_args=operation,
+                task_context=task_context,
+            )
+        raise ValueError(f"unsupported session transport: {transport}")
+
+    async def execute_catalog_tool(self, *, task_context, **kwargs) -> str:
+        """Dispatch one catalog tool through the typed Engine V2 boundary.
+
+        Providers must use this seam instead of reaching the historical
+        ``run_tool`` entry point directly. The scheduler-owned task is
+        mandatory so the runner can enforce the exact attempt context before
+        creating the external process.
+        """
+        from .workflow import WorkflowTask
+
+        if not isinstance(task_context, WorkflowTask):
+            raise RuntimeError(
+                "catalog tool execution requires a scheduler-owned Engine V2 task"
+            )
+        kwargs["task_context"] = task_context
+        return await self.run_tool(**kwargs)
 
     async def _run_smb_session(self, session_id: str, command: str,
                               timeout_s: float) -> _SessionProcessResult:
@@ -1265,7 +1332,7 @@ class ToolRunner:
             raise RuntimeError("SMB session execution requires a typed Engine V2 session capability")
         if expected_capability is not None and not capability_id.startswith(expected_capability):
             raise RuntimeError(
-                f"{transport.upper()} session execution requires a typed {expected_capability} capability"
+                f"{transport.upper()} session execution requires {expected_capability}command capability"
             )
         self._scheduler_attempt_ids(
             task_context,

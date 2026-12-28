@@ -149,8 +149,7 @@
         "tool.impacket",
         "session.smb.secretsdump",
         "session.smb.shares",
-        "session.smb.list",
-        "session.wmi.command"
+        "session.smb.list"
       ]
     },
     {
@@ -177,6 +176,28 @@
       "outfile_flag": "-j",
       "v2_capability_ids": [
         "tool.dnsrecon"
+      ]
+    },
+    {
+      "id": "msf_rpc_readonly",
+      "name": "Metasploit RPC inspection",
+      "category": "session",
+      "transport": "msf_rpc_loopback",
+      "binary": "",
+      "args": "",
+      "package": "",
+      "description": "Read-only typed Metasploit version, module, payload, session and job inspection",
+      "v2_capability_ids": [
+        "session.msf.version",
+        "session.msf.modules",
+        "session.msf.module.list",
+        "session.msf.module.info",
+        "session.msf.module.options",
+        "session.msf.payloads",
+        "session.msf.sessions",
+        "session.msf.session.info",
+        "session.msf.jobs",
+        "session.msf.job.info"
       ]
     },
     {
@@ -234,7 +255,10 @@
       "args": "",
       "package": "",
       "v2_capability_ids": [
-        "session.ssh.command"
+        "session.ssh.command",
+        "session.ssh.identity",
+        "session.ssh.system_info",
+        "session.ssh.hostname"
       ]
     },
     {
@@ -314,7 +338,10 @@
       "args": "",
       "package": "",
       "v2_capability_ids": [
-        "session.wmi.command"
+        "session.wmi.command",
+        "session.wmi.identity",
+        "session.wmi.system_info",
+        "session.wmi.hostname"
       ]
     },
     {

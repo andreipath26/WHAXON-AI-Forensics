@@ -74,14 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m playwright install --with-deps chromium
-          chromium="$(python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as playwright:
-              print(playwright.chromium.executable_path)
-          PY
-          )"
-          test -x "$chromium"
-          echo "WHAXON_TEST_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+          python scripts/check_chromium.py --github-env "$GITHUB_ENV"
 
       - name: Provision ephemeral sensitive-vault key for release tests
         run: |
@@ -107,6 +100,9 @@ jobs:
 
       - name: Build wheel and source distribution
         run: python -m build
+
+      - name: Verify bundled Dashboard assets in both distributions
+        run: python scripts/check_dashboard_distribution.py
 
       - name: Verify exact candidate artifacts and retain release manifest
         run: |

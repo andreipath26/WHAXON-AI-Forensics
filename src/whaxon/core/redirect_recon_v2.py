@@ -29,6 +29,7 @@ from .http_recon_v2 import (
     TRANSPORT,
     _BoundedHttpsWorker,
     _PinnedHTTPSConnection,
+    _rebind_pinned_addresses,
     _request_pinned,
     _safe_text,
     _send_child_result,
@@ -214,6 +215,7 @@ def _worker(conn, target: str, scope_path: str) -> None:
         visited_urls: set[str] = set()
         current_url = _root_url(target.strip("[]").rstrip("."))
         root = urlsplit(current_url)
+        pinned_addresses = None
         for _hop in range(MAX_REDIRECT_HOPS):
             if current_url in visited_urls:
                 break
@@ -225,24 +227,28 @@ def _worker(conn, target: str, scope_path: str) -> None:
             if parsed.query:
                 path += "?" + parsed.query[:MAX_LOCATION]
             try:
-                status, headers, _ = _request_pinned(scope, host, path, scheme, https_connection_cls=_PinnedHTTPSConnection)
+                if pinned_addresses is None:
+                    resolution = scope.resolve_for_execution(host, port=443 if scheme == "https" else 80)
+                    if not resolution.allowed or not resolution.addresses:
+                        raise PermissionError(resolution.reason or "scope denied")
+                    pinned_addresses = resolution.addresses
+                assert pinned_addresses is not None
+                status, headers, _ = _request_pinned(scope, host, path, scheme, https_connection_cls=_PinnedHTTPSConnection, pinned_addresses=pinned_addresses)
+            except PermissionError as exc:
+                _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
+                return
             except (OSError, ssl.SSLError, TimeoutError) as https_error:
                 if scheme != "https":
                     findings.append(_finding_error(target, f"{scheme.upper()} request failed: {https_error}"))
                     break
                 try:
-                    status, headers, _ = _request_pinned(scope, host, path, "http")
+                    assert pinned_addresses is not None
+                    status, headers, _ = _request_pinned(scope, host, path, "http", pinned_addresses=_rebind_pinned_addresses(pinned_addresses, 80))
                     scheme = "http"
                     current_url = current_url.replace("https://", "http://", 1)
-                except PermissionError as exc:
-                    _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
-                    return
                 except BaseException as http_error:
                     findings.append(_finding_error(target, f"HTTPS: {https_error}; HTTP: {http_error}"))
                     break
-            except PermissionError as exc:
-                _send_child_result(conn, {"status": "scope_denied", "reason": _safe_text(str(exc))})
-                return
             locations = [value for name, value in headers if name.lower() == "location"]
             if len(locations) > 1:
                 findings.append(_finding_error(target, "response contained multiple Location headers"))

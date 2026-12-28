@@ -17,7 +17,7 @@ The task capability must match the transport:
 | Metasploit RPC session | `session.msf.*` |
 | SSH | `session.ssh.command` |
 | SMB | `session.smb.*` |
-| WMI | `session.wmi.command` |
+| WMI | `session.wmi.command` or one of the fixed `session.wmi.identity`, `session.wmi.system_info`, `session.wmi.hostname` operations |
 
 This boundary does not create a new provider or expand command scope. Existing
 typed providers remain responsible for input validation, current scope,
@@ -29,7 +29,10 @@ cancellation, and evidence sealing.
 - Metasploit fixed operations are owned by `MsfSessionCapabilityProvider`.
 - SMB shares/listing/secretsdump are owned by `SmbSessionCapabilityProvider`.
 - SSH and WMI commands are owned by `CommandSessionCapabilityProvider` and
-  `propose_session_command_workflow_plan`.
+  `propose_session_command_workflow_plan`. Fixed WMI inspection operations are
+  also exposed through `propose_fixed_session_workflow_plan`; they carry no
+  caller-supplied command field and use the same DCOM range, scope, approval,
+  credential, and evidence controls.
 - Legacy web Metasploit command and session-command routes remain default-deny
   (`410`) and do not call their transport clients.
 - Port-forward creation/inspection/cleanup and pivot discovery are admitted only

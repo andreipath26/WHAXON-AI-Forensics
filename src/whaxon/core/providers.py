@@ -1745,7 +1745,7 @@ class CatalogAdapterProvider:
                             manifest_fingerprint=expected.fingerprint,
                         )
                     run_kwargs["outfile_handler"] = capture_cookie_artifact
-                returned_id = await self.runner.run_tool(**run_kwargs)
+                returned_id = await self.runner.execute_catalog_tool(**run_kwargs)
             finally:
                 if credential_stage_dir is not None:
                     shutil.rmtree(credential_stage_dir, ignore_errors=True)

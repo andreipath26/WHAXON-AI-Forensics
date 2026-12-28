@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 
 from whaxon.ai import Agent, Executor, ExecutorLimits
-from whaxon.ai.actions import Action
+from whaxon.ai.actions import Action, ActionResult
 from whaxon.ai.provider import Provider
 
 
@@ -20,28 +20,41 @@ class Scripted(Provider):
         return Action.stop("done", ai_source=self.name)
 
 
-def _make_executor(actions, session_check=None, run_in_session=None,
+class _SubmissionService:
+    def __init__(self, callback=None):
+        self.callback = callback
+
+    async def submit_action(self, action, *, goal, job_id_prefix, step, phase):
+        del goal, job_id_prefix, step, phase
+        if self.callback is not None:
+            self.callback(action)
+        return ActionResult(
+            action=action, ok=True,
+            summary=f"submitted session {action.session_id}",
+            pending_approval=True,
+        )
+
+
+def _make_executor(actions, session_check=None, execution_service=None,
                    catalog=None):
     agent = Agent(provider=Scripted(actions))
     return Executor(
         agent=agent,
         catalog_lookup=lambda tid: (catalog or {}).get(tid),
         scope_check=lambda t: (True, ""),
-        run_tool=None,  # type: ignore[arg-type]
+        execution_service=execution_service,
         get_findings=lambda jid: [],
         catalog_all=list,
         scope_summary=dict,
         limits=ExecutorLimits(max_steps=4),
         session_check=session_check or (lambda sid: True),
-        run_in_session=run_in_session,
     )
 
 
 def test_session_action_runs_via_session_path() -> None:
     calls = []
-    async def runner(tool_id, session_id, job_id):
-        calls.append((tool_id, session_id, job_id))
-        return "job-1"
+    service = _SubmissionService(lambda action: calls.append(
+        (action.tool_id, action.session_id, "proposal")))
 
     catalog = {"msf_sysinfo": {"id": "msf_sysinfo", "transport": "msf_session"}}
     actions = [
@@ -50,7 +63,7 @@ def test_session_action_runs_via_session_path() -> None:
                               ai_source="scripted"),
         Action.stop("done", ai_source="scripted"),
     ]
-    ex = _make_executor(actions, run_in_session=runner, catalog=catalog)
+    ex = _make_executor(actions, execution_service=service, catalog=catalog)
     history = asyncio.run(ex.run("test"))
 
     assert len(calls) == 1
@@ -74,17 +87,13 @@ def test_session_action_rejected_if_tool_not_session_scoped() -> None:
 
 
 def test_session_action_rejected_if_session_not_found() -> None:
-    async def runner(tid, sid, jid):
-        raise AssertionError("should not be called")
-
     catalog = {"msf_sysinfo": {"id": "msf_sysinfo", "transport": "msf_session"}}
     actions = [
         Action.run_in_session("msf_sysinfo", "99",
                               rationale="gone", ai_source="scripted"),
         Action.stop("done", ai_source="scripted"),
     ]
-    ex = _make_executor(actions, session_check=lambda sid: False,
-                        run_in_session=runner, catalog=catalog)
+    ex = _make_executor(actions, session_check=lambda sid: False, catalog=catalog)
     history = asyncio.run(ex.run("test"))
     assert history[0].ok is False
     assert "not found" in history[0].error
@@ -109,8 +118,8 @@ def test_session_action_rejected_if_no_runner() -> None:
                               rationale="x", ai_source="scripted"),
         Action.stop("done", ai_source="scripted"),
     ]
-    ex = _make_executor(actions, run_in_session=None, catalog=catalog)
+    ex = _make_executor(actions, catalog=catalog)
     history = asyncio.run(ex.run("test"))
     assert history[0].ok is False
-    assert "no run_in_session callable" in history[0].error
+    assert "Engine V2 execution service is required" in history[0].error
     
