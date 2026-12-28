@@ -51,6 +51,7 @@ class WorkflowScreen(Screen):
             yield Input(placeholder="Capability target", id="workflow-capability-target")
             yield Input(placeholder='Inputs JSON, e.g. {"session_id":"1"}', id="workflow-capability-inputs")
             yield Button("Propose typed capability", id="workflow-propose-capability", disabled=True)
+        yield Static("Loading typed capability inventory…", id="workflow-capability-inventory")
         with Horizontal(id="workflow-verification-propose"):
             yield Input(placeholder="V2 source job ID", id="workflow-source-job-id")
             yield Input(placeholder="Finding sequence", id="workflow-finding-seq", type="integer")
@@ -94,6 +95,7 @@ class WorkflowScreen(Screen):
         )
         self._load_missions()
         self._load_active_requests()
+        self._load_capability_inventory()
         if self.proposed_tool_id:
             self.query_one("#workflow-tool-id", Input).value = self.proposed_tool_id
             self.query_one("#workflow-target", Input).value = self.proposed_target or ""
@@ -101,6 +103,27 @@ class WorkflowScreen(Screen):
                 f"{self.proposed_tool_id} selected from the catalog. Create or select a "
                 "mission, then propose and review its Engine V2 plan; nothing has run."
             )
+
+    def _load_capability_inventory(self) -> None:
+        """Show the same registered provider inventory used by the web/Qt clients."""
+        widget = self.query_one("#workflow-capability-inventory", Static)
+        try:
+            rows = self.app.core.capability_inventory()
+            visible = [
+                row for row in rows
+                if str(row.get("capability_id", "")).startswith("session.")
+                or row.get("capability_id") in {"tool.hydra", "credentials.authentication.audit"}
+            ]
+            visible.sort(key=lambda row: str(row.get("capability_id", "")))
+            if not visible:
+                widget.update("No typed session or Hydra capabilities are registered.")
+                return
+            widget.update("Typed capabilities: " + ", ".join(
+                f"{row.get('capability_id')} [{row.get('readiness', 'unknown')}]"
+                for row in visible
+            ))
+        except (AttributeError, sqlite3.Error, TypeError, ValueError, RuntimeError) as exc:
+            widget.update(f"Typed capability inventory unavailable: {exc}")
 
     def _load_active_requests(self) -> None:
         table = self.query_one("#workflow-requests", DataTable)
@@ -226,6 +249,13 @@ class WorkflowScreen(Screen):
             self._say("Enter a plan ID, capability ID and exact target.", error=True)
             return
         try:
+            inventory = {
+                str(row.get("capability_id", "")): row
+                for row in self.app.core.capability_inventory()
+            }
+            selected = inventory.get(capability_id)
+            if selected is None or selected.get("readiness") == "blocked":
+                raise ValueError(f"capability is not registered and ready: {capability_id}")
             inputs = json.loads(raw_inputs)
             if not isinstance(inputs, dict):
                 raise ValueError("capability inputs must be a JSON object")
