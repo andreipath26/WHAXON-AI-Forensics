@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA = "whaxon.release-artifact-manifest.v1"
-SHA_RE = re.compile(r"^[0-9a-fA-F]{7,64}$")
+SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 
 
 def sha256(path: Path) -> str:
@@ -111,7 +111,7 @@ def verify_artifacts(
     manifest_path: Path,
 ) -> dict[str, Any]:
     if not SHA_RE.fullmatch(candidate_sha):
-        raise ValueError("candidate SHA must be a 7-64 digit hexadecimal Git SHA")
+        raise ValueError("candidate SHA must be the full 40-digit hexadecimal Git SHA")
     artifacts = sorted(
         path for path in artifact_dir.iterdir()
         if path.is_file() and (path.name.endswith(".whl") or path.name.endswith(".tar.gz"))
