@@ -659,7 +659,10 @@ jobs:
           sudo install -d -m 0755 /usr/share/wordlists
           printf '%s\n' admin robots.txt search | sudo tee /usr/share/wordlists/whaxon-g01.txt >/dev/null
           sudo chmod 0644 /usr/share/wordlists/whaxon-g01.txt
-          sudo python -m venv /opt/whaxon-g01-venv
+          # `sudo python` resolves to the runner system interpreter (currently
+          # 3.14), even though setup-python selected the 3.12 qualification
+          # lane. Pin the lab runtime to the exact interpreter under test.
+          sudo "$pythonLocation/bin/python" -m venv /opt/whaxon-g01-venv
           sudo /opt/whaxon-g01-venv/bin/pip install --upgrade pip
           sudo /opt/whaxon-g01-venv/bin/pip install '.[metasploit]'
           sudo chown -R whaxon:whaxon-egress /opt/whaxon-g01-venv
