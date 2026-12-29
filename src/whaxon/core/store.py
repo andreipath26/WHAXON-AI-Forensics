@@ -4358,7 +4358,12 @@ class JobStore:
         c = self._conn()
         try:
             row = c.execute(
-                "SELECT a.id AS attempt_id, p.id AS plan_id, t.id AS task_id, "
+                # ``task_id`` is the public, plan-local workflow identity used
+                # by the scheduler task object and every provider boundary.
+                # Keep the database UUID only as the join key; exposing it
+                # here makes a valid attempt look like it belongs to a
+                # different task when a provider asks Core to derive policy.
+                "SELECT a.id AS attempt_id, p.id AS plan_id, t.task_key AS task_id, "
                 "t.task_key, t.capability_id, t.target "
                 "FROM task_attempts a "
                 "JOIN workflow_tasks t ON t.id=a.task_id "
