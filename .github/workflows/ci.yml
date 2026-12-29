@@ -632,7 +632,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y nmap sqlmap socat bpftool clang nftables iproute2
+          sudo apt-get install -y nmap sqlmap socat bpftool clang libbpf-dev linux-libc-dev nftables iproute2
           sudo groupadd --system whaxon-egress 2>/dev/null || true
           sudo id whaxon >/dev/null 2>&1 || sudo useradd --system --gid whaxon-egress --home-dir /nonexistent --shell /usr/sbin/nologin whaxon
           sudo install -d -o whaxon -g whaxon-egress -m 0770 /run/whaxon-core
