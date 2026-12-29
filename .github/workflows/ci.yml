@@ -733,7 +733,7 @@ jobs:
           # Keep the whole chain inside a real transient systemd scope. The
           # confinement broker resolves each active cgroup from systemd before
           # installing nftables/BPF enforcement.
-          sudo systemd-run --system --scope --wait --collect \
+          sudo systemd-run --system --scope --collect \
             --unit=whaxon-g01-lab-chain.scope \
             --property=User=whaxon --property=Group=whaxon-egress \
             -- env \
