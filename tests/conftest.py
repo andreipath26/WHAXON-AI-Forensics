@@ -246,6 +246,20 @@ def page(browser):
     ctx.close()
 
 
+@pytest.fixture(autouse=True)
+def test_sensitive_vault_key(tmp_path, monkeypatch):
+    """Provision an isolated operator key for ordinary JobStore tests.
+
+    Production still requires an explicitly configured key.  Isolated tests
+    are the operator for their temporary data directory, while tests of the
+    missing-key boundary can remove this variable with ``monkeypatch``.
+    """
+    key_file = tmp_path / "sensitive-vault.key"
+    key_file.write_bytes(b"whaxon-pytest-ephemeral-key-32!!")
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+
+
 @pytest.fixture
 def workflow_halt_sources(page):
     """Stub both job ownership domains for Emergency Halt UI controls."""

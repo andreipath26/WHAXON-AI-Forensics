@@ -1,13 +1,12 @@
 """whaxon recon <target> — passive recon pass (DNS, SSL, headers, tech, etc.)."""
 from __future__ import annotations
 
-import asyncio
 import sys
-import threading
 import uuid
 from pathlib import Path
 
 from whaxon.core import Core
+from whaxon.core.async_compat import run_sync
 from whaxon.core.dns_full_v2 import CAPABILITY_ID as DNS_FULL_CAPABILITY_ID
 from whaxon.core.headers_v2 import CAPABILITY_ID as HEADERS_RECON_CAPABILITY_ID
 from whaxon.core.http_recon_v2 import CAPABILITY_ID as HTTPS_RECON_CAPABILITY_ID
@@ -31,30 +30,6 @@ EXIT_OUT_OF_SCOPE = 1
 EXIT_USAGE = 2
 EXIT_ERROR = 3
 EXIT_V2_WORKFLOW_REQUIRED = 5
-
-
-def _run_sync(awaitable):
-    """Run a CLI coroutine even when an embedding loop is already active."""
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(awaitable)
-
-    result = []
-    failure = []
-
-    def run():
-        try:
-            result.append(asyncio.run(awaitable))
-        except BaseException as exc:
-            failure.append(exc)
-
-    thread = threading.Thread(target=run, name="whaxon-recon-cli", daemon=True)
-    thread.start()
-    thread.join()
-    if failure:
-        raise failure[0]
-    return result[0] if result else None
 
 
 def main(args: list[str] | None = None) -> int:
@@ -154,7 +129,7 @@ def _propose_v2(
     mission_id = mission_id or f"recon-mission-{uuid.uuid4().hex[:12]}"
     plan_id = plan_id or f"recon-plan-{uuid.uuid4().hex[:12]}"
     try:
-        _run_sync(core.initialize(drain=False))
+        run_sync(core.initialize(drain=False))
         scope = core.scope.check(target)
         if not scope.allowed:
             print(f"Out of scope: {target} ({scope.reason})", file=sys.stderr)
@@ -264,7 +239,7 @@ def _run_v2(core: Core, target: str, plan_id: str, *, verbose: bool) -> int:
             await core.initialize(drain=False)
             return core.enqueue_workflow_run(plan_id)
 
-        request = _run_sync(submit())
+        request = run_sync(submit())
     except (OSError, ValueError, TypeError, RuntimeError) as exc:
         print(f"V2 recon request failed: {exc}", file=sys.stderr)
         return EXIT_ERROR

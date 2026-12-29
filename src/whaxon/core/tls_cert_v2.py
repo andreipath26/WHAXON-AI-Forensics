@@ -49,7 +49,9 @@ _MANIFEST = CapabilityManifest(
     provider_id=PROVIDER_ID,
     provider_version=PROVIDER_VERSION,
     transports=(TRANSPORT,),
-    target_types=("hostname", "ip"),
+    # Resolve through pinned scope so SNI and the numeric socket remain bound
+    # to one hostname identity; IP literals are not a public input type.
+    target_types=("hostname",),
     protocols=("tls",),
     permissions=("network.scan",),
     side_effects=("tls_connection", "certificate_metadata"),

@@ -1,7 +1,6 @@
 """Minimal Flask server for WHAXON. Stage 1: JSON API only."""
 from __future__ import annotations
 
-import asyncio
 import os
 import queue
 import re
@@ -18,6 +17,7 @@ from flask_limiter.util import get_remote_address
 from pydantic import ValidationError
 
 from whaxon.core import Core
+from whaxon.core.async_compat import run_sync
 from whaxon.core.events import (
     JobFailed,
     JobFinished,
@@ -1325,7 +1325,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         # clicks from creating needless scheduler work.
         if not queued.get("deduplicated", False) and not _v2_worker_externally_supervised():
             try:
-                runner.submit(lambda: asyncio.run(core.drain_workflow_run_requests()))
+                runner.submit(lambda: run_sync(core.drain_workflow_run_requests()))
             except Exception:
                 # An accepted durable request must not become a false 500.
                 pass
@@ -4349,7 +4349,7 @@ def create_app_factory(host: str | None = None, port: int | None = None):
     app = create_app(core, registry, runner)
     # Recover queued (not running/uncertain) requests after service restart.
     if not _v2_worker_externally_supervised():
-        runner.submit(lambda: asyncio.run(core.drain_workflow_run_requests()))
+        runner.submit(lambda: run_sync(core.drain_workflow_run_requests()))
     return app
 
 
@@ -4395,7 +4395,7 @@ def main(args: list[str] | None = None) -> None:
 
     app = create_app(core, registry, runner)
     if not _v2_worker_externally_supervised():
-        runner.submit(lambda: asyncio.run(core.drain_workflow_run_requests()))
+        runner.submit(lambda: run_sync(core.drain_workflow_run_requests()))
     auth_user = os.environ.get("WHAXON_AUTH_USER", "")
     auth_on = "enabled" if auth_user else "DISABLED"
     print()
