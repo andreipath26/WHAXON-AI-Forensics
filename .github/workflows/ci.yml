@@ -788,7 +788,22 @@ jobs:
           fi
           sudo stat -c '%F %a %U %G %n' \
             /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid
+          # Capture the supervised chain status before set -e can terminate
+          # this step. A non-zero chain result must include the service,
+          # journal, and redirected application log; otherwise G01 reports
+          # only an opaque "Process completed with exit code 1" and the
+          # actual failed stage cannot be repaired from the CI evidence.
+          set +e
           wait "$lab_chain_pid"
+          lab_chain_status=$?
+          set -e
+          if [[ "$lab_chain_status" -ne 0 ]]; then
+            echo "G01 lab chain exited with status $lab_chain_status" >&2
+            sudo systemctl --no-pager status "$lab_chain_unit" >&2 || true
+            sudo journalctl --no-pager -u "$lab_chain_unit" -n 200 >&2 || true
+            sudo cat "$lab_chain_log" >&2 || true
+            exit "$lab_chain_status"
+          fi
           install -d -m 0755 artifacts/g01
           sudo cp /opt/whaxon-g01-lab/artifacts/g01-mission-report.json* artifacts/g01/
           sudo chown -R "$(id -u):$(id -g)" artifacts/g01
