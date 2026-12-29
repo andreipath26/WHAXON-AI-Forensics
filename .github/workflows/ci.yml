@@ -730,7 +730,13 @@ jobs:
           sudo install -d -o whaxon -g whaxon-egress -m 0750 /opt/whaxon-g01-lab/artifacts
           sudo chown whaxon:whaxon-egress "$G01_SENSITIVE_KEY_FILE"
           sudo chmod 0400 "$G01_SENSITIVE_KEY_FILE"
-          sudo -u whaxon env \
+          # Keep the whole chain inside a real transient systemd scope. The
+          # confinement broker resolves each active cgroup from systemd before
+          # installing nftables/BPF enforcement.
+          sudo systemd-run --system --scope --wait --collect \
+            --unit=whaxon-g01-lab-chain.scope \
+            --property=User=whaxon --property=Group=whaxon-egress \
+            -- env \
             WHAXON_DATA="$WHAXON_DATA" \
             WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE" \
             WHAXON_SCANNER_RUNTIME_DIR="$WHAXON_SCANNER_RUNTIME_DIR" \
@@ -807,6 +813,7 @@ jobs:
           if [[ -f "$RUNNER_TEMP/whaxon-g01-lab-chain.pid" ]]; then
             kill "$(cat "$RUNNER_TEMP/whaxon-g01-lab-chain.pid")" 2>/dev/null || true
           fi
+          sudo systemctl stop whaxon-g01-lab-chain.scope 2>/dev/null || true
           sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid \
             /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid
           sudo rm -rf artifacts/g01 /opt/whaxon-g01-venv /opt/whaxon-g01-lab /var/lib/whaxon-g01-data /var/lib/whaxon-g01-scanner

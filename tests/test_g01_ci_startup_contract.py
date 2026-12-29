@@ -34,8 +34,14 @@ def test_g01_provisioning_waits_only_for_broker_owned_trust_anchor():
     assert "Core authorization IPC did not become ready; refusing to run the lab" in run_scope
     assert 'lab_chain_log="$RUNNER_TEMP/whaxon-g01-lab-chain.log"' in run_scope
     assert 'echo "$lab_chain_pid" > "$RUNNER_TEMP/whaxon-g01-lab-chain.pid"' in run_scope
+    assert "sudo systemd-run --system --scope --wait --collect" in run_scope
+    assert "--unit=whaxon-g01-lab-chain.scope" in run_scope
+    assert "--property=User=whaxon --property=Group=whaxon-egress" in run_scope
+    launch = run_scope[run_scope.index("sudo systemd-run --system --scope --wait --collect"):]
+    launch = launch[:launch.index("lab_chain_pid=$!")]
+    assert "sudo -u whaxon env" not in launch
     assert 'wait "$lab_chain_pid"' in run_scope
-    privilege_drop = run_scope.index('sudo -u whaxon env')
+    privilege_drop = run_scope.index('sudo systemd-run --system --scope --wait --collect')
     assert run_scope.index('sudo install -d -o whaxon -g whaxon-egress -m 0700 "$WHAXON_DATA"') < privilege_drop
     assert run_scope.index('sudo chown whaxon:whaxon-egress "$G01_SENSITIVE_KEY_FILE"') < privilege_drop
     assert run_scope.index('sudo chmod 0400 "$G01_SENSITIVE_KEY_FILE"') < privilege_drop

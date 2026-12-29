@@ -66,7 +66,9 @@ def test_wmi_rpc_range_is_identical_in_nft_and_exact_bpf_flows():
     lease_id = "0123456789abcdef0123456789abcdef"
     slice_name = "whaxon-v2-0123456789ab.slice"
 
-    nft_script = _nft_l3_script(policy, slice_name, lease_id)
+    nft_script = _nft_l3_script(
+        policy, slice_name, lease_id, cgroup_path=f"system.slice/{slice_name}"
+    )
     assert 'tcp dport 49152-49155 accept' in nft_script
     assert "tcp dport 49151" not in nft_script
     assert "tcp dport 49156" not in nft_script

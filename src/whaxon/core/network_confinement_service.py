@@ -30,6 +30,7 @@ LEASES_LOCK = threading.RLock()
 SLICE_DIR = Path("/run/systemd/system")
 NETNS_DIR = Path("/run/netns")
 L2_CONFIG = Path("/etc/whaxon/network-confinement.json")
+CGROUP_ROOT = Path("/sys/fs/cgroup")
 
 
 def _peer_uid(sock: socket.socket) -> int:
@@ -86,9 +87,39 @@ def _safe_slice(lease_id: str) -> str:
 
 
 def _cgroup_path(slice_name: str) -> str:
+    """Return the historical path for compatibility-only callers.
+
+    Production callers must use ``_create_systemd_slice``'s returned path.
+    systemd is authoritative for the hierarchy: a slice can be installed
+    below a different parent than the service's old hard-coded assumption.
+    """
     if not re.fullmatch(r"whaxon-v2-[0-9a-f]{12}\.slice", slice_name):
         raise ValueError("invalid transient slice")
     return "system.slice/" + slice_name
+
+
+def _cgroup_level(cgroup_path: str) -> int:
+    parts = cgroup_path.strip("/").split("/")
+    if not parts or any(not part for part in parts):
+        raise ValueError("invalid active cgroup path")
+    return len(parts)
+
+
+def _active_systemd_cgroup(slice_name: str) -> str:
+    """Resolve and verify the cgroup systemd actually created for a slice."""
+    raw = _run([
+        "systemctl", "show", slice_name,
+        "--property=ControlGroup", "--value",
+    ]).strip()
+    if not raw.startswith("/") or "\n" in raw or "\x00" in raw:
+        raise RuntimeError(f"systemd returned an invalid cgroup for {slice_name}")
+    relative = raw.lstrip("/")
+    cgroup = CGROUP_ROOT / relative
+    if not cgroup.is_dir():
+        raise RuntimeError(
+            f"systemd cgroup for {slice_name} does not exist: {raw}"
+        )
+    return relative
 
 
 def _nft_table(lease_id: str) -> str:
@@ -101,8 +132,12 @@ def _nft_set(values: list[Any]) -> str:
     return "{ " + ", ".join(str(value) for value in values) + " }"
 
 
-def _nft_l3_script(policy: dict[str, Any], slice_name: str, lease_id: str) -> str:
-    cgroup = _cgroup_path(slice_name)
+def _nft_l3_script(
+    policy: dict[str, Any], slice_name: str, lease_id: str, *,
+    cgroup_path: str | None = None,
+) -> str:
+    cgroup = cgroup_path or _cgroup_path(slice_name)
+    level = _cgroup_level(cgroup)
     table = _nft_table(lease_id)
     targets4 = [value for value in policy["target_ips"] if ":" not in value]
     targets6 = [value for value in policy["target_ips"] if ":" in value]
@@ -110,13 +145,13 @@ def _nft_l3_script(policy: dict[str, Any], slice_name: str, lease_id: str) -> st
     def add(family: str, target_expr: str, transport: str, ports: list[int]) -> None:
         if ports:
             rules.append(
-                f'    socket cgroupv2 level 2 "{cgroup}" {family} daddr {target_expr} '
+                f'    socket cgroupv2 level {level} "{cgroup}" {family} daddr {target_expr} '
                 f'{transport} dport {_nft_set(ports)} accept'
             )
         if transport == "tcp":
             for low, high in policy.get("tcp_port_ranges", []):
                 rules.append(
-                    f'    socket cgroupv2 level 2 "{cgroup}" {family} daddr {target_expr} '
+                    f'    socket cgroupv2 level {level} "{cgroup}" {family} daddr {target_expr} '
                     f'tcp dport {low}-{high} accept'
                 )
     for family, targets in (("ip", targets4), ("ip6", targets6)):
@@ -127,17 +162,17 @@ def _nft_l3_script(policy: dict[str, Any], slice_name: str, lease_id: str) -> st
         add(family, target_expr, "udp", policy["udp_ports"])
         if family == "ip" and policy["icmp_types"]:
             rules.append(
-                f'    socket cgroupv2 level 2 "{cgroup}" ip daddr {target_expr} '
+                f'    socket cgroupv2 level {level} "{cgroup}" ip daddr {target_expr} '
                 f'icmp type {_nft_set(policy["icmp_types"])} accept'
             )
         if policy.get("ip_protocols"):
             rules.append(
-                f'    socket cgroupv2 level 2 "{cgroup}" {family} daddr {target_expr} '
+                f'    socket cgroupv2 level {level} "{cgroup}" {family} daddr {target_expr} '
                 f'{family} protocol {_nft_set(policy["ip_protocols"])} accept'
             )
     # This final rule is the deny-by-default boundary for every socket assigned
     # to this task's systemd slice, including sockets using unapproved ports.
-    rules.append(f'    socket cgroupv2 level 2 "{cgroup}" drop')
+    rules.append(f'    socket cgroupv2 level {level} "{cgroup}" drop')
     return (
         f"table inet {table} {{\n"
         "  chain output {\n"
@@ -165,7 +200,7 @@ def _allowlisted_l2_interfaces() -> set[str]:
     return result
 
 
-def _create_systemd_slice(slice_name: str) -> None:
+def _create_systemd_slice(slice_name: str) -> str:
     path = SLICE_DIR / slice_name
     if path.exists() or path.is_symlink():
         raise FileExistsError("transient network slice already exists")
@@ -180,6 +215,7 @@ def _create_systemd_slice(slice_name: str) -> None:
         os.fsync(stream.fileno())
     _run(["systemctl", "daemon-reload"])
     _run(["systemctl", "start", slice_name])
+    return _active_systemd_cgroup(slice_name)
 
 
 def _bytes_hex(value: bytes) -> list[str]:
@@ -266,7 +302,10 @@ def _bpf_l3_flow_entries(policy: dict[str, Any]) -> list[tuple[bytes, bytes]]:
     ]
 
 
-def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, *, namespace: str = "", interface: str = "") -> Path:
+def _compile_attach_bpf(
+    policy: dict[str, Any], lease_id: str, slice_name: str, *,
+    cgroup_path: str | None = None, namespace: str = "", interface: str = "",
+) -> Path:
     import shutil
 
     clang = shutil.which("clang")
@@ -298,7 +337,8 @@ def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, 
     if policy["mode"] == "l3" or l2_ipv4:
         _bpftool_map_updates(flow_map, _bpf_l3_flow_entries(policy))
         if policy["mode"] == "l3":
-            cgroup = Path("/sys/fs/cgroup") / _cgroup_path(slice_name)
+            active_path = cgroup_path or _cgroup_path(slice_name)
+            cgroup = CGROUP_ROOT / active_path
             if not cgroup.is_dir():
                 raise RuntimeError("per-task systemd cgroup is unavailable for BPF attachment")
             _run([bpftool, "cgroup", "attach", str(cgroup), "egress", "pinned", str(programs / "whaxon_l3_egress")])
@@ -317,10 +357,17 @@ def _compile_attach_bpf(policy: dict[str, Any], lease_id: str, slice_name: str, 
 
 
 def _create_l3(policy: dict[str, Any], lease_id: str, slice_name: str) -> dict[str, str]:
-    _create_systemd_slice(slice_name)
+    cgroup_path = _create_systemd_slice(slice_name)
     try:
-        _run(["nft", "-f", "-"], input_text=_nft_l3_script(policy, slice_name, lease_id))
-        _compile_attach_bpf(policy, lease_id, slice_name)
+        _run([
+            "nft", "-f", "-"],
+            input_text=_nft_l3_script(
+                policy, slice_name, lease_id, cgroup_path=cgroup_path,
+            ),
+        )
+        _compile_attach_bpf(
+            policy, lease_id, slice_name, cgroup_path=cgroup_path,
+        )
     except Exception:
         _kill_slice(slice_name)
         try:
@@ -357,8 +404,11 @@ def _create_l2(policy: dict[str, Any], lease_id: str, slice_name: str) -> dict[s
         _run(["ip", "link", "set", iface_name, "netns", ns_name])
         _run(["ip", "netns", "exec", ns_name, "ip", "link", "set", "lo", "up"])
         _run(["ip", "netns", "exec", ns_name, "ip", "link", "set", iface_name, "up"])
-        _create_systemd_slice(slice_name)
-        _compile_attach_bpf(policy, lease_id, slice_name, namespace=ns_name, interface=iface_name)
+        cgroup_path = _create_systemd_slice(slice_name)
+        _compile_attach_bpf(
+            policy, lease_id, slice_name, cgroup_path=cgroup_path,
+            namespace=ns_name, interface=iface_name,
+        )
         return {"namespace_path": namespace_path, "interface_name": iface_name}
     except Exception:
         # The macvlan may still be in the host namespace if moving it failed.
