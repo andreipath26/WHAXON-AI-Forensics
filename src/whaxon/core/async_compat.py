@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from typing import TypeVar
+from collections.abc import Coroutine
+from typing import Any, TypeVar
 
 T = TypeVar("T")
 
 
-def run_sync(awaitable) -> T:
+def run_sync(awaitable: Coroutine[Any, Any, T]) -> T:
     """Resolve an awaitable from ordinary or event-loop-hosted sync code."""
     try:
         asyncio.get_running_loop()
