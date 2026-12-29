@@ -736,14 +736,17 @@ jobs:
           sudo systemd-run --system --scope --collect \
             --unit=whaxon-g01-lab-chain.scope \
             --property=User=whaxon --property=Group=whaxon-egress \
-            -- env \
-            WHAXON_DATA="$WHAXON_DATA" \
-            WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE" \
-            WHAXON_SCANNER_RUNTIME_DIR="$WHAXON_SCANNER_RUNTIME_DIR" \
-            WHAXON_MSF_HOST="$WHAXON_MSF_HOST" WHAXON_MSF_PORT="$WHAXON_MSF_PORT" \
-            WHAXON_MSF_USER="$WHAXON_MSF_USER" WHAXON_MSF_PASS="$WHAXON_MSF_PASS" \
-            WHAXON_MSF_TIMEOUT="$WHAXON_MSF_TIMEOUT" WHAXON_MSF_SSL="$WHAXON_MSF_SSL" \
-            WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1 \
+            --setenv=WHAXON_DATA="$WHAXON_DATA" \
+            --setenv=WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE" \
+            --setenv=WHAXON_SCANNER_RUNTIME_DIR="$WHAXON_SCANNER_RUNTIME_DIR" \
+            --setenv=WHAXON_MSF_HOST="$WHAXON_MSF_HOST" \
+            --setenv=WHAXON_MSF_PORT="$WHAXON_MSF_PORT" \
+            --setenv=WHAXON_MSF_USER="$WHAXON_MSF_USER" \
+            --setenv=WHAXON_MSF_PASS="$WHAXON_MSF_PASS" \
+            --setenv=WHAXON_MSF_TIMEOUT="$WHAXON_MSF_TIMEOUT" \
+            --setenv=WHAXON_MSF_SSL="$WHAXON_MSF_SSL" \
+            --setenv=WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1 \
+            -- \
             /opt/whaxon-g01-venv/bin/python /opt/whaxon-g01-lab/scripts/g01-lab-chain.py \
             --data-dir "$WHAXON_DATA" \
             --artifact "/opt/whaxon-g01-lab/artifacts/g01-mission-report.json" \
