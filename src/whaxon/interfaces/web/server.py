@@ -5,6 +5,7 @@ import asyncio
 import os
 import queue
 import re
+import secrets
 import stat
 import tempfile
 import threading
@@ -4252,10 +4253,31 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "default-src 'self'; frame-ancestors 'none'",
-        )
+        if response.content_type.startswith("text/html"):
+            # V2 templates intentionally keep their page-specific bootstrap
+            # code inline so the rendered route and its live API bindings stay
+            # together.  Give each HTML response a fresh nonce instead of
+            # disabling CSP with unsafe-inline.  External scripts remain
+            # restricted to same-origin assets.
+            nonce = secrets.token_urlsafe(16)
+            body = response.get_data(as_text=True)
+            body = re.sub(
+                r"<script\b(?![^>]*\bnonce=)",
+                f'<script nonce="{nonce}"',
+                body,
+                flags=re.IGNORECASE,
+            )
+            response.set_data(body)
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self' 'nonce-" + nonce
+                + "'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+            )
+        else:
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; frame-ancestors 'none'",
+            )
         return response
 
     @app.get("/")

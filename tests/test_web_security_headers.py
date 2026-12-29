@@ -34,3 +34,21 @@ async def test_security_headers_present_on_ui_v2_routes(tmp_path) -> None:
     assert resp.status_code == 200
     assert resp.headers.get("X-Frame-Options") == "DENY"
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+
+
+async def test_ui_v2_inline_bootstrap_scripts_receive_a_response_nonce(tmp_path) -> None:
+    core = Core(data_dir=tmp_path / "data")
+    await core.initialize(drain=False)
+    app = create_app(core, JobRegistry(core), AsyncRunner(core))
+    client = app.test_client()
+
+    resp = client.get("/ui-v2/run")
+    csp = resp.headers["Content-Security-Policy"]
+    html = resp.get_data(as_text=True)
+    nonce = csp.split("'nonce-", 1)[1].split("'", 1)[0]
+
+    assert nonce
+    assert f"script-src 'self' 'nonce-{nonce}'" in csp
+    assert f'<script nonce="{nonce}"' in html
+    script_policy = csp.split("script-src ", 1)[1].split(";", 1)[0]
+    assert "'unsafe-inline'" not in script_policy
