@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+
 import pytest
 
 from whaxon.core.recon_v2 import CAPABILITY_ID
