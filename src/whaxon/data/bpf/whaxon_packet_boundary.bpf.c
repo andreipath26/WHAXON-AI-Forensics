@@ -32,6 +32,8 @@
  * are rejected instead of being parsed loosely.
  */
 #include <linux/bpf.h>
+#include <linux/in.h>
+#include <linux/in6.h>
 #include <linux/pkt_cls.h>
 #include <linux/if_ether.h>
 #ifndef ARPHRD_ETHER
@@ -40,6 +42,12 @@
 #include <linux/icmp.h>
 #include <linux/icmpv6.h>
 #include <linux/ip.h>
+#ifndef IP_MF
+#define IP_MF 0x2000
+#endif
+#ifndef IP_OFFSET
+#define IP_OFFSET 0x1fff
+#endif
 #include <linux/ipv6.h>
 #include <linux/tcp.h>
 #include <linux/udp.h>
