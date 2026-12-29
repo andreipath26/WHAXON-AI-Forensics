@@ -776,6 +776,11 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" artifacts/g01 2>/dev/null || true
           docker compose -f docker-compose.g01-lab.yml ps -a > artifacts/g01/compose-ps.txt 2>&1 || true
           docker compose -f docker-compose.g01-lab.yml logs --no-color > artifacts/g01/compose.log 2>&1 || true
+          for log in whaxon-network-confinement.log whaxon-g01-lab-chain.log; do
+            if [[ -f "$RUNNER_TEMP/$log" ]]; then
+              cp "$RUNNER_TEMP/$log" "artifacts/g01/$log"
+            fi
+          done
           fixture_id="$(docker compose -f docker-compose.g01-lab.yml ps -q sqli-fixture 2>/dev/null || true)"
           if [[ -n "$fixture_id" ]]; then
             docker inspect --format '{{json .State.Health}}' "$fixture_id" > artifacts/g01/fixture-health.json 2>&1 || true
@@ -796,7 +801,11 @@ jobs:
           if [[ -f "$RUNNER_TEMP/whaxon-network-confinement.pid" ]]; then
             sudo kill "$(cat "$RUNNER_TEMP/whaxon-network-confinement.pid")" 2>/dev/null || true
           fi
-          sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid
+          if [[ -f "$RUNNER_TEMP/whaxon-g01-lab-chain.pid" ]]; then
+            kill "$(cat "$RUNNER_TEMP/whaxon-g01-lab-chain.pid")" 2>/dev/null || true
+          fi
+          sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid \
+            /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid
           sudo rm -rf artifacts/g01 /opt/whaxon-g01-venv /opt/whaxon-g01-lab /var/lib/whaxon-g01-data /var/lib/whaxon-g01-scanner
           if [[ -n "${G01_SENSITIVE_KEY_FILE:-}" ]]; then
             sudo rm -f -- "$G01_SENSITIVE_KEY_FILE"

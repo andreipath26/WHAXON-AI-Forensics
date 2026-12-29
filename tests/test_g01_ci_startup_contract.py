@@ -33,4 +33,11 @@ def test_g01_provisioning_waits_only_for_broker_owned_trust_anchor():
     assert "test -S /run/whaxon-core/provider-auth.sock" in run_scope
     assert "test -s /run/whaxon-core/core.uid" in run_scope
     assert "Core authorization IPC did not become ready; refusing to run the lab" in run_scope
+    assert 'lab_chain_log="$RUNNER_TEMP/whaxon-g01-lab-chain.log"' in run_scope
+    assert 'echo "$lab_chain_pid" > "$RUNNER_TEMP/whaxon-g01-lab-chain.pid"' in run_scope
+    assert 'wait "$lab_chain_pid"' in run_scope
+    assert run_scope.index('lab_chain_pid=$!') < run_scope.index(
+        'test -S /run/whaxon-core/provider-auth.sock'
+    )
+    assert 'whaxon-g01-lab-chain.log' in run_scope
     assert "exit 1" in run_scope
