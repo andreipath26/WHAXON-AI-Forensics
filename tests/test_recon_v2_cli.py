@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import pytest
 
 from whaxon.core.recon_v2 import CAPABILITY_ID
@@ -160,6 +161,22 @@ def test_v2_recon_disallows_legacy_check_filter():
         "example.test", "--engine", "v2", "--plan-id", "dns-plan",
         "--checks", "dns",
     ]) == recon_cmd.EXIT_USAGE
+
+
+def test_v2_recon_plan_exit_code_is_stable_inside_running_loop(monkeypatch, capsys):
+    """An embedded caller must receive the normal queued result, not EXIT_ERROR."""
+    core = _FakeCore()
+    monkeypatch.setattr(recon_cmd, "Core", lambda _data_dir: core)
+
+    async def invoke():
+        return recon_cmd.main([
+            "example.test", "--engine", "v2", "--plan-id", "dns-plan",
+        ])
+
+    status = asyncio.run(invoke())
+    assert status == recon_cmd.EXIT_OK
+    assert core.enqueue_calls == ["dns-plan"]
+    assert "queued for the supervised V2 worker" in capsys.readouterr().out
 
 
 def test_recon_default_only_proposes_v2_plan(monkeypatch):

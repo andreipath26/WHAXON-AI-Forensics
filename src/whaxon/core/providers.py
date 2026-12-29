@@ -1745,7 +1745,15 @@ class CatalogAdapterProvider:
                             manifest_fingerprint=expected.fingerprint,
                         )
                     run_kwargs["outfile_handler"] = capture_cookie_artifact
-                returned_id = await self.runner.execute_catalog_tool(**run_kwargs)
+                # ``execute_catalog_tool`` is the hardened runner entry point.
+                # Keep the older runner seam usable for qualified test doubles
+                # and integrations that implement the same bounded keyword
+                # contract through ``run_tool``. Real ToolRunner instances use
+                # the catalog-specific path.
+                execute_catalog_tool = getattr(self.runner, "execute_catalog_tool", None)
+                if execute_catalog_tool is None:
+                    execute_catalog_tool = self.runner.run_tool
+                returned_id = await execute_catalog_tool(**run_kwargs)
             finally:
                 if credential_stage_dir is not None:
                     shutil.rmtree(credential_stage_dir, ignore_errors=True)

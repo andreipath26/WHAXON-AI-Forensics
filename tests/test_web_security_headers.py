@@ -52,3 +52,15 @@ async def test_ui_v2_inline_bootstrap_scripts_receive_a_response_nonce(tmp_path)
     assert f'<script nonce="{nonce}"' in html
     script_policy = csp.split("script-src ", 1)[1].split(";", 1)[0]
     assert "'unsafe-inline'" not in script_policy
+
+
+async def test_ui_v2_tailwind_configuration_is_inert_without_runtime(tmp_path) -> None:
+    """The bundled UI must not execute a config for the removed CDN runtime."""
+    core = Core(data_dir=tmp_path / "data")
+    await core.initialize(drain=False)
+    app = create_app(core, JobRegistry(core), AsyncRunner(core))
+    client = app.test_client()
+
+    for route in ("/ui-v2/retest", "/ui-v2/settings", "/ui-v2/diagnostics"):
+        html = client.get(route).get_data(as_text=True)
+        assert '<script id="tailwind-config" type="text/plain">' in html
