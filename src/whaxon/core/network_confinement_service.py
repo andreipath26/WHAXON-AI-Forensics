@@ -307,6 +307,7 @@ def _compile_attach_bpf(
     cgroup_path: str | None = None, namespace: str = "", interface: str = "",
 ) -> Path:
     import shutil
+    import sysconfig
 
     clang = shutil.which("clang")
     bpftool = shutil.which("bpftool")
@@ -329,7 +330,13 @@ def _compile_attach_bpf(
     programs = work / "programs"
     maps = work / "maps"
     try:
-        _run([clang, "-O2", "-g", "-target", "bpf", "-c", str(source), "-o", str(obj)])
+        clang_args = [clang, "-O2", "-g", "-target", "bpf"]
+        multiarch = sysconfig.get_config_var("MULTIARCH")
+        include_dir = Path("/usr/include") / multiarch if multiarch else None
+        if include_dir is not None and include_dir.is_dir():
+            clang_args.extend(["-I", str(include_dir)])
+        clang_args.extend(["-c", str(source), "-o", str(obj)])
+        _run(clang_args)
         programs.mkdir(mode=0o700)
         maps.mkdir(mode=0o700)
         _run([bpftool, "prog", "loadall", str(obj), str(programs), "pinmaps", str(maps)])
