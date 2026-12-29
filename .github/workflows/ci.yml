@@ -723,6 +723,8 @@ jobs:
           export WHAXON_MSF_SSL=0
           export WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1
           lab_chain_log="$RUNNER_TEMP/whaxon-g01-lab-chain.log"
+          lab_chain_unit="whaxon-g01-lab-chain.service"
+          lab_chain_env="/run/whaxon-g01-lab-chain.env"
           # The chain is deliberately unprivileged.  Provision every path and
           # secret it needs before dropping privileges so its first Core
           # bootstrap cannot fail before the authorization IPC is created.
@@ -730,22 +732,32 @@ jobs:
           sudo install -d -o whaxon -g whaxon-egress -m 0750 /opt/whaxon-g01-lab/artifacts
           sudo chown whaxon:whaxon-egress "$G01_SENSITIVE_KEY_FILE"
           sudo chmod 0400 "$G01_SENSITIVE_KEY_FILE"
-          # Keep the whole chain inside a real transient systemd scope. The
+          # Keep the whole chain inside a real transient systemd service. The
           # confinement broker resolves each active cgroup from systemd before
-          # installing nftables/BPF enforcement.
-          sudo systemd-run --system --scope --collect \
-            --unit=whaxon-g01-lab-chain.scope \
-            --property=User=whaxon --property=Group=whaxon-egress \
-            --setenv=WHAXON_DATA="$WHAXON_DATA" \
-            --setenv=WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE" \
-            --setenv=WHAXON_SCANNER_RUNTIME_DIR="$WHAXON_SCANNER_RUNTIME_DIR" \
-            --setenv=WHAXON_MSF_HOST="$WHAXON_MSF_HOST" \
-            --setenv=WHAXON_MSF_PORT="$WHAXON_MSF_PORT" \
-            --setenv=WHAXON_MSF_USER="$WHAXON_MSF_USER" \
-            --setenv=WHAXON_MSF_PASS="$WHAXON_MSF_PASS" \
-            --setenv=WHAXON_MSF_TIMEOUT="$WHAXON_MSF_TIMEOUT" \
-            --setenv=WHAXON_MSF_SSL="$WHAXON_MSF_SSL" \
-            --setenv=WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1 \
+          # installing nftables/BPF enforcement. A transient scope cannot be
+          # backgrounded and supervised reliably here: systemd-run may return
+          # after registering the scope, leaving only its unit banner in the
+          # redirected log. The service is the valid systemd-owned boundary.
+          sudo install -o root -g root -m 0600 /dev/null "$lab_chain_env"
+          sudo tee "$lab_chain_env" >/dev/null <<EOF
+          WHAXON_DATA=$WHAXON_DATA
+          WHAXON_SENSITIVE_VAULT_KEY_FILE=$G01_SENSITIVE_KEY_FILE
+          WHAXON_SCANNER_RUNTIME_DIR=$WHAXON_SCANNER_RUNTIME_DIR
+          WHAXON_MSF_HOST=$WHAXON_MSF_HOST
+          WHAXON_MSF_PORT=$WHAXON_MSF_PORT
+          WHAXON_MSF_USER=$WHAXON_MSF_USER
+          WHAXON_MSF_PASS=$WHAXON_MSF_PASS
+          WHAXON_MSF_TIMEOUT=$WHAXON_MSF_TIMEOUT
+          WHAXON_MSF_SSL=$WHAXON_MSF_SSL
+          WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1
+          EOF
+          sudo chown root:root "$lab_chain_env"
+          sudo chmod 0600 "$lab_chain_env"
+          sudo systemd-run --system --unit="$lab_chain_unit" --collect --wait --pipe \
+            --uid=whaxon --gid=whaxon-egress \
+            --property=EnvironmentFile="$lab_chain_env" \
+            --property=WorkingDirectory=/opt/whaxon-g01-lab \
+            --property=KillMode=control-group \
             -- \
             /opt/whaxon-g01-venv/bin/python /opt/whaxon-g01-lab/scripts/g01-lab-chain.py \
             --data-dir "$WHAXON_DATA" \
@@ -768,6 +780,8 @@ jobs:
             sudo stat -c '%F %a %U %G %n' \
               /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid 2>&1 || true
             sudo ps -o pid,ppid,user,stat,cmd -p "$lab_chain_pid" >&2 || true
+            sudo systemctl --no-pager status "$lab_chain_unit" >&2 || true
+            sudo journalctl --no-pager -u "$lab_chain_unit" -n 100 >&2 || true
             sudo cat "$lab_chain_log" >&2 || true
             kill "$lab_chain_pid" 2>/dev/null || true
             exit 1
@@ -816,9 +830,10 @@ jobs:
           if [[ -f "$RUNNER_TEMP/whaxon-g01-lab-chain.pid" ]]; then
             kill "$(cat "$RUNNER_TEMP/whaxon-g01-lab-chain.pid")" 2>/dev/null || true
           fi
-          sudo systemctl stop whaxon-g01-lab-chain.scope 2>/dev/null || true
+          sudo systemctl stop whaxon-g01-lab-chain.service 2>/dev/null || true
           sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid \
-            /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid
+            /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid \
+            /run/whaxon-g01-lab-chain.env
           sudo rm -rf artifacts/g01 /opt/whaxon-g01-venv /opt/whaxon-g01-lab /var/lib/whaxon-g01-data /var/lib/whaxon-g01-scanner
           if [[ -n "${G01_SENSITIVE_KEY_FILE:-}" ]]; then
             sudo rm -f -- "$G01_SENSITIVE_KEY_FILE"
