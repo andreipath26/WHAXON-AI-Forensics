@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 CI_WORKFLOW = Path(__file__).parents[1] / ".github" / "workflows" / "ci.yml"
 
 
