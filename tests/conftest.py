@@ -282,6 +282,26 @@ def make_report_dict(data_dir, seed_fn):
     return _load(core.store, "default")
 
 
+@pytest.hookimpl(trylast=True, hookwrapper=True)
+def pytest_pycollect_makeitem(collector, name, obj):
+    """Mark coroutine tests before pytest-asyncio specializes test items.
+
+    ``pytest_collection_modifyitems`` is too late for strict mode with newer
+    pytest-asyncio releases: by then async functions have already been
+    collected as ordinary ``Function`` items. Adding the marker while the
+    collection hook is unwinding lets pytest-asyncio convert the item without
+    putting synchronous tests inside an event loop.
+    """
+    outcome = yield
+    nodes = outcome.get_result()
+    if not nodes:
+        return
+    sequence = nodes if isinstance(nodes, (list, tuple)) else (nodes,)
+    for node in sequence:
+        if isinstance(node, pytest.Function) and inspect.iscoroutinefunction(node.obj):
+            node.add_marker(pytest.mark.asyncio)
+
+
 def pytest_collection_modifyitems(items):
     """Mark only coroutine test functions for pytest-asyncio.
 
