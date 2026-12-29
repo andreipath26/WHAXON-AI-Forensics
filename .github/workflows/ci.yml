@@ -706,7 +706,7 @@ jobs:
           sudo tee /etc/polkit-1/rules.d/49-whaxon-g01-scanner.rules >/dev/null <<EOF
           polkit.addRule(function(action, subject) {
               if (action.id == "org.freedesktop.systemd1.manage-units" &&
-                  subject.user == "$operator") {
+                  (subject.user == "$operator" || subject.user == "whaxon")) {
                   var unit = action.lookup("unit") || "";
                   var verb = action.lookup("verb") || "";
                   if (unit.indexOf("whaxon-scan-") === 0 &&
