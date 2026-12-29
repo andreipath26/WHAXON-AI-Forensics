@@ -60,6 +60,7 @@ async def drain_async(
 
 def drain(store, runner, *, max_jobs: int = 50, exclude_ids=None) -> int:
     """Synchronous wrapper for CLI/one-shot callers."""
-    return asyncio.run(drain_async(
+    from .async_compat import run_sync
+    return run_sync(drain_async(
         store, runner, max_jobs=max_jobs, exclude_ids=exclude_ids,
     ))

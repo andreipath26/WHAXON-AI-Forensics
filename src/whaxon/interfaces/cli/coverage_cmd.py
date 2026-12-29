@@ -1,11 +1,11 @@
 """whaxon coverage <job_id> — report what a job skipped."""
 from __future__ import annotations
 
-import asyncio
 import sys
 from pathlib import Path
 
 from whaxon.core import Core
+from whaxon.core.async_compat import run_sync
 
 EXIT_OK = 0
 EXIT_NOT_FOUND = 1
@@ -35,7 +35,7 @@ def main(args: list[str] | None = None) -> int:
 
     job_id = args[0]
     core = Core(data_dir)
-    asyncio.run(core.initialize(drain=False))
+    run_sync(core.initialize(drain=False))
 
     job = core.store.get(job_id)
     if not job:

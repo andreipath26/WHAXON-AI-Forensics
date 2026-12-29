@@ -10,7 +10,6 @@ Options:
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import shlex
 import sys
@@ -18,6 +17,7 @@ import uuid
 from pathlib import Path
 
 from whaxon.core import Core
+from whaxon.core.async_compat import run_sync
 from whaxon.core.scope import OutOfScopeError
 
 EXIT_OK = 0
@@ -177,7 +177,7 @@ def main(args: list[str] | None = None) -> None:
         return proposal
 
     try:
-        proposal = asyncio.run(_propose())
+        proposal = run_sync(_propose())
     except (OutOfScopeError, OSError, ValueError, TypeError, RuntimeError) as exc:
         print(f"error: unable to create Engine V2 plan: {exc}", file=sys.stderr)
         sys.exit(EXIT_TOOL_ERROR)
