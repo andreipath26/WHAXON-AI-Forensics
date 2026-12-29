@@ -4262,7 +4262,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             nonce = secrets.token_urlsafe(16)
             body = response.get_data(as_text=True)
             body = re.sub(
-                r"<script\b(?![^>]*\bnonce=)",
+                r"<script\b(?![^>]*\bnonce=)(?![^>]*\btype=[\"']text/plain[\"'])",
                 f'<script nonce="{nonce}"',
                 body,
                 flags=re.IGNORECASE,

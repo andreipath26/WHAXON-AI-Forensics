@@ -27,7 +27,7 @@
     "catalog_transports": {
       "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
       "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
-      "count": 28
+      "count": 29
     },
     "semantic_operations": {
       "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
