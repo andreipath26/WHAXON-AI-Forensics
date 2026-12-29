@@ -39,9 +39,17 @@ def test_g01_provisioning_waits_only_for_broker_owned_trust_anchor():
     assert "systemd-run --system --scope --wait" not in run_scope
     assert "--unit=whaxon-g01-lab-chain.scope" in run_scope
     assert "--property=User=whaxon --property=Group=whaxon-egress" in run_scope
+    for variable in (
+        "WHAXON_DATA", "WHAXON_SENSITIVE_VAULT_KEY_FILE",
+        "WHAXON_SCANNER_RUNTIME_DIR", "WHAXON_MSF_HOST", "WHAXON_MSF_PORT",
+        "WHAXON_MSF_USER", "WHAXON_MSF_PASS", "WHAXON_MSF_TIMEOUT",
+        "WHAXON_MSF_SSL", "WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS",
+    ):
+        assert f"--setenv={variable}=" in run_scope
     launch = run_scope[run_scope.index("sudo systemd-run --system --scope --collect"):]
     launch = launch[:launch.index("lab_chain_pid=$!")]
     assert "sudo -u whaxon env" not in launch
+    assert "-- env" not in launch
     assert 'wait "$lab_chain_pid"' in run_scope
     privilege_drop = run_scope.index('sudo systemd-run --system --scope --collect')
     assert run_scope.index('sudo install -d -o whaxon -g whaxon-egress -m 0700 "$WHAXON_DATA"') < privilege_drop
