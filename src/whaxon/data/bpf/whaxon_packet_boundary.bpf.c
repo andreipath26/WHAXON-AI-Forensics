@@ -112,7 +112,6 @@ struct {
     __uint(max_entries, 1);
     __type(key, __u32);
     __type(value, struct whaxon_policy);
-    __uint(pinning, LIBBPF_PIN_BY_NAME);
 } policy_map SEC(".maps");
 
 struct {
@@ -120,7 +119,6 @@ struct {
     __uint(max_entries, 1);
     __type(key, __u32);
     __type(value, __u64);
-    __uint(pinning, LIBBPF_PIN_BY_NAME);
 } packet_count_map SEC(".maps");
 
 struct {
@@ -128,7 +126,6 @@ struct {
     __uint(max_entries, 32768);
     __type(key, struct whaxon_flow_key);
     __type(value, __u8);
-    __uint(pinning, LIBBPF_PIN_BY_NAME);
 } l3_flow_map SEC(".maps");
 /* Per-attempt association: only later fragments of a first fragment whose
  * exact destination/protocol/port tuple already matched may pass. */
@@ -137,7 +134,6 @@ struct {
     __uint(max_entries, 4096);
     __type(key, struct whaxon_fragment_key);
     __type(value, __u64);
-    __uint(pinning, LIBBPF_PIN_BY_NAME);
 } fragment_map SEC(".maps");
 
 static __always_inline int bytes_equal(const __u8 *left, const __u8 *right, __u32 length)

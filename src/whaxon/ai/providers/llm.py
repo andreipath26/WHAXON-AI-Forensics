@@ -185,7 +185,7 @@ class LLMProvider(Provider):
                     self.overload_retries_used += 1
                     continue
                 reason = (
-                    f"http_{status_code}" if status_code is not None else "backend_error"
+                    f"http_{status_code}" if status_code is not None else "backend error"
                 )
                 return Action.ask_human(
                     rationale=f"LLM backend {reason} (non_retryable or retry budget exhausted): {e}",

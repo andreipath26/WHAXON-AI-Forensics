@@ -177,6 +177,7 @@ def test_real_ollama_backend_uses_core_context_and_broker_socket(tmp_path, monke
         "MAX_STEPS": max_steps,
         "PHASE": phase,
         "PRIOR_RUNS": {},
+        "PLANNER_CONTEXT": {},
         "PHASE_RULES": (
             "To propose moving to a new kill-chain phase, emit an "
             "ask_human Action with proposed_phase set to one of: "

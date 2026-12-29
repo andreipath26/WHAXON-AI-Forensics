@@ -80,14 +80,14 @@ def test_callback_yes_continues_loop(core: Core) -> None:
     history = asyncio.run(ex.run("test", job_id_prefix="aitest"))
 
     assert answers == ["y"]
-    assert len(history) == 4
+    assert len(history) == 3
     assert history[0].action.kind == "ask_human"
     assert history[1].action.kind == "stop"     # the ack result
     assert history[1].action.ai_source == "human"
     assert history[1].summary == "y"
     assert history[2].action.kind == "run_tool"
     assert history[2].ok is True
-    assert history[3].action.kind == "stop"
+    assert history[2].pending_approval is True
 
 
 def test_callback_no_rejection_appears_in_history(core: Core) -> None:

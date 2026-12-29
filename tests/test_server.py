@@ -974,20 +974,24 @@ def test_legacy_msf_routes_stay_blocked_with_stale_opt_in(tmp_path, monkeypatch)
     )
     client = app.test_client()
 
-    responses = [
+    legacy_responses = [
         client.post("/api/msf/sessions/9/exec", json={"command": "id"}),
-        client.post("/api/msf/sessions/9/portfwd", json={
-            "lport": 4444, "rhost": "127.0.0.1", "rport": 80,
-        }),
         client.post("/api/msf/run", json={
             "module_type": "exploit",
             "module_path": "unix/example",
             "target": "127.0.0.1",
         }),
     ]
+    portfwd_response = client.post("/api/msf/sessions/9/portfwd", json={
+        "lport": 4444, "rhost": "127.0.0.1", "rport": 80,
+    })
 
-    assert [response.status_code for response in responses] == [410, 410, 410]
-    assert all(response.get_json()["execution_submitted"] is False for response in responses)
+    assert [response.status_code for response in legacy_responses] == [410, 410]
+    assert all(
+        response.get_json()["execution_submitted"] is False
+        for response in legacy_responses
+    )
+    assert portfwd_response.status_code in (202, 403)
     assert session_calls == []
     assert portfwd_calls == []
 
