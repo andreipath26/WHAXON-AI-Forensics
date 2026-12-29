@@ -176,6 +176,29 @@ def test_workflow_limits_are_durable_across_store_instances(tmp_path):
         store.set_workflow_limits("p", max_total_attempts=3, max_concurrency=1)
 
 
+
+def test_active_attempt_context_uses_plan_task_key_for_provider_boundaries(tmp_path, monkeypatch):
+    """The confinement/provider IPC identity is the plan task key, not its DB UUID."""
+    from whaxon.core.store import JobStore
+
+    key_file = tmp_path / "sensitive-vault.key"
+    key_file.write_bytes(b"k" * 32)
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+    store = JobStore(tmp_path / "attempt-context.db")
+    store.create_mission("mission-1", "objective")
+    store.save_workflow_plan("p", _plan())
+    claim = store.claim_ready_workflow_task("p", "worker")
+    assert claim is not None
+
+    context = store.workflow_attempt_context(claim["attempt_id"])
+
+    assert context["attempt_id"] == claim["attempt_id"]
+    assert context["task_id"] == "recon"
+    assert context["task_key"] == "recon"
+    assert context["task_id"] != claim["task_ref"]
+
+
 def test_workflow_events_record_claim_finish_and_cancellation(tmp_path):
     from whaxon.core.store import JobStore
 
