@@ -315,17 +315,26 @@ def _compile_attach_bpf(
     source = Path(__file__).resolve().parents[1] / "data" / "bpf" / "whaxon_packet_boundary.bpf.c"
     if not source.is_file():
         raise RuntimeError("WHAXON packet boundary BPF source is missing")
+    # bpffs is a pin namespace, not a regular filesystem: clang cannot create
+    # an ELF object below /sys/fs/bpf. Keep transient compiler output in the
+    # normal service runtime directory and pin only loaded programs/maps into
+    # bpffs.
     root = Path("/sys/fs/bpf/whaxon")
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     work = root / lease_id
     work.mkdir(mode=0o700)
-    obj = work / "boundary.o"
-    _run([clang, "-O2", "-g", "-target", "bpf", "-c", str(source), "-o", str(obj)])
+    runtime_root = Path("/run/whaxon-net")
+    runtime_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    obj = runtime_root / f"{lease_id}.boundary.o"
     programs = work / "programs"
     maps = work / "maps"
-    programs.mkdir(mode=0o700)
-    maps.mkdir(mode=0o700)
-    _run([bpftool, "prog", "loadall", str(obj), str(programs), "pinmaps", str(maps)])
+    try:
+        _run([clang, "-O2", "-g", "-target", "bpf", "-c", str(source), "-o", str(obj)])
+        programs.mkdir(mode=0o700)
+        maps.mkdir(mode=0o700)
+        _run([bpftool, "prog", "loadall", str(obj), str(programs), "pinmaps", str(maps)])
+    finally:
+        obj.unlink(missing_ok=True)
     policy_map = maps / "policy_map"
     counter_map = maps / "packet_count_map"
     flow_map = maps / "l3_flow_map"
