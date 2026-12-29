@@ -330,7 +330,14 @@ def _compile_attach_bpf(
     programs = work / "programs"
     maps = work / "maps"
     try:
+        import platform
+
         clang_args = [clang, "-O2", "-g", "-target", "bpf"]
+        arch = platform.machine().lower()
+        if arch in {"x86_64", "amd64"}:
+            clang_args.append("-D__x86_64__")
+        elif arch in {"aarch64", "arm64"}:
+            clang_args.append("-D__aarch64__")
         multiarch = sysconfig.get_config_var("MULTIARCH")
         include_dir = Path("/usr/include") / multiarch if multiarch else None
         if include_dir is not None and include_dir.is_dir():

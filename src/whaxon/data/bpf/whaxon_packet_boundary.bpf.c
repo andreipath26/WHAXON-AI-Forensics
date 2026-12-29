@@ -34,7 +34,9 @@
 #include <linux/bpf.h>
 #include <linux/pkt_cls.h>
 #include <linux/if_ether.h>
-#include <linux/if_arp.h>
+#ifndef ARPHRD_ETHER
+#define ARPHRD_ETHER 1
+#endif
 #include <linux/icmp.h>
 #include <linux/icmpv6.h>
 #include <linux/ip.h>
