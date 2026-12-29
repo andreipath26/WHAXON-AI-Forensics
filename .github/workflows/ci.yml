@@ -723,6 +723,13 @@ jobs:
           export WHAXON_MSF_SSL=0
           export WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1
           lab_chain_log="$RUNNER_TEMP/whaxon-g01-lab-chain.log"
+          # The chain is deliberately unprivileged.  Provision every path and
+          # secret it needs before dropping privileges so its first Core
+          # bootstrap cannot fail before the authorization IPC is created.
+          sudo install -d -o whaxon -g whaxon-egress -m 0700 "$WHAXON_DATA" "$WHAXON_SCANNER_RUNTIME_DIR"
+          sudo install -d -o whaxon -g whaxon-egress -m 0750 /opt/whaxon-g01-lab/artifacts
+          sudo chown whaxon:whaxon-egress "$G01_SENSITIVE_KEY_FILE"
+          sudo chmod 0400 "$G01_SENSITIVE_KEY_FILE"
           sudo -u whaxon env \
             WHAXON_DATA="$WHAXON_DATA" \
             WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE" \
@@ -758,10 +765,6 @@ jobs:
           fi
           sudo stat -c '%F %a %U %G %n' \
             /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid
-          sudo install -d -o whaxon -g whaxon-egress -m 0700 "$WHAXON_DATA" "$WHAXON_SCANNER_RUNTIME_DIR"
-          sudo install -d -o whaxon -g whaxon-egress -m 0750 /opt/whaxon-g01-lab/artifacts
-          sudo chown whaxon:whaxon-egress "$G01_SENSITIVE_KEY_FILE"
-          sudo chmod 0400 "$G01_SENSITIVE_KEY_FILE"
           wait "$lab_chain_pid"
           install -d -m 0755 artifacts/g01
           sudo cp /opt/whaxon-g01-lab/artifacts/g01-mission-report.json* artifacts/g01/
