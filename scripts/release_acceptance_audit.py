@@ -26,6 +26,7 @@ RELEASE_SCRIPTS = (
     "validate_production_qualification.py",
     "verify_release_artifacts.py",
     "verify_release_commit.py",
+    "verify_release_qualification.py",
     "qualify_offline_install.py",
     "qualify_upgrade_rollback.py",
     "verify_pypi_release.py",
@@ -94,8 +95,25 @@ def check_status_manifest() -> list[dict[str, Any]]:
     actual_ui = {row.get("id") for row in ui if isinstance(row, dict)}
     checks: list[dict[str, Any]] = []
     checks.append(result("active_manifest_shape", "passed" if actual_engine == expected_engine and actual_ui == expected_ui else "failed", "active manifest contains exactly E1-E9 and D1-D6", [str(STATUS_PATH)]))
-    invalid = [row.get("id") for row in [*engine, *ui] if row.get("classification") != "OPEN"]
-    checks.append(result("active_manifest_fail_closed", "passed" if not invalid else "failed", "no active gate is classified accepted without exact evidence", [str(STATUS_PATH)]))
+    invalid = []
+    for row in [*engine, *ui]:
+        status = row.get("classification") if isinstance(row, dict) else None
+        if status == "OPEN":
+            continue
+        evidence = row.get("external_evidence") if isinstance(row, dict) else None
+        if status != "ACCEPTED" or not isinstance(evidence, dict) or not (
+            isinstance(evidence.get("reviewed_by"), str)
+            and evidence["reviewed_by"].strip()
+            and isinstance(evidence.get("proof"), str)
+            and evidence["proof"].strip()
+        ):
+            invalid.append(row.get("id") if isinstance(row, dict) else "<malformed>")
+    checks.append(result(
+        "active_manifest_fail_closed",
+        "passed" if not invalid else "failed",
+        "every accepted gate must name a reviewer and retained external proof",
+        [str(STATUS_PATH), *[f"invalid:{item}" for item in invalid]],
+    ))
     for path in [
         ROOT / "docs" / "ENGINE_V2_G06_ACCEPTANCE_MANIFEST.json",
         ROOT / "docs" / "ENGINE_V2_G07_ACCEPTANCE_MANIFEST.json",

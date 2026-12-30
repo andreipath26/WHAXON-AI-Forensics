@@ -1315,6 +1315,48 @@ def _scope_summary(core: Core) -> dict[str, Any]:
     return {"enabled": enabled}
 
 
+def _verified_ai_session(core: Core, session_id: str) -> dict[str, str] | None:
+    """Resolve a live, authoritative session peer; never trust a wire ID as a host."""
+    if not isinstance(session_id, str) or not session_id:
+        return None
+    if session_id.isascii() and session_id.isdigit() or session_id.startswith("msf:"):
+        key = session_id.removeprefix("msf:")
+        if not (key.isascii() and key.isdigit() and 1 <= len(key) <= 10):
+            return None
+        try:
+            sessions = core.msf.sessions()
+            record = sessions.get(key) if isinstance(sessions, dict) else None
+            if not isinstance(record, dict):
+                return None
+            for field in ("target_host", "session_host", "tunnel_peer", "peer_host"):
+                host = record.get(field)
+                if isinstance(host, str) and host.strip():
+                    return {"host": host.strip(), "transport": "msf", "session_id": key}
+        except Exception:
+            return None
+        return None
+
+    transport, sep, _ = session_id.partition(":")
+    if not sep or transport not in {"ssh", "smb", "wmi"}:
+        return None
+    try:
+        record = core.store.get_session(session_id)
+    except Exception:
+        return None
+    if not isinstance(record, dict):
+        return None
+    if (record.get("status") != "open"
+            or record.get("transport") != transport
+            or record.get("identity_confidence") != "strong"
+            or not isinstance(record.get("durable_identity"), str)
+            or not record["durable_identity"]):
+        return None
+    host = record.get("host")
+    if not isinstance(host, str) or not host.strip():
+        return None
+    return {"host": host.strip(), "transport": transport, "session_id": session_id}
+
+
 @dataclass
 class _V2AIExecutionService:
     """Translate AI actions into unapproved Engine V2 workflow plans.
@@ -1336,41 +1378,130 @@ class _V2AIExecutionService:
         from .workflow import WorkflowPlan
         from .workflow_proposals import propose_tool_workflow_plan
 
+        # This service is an independent security boundary. Do not rely on
+        # the caller's executor for structural or identity validation.
+        if action.kind != "run_tool" or not isinstance(action.inputs, dict):
+            return ActionResult(
+                action=action, ok=False,
+                summary="Engine V2 rejected malformed AI proposal",
+                error="V2 AI proposal must be a typed action with JSON-object inputs",
+            )
+        import json
+        try:
+            encoded_inputs = json.dumps(
+                action.inputs, ensure_ascii=False, allow_nan=False,
+                separators=(",", ":"),
+            )
+        except (ValueError, TypeError, OverflowError, RecursionError):
+            return ActionResult(
+                action=action, ok=False,
+                error="V2 AI proposal inputs must be finite JSON data",
+            )
+        if len(encoded_inputs.encode("utf-8")) > 65536:
+            return ActionResult(
+                action=action, ok=False,
+                error="V2 AI proposal inputs exceed the 64 KiB limit",
+            )
+        if any(
+            value is not None and (
+                not isinstance(value, str) or not value.strip()
+                or value != value.strip()
+            )
+            for value in (action.tool_id, action.capability_id, action.session_id)
+        ):
+            return ActionResult(
+                action=action, ok=False,
+                error="V2 AI proposal identifiers must be normalized strings",
+            )
+        if action.target is not None and (
+            not isinstance(action.target, str)
+            or not action.target.strip()
+            or action.target != action.target.strip()
+        ):
+            return ActionResult(
+                action=action, ok=False,
+                error="V2 AI proposal target must be normalized text",
+            )
+        if any(
+            isinstance(value, str) and ("\x00" in value or len(value) > 2048)
+            for value in (action.tool_id, action.capability_id, action.session_id, action.target)
+        ):
+            return ActionResult(
+                action=action, ok=False,
+                error="V2 AI proposal identifier or target exceeds allowed limits",
+            )
+        if action.session_id and action.target is not None:
+            return ActionResult(
+                action=action, ok=False,
+                summary="Engine V2 rejected conflicting AI target identities",
+                error="session proposals cannot also supply a target",
+            )
+        # This service is an independent security boundary. Do not rely on
+        # the caller's executor for free-form argument filtering.
+        if not isinstance(action.extra_args, str) or action.extra_args.strip():
+            return ActionResult(
+                action=action, ok=False,
+                summary="dynamic AI arguments are not accepted by Engine V2",
+                error="V2 AI proposals use provider-bound typed inputs only",
+            )
+
         if action.session_id:
             session_capabilities = {
-                "msf_sysinfo": "session.msf.sysinfo",
-                "msf_getuid": "session.msf.getuid",
-                "msf_hashdump": "session.msf.hashdump",
+                "msf_sysinfo": ("session.msf.sysinfo",),
+                "msf_getuid": ("session.msf.getuid",),
+                "msf_hashdump": ("session.msf.hashdump",),
+                "ssh_cmd": (
+                    "session.ssh.command", "session.ssh.identity",
+                    "session.ssh.system_info", "session.ssh.hostname",
+                ),
+                "wmi_exec": (
+                    "session.wmi.command", "session.wmi.identity",
+                    "session.wmi.system_info", "session.wmi.hostname",
+                ),
+                "smb_shares": ("session.smb.shares",),
+                "smb_ls": ("session.smb.list",),
             }
-            capability_id = action.capability_id or session_capabilities.get(action.tool_id or "")
-            if capability_id is None:
+            permitted = session_capabilities.get(action.tool_id or "", ())
+            capability_id = action.capability_id or (permitted[0] if permitted else None)
+            if capability_id is None or (
+                action.tool_id is not None and capability_id not in permitted
+            ):
                 return ActionResult(
                     action=action, ok=False,
                     summary="Engine V2 rejected the session proposal",
-                    error=f"no typed Engine V2 provider for {action.tool_id!r}",
+                    error="session tool and typed capability identities do not match",
                 )
             try:
-                target = ""
-                if str(action.session_id).startswith("msf:") or str(action.session_id).isdigit():
-                    sessions = self.core.msf.sessions()
-                    info = sessions.get(str(action.session_id).removeprefix("msf:")) if isinstance(sessions, dict) else None
-                    if not isinstance(info, dict):
-                        raise ValueError(f"Metasploit session {action.session_id} is not available")
-                    target = str(info.get("target_host") or info.get("session_host")
-                                 or info.get("tunnel_peer") or info.get("peer_host") or "").strip()
-                else:
-                    raw = str(action.session_id).split(":", 1)[-1]
-                    authority = raw.rsplit("@", 1)[-1]
-                    target = authority.rsplit(":", 1)[0] if authority.count(":") == 1 and authority.rsplit(":", 1)[-1].isdigit() else authority
-                if not target:
-                    raise ValueError("session has no verifiable peer host")
+                verified = _verified_ai_session(self.core, str(action.session_id))
+                if verified is None:
+                    raise ValueError("session is unavailable or has no verified live peer")
+                transport = verified["transport"]
+                required_prefix = {
+                    "msf": "session.msf.",
+                    "ssh": "session.ssh.",
+                    "smb": "session.smb.",
+                    "wmi": "session.wmi.",
+                }[transport]
+                if not capability_id.startswith(required_prefix):
+                    raise ValueError("session transport conflicts with typed capability")
+                target = verified["host"]
+                session_identity = verified["session_id"]
+                if not isinstance(action.inputs, dict):
+                    raise ValueError("session proposal inputs must be a JSON object")
+                if "session_id" in action.inputs and action.inputs["session_id"] != session_identity:
+                    raise ValueError("session proposal input identity conflicts with session binding")
+                typed_inputs = dict(action.inputs)
+                if transport == "msf":
+                    typed_inputs["session_id"] = session_identity
+                elif "session_id" in typed_inputs:
+                    raise ValueError("session_id is not an allowed input for this transport")
                 from .workflow_proposals import propose_capability_workflow_plan
                 plan_id = f"{job_id_prefix}-v2-{step}-{uuid.uuid4().hex[:12]}"
                 proposal = propose_capability_workflow_plan(
                     self.core, mission_id=self.mission_id,
                     plan_id=plan_id,
                     capability_id=capability_id, target=target,
-                    inputs={**dict(action.inputs or {}), "session_id": str(action.session_id)},
+                    inputs=typed_inputs,
                 )
                 if proposal.get("status") != "proposed":
                     raise ValueError(str(proposal.get("reason") or "session capability rejected"))
@@ -1387,11 +1518,10 @@ class _V2AIExecutionService:
                 summary=f"Engine V2 session plan {plan_id} created; awaiting explicit human approval",
                 pending_approval=True,
             )
-        if action.extra_args and action.extra_args.strip():
+        if action.tool_id is not None and action.capability_id is not None:
             return ActionResult(
                 action=action, ok=False,
-                summary="dynamic AI arguments are not accepted by Engine V2",
-                error="V2 AI proposals use provider-bound catalog defaults only",
+                error="V2 non-session proposals cannot combine tool and capability identities",
             )
         plan_id = f"{job_id_prefix}-v2-{step}-{uuid.uuid4().hex[:12]}"
         if action.capability_id:
@@ -1461,14 +1591,11 @@ def build_executor(
                     .strip().lower() in ("1", "true", "yes"))
 
     def _session_check(session_id: str) -> bool:
-        try:
-            from .msf import MSFClient
-            c = MSFClient()
-            if not c.is_up():
-                return False
-            return str(session_id) in c.sessions()
-        except Exception:
-            return False
+        return _verified_ai_session(core, session_id) is not None
+
+    def _session_target_lookup(session_id: str) -> str | None:
+        verified = _verified_ai_session(core, session_id)
+        return verified["host"] if verified is not None else None
 
     def _prior_runs_get(goal: str) -> dict:
         try:
@@ -1503,6 +1630,7 @@ def build_executor(
         phase_set=_phase_set,
         scope_policy=scope_policy,
         session_check=_session_check,
+        session_target_lookup=_session_target_lookup,
         prior_runs_get=_prior_runs_get,
     )
 

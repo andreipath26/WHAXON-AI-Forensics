@@ -78,6 +78,7 @@ class Executor:
         phase_set: Callable[[str], None] | None = None,
         scope_policy: str = "strict",
         session_check: Callable[[str], bool] | None = None,
+        session_target_lookup: Callable[[str], str | None] | None = None,
         prior_runs_get: Callable[[str], dict] | None = None,
         on_consecutive_failures: Callable[[int], None] | None = None,
         run_tool: Callable[..., object] | None = None,
@@ -105,7 +106,11 @@ class Executor:
         self.phase_get = phase_get or (lambda: "recon")
         self.phase_set = phase_set or (lambda p: None)
         self.scope_policy = scope_policy
-        self.session_check = session_check or (lambda sid: True)
+        # A caller that omits an authoritative session validator has no
+        # evidence that a session is admitted. Never treat missing validation
+        # as authorization; production bridges supply an explicit checker.
+        self.session_check = session_check if session_check is not None else (lambda _sid: False)
+        self.session_target_lookup = session_target_lookup
         self.prior_runs_get = prior_runs_get or (lambda g: {})
         self.on_consecutive_failures = on_consecutive_failures or (lambda n: None)
         self.max_consecutive_failures = 2
@@ -278,6 +283,7 @@ class Executor:
             a = r.action
             if (a.kind == 'run_tool'
                     and a.tool_id == action.tool_id
+                    and a.capability_id == action.capability_id
                     and a.target == action.target
                     and a.session_id == action.session_id):
                 return True
@@ -285,6 +291,53 @@ class Executor:
 
     async def _validate_and_run(self, action: Action, job_id_prefix: str,
                                 step: int, history) -> ActionResult:
+        # A planner is an untrusted source even if it constructs Action
+        # instances directly. Reject malformed typed fields before invoking
+        # catalog, authorization, scope or proposal callbacks.
+        if not isinstance(action.inputs, dict):
+            return ActionResult(
+                action=action, ok=False,
+                error="AI proposal inputs must be a JSON object",
+            )
+        import json
+        try:
+            encoded_inputs = json.dumps(
+                action.inputs, ensure_ascii=False, allow_nan=False,
+                separators=(",", ":"),
+            )
+        except (ValueError, TypeError, OverflowError, RecursionError):
+            return ActionResult(
+                action=action, ok=False,
+                error="AI proposal inputs must be finite JSON data",
+            )
+        if len(encoded_inputs.encode("utf-8")) > 65536:
+            return ActionResult(
+                action=action, ok=False,
+                error="AI proposal inputs exceed the 64 KiB limit",
+            )
+        if any(
+            value is not None and (not isinstance(value, str) or not value.strip() or value != value.strip())
+            for value in (action.tool_id, action.capability_id, action.session_id)
+        ):
+            return ActionResult(
+                action=action, ok=False,
+                error="AI proposal identifiers must be non-empty strings",
+            )
+        if action.target is not None and (
+            not isinstance(action.target, str) or not action.target.strip() or action.target != action.target.strip()
+        ):
+            return ActionResult(
+                action=action, ok=False,
+                error="AI proposal target must be normalized non-empty text",
+            )
+        if any(
+            isinstance(value, str) and ("\x00" in value or len(value) > 2048)
+            for value in (action.tool_id, action.capability_id, action.session_id, action.target)
+        ):
+            return ActionResult(
+                action=action, ok=False,
+                error="AI proposal identifier or target exceeds allowed limits",
+            )
         if not action.tool_id and not action.capability_id:
             return ActionResult(action=action, ok=False,
                                 error="typed proposal without tool_id or capability_id")
@@ -292,6 +345,42 @@ class Executor:
         if action.tool_id and tool is None:
             return ActionResult(action=action, ok=False,
                                 error=f"tool not in catalog: {action.tool_id}")
+        # Apply the same untrusted-argument boundary to both target and
+        # session-scoped proposals before any V2 submission.
+        if not isinstance(action.extra_args, str) or action.extra_args.strip():
+            return ActionResult(
+                action=action,
+                ok=False,
+                error=(
+                    "AI-supplied extra_args are disabled: free-form tool arguments can "
+                    "introduce secondary targets or bypass scope enforcement. Use the "
+                    "catalog's predefined typed inputs."
+                ),
+            )
+        def _host_only(t: str) -> str:
+            from ipaddress import ip_address
+
+            if not t:
+                return t
+            # Session URIs are identities, not hostnames. Never strip or
+            # reinterpret their adapter-qualified payloads.
+            if t.startswith(("session:", "ssh:", "smb:", "wmi:")):
+                return t
+            if t.startswith("["):
+                end = t.find("]")
+                if end > 0 and (
+                    end == len(t) - 1
+                    or (t[end + 1:].startswith(":") and t[end + 2:].isdigit())
+                ):
+                    t = t[1:end]
+            elif t.count(":") == 1:
+                head, tail = t.rsplit(":", 1)
+                if tail.isdigit():
+                    t = head
+            try:
+                return ip_address(t).compressed
+            except ValueError:
+                return t.lower().rstrip(".")
         # Session path: target is None, session_id is set.
         if action.session_id:
             if action.target:
@@ -311,6 +400,23 @@ class Executor:
                     action=action, ok=False,
                     error=f"session {action.session_id} not found",
                 )
+            if self.target_lock is not None:
+                # Session IDs are not targets. Resolve the authenticated
+                # session's peer before comparing it with the operator lock.
+                try:
+                    peer = (
+                        self.session_target_lookup(action.session_id)
+                        if self.session_target_lookup is not None else None
+                    )
+                except Exception:
+                    peer = None
+                if not isinstance(peer, str) or not peer or (
+                    _host_only(peer) != _host_only(self.target_lock)
+                ):
+                    return ActionResult(
+                        action=action, ok=False,
+                        error="session target mismatch or unverifiable session peer",
+                    )
             if self._already_ran(action, history):
                 return ActionResult(
                     action=action, ok=False,
@@ -323,26 +429,6 @@ class Executor:
         if not action.target:
             return ActionResult(action=action, ok=False,
                                 error="run_tool without target")
-        if action.extra_args and action.extra_args.strip():
-            return ActionResult(
-                action=action,
-                ok=False,
-                error=(
-                    "AI-supplied extra_args are disabled: free-form tool arguments can "
-                    "introduce secondary targets or bypass scope enforcement. Use the "
-                    "catalog's predefined arguments for v1."
-                ),
-            )
-        def _host_only(t: str) -> str:
-            if not t:
-                return t
-            if t.startswith("session:") or t.startswith("ssh:") or t.startswith("smb:"):
-                return t
-            if t.count(":") == 1:
-                head, tail = t.rsplit(":", 1)
-                if tail.isdigit():
-                    return head
-            return t
         if (self.target_lock is not None
                 and _host_only(action.target) != _host_only(self.target_lock)):
             return ActionResult(

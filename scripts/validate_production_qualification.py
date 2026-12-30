@@ -116,6 +116,27 @@ def evidence_rows(records: list[dict[str, Any]]) -> tuple[dict[str, list[dict[st
             if status not in {"passed", "failed", "blocked"}:
                 errors.append(f"{record.get('_source', '<unknown>')}: invalid status for {check['id']}")
                 continue
+            check_id = check["id"]
+            manual_review = (
+                check_id in {"operator_release_authorization"}
+                or check_id in {f"engine_E{i}" for i in range(1, 10)}
+                or check_id in {f"ui_D{i}" for i in range(1, 7)}
+            )
+            if manual_review and status == "passed":
+                fields = (
+                    ("approved_by", "approval_reference", "approved_at")
+                    if check_id == "operator_release_authorization" else
+                    ("reviewed_by", "proof", "reviewed_at")
+                )
+                if any(
+                    not isinstance(check.get(key), str) or not check[key].strip()
+                    for key in fields
+                ):
+                    errors.append(
+                        f"{record.get('_source', '<unknown>')}: "
+                        f"{check_id} requires exact-candidate reviewer/approval proof"
+                    )
+                    continue
             row = dict(check)
             row["_source"] = record.get("_source", "<unknown>")
             rows.setdefault(check["id"], []).append(row)
@@ -129,7 +150,8 @@ def identity_errors(records: list[dict[str, Any]], sha: str, version: str) -> li
         if not isinstance(identity, dict):
             errors.append(f"{record.get('_source', '<unknown>')}: missing candidate identity")
             continue
-        if identity.get("commit_sha", "").lower() != sha.lower():
+        commit = identity.get("commit_sha")
+        if not isinstance(commit, str) or commit.lower() != sha.lower():
             errors.append(f"{record['_source']}: candidate commit does not match {sha}")
         if identity.get("version") != version:
             errors.append(f"{record['_source']}: candidate version does not match {version}")

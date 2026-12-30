@@ -85,15 +85,23 @@ class RulesProvider(Provider):
                     rationale="nmap not in catalog; cannot perform discovery",
                     ai_source=self.name)
             port = _extract_port(target)
-            # Strip host:port -> host for the Action target; nmap wants
-            # the bare host and the port in -p.
-            host = target.rsplit(":", 1)[0] if port else target
-            nmap_extra = f"-p {port}" if port else "-p 1-10000"
-            return Action.propose_tool("nmap", host,
-                extra_args=nmap_extra,
-                rationale=f"initial discovery ({nmap_extra})",
+            # The V2 executor intentionally denies AI-supplied free-form args.
+            # Do not silently drop an explicitly requested port and broaden
+            # the scan; a typed port selector must be added to the catalog first.
+            if port:
+                return Action.ask_human(
+                    rationale=(
+                        f"port-specific discovery on {target} requires a "
+                        "catalog-approved typed port selector; no scan submitted"
+                    ),
+                    ai_source=self.name,
+                )
+            return Action.propose_tool(
+                "nmap", target,
+                rationale="initial discovery using catalog-approved defaults",
                 confidence=_confidence(0.9, "nmap", prior_runs),
-                ai_source=self.name)
+                ai_source=self.name,
+            )
 
         if step == 2:
             findings = _findings_from(history, 0)

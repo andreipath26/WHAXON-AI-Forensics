@@ -33,3 +33,28 @@ def test_systemd_contract_checker_rejects_missing_fail_closed_policy(monkeypatch
     monkeypatch.setattr(audit, "ROOT", tmp_path)
     errors = audit.check_systemd_contracts()
     assert any("NoNewPrivileges" in error for error in errors)
+
+
+def test_active_manifest_acceptance_requires_reviewed_external_proof(monkeypatch, tmp_path):
+    import json
+    import scripts.release_acceptance_audit as audit
+
+    manifest = json.loads(audit.STATUS_PATH.read_text(encoding="utf-8"))
+    accepted = manifest["engine_gates"][0]
+    accepted["classification"] = "ACCEPTED"
+    accepted["external_evidence"] = {
+        "reviewed_by": "independent-reviewer",
+        "proof": "retained/external/security-review.json",
+    }
+    source = tmp_path / "release-status.json"
+    source.write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr(audit, "STATUS_PATH", source)
+    results = audit.check_status_manifest()
+    row = next(item for item in results if item["id"] == "active_manifest_fail_closed")
+    assert row["status"] == "passed"
+
+    accepted["external_evidence"] = "BLOCKED"
+    source.write_text(json.dumps(manifest), encoding="utf-8")
+    results = audit.check_status_manifest()
+    row = next(item for item in results if item["id"] == "active_manifest_fail_closed")
+    assert row["status"] == "failed"

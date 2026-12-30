@@ -196,6 +196,11 @@ jobs:
           print("Installed-wheel CLI, catalog, scope, payload, and HTTP validation smoke tests passed.")
           PY
 
+      - name: Require completed exact-candidate external qualification and owner approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.verify_release_qualification
+
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:

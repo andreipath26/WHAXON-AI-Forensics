@@ -213,3 +213,332 @@ def test_ai_plan_persists_a_typed_inference_trace(core: Core, monkeypatch) -> No
     assert saved_trace == trace
     assert result["approval_granted"] is False
     assert result["execution_submitted"] is False
+
+
+def test_bridge_session_peer_lookup_binds_msf_session_to_verified_host(
+    core: Core, monkeypatch,
+) -> None:
+    monkeypatch.setattr(core.msf, "is_up", lambda: True)
+    monkeypatch.setattr(
+        core.msf, "sessions",
+        lambda: {
+            "7": {"target_host": "192.0.2.10"},
+            "8": {"target_host": "192.0.2.11"},
+            "9": {"target_host": ""},
+        },
+    )
+    executor = build_executor(core, target_lock="192.0.2.10")
+    assert executor.session_check("msf:7") is True
+    assert executor.session_target_lookup("msf:7") == "192.0.2.10"
+    assert executor.session_target_lookup("8") == "192.0.2.11"
+    assert executor.session_target_lookup("9") is None
+    assert executor.session_check("msf:missing") is False
+    assert executor.session_target_lookup("msf:missing") is None
+
+
+def test_v2_ai_session_service_canonicalizes_namespaced_msf_id(
+    core: Core, monkeypatch,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    captured = []
+    monkeypatch.setattr(
+        core.msf, "sessions",
+        lambda: {"7": {"target_host": "192.0.2.10"}},
+    )
+
+    def capture_plan(*args, **kwargs):
+        captured.append(kwargs)
+        return {"status": "blocked", "reason": "captured before persistence"}
+
+    monkeypatch.setattr(
+        "whaxon.core.workflow_proposals.propose_capability_workflow_plan",
+        capture_plan,
+    )
+    action = Action.propose_session_tool("msf_sysinfo", "msf:7")
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect session", job_id_prefix="ai", step=1,
+        phase="post-access",
+    ))
+    assert result.ok is False
+    assert len(captured) == 1
+    assert captured[0]["capability_id"] == "session.msf.sysinfo"
+    assert captured[0]["inputs"]["session_id"] == "7"
+    assert captured[0]["target"] == "192.0.2.10"
+
+
+def test_v2_ai_session_service_rejects_dynamic_args_even_when_called_directly(
+    core: Core, monkeypatch,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    calls = []
+    monkeypatch.setattr(core.msf, "sessions", lambda: calls.append("sessions"))
+    action = Action.propose_session_tool(
+        "msf_sysinfo", "msf:7", extra_args="--target 203.0.113.99",
+    )
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect session", job_id_prefix="ai", step=1,
+        phase="post-access",
+    ))
+    assert result.ok is False
+    assert "typed inputs" in result.error
+    assert calls == []
+
+
+def test_v2_ai_session_service_denies_mismatched_tool_and_capability(
+    core: Core, monkeypatch,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    called = []
+    monkeypatch.setattr(core.msf, "sessions", lambda: called.append("sessions"))
+    action = Action(
+        kind="run_tool", tool_id="msf_sysinfo",
+        capability_id="session.msf.hashdump", session_id="msf:7",
+    )
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect session", job_id_prefix="ai", step=1,
+        phase="post-access",
+    ))
+    assert result.ok is False
+    assert "identities do not match" in result.error
+    assert called == []
+
+
+def test_v2_ai_session_service_denies_conflicting_session_input(
+    core: Core, monkeypatch,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    intercepted = []
+    monkeypatch.setattr(
+        core.msf, "sessions",
+        lambda: {"7": {"target_host": "192.0.2.10"}},
+    )
+    monkeypatch.setattr(
+        "whaxon.core.workflow_proposals.propose_capability_workflow_plan",
+        lambda *a, **k: intercepted.append(k),
+    )
+    action = Action(
+        kind="run_tool", tool_id="msf_sysinfo",
+        session_id="msf:7", inputs={"session_id": "8"},
+    )
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect session", job_id_prefix="ai", step=1,
+        phase="post-access",
+    ))
+    assert result.ok is False
+    assert "identity conflicts" in result.error
+    assert intercepted == []
+
+
+def test_v2_ai_session_service_denies_untyped_session_inputs(
+    core: Core, monkeypatch,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    intercepted = []
+    monkeypatch.setattr(
+        core.msf, "sessions",
+        lambda: {"7": {"target_host": "192.0.2.10"}},
+    )
+    monkeypatch.setattr(
+        "whaxon.core.workflow_proposals.propose_capability_workflow_plan",
+        lambda *a, **k: intercepted.append(k),
+    )
+    action = Action(
+        kind="run_tool", tool_id="msf_sysinfo",
+        session_id="msf:7", inputs=["unexpected"],
+    )
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect session", job_id_prefix="ai", step=1,
+        phase="post-access",
+    ))
+    assert result.ok is False
+    assert "JSON object" in result.error
+    assert intercepted == []
+
+
+def test_v2_ai_ssh_proposal_uses_live_durable_session_peer_and_native_schema(
+    core: Core, monkeypatch,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    session_id = "ssh:alice@192.0.2.10"
+    monkeypatch.setattr(core.store, "get_session", lambda sid: {
+        "id": session_id,
+        "host": "192.0.2.10",
+        "transport": "ssh",
+        "status": "open",
+        "identity_confidence": "strong",
+        "durable_identity": "whaxon-session:ssh:verified",
+    } if sid == session_id else None)
+    proposals = []
+
+    def capture_plan(*a, **k):
+        proposals.append(k)
+        return {"status": "blocked", "reason": "captured before persistence"}
+
+    monkeypatch.setattr(
+        "whaxon.core.workflow_proposals.propose_capability_workflow_plan",
+        capture_plan,
+    )
+    action = Action.propose_session_capability(
+        "session.ssh.identity", session_id, inputs={"username": "alice"},
+    )
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect SSH session", job_id_prefix="ai", step=1,
+        phase="enumeration",
+    ))
+    assert result.ok is False
+    assert len(proposals) == 1
+    assert proposals[0]["target"] == "192.0.2.10"
+    assert proposals[0]["inputs"] == {"username": "alice"}
+    assert proposals[0]["capability_id"] == "session.ssh.identity"
+
+
+@pytest.mark.parametrize("record", [
+    None,
+    {"status": "closed", "transport": "ssh", "host": "192.0.2.10",
+     "identity_confidence": "strong", "durable_identity": "id"},
+    {"status": "open", "transport": "wmi", "host": "192.0.2.10",
+     "identity_confidence": "strong", "durable_identity": "id"},
+    {"status": "open", "transport": "ssh", "host": "192.0.2.10",
+     "identity_confidence": "weak", "durable_identity": "id"},
+])
+def test_v2_ai_non_msf_session_requires_open_strong_matching_identity(
+    core: Core, monkeypatch, record,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    calls = []
+    monkeypatch.setattr(core.store, "get_session", lambda _sid: record)
+    monkeypatch.setattr(
+        "whaxon.core.workflow_proposals.propose_capability_workflow_plan",
+        lambda *a, **k: calls.append(k),
+    )
+    action = Action.propose_session_capability(
+        "session.ssh.identity", "ssh:alice@192.0.2.10",
+        inputs={"username": "alice"},
+    )
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect SSH session", job_id_prefix="ai", step=1,
+        phase="enumeration",
+    ))
+    assert result.ok is False
+    assert "verified live peer" in result.error
+    assert calls == []
+
+
+def test_v2_ai_session_transport_capability_mismatch_is_rejected(
+    core: Core, monkeypatch,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    monkeypatch.setattr(core.store, "get_session", lambda _sid: {
+        "status": "open", "transport": "ssh", "host": "192.0.2.10",
+        "identity_confidence": "strong", "durable_identity": "id",
+    })
+    action = Action.propose_session_capability(
+        "session.wmi.identity", "ssh:alice@192.0.2.10",
+        inputs={"username": "alice", "rpc_port_min": 49152, "rpc_port_max": 49153},
+    )
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect session", job_id_prefix="ai", step=1,
+        phase="enumeration",
+    ))
+    assert result.ok is False
+    assert "transport conflicts" in result.error
+
+
+def test_bridge_admits_only_verified_ssh_session_identity(
+    core: Core, monkeypatch,
+) -> None:
+    sid = "ssh:alice@192.0.2.10"
+    monkeypatch.setattr(core.store, "get_session", lambda _sid: {
+        "status": "open", "transport": "ssh", "host": "192.0.2.10",
+        "identity_confidence": "strong", "durable_identity": "id",
+    } if _sid == sid else None)
+    executor = build_executor(core, target_lock="192.0.2.10")
+    assert executor.session_check(sid) is True
+    assert executor.session_target_lookup(sid) == "192.0.2.10"
+    assert executor.session_check("ssh:bob@192.0.2.11") is False
+
+
+@pytest.mark.parametrize("action", [
+    Action(kind="ask_human", rationale="not a workflow proposal"),
+    Action(kind="run_tool", capability_id="session.ssh.identity",
+           session_id="ssh:alice@192.0.2.10", inputs=["not-object"]),
+    Action(kind="run_tool", tool_id="msf_sysinfo",
+           session_id="msf:7", target="203.0.113.99"),
+])
+def test_v2_ai_service_rejects_malformed_direct_caller_before_lookups(
+    core: Core, monkeypatch, action,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    called = []
+    monkeypatch.setattr(core.msf, "sessions", lambda: called.append("msf"))
+    monkeypatch.setattr(core.store, "get_session", lambda _sid: called.append("store"))
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect session", job_id_prefix="ai", step=1,
+        phase="enumeration",
+    ))
+    assert result.ok is False
+    assert called == []
+
+
+@pytest.mark.parametrize("action, expected", [
+    (
+        Action(kind="run_tool", tool_id="echo",
+               capability_id="tool.nmap", target="192.0.2.10"),
+        "cannot combine tool and capability identities",
+    ),
+    (
+        Action(kind="run_tool", capability_id="tool.nmap",
+               target=["192.0.2.10"]),
+        "target must be normalized",
+    ),
+    (
+        Action(kind="run_tool", tool_id=" echo", target="192.0.2.10"),
+        "identifiers must be normalized",
+    ),
+    (
+        Action(kind="run_tool", tool_id="echo", target="192.0.2.10 ",
+               inputs={}),
+        "target must be normalized",
+    ),
+])
+def test_v2_ai_core_service_direct_non_session_callers_fail_closed(
+    core: Core, action, expected,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect approved host", job_id_prefix="ai", step=1,
+        phase="recon",
+    ))
+    assert result.ok is False
+    assert expected in result.error
+
+
+@pytest.mark.parametrize("inputs, expected", [
+    ({"payload": "x" * 70000}, "64 KiB"),
+    ({"threshold": float("nan")}, "finite JSON"),
+    ({"unsupported": object()}, "finite JSON"),
+])
+def test_v2_core_ai_rejects_unbounded_or_unserializable_payloads(
+    core: Core, inputs, expected,
+) -> None:
+    from whaxon.core.ai_bridge import _V2AIExecutionService
+
+    action = Action.propose_capability(
+        "network.services.discover", "192.0.2.10", inputs=inputs,
+    )
+    result = asyncio.run(_V2AIExecutionService(core, "test-mission").submit_action(
+        action, goal="inspect approved host", job_id_prefix="ai", step=1,
+        phase="recon",
+    ))
+    assert result.ok is False
+    assert expected in result.error
