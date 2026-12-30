@@ -75,7 +75,7 @@ def test_wired_navigation_is_visible_and_unfinished_navigation_is_hidden(page, l
     assert page.locator('a[data-path="run-and-orchestration"]').get_attribute("href") == "/ui-v2/run"
     reports = page.locator('a[data-path="ptes-coverage-and-reports"]')
     assert reports.is_visible()
-    assert reports.get_attribute("href") == "/ui-v2/report"
+    assert reports.get_attribute("href") == "/ui-v2/reports"
 def test_findings_page_has_no_hardcoded_demo_evidence(page, live_server):
     response = page.goto(f"{live_server}/ui-v2/findings")
     assert response is not None
@@ -290,7 +290,7 @@ def test_findings_page_loads_older_bounded_pages(page, live_server):
         }
 
     page.route(
-        "**/api/v2/findings**",
+        re.compile(r".*/api/v2/findings(\?.*)?$"),
         lambda route: route.fulfill(
             status=200, content_type="application/json",
             body=json.dumps(page_response(int(route.request.url.split("offset=")[-1]))),
@@ -380,7 +380,7 @@ def test_findings_reject_malformed_report_and_retry(page, live_server):
                 body=json.dumps(_stable_report_payload()),
             )
 
-    page.route("**/api/v2/findings**", malformed_once)
+    page.route(re.compile(r".*/api/v2/findings(\?.*)?$"), malformed_once)
     page.goto(f"{live_server}/ui-v2/findings")
     state = page.locator("#whaxon-findings-state")
     page.wait_for_function(
@@ -433,7 +433,7 @@ def test_findings_403_and_network_error_are_unavailable_and_retryable(page, live
         else:
             route.abort()
 
-    page.route("**/api/v2/findings**", unavailable_then_network)
+    page.route(re.compile(r".*/api/v2/findings(\?.*)?$"), unavailable_then_network)
     page.goto(f"{live_server}/ui-v2/findings")
     state = page.locator("#whaxon-findings-state")
     page.wait_for_function(

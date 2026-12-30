@@ -115,6 +115,9 @@ def test_v2_retest_proposal_is_saved_but_not_approved_or_submitted(page, live_se
         )
 
     page.route("**/api/v2/missions**", mission_api)
+    page.route("**/api/v2/verification/**", lambda route: route.fulfill(
+        status=200, content_type="application/json", body='{"eligible":true}',
+    ))
     page.route("**/api/v2/workflow-proposals", proposal_api)
     def legacy_retest(route):
         legacy_retests.append(route.request.url)
@@ -151,6 +154,9 @@ def test_v2_retest_proposal_surfaces_unsealed_source_block(page, live_server):
     page.route("**/api/v2/missions**", lambda route: route.fulfill(
         status=200, content_type="application/json",
         body='[{"id":"mission-1","objective":"authorized lab"}]',
+    ))
+    page.route("**/api/v2/verification/**", lambda route: route.fulfill(
+        status=200, content_type="application/json", body='{"eligible":true}',
     ))
     page.route("**/api/v2/workflow-proposals", lambda route: route.fulfill(
         status=200, content_type="application/json",
