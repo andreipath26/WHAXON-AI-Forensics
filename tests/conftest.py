@@ -246,6 +246,20 @@ def page(browser):
     ctx.close()
 
 
+@pytest.fixture(autouse=True)
+def test_sensitive_vault_key(tmp_path_factory, monkeypatch):
+    """Provision an isolated operator key for ordinary JobStore tests.
+
+    Production still requires an explicitly configured key.  Isolated tests
+    are the operator for their temporary data directory, while tests of the
+    missing-key boundary can remove this variable with ``monkeypatch``.
+    """
+    key_file = tmp_path_factory.mktemp("vault-key") / "sensitive-vault.key"
+    key_file.write_bytes(b"whaxon-pytest-ephemeral-key-32!!")
+    key_file.chmod(0o600)
+    monkeypatch.setenv("WHAXON_SENSITIVE_VAULT_KEY_FILE", str(key_file))
+
+
 @pytest.fixture
 def workflow_halt_sources(page):
     """Stub both job ownership domains for Emergency Halt UI controls."""
@@ -280,6 +294,26 @@ def make_report_dict(data_dir, seed_fn):
     core = Core(data_dir=Path(data_dir))
     seed_fn(core.store)
     return _load(core.store, "default")
+
+
+@pytest.hookimpl(trylast=True, hookwrapper=True)
+def pytest_pycollect_makeitem(collector, name, obj):
+    """Mark coroutine tests before pytest-asyncio specializes test items.
+
+    ``pytest_collection_modifyitems`` is too late for strict mode with newer
+    pytest-asyncio releases: by then async functions have already been
+    collected as ordinary ``Function`` items. Adding the marker while the
+    collection hook is unwinding lets pytest-asyncio convert the item without
+    putting synchronous tests inside an event loop.
+    """
+    outcome = yield
+    nodes = outcome.get_result()
+    if not nodes:
+        return
+    sequence = nodes if isinstance(nodes, (list, tuple)) else (nodes,)
+    for node in sequence:
+        if isinstance(node, pytest.Function) and inspect.iscoroutinefunction(node.obj):
+            node.add_marker(pytest.mark.asyncio)
 
 
 def pytest_collection_modifyitems(items):

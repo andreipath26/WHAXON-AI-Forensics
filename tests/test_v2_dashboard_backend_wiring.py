@@ -6,6 +6,7 @@ connectivity, and emergency halt integration without touching frozen dashboard U
 
 from __future__ import annotations
 
+import re
 import tempfile
 from pathlib import Path
 
@@ -35,7 +36,11 @@ def test_dashboard_ui_routes_serve_canonical_html():
 
         resp2 = client.get("/ui-v2/dashboard")
         assert resp2.status_code == 200
-        assert resp2.data == resp1.data
+        # Each HTML response receives a fresh CSP nonce.  Compare the
+        # canonical document after removing that response-specific value.
+        def normalize(data):
+            return re.sub(rb' nonce="[^"]+"', b'', data)
+        assert normalize(resp2.data) == normalize(resp1.data)
     finally:
         temp_dir.cleanup()
 

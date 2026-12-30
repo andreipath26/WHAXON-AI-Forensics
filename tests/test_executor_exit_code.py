@@ -22,13 +22,22 @@ def test_tool_nonzero_exit_marks_result_not_ok():
                 return Action.run_tool("echo", "127.0.0.1", ai_source="one")
             return Action.stop("done", ai_source="one")
 
-    async def run_tool(tool_id, target, extra, job_id):
-        return "job1"
+    from whaxon.ai.actions import ActionResult
+
+    class _FailExitService:
+        async def submit_action(self, action, *, goal, job_id_prefix, step, phase):
+            del goal, job_id_prefix, step, phase
+            return ActionResult(
+                action=action,
+                ok=False,
+                error="tool exited with code 1",
+            )
+
     ex = Executor(
         agent=__import__("whaxon.ai.agent", fromlist=["Agent"]).Agent(provider=One()),
         catalog_lookup=lambda tid: {"id": tid},
         scope_check=lambda t: (True, ""),
-        run_tool=run_tool,
+        execution_service=_FailExitService(),
         get_findings=lambda jid: [],
         catalog_all=lambda: [{"id": "echo"}],
         scope_summary=lambda: {},

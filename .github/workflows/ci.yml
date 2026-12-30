@@ -254,6 +254,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -323,11 +325,13 @@ jobs:
           set +e
           python -m pytest tests/test_engine_v2_g02_*.py tests/test_engine_v2_provider_proxy_isolation.py -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-focused-junit.xml
           focused_status=$?
-          python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-full-junit.xml --cov --cov-report=term-missing --cov-report=xml:g02-coverage.xml --cov-report=json:g02-coverage.json
+          python -m pytest tests/ -k "not chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml=g02-full-junit.xml --cov --cov-report=term-missing --cov-report=xml:g02-coverage.xml --cov-report=json:g02-coverage.json
           full_status=$?
+          python -m pytest tests/ -k "chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
+          browser_status=$?
           echo "focused_exit=$focused_status" >> "$GITHUB_OUTPUT"
           echo "full_exit=$full_status" >> "$GITHUB_OUTPUT"
-          if [ "$focused_status" -ne 0 ] || [ "$full_status" -ne 0 ]; then
+          if [ "$focused_status" -ne 0 ] || [ "$full_status" -ne 0 ] || [ "$browser_status" -ne 0 ]; then
             exit 1
           fi
 
@@ -335,7 +339,9 @@ jobs:
         if: matrix.python-version != '3.11'
         env:
           WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-test-vault.key
-        run: python -m pytest tests/ -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
+        run: |
+          python -m pytest tests/ -k "not chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
+          python -m pytest tests/ -k "chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
 
       - name: Write machine-readable G02 verification summary
         if: always() && matrix.python-version == '3.11'
@@ -632,10 +638,14 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y nmap sqlmap socat bpftool clang nftables iproute2
+          sudo apt-get install -y nmap sqlmap socat bpftool clang libbpf-dev linux-libc-dev nftables iproute2
           sudo groupadd --system whaxon-egress 2>/dev/null || true
           sudo id whaxon >/dev/null 2>&1 || sudo useradd --system --gid whaxon-egress --home-dir /nonexistent --shell /usr/sbin/nologin whaxon
           sudo install -d -o whaxon -g whaxon-egress -m 0770 /run/whaxon-core
+          # Remove identity/socket files from any pre-existing host service
+          # before starting the ephemeral lab daemons.  The Core UID file is a
+          # trust anchor, so never allow a stale file to survive a restart.
+          sudo rm -f /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid
           sudo install -d -m 0755 /sys/fs/bpf
           if ! mountpoint -q /sys/fs/bpf; then
             sudo mount -t bpf bpf /sys/fs/bpf
@@ -655,7 +665,10 @@ jobs:
           sudo install -d -m 0755 /usr/share/wordlists
           printf '%s\n' admin robots.txt search | sudo tee /usr/share/wordlists/whaxon-g01.txt >/dev/null
           sudo chmod 0644 /usr/share/wordlists/whaxon-g01.txt
-          sudo python -m venv /opt/whaxon-g01-venv
+          # `sudo python` resolves to the runner system interpreter (currently
+          # 3.14), even though setup-python selected the 3.12 qualification
+          # lane. Pin the lab runtime to the exact interpreter under test.
+          sudo "$pythonLocation/bin/python" -m venv /opt/whaxon-g01-venv
           sudo /opt/whaxon-g01-venv/bin/pip install --upgrade pip
           sudo /opt/whaxon-g01-venv/bin/pip install '.[metasploit]'
           sudo chown -R whaxon:whaxon-egress /opt/whaxon-g01-venv
@@ -668,15 +681,24 @@ jobs:
           confinement_pid=$!
           echo "$confinement_pid" > "$RUNNER_TEMP/whaxon-network-confinement.pid"
           for _ in $(seq 1 100); do
-            if sudo test -S /run/whaxon-net/confinement.sock; then break; fi
+            if sudo test -S /run/whaxon-net/confinement.sock \
+              && sudo test -s /run/whaxon-net/service.uid; then
+              break
+            fi
             sleep 0.1
           done
-          if ! sudo test -S /run/whaxon-net/confinement.sock; then
-            echo "network confinement broker did not create its socket" >&2
+          if ! sudo test -S /run/whaxon-net/confinement.sock \
+            || ! sudo test -s /run/whaxon-net/service.uid; then
+            echo "network confinement broker did not become ready with its UID trust anchor" >&2
+            sudo stat -c '%F %a %U %G %n' \
+              /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid 2>&1 || true
             sudo cat "$RUNNER_TEMP/whaxon-network-confinement.log" >&2 || true
+            sudo ps -o pid,ppid,user,stat,cmd -p "$confinement_pid" >&2 || true
             sudo systemctl --no-pager status systemd-logind.service >&2 || true
             exit 1
           fi
+          sudo stat -c '%F %a %U %G %n' \
+            /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid
           scanner_runtime="/var/lib/whaxon-g01-scanner"
           sudo install -d -o whaxon -g whaxon-egress -m 0750 "$scanner_runtime"
           operator="$(id -un)"
@@ -684,7 +706,7 @@ jobs:
           sudo tee /etc/polkit-1/rules.d/49-whaxon-g01-scanner.rules >/dev/null <<EOF
           polkit.addRule(function(action, subject) {
               if (action.id == "org.freedesktop.systemd1.manage-units" &&
-                  subject.user == "$operator") {
+                  (subject.user == "$operator" || subject.user == "whaxon")) {
                   var unit = action.lookup("unit") || "";
                   var verb = action.lookup("verb") || "";
                   if (unit.indexOf("whaxon-scan-") === 0 &&
@@ -709,21 +731,88 @@ jobs:
           export WHAXON_MSF_TIMEOUT=30
           export WHAXON_MSF_SSL=0
           export WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1
+          lab_chain_log="$RUNNER_TEMP/whaxon-g01-lab-chain.log"
+          lab_chain_unit="whaxon-g01-lab-chain.service"
+          lab_chain_env="/run/whaxon-g01-lab-chain.env"
+          # The chain is deliberately unprivileged.  Provision every path and
+          # secret it needs before dropping privileges so its first Core
+          # bootstrap cannot fail before the authorization IPC is created.
           sudo install -d -o whaxon -g whaxon-egress -m 0700 "$WHAXON_DATA" "$WHAXON_SCANNER_RUNTIME_DIR"
           sudo install -d -o whaxon -g whaxon-egress -m 0750 /opt/whaxon-g01-lab/artifacts
           sudo chown whaxon:whaxon-egress "$G01_SENSITIVE_KEY_FILE"
           sudo chmod 0400 "$G01_SENSITIVE_KEY_FILE"
-          sudo -u whaxon env \
-            WHAXON_DATA="$WHAXON_DATA" \
-            WHAXON_SENSITIVE_VAULT_KEY_FILE="$G01_SENSITIVE_KEY_FILE" \
-            WHAXON_SCANNER_RUNTIME_DIR="$WHAXON_SCANNER_RUNTIME_DIR" \
-            WHAXON_MSF_HOST="$WHAXON_MSF_HOST" WHAXON_MSF_PORT="$WHAXON_MSF_PORT" \
-            WHAXON_MSF_USER="$WHAXON_MSF_USER" WHAXON_MSF_PASS="$WHAXON_MSF_PASS" \
-            WHAXON_MSF_TIMEOUT="$WHAXON_MSF_TIMEOUT" WHAXON_MSF_SSL="$WHAXON_MSF_SSL" \
-            WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1 \
+          # Keep the whole chain inside a real transient systemd service. The
+          # confinement broker resolves each active cgroup from systemd before
+          # installing nftables/BPF enforcement. A transient scope cannot be
+          # backgrounded and supervised reliably here: systemd-run may return
+          # after registering the scope, leaving only its unit banner in the
+          # redirected log. The service is the valid systemd-owned boundary.
+          sudo install -o root -g root -m 0600 /dev/null "$lab_chain_env"
+          sudo tee "$lab_chain_env" >/dev/null <<EOF
+          WHAXON_DATA=$WHAXON_DATA
+          WHAXON_SENSITIVE_VAULT_KEY_FILE=$G01_SENSITIVE_KEY_FILE
+          WHAXON_SCANNER_RUNTIME_DIR=$WHAXON_SCANNER_RUNTIME_DIR
+          WHAXON_MSF_HOST=$WHAXON_MSF_HOST
+          WHAXON_MSF_PORT=$WHAXON_MSF_PORT
+          WHAXON_MSF_USER=$WHAXON_MSF_USER
+          WHAXON_MSF_PASS=$WHAXON_MSF_PASS
+          WHAXON_MSF_TIMEOUT=$WHAXON_MSF_TIMEOUT
+          WHAXON_MSF_SSL=$WHAXON_MSF_SSL
+          WHAXON_ENABLE_V2_LAB_INITIAL_ACCESS=1
+          EOF
+          sudo chown root:root "$lab_chain_env"
+          sudo chmod 0600 "$lab_chain_env"
+          sudo systemd-run --system --unit="$lab_chain_unit" --collect --wait --pipe \
+            --uid=whaxon --gid=whaxon-egress \
+            --property=EnvironmentFile="$lab_chain_env" \
+            --property=WorkingDirectory=/opt/whaxon-g01-lab \
+            --property=KillMode=control-group \
+            -- \
             /opt/whaxon-g01-venv/bin/python /opt/whaxon-g01-lab/scripts/g01-lab-chain.py \
             --data-dir "$WHAXON_DATA" \
-            --artifact "/opt/whaxon-g01-lab/artifacts/g01-mission-report.json"
+            --artifact "/opt/whaxon-g01-lab/artifacts/g01-mission-report.json" \
+            >"$lab_chain_log" 2>&1 &
+          lab_chain_pid=$!
+          echo "$lab_chain_pid" > "$RUNNER_TEMP/whaxon-g01-lab-chain.pid"
+          for _ in $(seq 1 100); do
+            if sudo test -S /run/whaxon-core/provider-auth.sock && sudo test -s /run/whaxon-core/core.uid; then
+              break
+            fi
+            if ! kill -0 "$lab_chain_pid" 2>/dev/null; then
+              break
+            fi
+            sleep 0.1
+          done
+          if ! sudo test -S /run/whaxon-core/provider-auth.sock \
+            || ! sudo test -s /run/whaxon-core/core.uid; then
+            echo "Core authorization IPC did not become ready; refusing to run the lab" >&2
+            sudo stat -c '%F %a %U %G %n' \
+              /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid 2>&1 || true
+            sudo ps -o pid,ppid,user,stat,cmd -p "$lab_chain_pid" >&2 || true
+            sudo systemctl --no-pager status "$lab_chain_unit" >&2 || true
+            sudo journalctl --no-pager -u "$lab_chain_unit" -n 100 >&2 || true
+            sudo cat "$lab_chain_log" >&2 || true
+            kill "$lab_chain_pid" 2>/dev/null || true
+            exit 1
+          fi
+          sudo stat -c '%F %a %U %G %n' \
+            /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid
+          # Capture the supervised chain status before set -e can terminate
+          # this step. A non-zero chain result must include the service,
+          # journal, and redirected application log; otherwise G01 reports
+          # only an opaque "Process completed with exit code 1" and the
+          # actual failed stage cannot be repaired from the CI evidence.
+          set +e
+          wait "$lab_chain_pid"
+          lab_chain_status=$?
+          set -e
+          if [[ "$lab_chain_status" -ne 0 ]]; then
+            echo "G01 lab chain exited with status $lab_chain_status" >&2
+            sudo systemctl --no-pager status "$lab_chain_unit" >&2 || true
+            sudo journalctl --no-pager -u "$lab_chain_unit" -n 200 >&2 || true
+            sudo cat "$lab_chain_log" >&2 || true
+            exit "$lab_chain_status"
+          fi
           install -d -m 0755 artifacts/g01
           sudo cp /opt/whaxon-g01-lab/artifacts/g01-mission-report.json* artifacts/g01/
           sudo chown -R "$(id -u):$(id -g)" artifacts/g01
@@ -737,6 +826,11 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" artifacts/g01 2>/dev/null || true
           docker compose -f docker-compose.g01-lab.yml ps -a > artifacts/g01/compose-ps.txt 2>&1 || true
           docker compose -f docker-compose.g01-lab.yml logs --no-color > artifacts/g01/compose.log 2>&1 || true
+          for log in whaxon-network-confinement.log whaxon-g01-lab-chain.log; do
+            if [[ -f "$RUNNER_TEMP/$log" ]]; then
+              cp "$RUNNER_TEMP/$log" "artifacts/g01/$log"
+            fi
+          done
           fixture_id="$(docker compose -f docker-compose.g01-lab.yml ps -q sqli-fixture 2>/dev/null || true)"
           if [[ -n "$fixture_id" ]]; then
             docker inspect --format '{{json .State.Health}}' "$fixture_id" > artifacts/g01/fixture-health.json 2>&1 || true
@@ -757,7 +851,13 @@ jobs:
           if [[ -f "$RUNNER_TEMP/whaxon-network-confinement.pid" ]]; then
             sudo kill "$(cat "$RUNNER_TEMP/whaxon-network-confinement.pid")" 2>/dev/null || true
           fi
-          sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid
+          if [[ -f "$RUNNER_TEMP/whaxon-g01-lab-chain.pid" ]]; then
+            kill "$(cat "$RUNNER_TEMP/whaxon-g01-lab-chain.pid")" 2>/dev/null || true
+          fi
+          sudo systemctl stop whaxon-g01-lab-chain.service 2>/dev/null || true
+          sudo rm -f /run/whaxon-net/confinement.sock /run/whaxon-net/service.uid \
+            /run/whaxon-core/provider-auth.sock /run/whaxon-core/core.uid \
+            /run/whaxon-g01-lab-chain.env
           sudo rm -rf artifacts/g01 /opt/whaxon-g01-venv /opt/whaxon-g01-lab /var/lib/whaxon-g01-data /var/lib/whaxon-g01-scanner
           if [[ -n "${G01_SENSITIVE_KEY_FILE:-}" ]]; then
             sudo rm -f -- "$G01_SENSITIVE_KEY_FILE"

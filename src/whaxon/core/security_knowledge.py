@@ -95,6 +95,10 @@ class SkillDefinition:
     description: str
     guidance_steps: tuple[str, ...]
     knowledge_refs: tuple[str, ...] = ()
+    # Stable metadata consumed by the governance registry and serialized
+    # skill catalogs.  Keep a default for callers created before versioning
+    # became part of the public definition contract.
+    version: str = "1.0"
 
 
 @dataclass

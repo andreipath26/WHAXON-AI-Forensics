@@ -18,17 +18,23 @@ def _ctx_provider(action_per_step):
 
 
 def _run(actions, target_lock):
+    from whaxon.ai.actions import ActionResult
+
     p = _ctx_provider(actions)
     a = Agent(provider=p, max_steps=len(actions))
     calls = []
-    async def fake_run(tool_id, target, extra, jid, **kwargs):
-        calls.append((tool_id, target))
-        return "job-" + tool_id
+
+    class _Service:
+        async def submit_action(self, action, *, goal, job_id_prefix, step, phase):
+            del goal, job_id_prefix, step, phase
+            calls.append((action.tool_id, action.target))
+            return ActionResult(action=action, ok=True, summary="job-" + str(action.tool_id))
+
     ex = Executor(
         agent=a,
         catalog_lookup=lambda tid: {"id": tid},
         scope_check=lambda t: (True, ""),
-        run_tool=fake_run,
+        execution_service=_Service(),
         get_findings=lambda jid: [],
         catalog_all=lambda: [{"id": "nmap"}],
         scope_summary=lambda: {"enabled": True},
@@ -101,17 +107,23 @@ def test_failed_action_is_not_retried():
         Action.run_tool("gobuster", "127.0.0.1", confidence=0.9, ai_source="s"),
         Action.stop("done", ai_source="s"),
     ]
+    from whaxon.ai.actions import ActionResult
+
     p = _ctx_provider(actions)
     a = Agent(provider=p, max_steps=len(actions))
     calls = []
-    async def fake_run(tool_id, target, extra, jid, **kwargs):
-        calls.append((tool_id, target))
-        raise RuntimeError("simulated failure")
+
+    class _FailingService:
+        async def submit_action(self, action, *, goal, job_id_prefix, step, phase):
+            del goal, job_id_prefix, step, phase
+            calls.append((action.tool_id, action.target))
+            return ActionResult(action=action, ok=False, error="simulated failure")
+
     ex = Executor(
         agent=a,
         catalog_lookup=lambda tid: {"id": tid},
         scope_check=lambda t: (True, ""),
-        run_tool=fake_run,
+        execution_service=_FailingService(),
         get_findings=lambda jid: [],
         catalog_all=lambda: [{"id": "gobuster"}],
         scope_summary=lambda: {"enabled": True},

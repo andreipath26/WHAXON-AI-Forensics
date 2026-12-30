@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Any
 
 from ..actions import Action
@@ -80,9 +81,25 @@ class LLMProvider(Provider):
         return {"tokens_in": self._tokens_in,
                 "tokens_out": self._tokens_out}
 
-    def __init__(self, backend: LLMBackend, max_retries: int = 2) -> None:
+    def __init__(
+        self,
+        backend: LLMBackend,
+        max_retries: int = 2,
+        *,
+        base_backoff_seconds: float = 0.5,
+        max_backoff_seconds: float = 30.0,
+        sleep_fn=time.sleep,
+    ) -> None:
         self.backend = backend
         self.max_retries = max_retries
+        if base_backoff_seconds < 0 or max_backoff_seconds < 0:
+            raise ValueError("backoff limits must be non-negative")
+        if max_backoff_seconds < base_backoff_seconds:
+            raise ValueError("max_backoff_seconds must be >= base_backoff_seconds")
+        self.base_backoff_seconds = base_backoff_seconds
+        self.max_backoff_seconds = max_backoff_seconds
+        self._sleep = sleep_fn
+        self.overload_retries_used = 0
         self.name = backend.name
         self._system = planner_v1()
         self._tokens_in = 0
@@ -151,8 +168,27 @@ class LLMProvider(Provider):
                 else:
                     raw = self.backend.chat(messages, authorization_context=authorization_context)
             except BackendError as e:
+                status_code = getattr(e, "status_code", None)
+                retryable = status_code in {408, 425, 429} or (
+                    isinstance(status_code, int) and status_code >= 500
+                )
+                if retryable and _attempt < self.max_retries:
+                    retry_after = getattr(e, "retry_after", None)
+                    if isinstance(retry_after, (int, float)) and retry_after >= 0:
+                        delay = min(float(retry_after), self.max_backoff_seconds)
+                    else:
+                        delay = min(
+                            self.base_backoff_seconds * (2 ** _attempt),
+                            self.max_backoff_seconds,
+                        )
+                    self._sleep(delay)
+                    self.overload_retries_used += 1
+                    continue
+                reason = (
+                    f"http_{status_code}" if status_code is not None else "backend error"
+                )
                 return Action.ask_human(
-                    rationale="LLM backend error: %s" % (e,),
+                    rationale=f"LLM backend {reason} (non_retryable or retry budget exhausted): {e}",
                     ai_source=self.name)
             except Exception as e:
                 return Action.ask_human(

@@ -177,6 +177,7 @@ def test_real_ollama_backend_uses_core_context_and_broker_socket(tmp_path, monke
         "MAX_STEPS": max_steps,
         "PHASE": phase,
         "PRIOR_RUNS": {},
+        "PLANNER_CONTEXT": {},
         "PHASE_RULES": (
             "To propose moving to a new kill-chain phase, emit an "
             "ask_human Action with proposed_phase set to one of: "
@@ -356,6 +357,15 @@ def test_core_authorization_ipc_rejects_wrong_peer_uid(tmp_path, monkeypatch):
     finally:
         server.shutdown()
         thread.join(timeout=2)
+
+
+def test_core_authorization_ipc_preserves_server_denial_reason():
+    from whaxon.core.provider_authorization_ipc import _ipc_error_reason
+
+    assert _ipc_error_reason(b'{"error":"approval binding was revoked"}') == (
+        "approval binding was revoked"
+    )
+    assert _ipc_error_reason(b"not-json") == "request denied"
 
 
 def test_ollama_prompt_without_core_context_fails_before_socket(monkeypatch):

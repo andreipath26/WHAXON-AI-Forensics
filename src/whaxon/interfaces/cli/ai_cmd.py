@@ -13,6 +13,7 @@ from pathlib import Path
 from whaxon.ai.actions import Action, ActionResult
 from whaxon.core import Core
 from whaxon.core.ai_bridge import build_executor
+from whaxon.core.async_compat import run_sync
 
 
 def _print_action(a: Action, step: int) -> None:
@@ -148,7 +149,7 @@ def _run_fresh(goal: str, data_dir: Path, max_steps: int, target_lock,
         print(f"lock: {target_lock}")
     print()
     try:
-        history = asyncio.run(ex.run(goal, job_id_prefix=run_id))
+        history: list[ActionResult] = run_sync(ex.run(goal, job_id_prefix=run_id))
     except Exception as e:
         core.store.set_ai_run_finished(run_id, status="error", error=repr(e))
         raise
@@ -594,9 +595,9 @@ def _resume_body(run_id: str, data_dir: Path, max_steps: int, answer: str,
     try:
         resume_state = {"consecutive_failures":
                         int(run.get("consecutive_failures") or 0)}
-        history = asyncio.run(ex.run(goal, job_id_prefix=run_id,
-                                     initial_history=initial,
-                                     resume_state=resume_state))
+        history: list[ActionResult] = run_sync(ex.run(goal, job_id_prefix=run_id,
+                                                      initial_history=initial,
+                                                      resume_state=resume_state))
     except Exception as e:
         core.store.set_ai_run_finished(run_id, status="error", error=repr(e))
         raise

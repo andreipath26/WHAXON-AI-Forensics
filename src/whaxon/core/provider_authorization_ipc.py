@@ -33,6 +33,16 @@ def _read_uid(path: str) -> int:
     return int(value)
 
 
+def _ipc_error_reason(raw: bytes) -> str:
+    """Decode a bounded server denial without ever turning it into approval."""
+    try:
+        error = json.loads(raw)
+        reason = error.get("error", "request denied")
+    except Exception:
+        reason = "request denied"
+    return reason if isinstance(reason, str) else "request denied"
+
+
 class _UnixServer(HTTPServer):
     address_family = socket.AF_UNIX
     allow_reuse_address = False
@@ -209,7 +219,14 @@ class CoreAuthorizationIPCClient:
             response = conn.getresponse()
             raw = response.read(2 * 1024 * 1024 + 1)
             if response.status >= 400:
-                raise PermissionError("Core authorization IPC denied request")
+                reason = _ipc_error_reason(raw)
+                # Preserve the server-side denial reason across the second IPC
+                # hop.  The caller still fails closed, but without this detail
+                # a confinement failure is indistinguishable from a bad peer
+                # UID or a malformed request in CI diagnostics.
+                raise PermissionError(
+                    f"Core authorization IPC denied request: {reason}"
+                )
             result = json.loads(raw)
             if not isinstance(result, dict):
                 raise PermissionError("Core authorization IPC response is malformed")

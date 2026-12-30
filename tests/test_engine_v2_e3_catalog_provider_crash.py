@@ -44,6 +44,11 @@ async def main():
         while True:
             time.sleep(0.05)
 
+    from whaxon.core import network_confinement as _nc
+    _nc.NetworkConfinementClient.prepare = lambda self, **_kw: _nc.NetworkLease(
+        lease_id="test-lease", namespace_path="", policy_digest="0" * 64, unit_name="",
+    )
+    _nc.NetworkConfinementClient.release = lambda self, _lease_id: True
     core.store.seal_engine_v2_provider_result = seal_then_pause
     core.runner._sandbox_tool_argv = lambda argv, _target, **_kwargs: list(argv)
     await core.run_workflow_plan(

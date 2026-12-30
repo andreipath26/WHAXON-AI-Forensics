@@ -10,14 +10,15 @@ Options:
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import shlex
 import sys
 import uuid
 from pathlib import Path
+from typing import Any
 
 from whaxon.core import Core
+from whaxon.core.async_compat import run_sync
 from whaxon.core.scope import OutOfScopeError
 
 EXIT_OK = 0
@@ -154,7 +155,7 @@ def main(args: list[str] | None = None) -> None:
             print(f"  available: {', '.join(available)}", file=sys.stderr)
         sys.exit(EXIT_UNKNOWN_TOOL)
 
-    async def _propose():
+    async def _propose() -> dict[str, Any]:
         await core.initialize(drain=False)
         core.create_mission(
             mission_id,
@@ -177,7 +178,7 @@ def main(args: list[str] | None = None) -> None:
         return proposal
 
     try:
-        proposal = asyncio.run(_propose())
+        proposal: dict[str, Any] = run_sync(_propose())
     except (OutOfScopeError, OSError, ValueError, TypeError, RuntimeError) as exc:
         print(f"error: unable to create Engine V2 plan: {exc}", file=sys.stderr)
         sys.exit(EXIT_TOOL_ERROR)

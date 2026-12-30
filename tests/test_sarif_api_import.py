@@ -50,7 +50,7 @@ def test_api_sarif_import_persists_unverified_job_and_digest(tmp_path) -> None:
     raw = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     assert payload["artifact_sha256"] == hashlib.sha256(raw).hexdigest()
     assert core.store.get_findings(payload["job_id"])[0]["data"]["imported_unverified"] is True
-    assert core.store.get(payload["job_id"])["status"] == "completed"
+    assert core.store.get(payload["job_id"])["status"] == "finished"
 
 
 def test_api_sarif_import_rejects_invalid_target_before_persisting(tmp_path) -> None:

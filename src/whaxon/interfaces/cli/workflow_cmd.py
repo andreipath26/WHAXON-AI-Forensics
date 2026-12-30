@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
 import json
 import os
 import sys
@@ -10,6 +9,7 @@ import threading
 from pathlib import Path
 
 from whaxon.core import Core
+from whaxon.core.async_compat import run_sync
 from whaxon.core.workflow import WorkflowPlan
 
 
@@ -23,30 +23,6 @@ def _local_principal() -> str | None:
         return os.getlogin()
     except (OSError, KeyError):
         return None
-
-
-def _run_async(coroutine):
-    """Run an async command from both ordinary and event-loop-hosted callers."""
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(coroutine)
-
-    result = []
-    failure = []
-
-    def _runner():
-        try:
-            result.append(asyncio.run(coroutine))
-        except BaseException as exc:
-            failure.append(exc)
-
-    thread = threading.Thread(target=_runner, name="whaxon-workflow-cli")
-    thread.start()
-    thread.join()
-    if failure:
-        raise failure[0]
-    return result[0]
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -1328,7 +1304,7 @@ def main(args: list[str] | None = None) -> int:
                 for sig in (signal.SIGINT, signal.SIGTERM):
                     previous[sig] = signal.getsignal(sig)
                     signal.signal(sig, _stop)
-                total = _run_async(core.serve_workflow_run_requests(
+                total = run_sync(core.serve_workflow_run_requests(
                     stop,
                     poll_interval_s=options.poll_interval,
                     max_runs_per_batch=options.max_runs_per_batch,
@@ -1344,7 +1320,7 @@ def main(args: list[str] | None = None) -> int:
                 for sig, old in previous.items():
                     signal.signal(sig, old)
         if options.command == "plan" and options.plan_command == "drain-requests":
-            count = _run_async(core.drain_workflow_run_requests(max_runs=options.max_runs))
+            count = run_sync(core.drain_workflow_run_requests(max_runs=options.max_runs))
             print(json.dumps({"processed_requests": count}, sort_keys=True))
             return 0
         if options.command == "plan" and options.plan_command == "run":
@@ -1353,7 +1329,7 @@ def main(args: list[str] | None = None) -> int:
                 return 2
 
             awaitable = core.initialize(drain=False)
-            _run_async(awaitable)
+            run_sync(awaitable)
             request = core.enqueue_workflow_run(
                 options.id, max_tasks=options.max_tasks,
                 max_attempts=options.max_attempts,

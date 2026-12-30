@@ -124,6 +124,6 @@ def test_g01_runner_receives_ephemeral_sensitive_vault_key():
     runner = compose.split("  sqli-fixture:", 1)[0]
     assert "WHAXON_SENSITIVE_VAULT_KEY_FILE: /run/whaxon-sensitive-vault.key" in runner
     assert "${G01_SENSITIVE_KEY_FILE:?set a CI-only sensitive key path}" in runner
-    assert "openssl rand 32 > \"$G01_VAULT_KEY_FILE\"" in workflow
+    assert 'openssl rand 32 | sudo tee "$G01_VAULT_KEY_FILE" >/dev/null' in workflow
     assert "chmod 0400 \"$G01_VAULT_KEY_FILE\"" in workflow
     assert "rm -f -- \"$G01_SENSITIVE_KEY_FILE\"" in workflow

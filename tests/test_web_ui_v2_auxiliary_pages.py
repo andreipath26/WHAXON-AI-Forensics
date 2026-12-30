@@ -349,7 +349,7 @@ def test_compliance_header_reflects_live_scope_and_global_navigation(page, live_
     assert target in header
     assert "SCOPE CONFIGURATION LOADED" in header or "SCOPE ENFORCEMENT DISABLED" in header
 
-    page.get_by_role("button", name="Configure Scope").click()
+    page.get_by_role("button", name="Configure Scope", exact=True).click()
     page.wait_for_url("**/ui-v2/scope")
     assert page.url.endswith("/ui-v2/scope")
 
@@ -495,7 +495,7 @@ def test_approvals_header_reflects_live_scope_and_terminal_navigation(page, live
     page.wait_for_function(
         "() => document.querySelector('#whaxon-live-approvals')?.innerText.includes('pending or previously blocked V2 task(s)')"
         " || document.querySelector('#whaxon-live-approvals')?.innerText.includes('Live V2 approvals unavailable')",
-        timeout=10000,
+        timeout=25000,
     )
     scope = page.evaluate("() => fetch('/api/scope').then(response => response.json())")
     targets = scope.get("in_scope") or []

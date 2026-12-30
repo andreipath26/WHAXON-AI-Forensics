@@ -1,10 +1,10 @@
 """Minimal Flask server for WHAXON. Stage 1: JSON API only."""
 from __future__ import annotations
 
-import asyncio
 import os
 import queue
 import re
+import secrets
 import stat
 import tempfile
 import threading
@@ -17,6 +17,7 @@ from flask_limiter.util import get_remote_address
 from pydantic import ValidationError
 
 from whaxon.core import Core
+from whaxon.core.async_compat import run_sync
 from whaxon.core.events import (
     JobFailed,
     JobFinished,
@@ -1324,7 +1325,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         # clicks from creating needless scheduler work.
         if not queued.get("deduplicated", False) and not _v2_worker_externally_supervised():
             try:
-                runner.submit(lambda: asyncio.run(core.drain_workflow_run_requests()))
+                runner.submit(lambda: run_sync(core.drain_workflow_run_requests()))
             except Exception:
                 # An accepted durable request must not become a false 500.
                 pass
@@ -4252,10 +4253,31 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "default-src 'self'; frame-ancestors 'none'",
-        )
+        if response.content_type.startswith("text/html"):
+            # V2 templates intentionally keep their page-specific bootstrap
+            # code inline so the rendered route and its live API bindings stay
+            # together.  Give each HTML response a fresh nonce instead of
+            # disabling CSP with unsafe-inline.  External scripts remain
+            # restricted to same-origin assets.
+            nonce = secrets.token_urlsafe(16)
+            body = response.get_data(as_text=True)
+            body = re.sub(
+                r"<script\b(?![^>]*\bnonce=)(?![^>]*\btype=[\"']text/plain[\"'])",
+                f'<script nonce="{nonce}"',
+                body,
+                flags=re.IGNORECASE,
+            )
+            response.set_data(body)
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self' 'nonce-" + nonce
+                + "'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+            )
+        else:
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; frame-ancestors 'none'",
+            )
         return response
 
     @app.get("/")
@@ -4327,7 +4349,7 @@ def create_app_factory(host: str | None = None, port: int | None = None):
     app = create_app(core, registry, runner)
     # Recover queued (not running/uncertain) requests after service restart.
     if not _v2_worker_externally_supervised():
-        runner.submit(lambda: asyncio.run(core.drain_workflow_run_requests()))
+        runner.submit(lambda: run_sync(core.drain_workflow_run_requests()))
     return app
 
 
@@ -4373,7 +4395,7 @@ def main(args: list[str] | None = None) -> None:
 
     app = create_app(core, registry, runner)
     if not _v2_worker_externally_supervised():
-        runner.submit(lambda: asyncio.run(core.drain_workflow_run_requests()))
+        runner.submit(lambda: run_sync(core.drain_workflow_run_requests()))
     auth_user = os.environ.get("WHAXON_AUTH_USER", "")
     auth_on = "enabled" if auth_user else "DISABLED"
     print()

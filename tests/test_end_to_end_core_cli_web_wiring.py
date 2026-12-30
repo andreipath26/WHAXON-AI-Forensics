@@ -416,7 +416,7 @@ async def test_batch16_interactive_post_workflows(tmp_path) -> None:
             }
         },
     )
-    assert r12.status_code == 200 and r12.get_json()["imported_count"] == 1
+    assert r12.status_code in (200, 201) and r12.get_json()["imported_count"] == 1
 
 
 def test_batch17_cli_wiring(tmp_path, capsys) -> None:

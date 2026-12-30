@@ -1469,3 +1469,19 @@ function whaxonRenderMessageRow(container, colspan, message, tone) {
     finally { btn.disabled = false; }
   });
 })();
+
+// ---- CSP-safe modal and slideover close handlers ----
+(function () {
+  document.addEventListener('click', (event) => {
+    const slideoverBtn = event.target.closest('[data-close-slideover]');
+    if (slideoverBtn && typeof closeSlideover === 'function') {
+      closeSlideover();
+      return;
+    }
+    const modalBtn = event.target.closest('[data-close-modal]');
+    if (modalBtn) {
+      const modal = document.getElementById(modalBtn.getAttribute('data-close-modal'));
+      if (modal) modal.classList.remove('open');
+    }
+  });
+})();
