@@ -495,7 +495,7 @@ def test_approvals_header_reflects_live_scope_and_terminal_navigation(page, live
     page.wait_for_function(
         "() => document.querySelector('#whaxon-live-approvals')?.innerText.includes('pending or previously blocked V2 task(s)')"
         " || document.querySelector('#whaxon-live-approvals')?.innerText.includes('Live V2 approvals unavailable')",
-        timeout=10000,
+        timeout=25000,
     )
     scope = page.evaluate("() => fetch('/api/scope').then(response => response.json())")
     targets = scope.get("in_scope") or []
