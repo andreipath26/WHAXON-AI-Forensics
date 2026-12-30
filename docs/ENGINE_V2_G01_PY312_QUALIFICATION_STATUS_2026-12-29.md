@@ -1,26 +1,35 @@
-# G01 / Python 3.12 qualification status — 2026-12-29
+# G01 / Python 3.12 qualification status
 
 Repository: `andreipath26/WHAXON-AI-Forensics`  
-Working branch: `codex/post-merge-g01-ipc-hardening`
+Current main merge: `cf5150505284980b6c33af18e7cb27a7306c99fc`  
+Qualified candidate: `4a914402a8660da361c08ff8304c2f2181493b22` (PR #429)
 
 ## Decision
 
-**NOT QUALIFIED.** The G01 controlled lab remains red. E1 and production-artifact qualification passed on the last completed candidate, but that does not close the full CL/G01 gate.
+**G01 and Python 3.12 candidate checks: PASSED.** The previously failing controlled-lab and Python 3.12 checks are green on the exact candidate.
 
-## Exact evidence
+**Full release qualification: OPEN.** Passing G01, E1, production-artifact, or CI checks does not close the broader G01–G10 roadmap, external qualification, deployment, accessibility, or release-authorization requirements.
 
-- Focused Python 3.12 G01 contract suite: **31 passed** locally.
-- Local non-browser CL-equivalent suites: **183 passed**.
-- Local E1 adversarial suite: **271 passed**.
-- Local Ruff, compile, release/documentation checks: **27 passed**.
-- Local wheel/sdist dashboard asset verification: passed.
-- Remote E1 workflow run **52533046082 / #138**: **success**.
-- Remote production qualification run **52533046081 / #289**: **success**.
-- Remote CI run **52533046138 / #4333**: G01 failed during the controlled-lab execution step.
+## Exact remote evidence
 
-## G01 failure
+- CI workflow **52730154444 / #4342**: **success**
+  - Engine V2 G01 fixed controlled-lab chain: **success**
+  - Python 3.12 test job: **success**
+  - Full merge verification: **success**
+- E1 adversarial workflow **52730154466 / #147**: **success**
+- Production qualification workflow **52730154455 / #298**: **success**
+- PR #429 was merged into `main` as `cf5150505284980b6c33af18e7cb27a7306c99fc`.
 
-The authorization and approval diagnostics were valid:
+## Previous failure and resolution
+
+The previous candidate failed because:
+
+- the G01 lane initially selected runner Python 3.14 instead of Python 3.12;
+- after the interpreter pin was corrected, host-side BPF compilation still failed;
+- the G01 provisioning was then updated to install the required `libbpf-dev` and `linux-libc-dev` packages;
+- the exact-candidate rerun passed the controlled-lab chain and the Python 3.12 lane.
+
+The authorization diagnostics remained valid throughout:
 
 - provider resolution: ready
 - provider binding: valid
@@ -28,25 +37,17 @@ The authorization and approval diagnostics were valid:
 - approval binding: valid
 - scope: allowed for `172.28.0.10/32`
 
-The remaining failure was host-side BPF compilation:
+## Remaining limitations
 
-`network confinement denied task: RuntimeError: clang failed`
+- The local environment cannot independently reproduce the GitHub-hosted Docker/AppArmor/BPF boundary.
+- The production validator reported **7 passed / 0 failed / 14 blocked**; blocked evidence still requires external/operator/manual qualification.
+- The repository deployment ledger still marks G01–G10 as open for broader implementation, acceptance, evidence, and release work.
+- This document records the G01/Python 3.12 result; it is not a final release approval.
 
-The job was initially using the runner system Python 3.14 despite the Python 3.12 lane. That was corrected by pinning the G01 virtual environment to `$pythonLocation/bin/python`. The next run confirmed Python 3.12 was used, but clang still failed while compiling the packet-boundary BPF source. Explicit `libbpf-dev` and `linux-libc-dev` packages were then added to the G01 host provisioning step.
+## Published fixes
 
-The final result of that last rerun must be rechecked on the newly triggered candidate; no green G01 result is being asserted here.
-
-## Known limitations
-
-- The local environment does not have the GitHub-hosted Docker/AppArmor/BPF lab host, so it cannot independently reproduce the production G01 kernel boundary.
-- The production validator reported **7 passed / 0 failed / 14 blocked** because the remaining production evidence requires external/operator/manual qualification; blocked is not treated as pass.
-- A green E1 or production-artifact workflow does not imply G01 or the full current-main qualification gate is green.
-
-## Changes published in this batch
-
-- G01 supervised-chain failure diagnostics, including systemd/journal/application logs.
-- G01 lab runtime pinned to the selected Python 3.12 interpreter.
-- Explicit libbpf/Linux userspace headers for the BPF build.
-- Qualification test-harness synchronization.
-
-Next action is to inspect the new exact-candidate G01 log and fix only the concrete compiler error if it remains.
+- G01 supervised-chain failure diagnostics.
+- G01 runtime pinned to the selected Python 3.12 interpreter.
+- Explicit libbpf/Linux userspace headers for BPF compilation.
+- Qualification harness synchronization.
+- Core IPC startup hardening and denial-reason preservation.
