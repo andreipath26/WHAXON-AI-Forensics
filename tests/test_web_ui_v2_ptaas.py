@@ -18,12 +18,12 @@ def test_ptaas_live_report_portal_and_navigation(page, live_server):
     assert page.url.endswith("/ui-v2/run")
 
     page.goto(f"{live_server}/ui-v2/ptaas")
-    page.locator("main button").filter(has_text="EXPAND SCOPE").click()
+    page.locator("#whaxon-live-ptaas button").filter(has_text="EXPAND SCOPE").click()
     page.wait_for_url("**/ui-v2/scope")
     assert page.url.endswith("/ui-v2/scope")
 
     page.goto(f"{live_server}/ui-v2/ptaas")
-    page.locator("main button").filter(has_text="SCHEDULE RETEST").click()
+    page.locator("#whaxon-live-ptaas button").filter(has_text="SCHEDULE RETEST").click()
     page.wait_for_url("**/ui-v2/retest")
     assert page.url.endswith("/ui-v2/retest")
 

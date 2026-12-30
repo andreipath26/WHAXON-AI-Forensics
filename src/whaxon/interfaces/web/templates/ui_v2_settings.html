@@ -963,7 +963,8 @@
   if(engagement){engagement.id="settings-live-engagement";}
   const status=document.createElement("div");
   status.id="settings-scope-status";
-  status.className="hidden lg:block max-w-xs truncate rounded bg-surface-container px-space-sm py-space-xs font-code-sm text-code-sm text-on-surface-variant";
+  status.className="hidden lg:block truncate rounded bg-surface-container px-space-sm py-space-xs font-code-sm text-code-sm text-on-surface-variant";
+  status.style.maxWidth="14rem";
   status.setAttribute("role","status");
   status.setAttribute("aria-live","polite");
   status.textContent="Loading live scope…";
