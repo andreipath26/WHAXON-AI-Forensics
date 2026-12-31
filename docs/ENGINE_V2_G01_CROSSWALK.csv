@@ -7,3 +7,6 @@ semantic_operations,docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md,tests/test_engi
 runner_calls,docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md,tests/test_engine_v2_legacy_callsite_inventory.py,5,open
 service_calls,docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md,tests/test_engine_v2_legacy_callsite_inventory.py,4,open
 external_sinks,docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md,tests/test_engine_v2_legacy_callsite_inventory.py,74,open
+all_api_routes,scripts/g01_capability_census.py,tests/test_g01_capability_census.py,223,open
+ui_v2_templates,scripts/g01_capability_census.py,tests/test_g01_capability_census.py,22,open
+catalog_tools_complete,scripts/g01_capability_census.py,tests/test_g01_builtin_adapter_autoload.py,29,open

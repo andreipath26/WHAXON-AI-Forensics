@@ -2,11 +2,11 @@
   "schema_version": "whaxon.engine-v2.g01-crosswalk.v1",
   "status": "open",
   "authority": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
-  "purpose": "Machine-readable source/test crosswalk for the bounded G01 execution-surface census.",
+  "purpose": "Source-backed G01 execution-surface census covering legacy route handlers, all declared web API decorators, catalog/adapters, CLI modes, and V2 UI templates. These are inventories, not provider qualification.",
   "limitations": [
-    "This manifest is an implementation inventory, not release acceptance.",
-    "Counts do not prove provider installation, runtime qualification, UI control wiring, or production deployment.",
-    "G01 remains open until the exact candidate has the required controlled-lab and client-parity evidence."
+    "Static route, adapter and capability counts do not prove executable availability or UI control behavior.",
+    "A controlled-lab chain qualifies only its checked-in fixtures and provider operations.",
+    "G01 cannot be closed until exact-head comprehensive CI and required operator evidence are retained."
   ],
   "surfaces": {
     "cli_modes": {
@@ -48,12 +48,29 @@
       "inventory": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
       "guard": "tests/test_engine_v2_legacy_callsite_inventory.py",
       "count": 74
+    },
+    "all_api_routes": {
+      "inventory": "scripts/g01_capability_census.py",
+      "guard": "tests/test_g01_capability_census.py",
+      "count": 223
+    },
+    "ui_v2_templates": {
+      "inventory": "scripts/g01_capability_census.py",
+      "guard": "tests/test_g01_capability_census.py",
+      "count": 22
+    },
+    "catalog_tools_complete": {
+      "inventory": "scripts/g01_capability_census.py",
+      "guard": "tests/test_g01_builtin_adapter_autoload.py",
+      "count": 29
     }
   },
   "required_guards": [
     "tests/test_engine_v2_legacy_callsite_inventory.py",
     "tests/test_engine_v2_cli_surface.py",
     "tests/test_engine_v2_g01_lab_compose.py",
-    "tests/test_v2_ui_mandatory_crosswalk.py"
+    "tests/test_v2_ui_mandatory_crosswalk.py",
+    "tests/test_g01_capability_census.py",
+    "tests/test_g01_builtin_adapter_autoload.py"
   ]
 }

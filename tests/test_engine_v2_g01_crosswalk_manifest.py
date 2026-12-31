@@ -29,6 +29,12 @@ def test_g01_crosswalk_manifest_has_all_guarded_surface_rows() -> None:
         newline="", encoding="utf-8",
     ) as handle:
         cli_mode_count = sum(1 for _ in csv.DictReader(handle))
+    generator_spec = importlib.util.spec_from_file_location(
+        "g01_source_inventory", ROOT / "scripts" / "generate_p0_inventory.py",
+    )
+    assert generator_spec and generator_spec.loader
+    generator = importlib.util.module_from_spec(generator_spec)
+    generator_spec.loader.exec_module(generator)
     expected_counts = {
         "cli_modes": cli_mode_count,
         "api_routes": len(_INVENTORY.EXPECTED_API_ROUTE_HANDLERS),
@@ -38,6 +44,11 @@ def test_g01_crosswalk_manifest_has_all_guarded_surface_rows() -> None:
         "runner_calls": sum(_INVENTORY.EXPECTED_RUNNER_CALLS.values()),
         "service_calls": sum(_INVENTORY.EXPECTED_SERVICE_CALLS.values()),
         "external_sinks": sum(_INVENTORY.EXPECTED_EXTERNAL_SINKS.values()),
+        "all_api_routes": len(generator.api_inventory()),
+        "ui_v2_templates": len(generator.ui_inventory()),
+        "catalog_tools_complete": len(json.loads(
+            (ROOT / "src/whaxon/data/tools.json").read_text(encoding="utf-8"),
+        )["tools"]),
     }
     surfaces = manifest["surfaces"]
     assert set(surfaces) == set(expected_counts)
