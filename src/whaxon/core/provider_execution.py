@@ -1,6 +1,7 @@
 """Shared identity rules for durable Engine V2 provider jobs."""
 from __future__ import annotations
 
+import re
 import uuid
 
 SEMANTIC_OPERATION_TO_TOOL = {
@@ -57,10 +58,23 @@ FIRST_PARTY_PROVIDER_CAPABILITY_IDS = frozenset({
 })
 
 
+# Match the capability manifest's bounded identifier grammar. An empty
+# tool-prefix suffix must never become an empty persisted executable identity.
+_CAPABILITY_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_.:-]{0,127}$")
+
+
+def _valid_provider_capability_id(capability_id: object) -> bool:
+    return (
+        isinstance(capability_id, str)
+        and bool(_CAPABILITY_ID_RE.fullmatch(capability_id))
+        and (not capability_id.startswith("tool.") or bool(re.fullmatch(r"[a-z0-9][a-z0-9_.:-]*", capability_id[5:])))
+    )
+
+
 def provider_capability_identity_is_known(capability_id: str) -> bool:
     """Whether capability ID carries an exact durable provider tool contract."""
     return (
-        isinstance(capability_id, str)
+        _valid_provider_capability_id(capability_id)
         and (
             capability_id.startswith("tool.")
             or capability_id in SEMANTIC_OPERATION_TO_TOOL
@@ -99,9 +113,9 @@ def provider_supports_result_only_recovery(capability_id: str) -> bool:
 
 
 def provider_tool_id_for_capability(capability_id: str) -> str:
-    """Resolve the persisted provider tool identity for a workflow capability."""
-    if not isinstance(capability_id, str) or not capability_id:
-        raise ValueError("workflow capability identity is required")
+    """Map a durable label; admission and authorization remain manifest-owned."""
+    if not _valid_provider_capability_id(capability_id):
+        raise ValueError("invalid workflow capability identity")
     if capability_id.startswith("tool."):
         return capability_id.removeprefix("tool.")
     return SEMANTIC_OPERATION_TO_TOOL.get(capability_id, capability_id)

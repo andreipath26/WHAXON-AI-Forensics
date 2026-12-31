@@ -8,6 +8,7 @@ explicit evidence state in the roadmap ledger.
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import json
 import re
@@ -39,12 +40,52 @@ def cli_inventory() -> list[dict[str, Any]]:
 
 
 def api_inventory() -> list[dict[str, Any]]:
-    path = ROOT / "src/whaxon/interfaces/web/server.py"
-    rows = []
-    for match in ROUTE_RE.finditer(read(path)):
-        methods = re.findall(r"[\"']([A-Z]+)[\"']", match.group(3) or "")
-        rows.append({"path": match.group(2), "methods": methods or ["GET"], "source": str(path.relative_to(ROOT))})
-    return rows
+    """Find source-declared Flask API routes, including method decorators.
+
+    The legacy regex only found ``@app.route`` in server.py. Most of the
+    production API uses ``@app.get/post/...``, and web service routes also live in
+    modules such as v2_services_api.py and bounty_campaign_api.py. Counting
+    eight decorators as the whole API was
+    materially understating the execution and client audit surface.
+    """
+    sources = sorted((ROOT / "src/whaxon/interfaces/web").glob("*.py"))
+    verbs = {"get", "post", "put", "patch", "delete", "head", "options"}
+    rows: list[dict[str, Any]] = []
+    for path in sources:
+        tree = ast.parse(read(path), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for decorator in node.decorator_list:
+                if not isinstance(decorator, ast.Call) or not isinstance(decorator.func, ast.Attribute):
+                    continue
+                call = decorator.func
+                if not isinstance(call.value, ast.Name) or call.value.id != "app":
+                    continue
+                if call.attr not in verbs | {"route"} or not decorator.args:
+                    continue
+                literal = decorator.args[0]
+                if not isinstance(literal, ast.Constant) or not isinstance(literal.value, str):
+                    continue
+                route = literal.value
+                if not route.startswith("/api/"):
+                    continue
+                methods = [call.attr.upper()] if call.attr in verbs else ["GET"]
+                if call.attr == "route":
+                    for keyword in decorator.keywords:
+                        if keyword.arg == "methods" and isinstance(keyword.value, (ast.List, ast.Tuple)):
+                            methods = [
+                                item.value for item in keyword.value.elts
+                                if isinstance(item, ast.Constant) and isinstance(item.value, str)
+                            ]
+                rows.append({
+                    "path": route,
+                    "methods": sorted(set(methods)),
+                    "source": str(path.relative_to(ROOT)),
+                    "handler": node.name,
+                    "line": decorator.lineno,
+                })
+    return sorted(rows, key=lambda row: (row["path"], row["methods"], row["source"], row["line"]))
 
 
 def ui_inventory() -> list[dict[str, Any]]:
@@ -65,17 +106,50 @@ def ui_inventory() -> list[dict[str, Any]]:
 
 
 def adapter_inventory() -> list[dict[str, Any]]:
+    """Record static registration evidence without implying runtime readiness.
+
+    A module mentioning the word "registry" is not necessarily imported,
+    registered, installed or dispatchable. In particular the autoload manifest
+    and a module-level registration call are independent pieces of evidence.
+    """
     rows = []
     directory = ROOT / "src/whaxon/adapters"
+    registry_tree = ast.parse(read(directory / "registry.py"))
+    autoload_candidates: set[str] = set()
+    for node in ast.walk(registry_tree):
+        if not isinstance(node, ast.For) or not isinstance(node.target, ast.Name):
+            continue
+        if node.target.id != "name":
+            continue
+        try:
+            values = ast.literal_eval(node.iter)
+        except (ValueError, TypeError, SyntaxError):
+            continue
+        if isinstance(values, (tuple, list)) and all(isinstance(item, str) for item in values):
+            autoload_candidates.update(values)
     for path in sorted(directory.glob("*.py")):
         if path.name == "__init__.py":
             continue
-        text = read(path)
+        source = read(path)
+        tree = ast.parse(source, filename=str(path))
+        has_register_call = any(
+            isinstance(node, ast.Call)
+            and (
+                (isinstance(node.func, ast.Name) and node.func.id == "register")
+                or (isinstance(node.func, ast.Attribute) and node.func.attr == "register")
+            )
+            for node in ast.walk(tree)
+        )
+        autoload_declared = path.stem in autoload_candidates
         rows.append({
             "module": str(path.relative_to(ROOT)),
-            "classes": len(re.findall(r"^class\s+", text, re.M)),
-            "parse_methods": len(re.findall(r"def\s+parse\s*\(", text)),
-            "registered": "registry" in text.lower(),
+            "classes": len(re.findall(r"^class\s+", source, re.M)),
+            "parse_methods": len(re.findall(r"def\s+parse\s*\(", source)),
+            # Backward-compatible static flag: not runtime proof.
+            "registered": bool(has_register_call and autoload_declared),
+            "registration_call_present": has_register_call,
+            "autoload_declared": autoload_declared,
+            "runtime_registration_verified": False,
             "tests": sorted(str(p.relative_to(ROOT)) for p in (ROOT / "tests").glob(f"*{path.stem}*.py")),
         })
     return rows

@@ -1,3 +1,5 @@
+> 2026-12-31 update: Current G01 source-inventory and fixed isolated-lab gate decision is recorded in `docs/ENGINE_V2_G01_CLOSEOUT_20261231.md`; the dated migration limitations below are not waivers of G02-G10.
+
 # Engine V2 G01 capability and dispatch crosswalk
 
 **Status:** implementation inventory for the next G01 batch; **not** gate
@@ -9,14 +11,14 @@ approved, dispatched, and reported in the current source tree. A row marked
 
 | Surface | Current owner | Persistence / authority | Dispatch status | Migration status | Regression guard |
 |---|---|---|---|---|---|
-| CLI `run`, `recon`, `validate`, `retest` | `interfaces/cli/*_cmd.py` → Core workflow services | V2 plans and approvals in workflow stores | Approved plans queue durable run requests | `partial`: explicit `--legacy` paths remain | `test_engine_v2_cli_mode_inventory.py`, command-specific tests |
+| CLI `run`, `recon`, `validate`, `retest` | `interfaces/cli/*_cmd.py` → Core workflow services | V2 plans and approvals in workflow stores | Approved plans queue durable run requests | `run` and `recon` retire direct `--legacy` execution; verification/retest proposal paths remain guarded | `test_engine_v2_cli_mode_inventory.py`, `test_engine_v2_cli_plan_proposal.py`, command-specific tests |
 | CLI `workflow` | `interfaces/cli/workflow_cmd.py` | Mission, plan, approval, attempt, evidence stores | V2 durable worker only | `migrated` for supported workflow commands | `test_workflow_cli.py`, `test_workflow_run_requests.py` |
 | Web `/ui-v2` | `interfaces/web/server.py` + templates | Shared Core workflow services | Review → approve → queue; no hidden direct dispatch | `partial`: legacy compatibility routes remain separately gated | `test_server_workflow_v2.py`, `test_web_ui_v2_run.py` |
 | Web retired tool/AI routes | `interfaces/web/server.py` | No new target-task state | HTTP 410; no dispatch/resume | `retired` | `test_server_ai.py`, `test_server.py` |
 | TUI workflow screen | `interfaces/tui/screens/workflows.py` | Shared workflow stores | Uses proposal/approval/request services | `partial`: UI-03 acceptance remains open | `test_tui_workflows.py` |
 | GUI entrypoint | `interfaces/gui/app.py` | Embedded `/ui-v2` | Uses web workflow boundary | `migrated` at entrypoint; legacy module remains compatibility-only | `test_gui_entrypoint.py` |
 | Legacy Metasploit/session paths | `interfaces/web/server.py`, `core/session_v2.py`, `core/msf_rpc_v2.py`, `core/msf_network_v2.py` | Legacy stores and session state | Supported MSF operations are typed V2 proposals/providers; arbitrary legacy compatibility execution remains retired | `supported surface migrated`; external qualification is separate | source inventory and provider binding checks |
-| Legacy direct runner callers | CLI/GUI compatibility modules | Legacy JobStore state | Explicit flags/gates only | `open`: caller migration is incomplete | `test_engine_v2_legacy_callsite_inventory.py` |
+| Historical runner callsites | `core/runner.py` with separately tracked compatibility and external sinks | Runner and service-level V2 authorization policies | Existing direct sinks have a static AST census; this does not prove complete safety or effect recovery | `open`: exhaustive runtime and provider-effect closure is separate from the static inventory | `test_engine_v2_legacy_callsite_inventory.py` |
 
 ## Capability admission versus execution
 
@@ -32,7 +34,10 @@ current inventory therefore keeps these statuses separate:
 Only the last two states have execution evidence, and neither is a substitute
 for provider-specific qualification. The existing provider portfolio and CLI
 mode inventories remain the authoritative detailed lists; this file is the
-cross-surface migration map.
+cross-surface migration map. The reproducible `scripts/g01_capability_census.py`
+now reconciles catalog rows, semantic aliases, built-in adapters, CLI mode
+records and native first-party IDs against source. Its output never asserts
+that installation, lab evidence, or target execution occurred.
 
 ## Required follow-up before G01 acceptance
 
