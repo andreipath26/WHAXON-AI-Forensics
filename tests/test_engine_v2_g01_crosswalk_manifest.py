@@ -22,7 +22,7 @@ _INVENTORY_SPEC.loader.exec_module(_INVENTORY)
 def test_g01_crosswalk_manifest_has_all_guarded_surface_rows() -> None:
     manifest = json.loads(JSON_PATH.read_text(encoding="utf-8"))
     assert manifest["schema_version"] == "whaxon.engine-v2.g01-crosswalk.v1"
-    assert manifest["status"] == "open"
+    assert manifest["status"] == "closed"
     assert manifest["authority"] == "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
 
     with (ROOT / "docs" / "ENGINE_V2_G01_CLI_MODE_INVENTORY.csv").open(

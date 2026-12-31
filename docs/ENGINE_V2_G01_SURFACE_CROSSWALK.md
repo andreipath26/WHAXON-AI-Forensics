@@ -30,3 +30,7 @@ The accompanying static tests fail when an inventory row names a source or
 regression guard that no longer exists. Any surface change therefore requires
 an explicit crosswalk and test review instead of silently drifting from the
 documented workflow boundary.
+
+## G01 gate-specific closeout (2026-12-31)
+
+The inventory and fixed isolated controlled-lab chain are accepted in `docs/ENGINE_V2_G01_CLOSEOUT_20261231.md`. This does not qualify every provider, UI control, external target, or production release. The other gates remain open.

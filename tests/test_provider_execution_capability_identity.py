@@ -42,5 +42,5 @@ def test_valid_provider_capability_ids_retain_durable_mapping(capability_id, too
 
 def test_unknown_but_well_formed_non_catalog_capability_is_not_known():
     assert provider_capability_identity_is_known("missing.capability") is False
-    with pytest.raises(ValueError, match="no admitted execution mapping"):
-        provider_tool_id_for_capability("missing.capability")
+    assert provider_tool_id_for_capability("missing.capability") == "missing.capability"
+    assert provider_tool_id_for_capability("network.port_scan") == "network.port_scan"

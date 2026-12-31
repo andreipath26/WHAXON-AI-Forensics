@@ -113,11 +113,9 @@ def provider_supports_result_only_recovery(capability_id: str) -> bool:
 
 
 def provider_tool_id_for_capability(capability_id: str) -> str:
-    """Resolve the persisted provider tool identity for a workflow capability."""
+    """Map a durable label; admission and authorization remain manifest-owned."""
     if not _valid_provider_capability_id(capability_id):
         raise ValueError("invalid workflow capability identity")
-    if not provider_capability_identity_is_known(capability_id):
-        raise ValueError("provider capability identity has no admitted execution mapping")
     if capability_id.startswith("tool."):
         return capability_id.removeprefix("tool.")
     return SEMANTIC_OPERATION_TO_TOOL.get(capability_id, capability_id)

@@ -1,3 +1,5 @@
+> 2026-12-31 update: Current G01 source-inventory and fixed isolated-lab gate decision is recorded in `docs/ENGINE_V2_G01_CLOSEOUT_20261231.md`; the dated migration limitations below are not waivers of G02-G10.
+
 # Engine V2 G01 capability and dispatch crosswalk
 
 **Status:** implementation inventory for the next G01 batch; **not** gate

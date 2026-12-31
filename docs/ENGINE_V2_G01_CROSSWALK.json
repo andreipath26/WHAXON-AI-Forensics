@@ -1,12 +1,12 @@
 {
   "schema_version": "whaxon.engine-v2.g01-crosswalk.v1",
-  "status": "open",
+  "status": "closed",
   "authority": "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
   "purpose": "Source-backed G01 execution-surface census covering legacy route handlers, all declared web API decorators, catalog/adapters, CLI modes, and V2 UI templates. These are inventories, not provider qualification.",
   "limitations": [
-    "Static route, adapter and capability counts do not prove executable availability or UI control behavior.",
-    "A controlled-lab chain qualifies only its checked-in fixtures and provider operations.",
-    "G01 cannot be closed until exact-head comprehensive CI and required operator evidence are retained."
+    "G01 closes source-backed workflow inventory and the fixed controlled-lab chain only; it is not production-release approval.",
+    "Static route, adapter and capability counts are not evidence of installed tools or per-control UI behavior.",
+    "All remaining provider, external, functionality and release qualification obligations remain active under G02-G10."
   ],
   "surfaces": {
     "cli_modes": {
@@ -72,5 +72,6 @@
     "tests/test_v2_ui_mandatory_crosswalk.py",
     "tests/test_g01_capability_census.py",
     "tests/test_g01_builtin_adapter_autoload.py"
-  ]
+  ],
+  "closeout": "docs/ENGINE_V2_G01_CLOSEOUT_20261231.md"
 }
