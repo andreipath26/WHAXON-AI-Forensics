@@ -142,7 +142,8 @@
         "src/whaxon/core/traffic_binding.py",
         "src/whaxon/core/finding_traffic_links.py",
         "src/whaxon/core/report_readiness.py",
-        "src/whaxon/core/retest_history.py"
+        "src/whaxon/core/retest_history.py",
+        "src/whaxon/core/provider_authorization_ipc.py"
       ],
       "exit_requirements": [
         "All P1 ledger rows are accepted with exact evidence.",
