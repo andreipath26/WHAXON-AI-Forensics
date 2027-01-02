@@ -32,8 +32,6 @@ class _PinnedScopeDenied(RuntimeError):
         self.matched_rule = matched_rule
 
 
-
-
 class _SessionProcessResult(str):
     """String-compatible output carrying the local transport process status."""
 
@@ -47,6 +45,7 @@ class _SessionProcessResult(str):
         value.cancelled = bool(cancelled)
         value.output_truncated = bool(output_truncated)
         return value
+
 
 class _NullVulnDB:
     """A vulndb that has no records. Used when no vulndb is configured,
