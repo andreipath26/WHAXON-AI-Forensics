@@ -89,9 +89,9 @@ Exact baseline identities for these candidates:
 | `src/whaxon/interfaces/web/templates/report.html` | 3,193 | `7eabe0b090ba64eafccd1b9771523a653cdbc8724d701efaade596c5bc9737dc` |
 | `data/tool_registry.json` | 17,223 | `649ad1ad946e8adafcbc29575e257ba91e99aaf9fd07365783c2fa26157a159f` |
 
-These are strong removal candidates after their checks, not permission to delete active GUI/report functionality. The three Batch C files remain present; no runtime test was performed locally. Batches A/B remove only non-runtime artifacts.
+These records describe the pre-retirement baseline only. The two dormant UI files were removed in the P1 V2-only UI retirement batch after source/test inventory; current runtime and packaging checks must treat their absence as required. Batches A/B remain historical audit context.
 
-## 5. Batch D — migrate consumers before removing anything
+## 5. Batch D — retired UI follow-through and remaining candidates
 
 | Material | Why immediate removal is unsafe | Retirement/migration gate |
 |---|---|---|
