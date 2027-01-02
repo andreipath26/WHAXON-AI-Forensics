@@ -411,6 +411,14 @@
       "regression_test": ".github/workflows/g08-exact-candidate.yml",
       "local_result": "Exact-candidate G08 artifacts identified asyncio.run/pytest-playwright loop conflicts from the single-process full suite; split process invocation is the corrective change.",
       "qualification": "P1 remains ACTIVE/HOLD pending G08 rerun and acceptance evidence."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "G08 exact-candidate baseline lookup",
+      "change": "The G08 Python matrix checkout now uses fetch-depth: 0 so baseline-commit integrity tests can resolve repository history in every Python lane.",
+      "regression_test": ".github/workflows/g08-exact-candidate.yml Python matrix",
+      "local_result": "JUnit reports showed all three non-Chromium lanes failed only because the shallow checkout omitted the baseline commit; Chromium lanes passed except one transient 3.12 timeout.",
+      "qualification": "P1 remains ACTIVE/HOLD pending G08 rerun; transient 3.12 Chromium timeout will be retried before any test change."
     }
   ]
 }
