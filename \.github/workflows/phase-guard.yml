@@ -1,0 +1,38 @@
+name: Serial phase guard
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  phase-guard:
+    name: Enforce one active delivery phase
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Validate phase control
+        run: python scripts/phase_guard.py validate
+      - name: Check changed paths against the active phase
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python scripts/phase_guard.py check --base "${{ github.event.pull_request.base.sha }}" --require-declaration
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            python scripts/phase_guard.py check --base "${{ github.event.before }}"
+          else
+            python scripts/phase_guard.py check
+          fi
+      - name: Run phase-controller tests
+        run: |
+          python -m pip install --disable-pip-version-check "pytest>=8"
+          python -m pytest -q tests/test_phase_guard.py

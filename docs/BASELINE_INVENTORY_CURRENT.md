@@ -1,21 +1,21 @@
 # Current P0 Baseline Inventory
 
-> Generated from source at `8a2ea1877da412594e6acdbc92787018f9e210e5` on 2026-12-28T13:38:13Z.
+> Generated from source at `3dbf9c93cc901a235223814e8a0f0cc8d8c1166a` on 2027-01-02T00:18:35Z.
 > This report records existence and evidence references; it does not convert implementation into acceptance.
 
 ## Inventory counts
 
-- CLI parser entries: **67**
-- API routes: **8**
+- CLI parser entries: **72**
+- API routes: **223**
 - V2 UI templates: **22**
 - adapter modules: **33**
-- test modules: **405**
-- CI workflows: **6**
+- test modules: **421**
+- CI workflows: **8**
 
 ## Ledger state
 
 - Requirements: **282**
-- Implementation states: `{"needs_proof": 1, "not_located": 80, "partial": 120, "present_bounded": 81}`
+- Implementation states: `{"needs_proof": 1, "present_bounded": 281}`
 - Acceptance states: `{"in_progress": 53, "open": 229}`
 - Dependency states: `{"none": 12, "phase_mapped": 270}`
 - Rows with missing evidence paths: **0**

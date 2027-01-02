@@ -14,6 +14,16 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 - **Enterprise and advanced capabilities:** Multi-tenant SaaS, PTaaS portals, BAS validation, continuous monitoring, and all other roadmap requirements remain active work.
 - **Competitor capability parity:** The complete dated capabilities comparison and adopt/improve/implement backlog is in [Part II — Competitor capability parity backlog](WHAXON%20ROAD%20MAP%20-%20WHATS%20NEXT%20-%20FULL%20SCOPE.md#competitor-capability-parity-backlog-2026-12-11); it is now incorporated into this canonical roadmap.
 
+### Current execution rule — strict serial phases
+
+The repository is now governed by [`docs/PHASE_CONTROL.json`](docs/PHASE_CONTROL.json)
+and [`docs/PHASE_LOCK.md`](docs/PHASE_LOCK.md). Exactly one delivery phase may be
+active. The current phase is P0. No P1–P8 implementation, branch, PR or agent
+task may begin until P0 has passed its complete acceptance and deployment-
+readiness closeout and has been advanced by `scripts/phase_guard.py`. This
+supersedes older wording in this roadmap and in the engineering execution model
+that permitted cross-phase parallelism.
+
 ### Batch 1 baseline boundary
 
 Batch 1 is an inventory and reconciliation gate, not an implementation-completion claim. The generated report is the current existence/evidence baseline; it deliberately does not convert source presence into acceptance. Its reconciliation record is [docs/BASELINE_RECONCILIATION_2026-12-22.md](docs/BASELINE_RECONCILIATION_2026-12-22.md). Exact-candidate product qualification remains downstream work.

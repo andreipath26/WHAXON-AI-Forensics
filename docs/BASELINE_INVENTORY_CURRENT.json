@@ -1,93 +1,126 @@
 {
   "adapters": [
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/arjun.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": false,
       "classes": 1,
       "module": "src/whaxon/adapters/base.py",
       "parse_methods": 1,
       "registered": false,
+      "registration_call_present": false,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_p0_baseline_inventory.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/bbot.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapter_bbot.py",
         "tests/test_bbot_adapter.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/burp.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/commix.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/dig.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_whois_dig_whatweb.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/dnsrecon.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_theharvester_dnsrecon.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/echo.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/ffuf.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/gobuster.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/har.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapter_har.py",
         "tests/test_adapters_theharvester_dnsrecon.py",
@@ -96,107 +129,145 @@
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/hashcat.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/hydra.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapter_hydra.py",
         "tests/test_hydra_service_parity.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/impacket.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_batch4_slice_c_impacket_catalog.py",
-        "tests/test_impacket_adapter.py"
+        "tests/test_impacket_adapter.py",
+        "tests/test_wmi_impacket_client_parity.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/msf.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_e1_msf_evidence.py",
         "tests/test_msf.py",
         "tests/test_msf_adapter.py",
         "tests/test_msf_inventory.py",
+        "tests/test_msf_network_client_parity.py",
         "tests/test_msf_tracker.py",
         "tests/test_server_msf.py"
       ]
     },
     {
+      "autoload_declared": false,
       "classes": 0,
       "module": "src/whaxon/adapters/msf_parsers.py",
       "parse_methods": 0,
-      "registered": true,
+      "registered": false,
+      "registration_call_present": false,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/nemesis.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_nemesis.py",
         "tests/test_nemesis_upstream_parity.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/netexec.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/nikto.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_e1_nikto_regressions.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/nmap.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/nuclei.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py"
       ]
     },
     {
+      "autoload_declared": false,
       "classes": 0,
       "module": "src/whaxon/adapters/registry.py",
       "parse_methods": 0,
-      "registered": true,
+      "registered": false,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/sarif.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_sarif_adapter.py",
         "tests/test_sarif_api_import.py",
@@ -205,10 +276,13 @@
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/session.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_batch3_ai_session_no_bypass.py",
         "tests/test_executor_session.py",
@@ -221,74 +295,101 @@
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 3,
       "module": "src/whaxon/adapters/session_command.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/smb_session.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/sqlmap.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/theharvester.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_theharvester_dnsrecon.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 3,
       "module": "src/whaxon/adapters/wapiti.py",
       "parse_methods": 2,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_wapiti_input_safety.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/whatweb.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_whois_dig_whatweb.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/whois.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_whois_dig_whatweb.py"
       ]
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/wmi_session.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": []
     },
     {
+      "autoload_declared": true,
       "classes": 1,
       "module": "src/whaxon/adapters/wpscan.py",
       "parse_methods": 1,
       "registered": true,
+      "registration_call_present": true,
+      "runtime_registration_verified": false,
       "tests": [
         "tests/test_adapters_gobuster_ffuf_nuclei_wpscan.py"
       ]
@@ -296,14 +397,1286 @@
   ],
   "api": [
     {
+      "handler": "ai_pending_list",
+      "line": 2173,
       "methods": [
-        "GET",
-        "POST"
+        "GET"
       ],
-      "path": "/api/v2/operation-mode",
+      "path": "/api/ai/pending",
       "source": "src/whaxon/interfaces/web/server.py"
     },
     {
+      "handler": "ai_run",
+      "line": 2112,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/ai/run",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "ai_runs_list",
+      "line": 2168,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/ai/runs",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "ai_run_get",
+      "line": 2192,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/ai/runs/<run_id>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "ai_run_answer",
+      "line": 2178,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/ai/runs/<run_id>/answer",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "ai_run_stream",
+      "line": 2199,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/ai/runs/<run_id>/stream",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_approval_resolve",
+      "line": 3163,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/approvals/<job_id>/<int:seq>/resolve",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "bounty_campaign_list",
+      "line": 39,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/bounty/campaigns",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_create",
+      "line": 43,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_get",
+      "line": 63,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_approve",
+      "line": 81,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/approve",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_audit",
+      "line": 111,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/audit",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_complete",
+      "line": 107,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/complete",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_pause",
+      "line": 92,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/pause",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_propose",
+      "line": 118,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/proposals",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_release",
+      "line": 134,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/proposals/<request_id>/release",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_resume",
+      "line": 96,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/resume",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_start",
+      "line": 85,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/start",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_campaign_stop",
+      "line": 103,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/campaigns/<campaign_id>/stop",
+      "source": "src/whaxon/interfaces/web/bounty_campaign_api.py"
+    },
+    {
+      "handler": "bounty_diff_sessions",
+      "line": 2762,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/diff",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "import_bounty_program",
+      "line": 2620,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/import",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "bounty_policies_list",
+      "line": 2659,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/bounty/policies",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "bounty_policies_save",
+      "line": 2666,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/policies",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "bounty_policy_activate",
+      "line": 2701,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/policies/<slug>/activate",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "bounty_policy_overrides",
+      "line": 2725,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/bounty/policies/<slug>/overrides",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "bounty_policy_override_record",
+      "line": 2736,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/policies/<slug>/overrides",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "bounty_report_generate",
+      "line": 2830,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/report",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "bounty_workflow_analyze",
+      "line": 2804,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/bounty/workflow",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_coverage",
+      "line": 3114,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/coverage/<job_id>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_get",
+      "line": 3407,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/dependencies",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_audit_get",
+      "line": 3441,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/dependencies/audit",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_drift_get",
+      "line": 3465,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/dependencies/drift",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_history_get",
+      "line": 3451,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/dependencies/history",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_install",
+      "line": 3531,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/dependencies/install",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_install_batch",
+      "line": 3566,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/dependencies/install-batch",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_install_status",
+      "line": 3602,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/dependencies/install/<operation_id>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_install_cancel",
+      "line": 3614,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/dependencies/install/<operation_id>/cancel",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_plan",
+      "line": 3502,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/dependencies/plan",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_snapshot_post",
+      "line": 3483,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/dependencies/snapshots",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_dependencies_verify_post",
+      "line": 3423,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/dependencies/verify",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "health_probe",
+      "line": 528,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/health",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "health_simple",
+      "line": 574,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/health/simple",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "list_history",
+      "line": 2275,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/history",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "import_burp",
+      "line": 3181,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/import/burp",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "get_job",
+      "line": 4109,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "cancel_job",
+      "line": 4229,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/jobs/<job_id>/cancel",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "list_evidence",
+      "line": 2284,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>/evidence",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "add_evidence",
+      "line": 2291,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/jobs/<job_id>/evidence",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "delete_evidence",
+      "line": 2353,
+      "methods": [
+        "DELETE"
+      ],
+      "path": "/api/jobs/<job_id>/evidence/<int:seq>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "download_evidence",
+      "line": 2386,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>/evidence/<int:seq>/download",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "get_job_findings",
+      "line": 3247,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>/findings",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "download_findings_csv",
+      "line": 3265,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>/findings.csv",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "download_findings_json",
+      "line": 3284,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>/findings.json",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "download_output_txt",
+      "line": 3254,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>/output.txt",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "get_report",
+      "line": 3225,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>/report",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "stream_job",
+      "line": 2237,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/<job_id>/stream",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "list_active_jobs",
+      "line": 2279,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/jobs/active",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_loot",
+      "line": 4071,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/loot",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "msf_list_modules",
+      "line": 2582,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/msf/modules/<module_type>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "msf_run",
+      "line": 2546,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/msf/run",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "msf_sessions",
+      "line": 2535,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/msf/sessions",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "msf_session_info",
+      "line": 2567,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/msf/sessions/<session_id>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "msf_session_exec",
+      "line": 2558,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/msf/sessions/<session_id>/exec",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "pf_del",
+      "line": 3380,
+      "methods": [
+        "DELETE"
+      ],
+      "path": "/api/msf/sessions/<session_id>/portfwd",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "pf_list",
+      "line": 3328,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/msf/sessions/<session_id>/portfwd",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "pf_add",
+      "line": 3338,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/msf/sessions/<session_id>/portfwd",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "msf_status",
+      "line": 2522,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/msf/status",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_pivot_candidates",
+      "line": 3668,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/pivot/candidates",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_pivot_graph",
+      "line": 3645,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/pivot/graph",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_pivot_chain",
+      "line": 3660,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/pivot/sessions/<session_id>/chain",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_report",
+      "line": 3889,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/report",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_retest",
+      "line": 3101,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/retest/<job_id>/<int:seq>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "retired_run_tool_endpoint",
+      "line": 2047,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/run",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "get_scope",
+      "line": 2616,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/scope",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "save_scope",
+      "line": 2860,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/scope",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "check_scope",
+      "line": 2910,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/scope/check",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "log_override",
+      "line": 3077,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/scope/override",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_settings_get",
+      "line": 3627,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/settings",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_settings_post",
+      "line": 3634,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/settings",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_status",
+      "line": 3296,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/status",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "list_tools",
+      "line": 2009,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/tools",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "get_tree",
+      "line": 2599,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/tree",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_ui_v2_findings",
+      "line": 3683,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/ui-v2/findings",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_adapters_contracts",
+      "line": 770,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/adapters/contracts",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_ai_catalog",
+      "line": 472,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/ai/catalog",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_ai_history",
+      "line": 809,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/ai/history",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_ai_objectives",
+      "line": 339,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/ai/objectives",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_ai_objectives_post",
+      "line": 1141,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/ai/objectives",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "workflow_v2_ai_proposal",
+      "line": 693,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/ai/proposals",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_ai_roles",
+      "line": 421,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/ai/roles",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_ai_safety",
+      "line": 458,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/ai/safety",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_ai_synthesis",
+      "line": 375,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/ai/synthesis",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_analytics_coverage",
+      "line": 204,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/analytics/coverage",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_analytics_fp",
+      "line": 210,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/analytics/fp",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_analytics_telemetry",
+      "line": 222,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/analytics/telemetry",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_analytics_tools",
+      "line": 192,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/analytics/tools",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "workflow_v2_approval_history",
+      "line": 1651,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/approval-history",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_approval_queue",
+      "line": 1635,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/approval-queue",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_approval_stats",
+      "line": 1666,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/approval-stats",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_archives",
+      "line": 119,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/archives",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_archives_remote",
+      "line": 878,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/archives/remote",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_assessment_attack_paths",
+      "line": 609,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/assessment/attack-paths",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_assessment_context",
+      "line": 491,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/assessment/context",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_assessment_plan",
+      "line": 512,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/assessment/plan",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_assessment_plan_get",
+      "line": 560,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/assessment/plan/<assessment_id>",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_assessment_plan_coverage",
+      "line": 575,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/assessment/plan/<assessment_id>/coverage",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_browser_evidence",
+      "line": 819,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/browser/evidence",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "workflow_v2_capabilities",
+      "line": 590,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/capabilities",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_capabilities_admission",
+      "line": 686,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/capabilities/admission",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_capabilities_admission_post",
+      "line": 1157,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/capabilities/admission",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_chat_bridge",
+      "line": 848,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/chat/bridge",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_chat_bridge_post",
+      "line": 1124,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/chat/bridge",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_code_review_scan",
+      "line": 760,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/code-review/scan",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_code_review_scan_post",
+      "line": 1113,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/code-review/scan",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "workflow_v2_dashboard_summary",
+      "line": 1349,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/dashboard/summary",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_diagnostics_confinement",
+      "line": 311,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/diagnostics/confinement",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_diagnostics_daemons",
+      "line": 917,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/diagnostics/daemons",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_diagnostics_isolation",
+      "line": 70,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/diagnostics/isolation",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_diagnostics_lifecycle",
+      "line": 722,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/diagnostics/lifecycle",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_diagnostics_platform",
+      "line": 293,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/diagnostics/platform",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_diagnostics_security",
+      "line": 707,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/diagnostics/security",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_evidence_export",
+      "line": 258,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/evidence/export",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_evidence_export_post",
+      "line": 1178,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/evidence/export",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_evidence_interpretation",
+      "line": 670,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/evidence/interpretation",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_ui_v2_findings",
+      "line": 3682,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/findings",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_finding_export",
+      "line": 3790,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/findings/<job_id>/<int:seq>/export",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_finding_triage",
+      "line": 3730,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/findings/<job_id>/<int:seq>/triage",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_finding_verify_evidence",
+      "line": 3757,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/findings/<job_id>/<int:seq>/verify-evidence",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_findings_dedup",
+      "line": 163,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/findings/dedup",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_findings_lifecycle",
+      "line": 241,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/findings/lifecycle",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_findings_remediation_post",
+      "line": 1010,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/findings/remediation",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_findings_remediation_get",
+      "line": 1040,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/findings/remediation/<remediation_id>",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_findings_review",
+      "line": 657,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/findings/review",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_findings_review_post",
+      "line": 926,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/findings/review",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_frontend_state",
+      "line": 786,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/frontend/state",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_goals_post",
+      "line": 1058,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/goals",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_graph",
+      "line": 88,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/graph",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_i18n_catalog",
+      "line": 53,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/i18n/<locale>",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_job_requeue",
+      "line": 3869,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/jobs/<job_id>/requeue",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_job_verify_integrity",
+      "line": 3830,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/jobs/<job_id>/verify-integrity",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_knowledge_crosswalk",
+      "line": 34,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/knowledge/crosswalk",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_lessons_history",
+      "line": 793,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/lessons/history",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "workflow_v2_missions",
+      "line": 1076,
       "methods": [
         "GET",
         "POST"
@@ -312,30 +1685,8 @@
       "source": "src/whaxon/interfaces/web/server.py"
     },
     {
-      "methods": [
-        "GET",
-        "POST"
-      ],
-      "path": "/api/v2/missions/<mission_id>/mode",
-      "source": "src/whaxon/interfaces/web/server.py"
-    },
-    {
-      "methods": [
-        "GET",
-        "POST"
-      ],
-      "path": "/api/v2/missions/<mission_id>/rate-limit",
-      "source": "src/whaxon/interfaces/web/server.py"
-    },
-    {
-      "methods": [
-        "GET",
-        "POST"
-      ],
-      "path": "/api/v2/missions/<mission_id>/cost",
-      "source": "src/whaxon/interfaces/web/server.py"
-    },
-    {
+      "handler": "workflow_v2_mission_budget",
+      "line": 1467,
       "methods": [
         "GET",
         "POST"
@@ -344,6 +1695,65 @@
       "source": "src/whaxon/interfaces/web/server.py"
     },
     {
+      "handler": "workflow_v2_mission_cost",
+      "line": 1403,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/cost",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_deadline",
+      "line": 1442,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/deadline",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_mode",
+      "line": 1117,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/mode",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_plans",
+      "line": 1517,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/missions/<mission_id>/plans",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_rate_limit",
+      "line": 1270,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/rate-limit",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_report",
+      "line": 1524,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/missions/<mission_id>/report",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_runtime_budget",
+      "line": 1493,
       "methods": [
         "GET",
         "POST"
@@ -352,11 +1762,653 @@
       "source": "src/whaxon/interfaces/web/server.py"
     },
     {
+      "handler": "workflow_v2_mission_supervised_ai",
+      "line": 1140,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/missions/<mission_id>/supervised-ai",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_supervised_ai_advance",
+      "line": 1195,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/supervised-ai/advance",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_supervised_ai_start",
+      "line": 1152,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/supervised-ai/start",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_mission_supervised_ai_stop",
+      "line": 1239,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/missions/<mission_id>/supervised-ai/stop",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_msf_inventory",
+      "line": 842,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/msf/inventory",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_notifications_channels",
+      "line": 735,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/notifications/channels",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_notifications_dispatch",
+      "line": 828,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/notifications/dispatch",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_notifications_dispatch_post",
+      "line": 1192,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/notifications/dispatch",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_notifications_history",
+      "line": 326,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/notifications/history",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "workflow_v2_operation_mode",
+      "line": 1050,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/v2/operation-mode",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "provider_effects_v2_reconciliation",
+      "line": 1988,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/provider-effects/reconciliation",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_providers",
+      "line": 594,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/providers",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_providers_compat",
+      "line": 140,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/providers/compat",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_providers_health",
+      "line": 136,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/providers/health",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "workflow_v2_portfolio_audit",
+      "line": 617,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/providers/portfolio-audit",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_provider_select",
+      "line": 598,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/providers/select",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_remediation_audit",
+      "line": 867,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/remediation/audit",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_reports_charts",
+      "line": 357,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/reports/charts",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_reports_generate",
+      "line": 4018,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/reports/generate",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_reports_readiness",
+      "line": 146,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/reports/readiness",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_reports_verify_manifest",
+      "line": 3961,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/reports/verify-manifest",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_retest_history",
+      "line": 249,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/retest/history",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_retest_history_post",
+      "line": 958,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/retest/history",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_sarif_import_post",
+      "line": 1221,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/sarif/import",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "get_scope_authorization",
+      "line": 2983,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/scope/authorization",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "advance_scope_authorization_epoch",
+      "line": 3002,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/scope/authorization/epoch/advance",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "canonicalize_scope_target",
+      "line": 2928,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/scope/canonicalize",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "check_v2_authoring_scope",
+      "line": 3047,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/scope/check",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_scope_targets",
+      "line": 645,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/scope/targets",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_scope_targets_post",
+      "line": 1083,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/scope/targets",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_skills",
+      "line": 75,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/skills",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_state_snapshot",
+      "line": 887,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/state/snapshot",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_traffic_inspect",
+      "line": 277,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/traffic/inspect",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_traffic_search",
+      "line": 92,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/traffic/search",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_ui_state",
+      "line": 1209,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/ui/state",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_uploads_validate",
+      "line": 900,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/uploads/validate",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_uploads_validate_post",
+      "line": 1098,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/uploads/validate",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "api_v2_verification_eligibility",
+      "line": 3119,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/verification/<job_id>/<int:seq>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_v2_wapiti_security",
+      "line": 907,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/wapiti/security",
+      "source": "src/whaxon/interfaces/web/v2_services_api.py"
+    },
+    {
+      "handler": "workflow_v2_workflow_proposal",
+      "line": 699,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflow-proposals",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_run_request_status",
+      "line": 1354,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflow-runs/<request_id>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_cancel_run_request",
+      "line": 1361,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflow-runs/<request_id>/cancel",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_run_snapshot",
+      "line": 1369,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflow-runs/<request_id>/snapshot",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_run_queue_summary",
+      "line": 1345,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflow-runs/summary",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_save_plan",
+      "line": 1384,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_plan_details",
+      "line": 1377,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_approvals",
+      "line": 1596,
       "methods": [
         "GET",
         "POST"
       ],
       "path": "/api/v2/workflows/<plan_id>/approvals",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_revoke_approval",
+      "line": 1673,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/approvals/<approval_id>/revoke",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_attempts",
+      "line": 1800,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/attempts",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_recover_provider_result",
+      "line": 1749,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/attempts/<attempt_id>/recover-provider-result",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_audit",
+      "line": 1811,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/audit",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_audit_snapshot",
+      "line": 1944,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/audit-snapshot",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_audit_verify",
+      "line": 1952,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/audit-verify",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_cancel",
+      "line": 1583,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/cancel",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_set_deadline",
+      "line": 1870,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/deadline",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_event_ack",
+      "line": 1778,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/event-ack",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_event_inbox",
+      "line": 1767,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/event-inbox",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_events",
+      "line": 1921,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/events",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_evidence",
+      "line": 1818,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/evidence",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_followups",
+      "line": 1008,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/followups",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_limits",
+      "line": 1835,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/limits",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_set_limits",
+      "line": 1846,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/limits",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_progress",
+      "line": 1914,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/progress",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_set_rate_limit",
+      "line": 1892,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/rate-limit",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_readiness",
+      "line": 1974,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/readiness",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_reconcile",
+      "line": 1693,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/reconcile",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_reconciliation",
+      "line": 1981,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/reconciliation",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_plan_report",
+      "line": 1930,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/report",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_resources",
+      "line": 1828,
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/resources",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_run",
+      "line": 1293,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/<plan_id>/run",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "workflow_v2_attempt_cost",
+      "line": 1426,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/v2/workflows/attempts/<attempt_id>/cost",
+      "source": "src/whaxon/interfaces/web/server.py"
+    },
+    {
+      "handler": "api_validate",
+      "line": 3088,
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/validate/<job_id>/<int:seq>",
       "source": "src/whaxon/interfaces/web/server.py"
     }
   ],
@@ -506,6 +2558,18 @@
       "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
     },
     {
+      "parser": "propose-msf-network",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-msf-readonly",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-msf-session",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
       "parser": "propose-nemesis",
       "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
     },
@@ -523,6 +2587,14 @@
     },
     {
       "parser": "propose-session-command",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-session-operation",
+      "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
+    },
+    {
+      "parser": "propose-smb-readonly",
       "source": "src/whaxon/interfaces/cli/workflow_cmd.py"
     },
     {
@@ -9960,9 +12032,11 @@
   "deployment": {
     "files": [
       ".github/workflows/ci.yml",
+      ".github/workflows/current-main-qualification.yml",
       ".github/workflows/e1-adversarial-qualification.yml",
       ".github/workflows/g06-ui-qualification.yml",
       ".github/workflows/g08-exact-candidate.yml",
+      ".github/workflows/phase-guard.yml",
       ".github/workflows/production-qualification.yml",
       ".github/workflows/release.yml",
       "Dockerfile",
@@ -9977,9 +12051,9 @@
       "whaxon-workflow-worker.service",
       "whaxon.service"
     ],
-    "workflow_count": 6
+    "workflow_count": 8
   },
-  "generated_at": "2026-12-28T13:38:13Z",
+  "generated_at": "2027-01-02T00:18:35Z",
   "interpretation": {
     "existence_is_not_acceptance": true,
     "historical_documents_are_not_current_evidence": true,
@@ -10034,20 +12108,10 @@
     },
     "crosswalk_status": {
       "Bounded present": 4,
-      "NOT LOCATED": 12,
       "Needs proof": 1,
-      "Not located": 63,
-      "Not located / not satisfied": 1,
-      "Not located as adaptive behavior": 1,
-      "Not located as an integrated capture service": 1,
-      "Not located for an assessment browser workspace": 1,
-      "Not located for traffic": 1,
-      "PARTIAL": 16,
       "PRESENT (bounded)": 3,
-      "Partial": 103,
-      "Partial; bounded HAR redaction implemented": 1,
       "Present (bounded)": 6,
-      "Present, bounded": 66,
+      "Present, bounded": 266,
       "Present, bounded for reviewed request paths": 1,
       "Present, bounded; runtime qualification open": 1
     },
@@ -10057,9 +12121,7 @@
     },
     "implementation_status": {
       "needs_proof": 1,
-      "not_located": 80,
-      "partial": 120,
-      "present_bounded": 81
+      "present_bounded": 281
     },
     "missing_evidence_examples": [],
     "rows": 282,
@@ -10076,9 +12138,9 @@
   },
   "repository": "andreipath26/WHAXON-AI-Forensics",
   "schema_version": "whaxon.p0-baseline.v1",
-  "source_revision": "8a2ea1877da412594e6acdbc92787018f9e210e5",
+  "source_revision": "3dbf9c93cc901a235223814e8a0f0cc8d8c1166a",
   "tests": {
-    "test_modules": 405,
+    "test_modules": 421,
     "tests": [
       "tests/test_adapter_bbot.py",
       "tests/test_adapter_har.py",
@@ -10113,6 +12175,8 @@
       "tests/test_assessment_store_stage1_fixes.py",
       "tests/test_asset_graph.py",
       "tests/test_attach_chains.py",
+      "tests/test_attack_paths_and_evidence_state.py",
+      "tests/test_authorized_assessment.py",
       "tests/test_autochain_durable.py",
       "tests/test_automation.py",
       "tests/test_batch10_ai_orchestration.py",
@@ -10149,6 +12213,7 @@
       "tests/test_bbot_adapter.py",
       "tests/test_bedrock_backend.py",
       "tests/test_benchmark_runner.py",
+      "tests/test_bounded_transport_parity.py",
       "tests/test_bounty_cmd.py",
       "tests/test_bounty_full.py",
       "tests/test_bounty_ingest.py",
@@ -10172,6 +12237,7 @@
       "tests/test_costs.py",
       "tests/test_coverage.py",
       "tests/test_coverage_ledger.py",
+      "tests/test_current_main_qualification_contract.py",
       "tests/test_cve_cmd.py",
       "tests/test_dependencies.py",
       "tests/test_dependency_history.py",
@@ -10181,6 +12247,7 @@
       "tests/test_dns_full_v2.py",
       "tests/test_doctor_cmd.py",
       "tests/test_documentation_integrity.py",
+      "tests/test_domain_asset_discovery.py",
       "tests/test_e1_msf_evidence.py",
       "tests/test_e1_nikto_regressions.py",
       "tests/test_e1_pivot_validation.py",
@@ -10279,6 +12346,9 @@
       "tests/test_findings.py",
       "tests/test_findings_by_target.py",
       "tests/test_findings_cmd.py",
+      "tests/test_g01_builtin_adapter_autoload.py",
+      "tests/test_g01_capability_census.py",
+      "tests/test_g01_ci_startup_contract.py",
       "tests/test_g02_cli_api_provider_parity.py",
       "tests/test_g03_verification_capability_routing.py",
       "tests/test_g07_offline_failure.py",
@@ -10310,9 +12380,11 @@
       "tests/test_msf.py",
       "tests/test_msf_adapter.py",
       "tests/test_msf_inventory.py",
+      "tests/test_msf_network_client_parity.py",
       "tests/test_msf_tracker.py",
       "tests/test_nemesis.py",
       "tests/test_nemesis_upstream_parity.py",
+      "tests/test_network_confinement_cgroup.py",
       "tests/test_notification_channels.py",
       "tests/test_notification_governor.py",
       "tests/test_notification_outbox.py",
@@ -10323,6 +12395,7 @@
       "tests/test_phase_f.py",
       "tests/test_phase_flow.py",
       "tests/test_phase_gating.py",
+      "tests/test_phase_guard.py",
       "tests/test_phase_h_logic.py",
       "tests/test_phase_transitions.py",
       "tests/test_plugin_discovery.py",
@@ -10331,6 +12404,7 @@
       "tests/test_prompt_guard.py",
       "tests/test_provenance.py",
       "tests/test_provider_contracts_and_v2_api.py",
+      "tests/test_provider_execution_capability_identity.py",
       "tests/test_provider_governor.py",
       "tests/test_provider_health.py",
       "tests/test_provider_mypy_contracts.py",
@@ -10343,6 +12417,7 @@
       "tests/test_recon_v2_cli.py",
       "tests/test_redirect_recon_v2.py",
       "tests/test_redirect_recon_v2_cli.py",
+      "tests/test_release_acceptance_audit.py",
       "tests/test_release_artifacts.py",
       "tests/test_release_manifest.py",
       "tests/test_release_preflight.py",
@@ -10398,6 +12473,8 @@
       "tests/test_skill_governance.py",
       "tests/test_smb_ls_template.py",
       "tests/test_smb_pivot.py",
+      "tests/test_smb_readonly_parity.py",
+      "tests/test_ssh_typed_client_parity.py",
       "tests/test_startup_isolation_selftest.py",
       "tests/test_state.py",
       "tests/test_store.py",
@@ -10474,6 +12551,7 @@
       "tests/test_web_ui_v2_session_workflows.py",
       "tests/test_web_ui_v2_settings.py",
       "tests/test_web_ui_v2_sidebar_keyboard.py",
+      "tests/test_wmi_impacket_client_parity.py",
       "tests/test_wmi_rpc_network_policy.py",
       "tests/test_worker.py",
       "tests/test_workflow.py",
@@ -10486,12 +12564,14 @@
       "tests/test_workflow_report.py",
       "tests/test_workflow_run_requests.py"
     ],
-    "workflow_files": 6,
+    "workflow_files": 8,
     "workflows": [
       ".github/workflows/ci.yml",
+      ".github/workflows/current-main-qualification.yml",
       ".github/workflows/e1-adversarial-qualification.yml",
       ".github/workflows/g06-ui-qualification.yml",
       ".github/workflows/g08-exact-candidate.yml",
+      ".github/workflows/phase-guard.yml",
       ".github/workflows/production-qualification.yml",
       ".github/workflows/release.yml"
     ]
@@ -10699,20 +12779,18 @@
   "working_tree": {
     "clean_at_generation": false,
     "uncommitted_paths": [
+      "AGENTS.md",
       "ROADMAP.md",
-      "docs/COMPLETION_BATCH_QUALIFICATION.md",
-      "docs/ENGINE_V2_E6_DEPLOYMENT_GATE_LEDGER.md",
-      "docs/ENGINE_V2_MASTER.md",
-      "docs/OFFLINE_INSTALL_QUALIFICATION.md",
-      "docs/README.md",
-      "docs/index.html",
+      "docs/ENGINEERING_EXECUTION_MODEL.md",
+      "docs/PROJECT_GOVERNANCE_MASTER.md",
       "docs/roadmap/implementation-ledger.json",
-      "scripts/release_acceptance_audit.py",
-      "src/whaxon/core/state_snapshot.py",
-      "tests/test_batch6_release_packaging.py",
-      "tests/test_ci_contract.py",
-      "tests/test_e1_msf_evidence.py",
-      "tests/test_e1_portfwd_input_boundary.py"
+      ".github/workflows/phase-guard.yml",
+      "docs/PHASE_CONTROL.json",
+      "docs/PHASE_LOCK.md",
+      "docs/PHASE_PLAN.md",
+      "docs/phase-work/",
+      "scripts/phase_guard.py",
+      "tests/test_phase_guard.py"
     ]
   }
 }

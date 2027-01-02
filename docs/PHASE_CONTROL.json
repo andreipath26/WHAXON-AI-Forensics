@@ -1,0 +1,146 @@
+{
+  "schema_version": "whaxon.serial-phase-control.v1",
+  "mode": "strict_serial_delivery",
+  "active_phase": "P0",
+  "phase_order": ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"],
+  "transition_policy": {
+    "one_active_phase": true,
+    "future_phases_blocked": true,
+    "previous_phase_must_be_deployable": true,
+    "all_phase_requirements_must_be_accepted": true,
+    "exact_candidate_required": true,
+    "clean_worktree_required": true,
+    "reviewer_signoff_required": true,
+    "deployment_readiness_evidence_required": true,
+    "external_or_manual_requirements_may_not_be_marked_pass_without_evidence": true,
+    "runtime_ai_phase_transitions_do_not_change_delivery_phase": true
+  },
+  "shared_control_paths": [
+    "AGENTS.md",
+    "ROADMAP.md",
+    "docs/PHASE_CONTROL.json",
+    "docs/PHASE_LOCK.md",
+    "docs/PHASE_PLAN.md",
+    "docs/phase-evidence/",
+    "docs/phase-work/",
+    "scripts/phase_guard.py",
+    "tests/test_phase_guard.py",
+    ".github/workflows/phase-guard.yml"
+  ],
+  "phases": {
+    "P0": {
+      "title": "Baseline reconciliation and phase-control installation",
+      "status": "ACTIVE",
+      "roadmap_scope": "Reconcile source, roadmap, ledgers, dependencies, tests, release evidence and documentation; install the serial phase lock.",
+      "workstreams": [],
+      "acceptance_workstreams": [],
+      "gates": ["G01 baseline inventory", "P0 acceptance"],
+      "allowed_path_prefixes": [
+        "docs/roadmap/",
+        "docs/BASELINE_",
+        "docs/PROJECT_GOVERNANCE_MASTER.md",
+        "docs/ENGINEERING_EXECUTION_MODEL.md",
+        "docs/BASELINE_RECONCILIATION_",
+        "ROADMAP.md",
+        "AGENTS.md",
+        "scripts/reconcile_p0_baseline.py",
+        "scripts/generate_p0_inventory.py",
+        "scripts/roadmap_ledger.py",
+        "scripts/phase_guard.py",
+        "tests/test_roadmap_ledger.py",
+        "tests/test_p0_baseline_inventory.py",
+        "tests/test_phase_guard.py",
+        ".github/workflows/phase-guard.yml"
+      ],
+      "exit_requirements": [
+        "The current source revision, package identity and 282-row roadmap ledger agree.",
+        "Every roadmap requirement has an explicit status, acceptance criterion, dependency and evidence path.",
+        "Contradictory historical status claims are marked historical and cannot control current decisions.",
+        "The serial phase controller validates one active phase and blocks future-phase work.",
+        "Focused baseline, ledger, phase-controller, static and compile checks pass.",
+        "A phase evidence record names the exact candidate, commands, results, limitations and reviewer.",
+        "The reconciled baseline is deployment-ready as a governance artifact and is merged on main."
+      ]
+    },
+    "P1": {
+      "title": "Authorization, scope, execution correctness and evidence boundaries",
+      "status": "BLOCKED",
+      "roadmap_scope": "Finish fail-closed authorization, scope, destination, approval, cancellation, evidence and independent-verification foundations.",
+      "workstreams": ["S6", "S7", "S8", "S9"],
+      "acceptance_workstreams": ["S6", "S7", "S8", "S9"],
+      "gates": ["G02", "G03", "G04", "E1", "E4"],
+      "allowed_path_prefixes": ["src/whaxon/ai/", "src/whaxon/adapters/", "src/whaxon/core/scope.py", "src/whaxon/core/policy.py", "src/whaxon/core/provenance.py", "src/whaxon/core/evidence.py", "src/whaxon/core/validation.py", "tests/phase/P1/"],
+      "exit_requirements": ["All P1 ledger rows are accepted with exact evidence.", "All authorization and evidence adversarial suites pass on one exact candidate.", "Supported providers and transports have deterministic permission and failure behavior.", "A clean install and rollback of the P1 candidate succeeds.", "Independent security review and deployment-readiness signoff are recorded."]
+    },
+    "P2": {
+      "title": "Durable lifecycle, persistence and client compatibility",
+      "status": "BLOCKED",
+      "roadmap_scope": "Complete the shared durable workflow, queues, leases, budgets, cancellation, crash recovery and CLI/API/TUI/headless parity.",
+      "workstreams": ["S1", "S2", "S3"],
+      "acceptance_workstreams": ["S1", "S2", "S3"],
+      "gates": ["G05", "E2", "E3", "E5"],
+      "allowed_path_prefixes": ["src/whaxon/core/", "src/whaxon/interfaces/cli/", "src/whaxon/interfaces/tui/", "tests/phase/P2/"],
+      "exit_requirements": ["All P2 ledger rows are accepted with exact evidence.", "Restart, cancellation, uncertain external effects and no-replay behavior pass controlled tests.", "CLI, API, TUI and headless paths use the same durable lifecycle without bypasses.", "P2 candidate installs, upgrades, rolls back and recovers cleanly.", "Independent lifecycle/recovery review and deployment-readiness signoff are recorded."]
+    },
+    "P3": {
+      "title": "Installation, deployment and operational readiness",
+      "status": "BLOCKED",
+      "roadmap_scope": "Complete supported installation, readiness diagnostics, services, containers, offline operation, secrets, backup/restore and rollback.",
+      "workstreams": ["S14", "S15", "S16"],
+      "acceptance_workstreams": ["S14", "S15", "S16"],
+      "gates": ["G07", "D6"],
+      "allowed_path_prefixes": ["scripts/qualify_", "scripts/verify_", "src/whaxon/tools/", "src/whaxon/data/", "pyproject.toml", "Dockerfile", "docker-compose", "whaxon", "tests/phase/P3/"],
+      "exit_requirements": ["All P3 ledger rows are accepted with exact evidence.", "Clean install, upgrade, offline start, service restart, backup, restore and rollback pass on supported targets.", "Secrets and runtime key directories remain protected.", "Exact package artifacts and checksums are retained.", "Deployment operator signs readiness for the P3 candidate."]
+    },
+    "P4": {
+      "title": "Operator UI and service integration",
+      "status": "BLOCKED",
+      "roadmap_scope": "Wire every approved UI route and control to live services with truthful state, accessibility and browser qualification.",
+      "workstreams": ["S11", "S12", "S13"],
+      "acceptance_workstreams": ["S11", "S12", "S13"],
+      "gates": ["G06", "E6", "D1", "D2", "D3", "D4", "D5"],
+      "allowed_path_prefixes": ["src/whaxon/interfaces/web/", "src/whaxon/interfaces/gui/", "src/whaxon/data/", "tests/phase/P4/", "docs/V2_UI_", "docs/V2_UI_MANDATORY_CROSSWALK.md"],
+      "exit_requirements": ["All P4 ledger rows are accepted with exact evidence.", "Every approved control has live success, error, empty, blocked and recovery behavior.", "Browser route, control, keyboard, accessibility and visual checks pass on the exact candidate.", "The UI cannot grant authorization or bypass the engine lifecycle.", "The P4 candidate installs and rolls back cleanly with operator signoff."]
+    },
+    "P5": {
+      "title": "Solo end-to-end integration and release qualification",
+      "status": "BLOCKED",
+      "roadmap_scope": "Integrate P1-P4 into a deployable solo v1.0 candidate and close all release, evidence and documentation gates.",
+      "workstreams": ["S17"],
+      "acceptance_workstreams": ["S1", "S2", "S3", "S6", "S7", "S8", "S9", "S11", "S12", "S13", "S14", "S15", "S16", "S17"],
+      "gates": ["G08", "G09", "G10"],
+      "allowed_path_prefixes": ["scripts/", "tests/phase/P5/", "docs/ENGINE_V2_G", "docs/PRODUCTION_", "docs/RELEASE_", "docs/COMPLETION_", "docs/OPERATIONS_MASTER.md"],
+      "exit_requirements": ["All P5 ledger rows and all remaining solo-v1.0 rows are accepted.", "The complete exact-candidate CI and controlled lab matrix passes.", "Release identity, artifacts, checksums and publication decision match the candidate.", "Independent evidence-anchor, security and accessibility reviews are retained.", "Production-like install, upgrade, rollback and recovery pass.", "The operator signs the final solo release decision."]
+    },
+    "P6": {
+      "title": "Supervised autonomy, knowledge and bug-bounty platform",
+      "status": "BLOCKED",
+      "roadmap_scope": "Only after solo release: complete supervised autonomy, knowledge packages, bounty ingestion, review and bounded campaign workflows.",
+      "workstreams": ["S10"],
+      "acceptance_workstreams": ["S10"],
+      "gates": ["E7"],
+      "allowed_path_prefixes": ["src/whaxon/core/bounty/", "src/whaxon/ai/", "src/whaxon/data/", "tests/phase/P6/", "docs/WHAXON_AI_ASSURANCE_"],
+      "exit_requirements": ["All P6 requirements are accepted.", "Approval, scope, evidence and human-in-the-loop boundaries are enforced end to end.", "Bounty and knowledge workflows pass controlled regression and deployment tests.", "A versioned P6 release candidate installs and rolls back cleanly."]
+    },
+    "P7": {
+      "title": "Multi-target orchestration and measurement",
+      "status": "BLOCKED",
+      "roadmap_scope": "Only after P6: complete bounded multi-target, subnet, provider and measurement capabilities with per-target evidence.",
+      "workstreams": ["S4", "S5"],
+      "acceptance_workstreams": ["S4", "S5"],
+      "gates": ["E8"],
+      "allowed_path_prefixes": ["src/whaxon/core/", "src/whaxon/ai/providers/", "tests/phase/P7/", "docs/ENGINE_V2_BATCH8_", "docs/COMPETITOR_"],
+      "exit_requirements": ["All P7 requirements are accepted.", "Per-target authorization, budgets, isolation, cancellation and evidence are proven.", "Seeded multi-target benchmarks and failure cases pass.", "The P7 candidate is deployable and rollback-tested."]
+    },
+    "P8": {
+      "title": "Selective expansion and business platform",
+      "status": "BLOCKED",
+      "roadmap_scope": "Only after P7: implement remaining roadmap-named expansion capabilities one complete vertical slice at a time.",
+      "workstreams": [],
+      "acceptance_workstreams": [],
+      "gates": ["E9"],
+      "allowed_path_prefixes": ["src/whaxon/", "tests/phase/P8/", "docs/"],
+      "exit_requirements": ["Every approved P8 capability has a defined support boundary and accepted requirement rows.", "Each capability has tests, evidence, installation, rollback and operator documentation.", "No expansion capability is accepted merely because its source exists.", "The final P8 release candidate passes the full release matrix and deployment review."]
+    }
+  }
+}
