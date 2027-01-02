@@ -222,7 +222,7 @@ The canonical `ui_v2_*.html` templates are the sole production UI. The former le
 | `/` | Default web entry point | Redirects to `/ui-v2`; exact-baseline CI above passed; future candidates need their own CI evidence |
 | `/ui-v2` | Canonical Obsidian Kinetic dashboard | Implemented |
 | `/ui-v2/dashboard` | Dashboard alias | Implemented |
-| `/ui` | Previous web interface | Preserved compatibility/reference route; the shipped desktop launcher does not use it |
+| `/ui` | Retired legacy web interface | Removed; requests return `404` |
 | Desktop launcher | `gui/app.py` → `embed.URL` | Opens `/ui-v2`; regression coverage verifies the launcher destination matches the root redirect and renders the supplied V2 UI |
 
 ## 3. Canonical screen-to-route map
