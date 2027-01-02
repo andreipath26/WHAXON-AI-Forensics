@@ -131,7 +131,7 @@ class RetestHistoryLedger:
         }
 
     @classmethod
-    def from_dict(cls, payload: Mapping[str, Any]) -> "RetestHistoryLedger":
+    def from_dict(cls, payload: Mapping[str, Any]) -> RetestHistoryLedger:
         """Restore history and reject duplicate or tampered attempt records."""
         if not isinstance(payload, Mapping):
             raise ValueError("retest history snapshot must be an object")
