@@ -1,7 +1,9 @@
 """Finding review workflow state machine (A135)."""
 from __future__ import annotations
 
+import math
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 REVIEW_STATES = frozenset({
@@ -82,6 +84,74 @@ class FindingReviewWorkflow:
         self._reviews[finding_key] = entry
         self._history.setdefault(finding_key, []).append(entry)
         return entry
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a versioned append-only review snapshot."""
+        def encode(entry: FindingReviewEntry) -> dict[str, object]:
+            return {
+                "finding_id": entry.finding_id,
+                "status": entry.status,
+                "reviewer": entry.reviewer,
+                "reason": entry.reason,
+                "updated_at": entry.updated_at,
+            }
+        return {
+            "schema_version": "whaxon.finding-review.v1",
+            "reviews": {key: encode(value) for key, value in self._reviews.items()},
+            "history": {
+                key: [encode(entry) for entry in entries]
+                for key, entries in self._history.items()
+            },
+        }
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, object]) -> "FindingReviewWorkflow":
+        """Restore review state and reject inconsistent or tampered snapshots."""
+        if not isinstance(payload, Mapping):
+            raise FindingReviewError("finding review snapshot must be an object")
+        if payload.get("schema_version") != "whaxon.finding-review.v1":
+            raise FindingReviewError("unsupported finding review schema version")
+        raw_reviews = payload.get("reviews")
+        raw_history = payload.get("history")
+        if not isinstance(raw_reviews, Mapping) or not isinstance(raw_history, Mapping):
+            raise FindingReviewError("finding review reviews and history must be objects")
+
+        def decode(raw: object, key: object) -> FindingReviewEntry:
+            if not isinstance(key, str) or not key.strip() or not isinstance(raw, Mapping):
+                raise FindingReviewError("finding review entry is malformed")
+            finding_id = raw.get("finding_id")
+            status = raw.get("status")
+            reviewer = raw.get("reviewer")
+            reason = raw.get("reason")
+            updated_at = raw.get("updated_at")
+            if finding_id != key or not isinstance(status, str) or status not in REVIEW_STATES:
+                raise FindingReviewError("finding review identity or status is malformed")
+            if not isinstance(reviewer, str) or not isinstance(reason, str) or not reviewer.strip() or not reason.strip():
+                raise FindingReviewError("finding review reviewer and reason are required")
+            if isinstance(updated_at, bool) or not isinstance(updated_at, (int, float)) or not math.isfinite(float(updated_at)) or float(updated_at) < 0:
+                raise FindingReviewError("finding review timestamp is malformed")
+            return FindingReviewEntry(
+                finding_id=key.strip(), status=status, reviewer=reviewer.strip(),
+                reason=reason.strip(), updated_at=float(updated_at),
+            )
+
+        restored = cls()
+        for key, raw_entries in raw_history.items():
+            if not isinstance(key, str) or not isinstance(raw_entries, list) or not raw_entries:
+                raise FindingReviewError("finding review history is malformed")
+            entries = [decode(raw, key) for raw in raw_entries]
+            for previous, current in zip(entries, entries[1:]):
+                if current.status not in REVIEW_TRANSITIONS[previous.status] or current.updated_at < previous.updated_at:
+                    raise FindingReviewError("finding review history transition is invalid")
+            restored._history[key.strip()] = entries
+            latest = entries[-1]
+            raw_current = raw_reviews.get(key)
+            if not isinstance(raw_current, Mapping) or decode(raw_current, key).status != latest.status or decode(raw_current, key).updated_at != latest.updated_at:
+                raise FindingReviewError("finding review current state does not match history")
+            restored._reviews[key.strip()] = latest
+        if set(raw_reviews) != set(raw_history):
+            raise FindingReviewError("finding review keys do not match history")
+        return restored
 
     def history_for(self, finding_id: str) -> list[FindingReviewEntry]:
         """Return the append-only review decisions for one finding."""
