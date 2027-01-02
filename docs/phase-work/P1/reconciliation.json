@@ -73,9 +73,9 @@
     "reviewer signoff"
   ],
   "blockers": [
-    "Exact-candidate CI, E1, G02/G03/G04, and controlled-lab qualification are still running or pending.",
-    "P1 row acceptance matrix remains 0 accepted until each row has explicit evidence.",
-    "Clean install/rollback evidence, independent review, and deployment signoff remain open."
+    "S7/S8 integration batch is still in progress.",
+    "Exact-candidate CI and controlled-lab qualification must pass after the latest merged changes.",
+    "P1 row acceptance matrix, clean install/rollback evidence, independent review, and deployment signoff remain open."
   ],
   "completed_work": [
     {
@@ -189,6 +189,22 @@
       "regression_test": "tests/phase/P1/test_trusted_uid_files.py",
       "local_result": "Trusted-UID boundary checks, syntax compilation, and serial phase guard passed.",
       "qualification": "Merged from PR #444; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6 Core authorization IPC UID verification",
+      "change": "Core authorization IPC now opens peer-UID files with O_NOFOLLOW, requires regular non-writable files, bounds ASCII parsing, and uses the shared atomic trusted-UID publisher.",
+      "regression_test": "tests/phase/P1/test_provider_authorization_ipc_uid.py",
+      "local_result": "3 focused tests and compilation passed.",
+      "qualification": "Merged from PR #448; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S9 durable finding lifecycle and retest histories",
+      "change": "Finding lifecycle and retest history now use versioned restart-safe snapshots and reject duplicate attempts, invalid timestamps, malformed state, and discontinuous lifecycle transitions.",
+      "regression_test": "tests/phase/P1/test_s9_history_durable_boundaries.py",
+      "local_result": "14 focused tests passed across S8/S9 integrity suites; compile and diff checks passed.",
+      "qualification": "Merged from PR #447; exact-candidate CI and deployment qualification remain pending."
     }
   ]
 }
