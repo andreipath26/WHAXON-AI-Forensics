@@ -65,7 +65,8 @@
         "tests/test_phase_guard.py",
         ".github/workflows/phase-guard.yml",
         "scripts/g01_capability_census.py",
-        "docs/phase-evidence/"
+        "docs/phase-evidence/",
+        "tests/test_ci_contract.py"
       ],
       "exit_requirements": [
         "The current source revision, package identity and 282-row roadmap ledger agree.",
