@@ -2,7 +2,7 @@
   "schema_version": "whaxon.phase-evidence.v1",
   "phase": "P1",
   "status": "HOLD",
-  "candidate_sha": "5e490d295f63a30d2c151b1d8eea1cc3185e0873",
+  "candidate_sha": "5af53ca0738ecc81f10de2e270da75013caa6f40",
   "checks": [],
   "row_matrix": {
     "total": 76,
@@ -14,12 +14,13 @@
   "limitations": [
     "P1 implementation batches are integrated, but phase acceptance is not yet proven.",
     "Local sandbox cannot qualify Unix-socket/systemd host behavior or the full web integration path; those checks must run in GitHub CI/controlled lab.",
-    "The exact candidate must still pass CI, E1, G02/G03/G04/E4/production qualification after the latest S6-S9 merges.",
+    "The exact candidate must pass CI, E1, G02/G03/G04/E4 and production qualification after the latest merged S6-S9 work.",
     "The 76-row acceptance matrix, clean install/rollback evidence, independent review, and deployment signoff are still open."
   ],
   "reviewer": "Automated P1 start record; operator signoff pending.",
   "blockers": [
-    "Exact-candidate CI and adversarial/controlled-lab qualification are pending.",
+    "S7/S8 integration is still in progress.",
+    "Exact-candidate CI and adversarial/controlled-lab qualification are pending on the latest candidate.",
     "Record a per-row acceptance matrix with evidence for all 76 P1 rows.",
     "Complete clean install/rollback proof, independent review, and deployment readiness decision."
   ]
