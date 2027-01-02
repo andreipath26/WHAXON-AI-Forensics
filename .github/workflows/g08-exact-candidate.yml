@@ -93,14 +93,23 @@ jobs:
           openssl rand 32 > "$key"
           chmod 0400 "$key"
           echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$key" >> "$GITHUB_ENV"
-      - name: Pytest
-        run: python -m pytest tests/ -q --junitxml="$RUNNER_TEMP/g08-python-${{ matrix.python-version }}.xml"
+      - name: Pytest split (non-Chromium and Chromium)
+        id: pytest_split
+        run: |
+          set +e
+          python -m pytest tests/ -k "not chromium" -q --junitxml="$RUNNER_TEMP/g08-python-${{ matrix.python-version }}-nonchromium.xml"
+          non_chromium=$?
+          python -m pytest tests/ -k "chromium" -q --junitxml="$RUNNER_TEMP/g08-python-${{ matrix.python-version }}-chromium.xml"
+          chromium=$?
+          if [ "$non_chromium" -ne 0 ] || [ "$chromium" -ne 0 ]; then
+            exit 1
+          fi
       - name: Upload Python matrix JUnit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: g08-${{ needs.identity.outputs.sha }}-python-${{ matrix.python-version }}-junit
-          path: ${{ runner.temp }}/g08-python-${{ matrix.python-version }}.xml
+          path: ${{ runner.temp }}/g08-python-${{ matrix.python-version }}-*.xml
           if-no-files-found: warn
 
   packaging:
