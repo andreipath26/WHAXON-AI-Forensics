@@ -667,7 +667,7 @@ The CLI `whaxon run` drains Automator follow-up jobs queued by that invocation's
 
 ### The browser interface is unavailable
 
-Start the foreground server with `whaxon web` and use the address printed at startup (default `http://127.0.0.1:5001`). The root route redirects to `/ui-v2`; `/ui` is the legacy/reference interface.
+Start the foreground server with `whaxon web` and use the address printed at startup (default `http://127.0.0.1:5001`). The root route redirects to `/ui-v2`; `/ui` is removed and returns `404`.
 
 ### Authentication fails
 
