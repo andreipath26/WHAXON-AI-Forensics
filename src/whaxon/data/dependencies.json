@@ -177,6 +177,20 @@
       ]
     },
     {
+      "id": "redis",
+      "name": "redis",
+      "kind": "python-package",
+      "required": false,
+      "minimum_version": "5.0",
+      "import_name": "redis",
+      "extra": "web-redis",
+      "capabilities": [
+        "web",
+        "rate-limiting",
+        "redis-storage"
+      ]
+    },
+    {
       "id": "pydantic",
       "name": "Pydantic",
       "kind": "python-package",
@@ -240,6 +254,9 @@
     ],
     "metasploit": [
       "pymetasploit3"
+    ],
+    "web-redis": [
+      "redis"
     ]
   },
   "policy": {
