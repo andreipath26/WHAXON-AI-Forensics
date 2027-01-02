@@ -184,7 +184,8 @@
         "tests/test_workflow_client_parity.py",
         "docs/ENGINE_V2_PHASE6_CLIENT_PARITY_VERIFICATION_2026-11-29.md",
         "docs/ENGINE_V2_MASTER.md",
-        "scripts/g01-lab-chain.py"
+        "scripts/g01-lab-chain.py",
+        "tests/test_engine_v2_g01_lab_compose.py"
       ],
       "exit_requirements": [
         "All P1 ledger rows are accepted with exact evidence.",
