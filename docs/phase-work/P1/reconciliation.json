@@ -83,6 +83,14 @@
       "regression_test": "tests/phase/P1/test_provider_egress_socket_lifecycle.py",
       "local_result": "3 passed (new TLS lifecycle regression plus two existing egress revocation unit tests)",
       "qualification": "Awaiting CI on the exact PR candidate; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S9/A127-A130 coverage ledger input boundary",
+      "change": "CoverageEntry now validates all identifier, evidence-reference, and reason fields as strings before calling string methods; malformed API/assessment payloads raise CoverageLedgerError deterministically.",
+      "regression_test": "tests/phase/P1/test_coverage_input_boundaries.py",
+      "local_result": "9 passed including coverage-ledger and assessment-integrity suites",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
     }
   ]
 }
