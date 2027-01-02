@@ -74,9 +74,9 @@
     "reviewer signoff"
   ],
   "blockers": [
-    "Exact-candidate CI and controlled-lab qualification must pass after PR #449.",
-    "P1 row acceptance matrix remains 0 accepted until each row has explicit evidence.",
-    "Clean install/rollback evidence, independent review, and deployment signoff remain open."
+    "Exact-candidate CI is still required after the latest S7/S8/S9 integrations.",
+    "The 76-row acceptance matrix remains 0 accepted until each row has explicit evidence and review.",
+    "Clean install/rollback evidence, independent security review, and deployment signoff remain open."
   ],
   "completed_work": [
     {
@@ -214,6 +214,22 @@
       "regression_test": "tests/phase/P1/test_traffic_store_redaction_boundaries.py; tests/phase/P1/test_assessment_integrity_boundaries.py",
       "local_result": "19 focused tests passed; Ruff, compileall, diff, and remote Serial phase Guard passed.",
       "qualification": "Merged from PR #449; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7 traffic archival and query hardening",
+      "change": "Traffic records now support durable archived_at migration/indexing, assessment-scoped archive(before=...), include_archived search, and strict validation for limits, hosts, URL filters, booleans, and record IDs.",
+      "regression_test": "tests/phase/P1/test_traffic_archive_and_query_boundaries.py",
+      "local_result": "14 focused tests passed; compilation and remote phase guard passed.",
+      "qualification": "Integrated directly on the P1 branch; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S8/S9 integrated assessment integrity snapshots",
+      "change": "AssessmentIntegrity now persists versioned atomic snapshots spanning deduplication, coverage, review, and retest state; restore validates tampering, missing components, append-only transitions, and current/history consistency.",
+      "regression_test": "tests/phase/P1/test_assessment_integrity_boundaries.py; tests/phase/P1/test_s8_s9_durable_persistence.py",
+      "local_result": "Agent-reported focused round-trip/tamper tests passed; remote serial phase guard passed via PR #450.",
+      "qualification": "Merged from PR #450; exact-candidate CI and deployment qualification remain pending."
     }
   ]
 }
