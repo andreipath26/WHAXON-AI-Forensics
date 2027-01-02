@@ -109,6 +109,30 @@
       "regression_test": "tests/phase/P1/test_evidence_export_redaction_boundaries.py",
       "local_result": "3 passed including existing export and HAR redaction suites",
       "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6/A082 broker capability-key materialization",
+      "change": "Broker credential reads and runtime-key writes reject symlinks/non-regular files, enforce 0600 permissions, fsync the key, and bound key material to 32–4096 bytes.",
+      "regression_test": "tests/phase/P1/test_provider_egress_credentials.py",
+      "local_result": "4 focused tests passed plus compile validation",
+      "qualification": "Merged from PR #439; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/A093/A098-A109 durable traffic evidence",
+      "change": "TrafficStore redacts URLs/query values, sensitive headers, and textual request/response bodies before persistence and streaming; binary bodies remain byte-preserving.",
+      "regression_test": "tests/phase/P1/test_traffic_store_redaction_boundaries.py",
+      "local_result": "4 targeted tests passed including traffic-store and inspector regressions",
+      "qualification": "Merged from PR #438; exact-candidate CI and web integration qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S8/S9 assessment-integrity boundaries",
+      "change": "Finding-review transitions are constrained, duplicate retest IDs are rejected, and malformed evidence-quality, report-readiness, and lifecycle inputs fail with domain errors.",
+      "regression_test": "tests/phase/P1/test_assessment_integrity_boundaries.py",
+      "local_result": "9 targeted tests passed including existing finding/retest, export/readiness, and assessment-integrity suites",
+      "qualification": "Merged from PR #440; exact-candidate CI and remaining S8/S9 qualification remain pending."
     }
   ]
 }
