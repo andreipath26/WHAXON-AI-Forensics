@@ -118,9 +118,10 @@
     "reviewer signoff"
   ],
   "blockers": [
-    "Full exact-candidate CI must rerun without superseding/canceling qualification jobs.",
+    "Current-main E1 authorization, recovery/rollback, and controlled-lab jobs fail on exact merged candidate 59dbcf12d6ff15a466a521a2262e239a471a1cef.",
+    "G08 full Python 3.11/3.12/3.13 matrix failed on the exact merged candidate; rerun remains incomplete.",
     "The 76-row acceptance matrix remains 0 accepted until exact evidence and review exist.",
-    "Clean install/rollback evidence, independent security review, and deployment signoff remain open."
+    "Clean install/rollback/recovery evidence, independent security review, and deployment signoff remain open."
   ],
   "completed_work": [
     {
@@ -394,6 +395,14 @@
       "regression_test": "tests/test_current_main_qualification_contract.py::test_qualification_workflows_reference_files_in_the_candidate_source",
       "local_result": "Candidate simulation now leaves no workflow reference to the retired navigation test.",
       "qualification": "Exact-candidate CI rerun required; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 deployment/readiness evidence packet",
+      "change": "Recorded objective exact-candidate qualification outcomes for merged main 59dbcf12d6ff15a466a521a2262e239a471a1cef, including successful CI, serial phase guard, standalone E1, production evidence, G06 and deployment jobs, plus failed current-main E1/recovery/rollback/controlled-lab and G08 Python matrix jobs. Added an explicit no-fabrication HOLD packet for install, rollback, independent review and deployment signoff.",
+      "regression_test": "GitHub Actions metadata: runs 53304140901, 53304140919, 53304140939, 53304140975, 53304140978, 53304140987, 53304141015; docs/phase-evidence/P1-deployment-readiness-20270102.json",
+      "local_result": "Evidence packet records what passed and what failed; no external signoff or deployment readiness is claimed.",
+      "qualification": "P1 remains ACTIVE/HOLD until failed qualification jobs are fixed and rerun, all 76 rows are reviewed, and independent security/deployment signoff is recorded."
     }
   ]
 }
