@@ -99,6 +99,14 @@
       "regression_test": "tests/phase/P1/test_sensitive_redaction_boundaries.py",
       "local_result": "23 passed including HAR and legacy-store redaction regressions",
       "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/A103-A108 evidence export redaction",
+      "change": "Evidence exports now apply the hardened sensitive-redaction rules recursively after the legacy redactor, covering standard JWT text and compact/camel-case credential keys.",
+      "regression_test": "tests/phase/P1/test_evidence_export_redaction_boundaries.py",
+      "local_result": "3 passed including existing export and HAR redaction suites",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
     }
   ]
 }
