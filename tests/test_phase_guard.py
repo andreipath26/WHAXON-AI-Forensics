@@ -4,7 +4,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("phase_guard", ROOT / "scripts" / "phase_guard.py")
 assert SPEC and SPEC.loader
