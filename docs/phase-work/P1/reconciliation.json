@@ -278,8 +278,8 @@
       "date": "2027-01-02",
       "area": "P1 deployment entrypoint correction",
       "change": "whaxon up now prints the canonical /ui-v2 URL instead of directing operators to the legacy /ui route; root / already redirects to /ui-v2.",
-      "regression_test": "up launcher output and server root redirect require exact-candidate CI/browser qualification.",
-      "local_result": "Root cause confirmed: up_cmd.py was the only startup path still advertising /ui while server.py exposes /ui-v2 as canonical.",
+      "regression_test": "tests/phase/P1/test_ui_entrypoint.py; server root redirect and installed smoke routes",
+      "local_result": "Root cause confirmed: up_cmd.py was the only startup path still advertising /ui while server.py exposes /ui-v2 as canonical; regression test added.",
       "qualification": "Exact-candidate CI and browser qualification pending; P1 remains ACTIVE/HOLD."
     }
   ]
