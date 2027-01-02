@@ -29,10 +29,16 @@ class CoverageEntry:
     reason: str = ""
 
     def __post_init__(self) -> None:
-        if not self.asset_id.strip() or not self.capability_id.strip():
+        if not isinstance(self.asset_id, str) or not self.asset_id.strip():
+            raise CoverageLedgerError("asset_id and capability_id are required")
+        if not isinstance(self.capability_id, str) or not self.capability_id.strip():
             raise CoverageLedgerError("asset_id and capability_id are required")
         if self.outcome not in COVERAGE_OUTCOMES:
             raise CoverageLedgerError(f"invalid coverage outcome: {self.outcome!r}")
+        if not isinstance(self.evidence_ref, str):
+            raise CoverageLedgerError("evidence_ref must be a string")
+        if not isinstance(self.reason, str):
+            raise CoverageLedgerError("reason must be a string")
         if self.outcome == "tested_negative" and not self.evidence_ref.strip():
             raise CoverageLedgerError(
                 "tested_negative requires an explicit evidence_ref (A128)"
