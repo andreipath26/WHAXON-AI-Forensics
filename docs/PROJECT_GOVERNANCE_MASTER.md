@@ -78,8 +78,7 @@ These nine captures have been removed; their provenance remains in Git. Do not t
 
 | Candidate | Evidence | Packaging/compatibility risk and required check |
 |---|---|---|
-| `src/whaxon/interfaces/gui/main_window.py` | Old native Qt `MainWindow`; current `whaxon-gui` entry point is `interfaces.gui.app:main`, whose own `MainWindow` embeds the web view. No import of `gui.main_window` found in source/tests/scripts/entry points | Shipped Python module. Check documented/public imports and downstream use; remove only with GUI import/startup/navigation regression and clean-wheel install. Keep `gui/app.py` and `gui/embed.py` |
-| `src/whaxon/interfaces/web/templates/report.html` | No template rendering/inheritance/include reference found. Actual standalone report reads `core/report.html`; UI report uses `ui_v2_report.html` | Shipped template. Check dynamic/custom consumers; run report API/export and legacy/new web template regressions plus wheel resource checks. Keep `core/report.html`, print CSS, chart helpers and UI-v2 report templates |
+| Retired dormant UI modules | `interfaces/gui/main_window.py` and `interfaces/web/templates/report.html` had no active imports or renderers; the shipped desktop entry is `interfaces.gui.app:main` and reports use `core/report.html` plus V2 templates | Removed in the V2-only UI retirement batch after source/test inventory; clean-wheel and exact-candidate qualification remain required |
 | `data/tool_registry.json` | Separate 55-entry research list; no source/test/script/config consumer found. Packaged runtime catalog has 24 entries | Not an executable runtime registry. Reconcile unique candidate/license/source notes into controlled onboarding decisions before discarding research; do not enable the listed tools or alter the maintained catalog |
 
 Exact baseline identities for these candidates:
