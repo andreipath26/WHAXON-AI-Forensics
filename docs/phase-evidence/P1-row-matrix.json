@@ -1,7 +1,7 @@
 {
   "schema_version": "whaxon.p1-row-matrix.v1",
   "phase": "P1",
-  "candidate_sha": "481333f15febe28576c70eb0629071288ca36a7f",
+  "candidate_sha": "bc37364307496fac51f2458ea88612ce89e64545",
   "generated_at": "2027-01-02",
   "authority": "docs/roadmap/implementation-ledger.json",
   "status": "HOLD",
@@ -2463,5 +2463,24 @@
     "Exact-candidate CI is pending after the latest S6-S9 integrations.",
     "Record a per-row acceptance matrix with evidence for all 76 P1 rows.",
     "Complete clean install/rollback proof, independent review, and deployment readiness decision."
-  ]
+  ],
+  "audit": {
+    "audited_at": "2027-01-02",
+    "exact_candidate": "bc37364307496fac51f2458ea88612ce89e64545",
+    "qualification": {
+      "serial_phase_guard": "passed",
+      "production_qualification": "passed",
+      "e1_adversarial": "queued",
+      "ci": "queued"
+    },
+    "accepted_rows": 0,
+    "decision": "No row can be promoted to accepted: final-candidate CI and E1 are not complete, and clean install/rollback plus independent security/deployment signoff are absent.",
+    "remaining_gaps": [
+      "Complete final-candidate CI, including Ruff, mypy, full pytest, packaging, and clean-wheel smoke tests.",
+      "Complete E1 adversarial qualification on the same exact candidate.",
+      "Run the required G02/G03/G04/E4 and controlled-lab evidence on the same candidate where not covered by the current production qualification run.",
+      "Attach row-specific command results and limitations for each of the 76 rows.",
+      "Produce clean install/rollback evidence and record independent security/deployment review."
+    ]
+  }
 }
