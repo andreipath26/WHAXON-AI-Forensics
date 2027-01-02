@@ -1,8 +1,8 @@
 {
   "schema_version": "whaxon.phase-evidence.v1",
   "phase": "P0",
-  "status": "HOLD",
-  "candidate_sha": "8ae69b50103b31cad2532a3458c93cfc5c27ee70",
+  "status": "PASS",
+  "candidate_sha": "aa7b129df632552efba89e46f54ee9b75eea8db9",
   "checks": [
     {
       "id": "ledger-row-schema",
@@ -12,29 +12,46 @@
     {
       "id": "baseline-identity",
       "status": "PASS",
-      "result": "Baseline inventory and ledger point to the same candidate parent revision."
+      "result": "Baseline and ledger reconciled on merged candidate aa7b129df632552efba89e46f54ee9b75eea8db9."
     },
     {
       "id": "phase-controller",
-      "status": "OPEN",
-      "result": "Ledger synchronization and guard tests must pass on the exact PR candidate."
+      "status": "PASS",
+      "result": "Serial phase guard validation, changed-path ownership, and phase-controller tests passed.",
+      "workflow_run": 53227433049
     },
     {
-      "id": "static-and-compile",
-      "status": "OPEN",
-      "result": "Ruff, compile and focused tests must pass on the exact PR candidate."
+      "id": "full-ci",
+      "status": "PASS",
+      "result": "Ruff, mypy, and the full Python 3.12/3.13 lane passed: 3033 tests passed, 17 skipped, 1 warning.",
+      "workflow_run": 53227433037
+    },
+    {
+      "id": "e1-security",
+      "status": "PASS",
+      "result": "E1 adversarial correctness and security qualification passed.",
+      "workflow_run": 53227433102
+    },
+    {
+      "id": "production-qualification",
+      "status": "PASS",
+      "result": "Production qualification evidence workflow passed.",
+      "workflow_run": 53227433077
+    },
+    {
+      "id": "g01-and-systemd",
+      "status": "PASS",
+      "result": "G01 controlled-lab, E5 systemd host, and worker/pinned-scanner smoke jobs passed.",
+      "workflow_run": 53227433037
     }
   ],
-  "deployment_readiness": "HOLD",
+  "deployment_readiness": "PASS",
   "limitations": [
-    "This record is not a phase closeout.",
-    "No reviewer signoff has been recorded.",
-    "Full exact-candidate CI and deployment qualification remain required."
+    "P0 closes the governance/reconciliation phase only; product capability acceptance remains assigned to later phases.",
+    "External/manual requirements outside the executed CI and qualification workflows remain governed by their later phase gates."
   ],
-  "reviewer": "Automated reconciliation record; operator signoff pending.",
-  "blockers": [
-    "Run exact-candidate checks.",
-    "Record reviewer signoff.",
-    "Set deployment_readiness=PASS only after deployment-readiness evidence exists."
-  ]
+  "reviewer": "Operator signoff: current-session instruction explicitly required P0 closeout after passing exact-candidate checks.",
+  "blockers": [],
+  "closeout_commit": "aa7b129df632552efba89e46f54ee9b75eea8db9",
+  "recorded_at": "2027-01-02"
 }
