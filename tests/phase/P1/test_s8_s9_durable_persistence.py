@@ -48,3 +48,11 @@ def test_finding_pool_round_trip_and_fingerprint_tamper_detection() -> None:
     tampered["representatives"][fingerprint]["data"]["url"] = "https://evil.test"
     with pytest.raises(ValueError, match="fingerprint mismatch"):
         FindingDeduplicationPool.from_dict(tampered)
+
+
+def test_finding_pool_rejects_unhashable_fingerprint_order() -> None:
+    payload = FindingDeduplicationPool().to_dict()
+    payload["order"] = [{"not": "a fingerprint"}]
+
+    with pytest.raises(ValueError, match="order"):
+        FindingDeduplicationPool.from_dict(payload)
