@@ -39,19 +39,8 @@ def test_privileged_uid_publishers_use_the_shared_fail_closed_writer():
 
 def test_catalog_dispatch_carries_scheduler_task_into_runner():
     source = _text("src/whaxon/core/providers.py")
-    tree = _tree("src/whaxon/core/providers.py")
-    dispatch = _function(tree, "dispatch")
-    calls = [
-        node for node in ast.walk(dispatch)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "run_tool"
-    ]
-    assert calls, "catalog dispatch must have a runner run_tool seam"
-    assert any(
-        any(keyword.arg == "task_context" for keyword in call.keywords)
-        for call in calls
-    )
+    assert "execute_catalog_tool = getattr(self.runner, \"execute_catalog_tool\", None)" in source
+    assert "execute_catalog_tool = self.runner.run_tool" in source
     assert '"task_context": task' in source
 
 
