@@ -330,6 +330,14 @@
       "regression_test": "tests/test_gui_entrypoint.py; tests/test_ssh_typed_client_parity.py; tests/test_smb_readonly_parity.py; existing V2 browser suites",
       "local_result": "No active imports or renderers referenced the deleted modules according to source inventory; active desktop entry remains gui/app.py embedding /ui-v2.",
       "qualification": "Exact-candidate CI, browser, E1, install and rollback qualification pending; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 canonical V2-only UI retirement guard",
+      "change": "Added a repository regression guard asserting the retired /ui route, legacy web shell/assets, dormant Qt module and orphan report template remain absent while the desktop destination and registered route remain /ui-v2.",
+      "regression_test": "tests/test_legacy_ui_retirement.py",
+      "local_result": "Pending exact-candidate CI; phase guard ownership registered before validation.",
+      "qualification": "P1 remains ACTIVE/HOLD until exact-candidate CI, clean install/rollback evidence and reviewer signoff."
     }
   ]
 }
