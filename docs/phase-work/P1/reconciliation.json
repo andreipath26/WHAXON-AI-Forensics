@@ -99,7 +99,8 @@
     "scripts/g01-lab-chain.py",
     "tests/test_engine_v2_g01_lab_compose.py",
     ".github/workflows/current-main-qualification.yml",
-    ".github/workflows/g06-ui-qualification.yml"
+    ".github/workflows/g06-ui-qualification.yml",
+    ".github/workflows/g08-exact-candidate.yml"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -394,6 +395,14 @@
       "regression_test": "tests/test_current_main_qualification_contract.py::test_qualification_workflows_reference_files_in_the_candidate_source",
       "local_result": "Candidate simulation now leaves no workflow reference to the retired navigation test.",
       "qualification": "Exact-candidate CI rerun required; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 qualification environment and evidence ownership",
+      "change": "Current-main E1 and recovery qualification install the web extra required by their Flask-backed tests; controlled-lab qualification now provisions the required G01 sensitive-key path and MSF password; the G08 workflow is registered as P1-owned so retained JUnit evidence remains phase-legal.",
+      "regression_test": "Current-main E1/recovery/lab qualification workflows; G08 exact-candidate workflow; phase guard",
+      "local_result": "Workflow/API configuration corrected from retained job metadata; exact-candidate rerun required.",
+      "qualification": "P1 remains ACTIVE/HOLD pending exact-candidate rerun and acceptance evidence."
     }
   ]
 }
