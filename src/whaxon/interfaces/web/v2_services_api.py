@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from flask import Flask, jsonify, request
-
 from whaxon.core.isolation_selftest import run_startup_isolation_selftest
 
 
@@ -30,6 +29,190 @@ def register_v2_services_routes(app: Flask, core) -> None:
             return "local"
         auth = request.authorization
         return auth.username if auth and auth.username else "authenticated-operator"
+
+    # P1 assessment integrity is a durable, shared service rather than a
+    # request-local demo object. All clients use the same SQLite snapshot and
+    # optimistic version so stale web/API/CLI writers fail closed.
+    from whaxon.core.assessment_integrity_store import (
+        AssessmentIntegrityConflict,
+        AssessmentIntegrityStore,
+    )
+
+    if getattr(core, "assessment_integrity_store", None) is None:
+        core.assessment_integrity_store = AssessmentIntegrityStore(
+            core.data_dir / "assessment_integrity.db"
+        )
+
+    def _integrity_store() -> AssessmentIntegrityStore:
+        return core.assessment_integrity_store
+
+    def _expected_version(body: dict) -> int | None:
+        value = body.get("expected_version")
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError("expected_version must be a non-negative integer")
+        return value
+
+    def _load_integrity_for_update(assessment_id: str, body: dict):
+        store = _integrity_store()
+        snapshot = store.snapshot(assessment_id)
+        expected = _expected_version(body)
+        if expected is None:
+            expected = snapshot["version"]
+        return store.load(assessment_id), expected
+
+    def _integrity_write_error(exc: Exception):
+        if isinstance(exc, AssessmentIntegrityConflict):
+            return jsonify({"error": str(exc), "code": "version_conflict"}), 409
+        if isinstance(exc, (KeyError, TypeError, ValueError)):
+            return jsonify({"error": str(exc)}), 400
+        raise exc
+
+    @app.get("/api/v2/assessments/<assessment_id>/integrity")
+    def api_v2_assessment_integrity_get(assessment_id: str):
+        try:
+            return jsonify(_integrity_store().snapshot(assessment_id))
+        except (TypeError, ValueError) as exc:
+            return jsonify({"error": str(exc)}), 400
+
+    @app.post("/api/v2/assessments/<assessment_id>/coverage")
+    def api_v2_assessment_coverage_record(assessment_id: str):
+        from whaxon.core.coverage_ledger import CoverageEntry
+
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": "JSON object is required"}), 400
+        try:
+            integrity, expected_version = _load_integrity_for_update(assessment_id, body)
+            integrity.record_coverage(CoverageEntry(
+                asset_id=body.get("asset_id"),
+                capability_id=body.get("capability_id"),
+                outcome=body.get("outcome"),
+                evidence_ref=body.get("evidence_ref", ""),
+                reason=body.get("reason", ""),
+            ))
+            saved = _integrity_store().save(
+                assessment_id, integrity, actor=request_actor(),
+                expected_version=expected_version
+            )
+            return jsonify(saved), 201
+        except Exception as exc:
+            return _integrity_write_error(exc)
+
+    @app.post("/api/v2/assessments/<assessment_id>/retests")
+    def api_v2_assessment_retest_record(assessment_id: str):
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": "JSON object is required"}), 400
+        required = ("attempt_id", "finding_id", "outcome", "reason", "evidence_ref")
+        if any(key not in body for key in required):
+            return jsonify({"error": "attempt_id, finding_id, outcome, reason, and evidence_ref are required"}), 400
+        try:
+            integrity, expected_version = _load_integrity_for_update(assessment_id, body)
+            integrity.record_retest(
+                attempt_id=body["attempt_id"], finding_id=body["finding_id"],
+                outcome=body["outcome"], reason=body["reason"],
+                evidence_ref=body["evidence_ref"],
+                remediation_id=body.get("remediation_id"),
+                state_before=body.get("state_before"), state_after=body.get("state_after"),
+            )
+            saved = _integrity_store().save(
+                assessment_id, integrity, actor=request_actor(),
+                expected_version=expected_version,
+            )
+            return jsonify(saved), 201
+        except Exception as exc:
+            return _integrity_write_error(exc)
+
+    @app.get("/api/v2/assessments/<assessment_id>/findings")
+    def api_v2_assessment_findings_get(assessment_id: str):
+        try:
+            snapshot = _integrity_store().snapshot(assessment_id)
+            document = snapshot["snapshot"]
+            return jsonify({
+                "assessment_id": assessment_id,
+                "version": snapshot["version"],
+                "dedup": document["dedup"],
+                "reviews": document["reviews"],
+                "retests": document["retests"],
+            })
+        except (TypeError, ValueError, RuntimeError) as exc:
+            return jsonify({"error": str(exc)}), 400
+
+    @app.post("/api/v2/assessments/<assessment_id>/findings")
+    def api_v2_assessment_findings_ingest(assessment_id: str):
+        from whaxon.core.findings import Finding
+
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict) or not isinstance(body.get("findings"), list):
+            return jsonify({"error": "findings must be a JSON list"}), 400
+        try:
+            models = []
+            for raw in body["findings"]:
+                if not isinstance(raw, dict):
+                    raise ValueError("each finding must be an object")
+                models.append(Finding(
+                    kind=raw.get("kind"), severity=raw.get("severity", "info"),
+                    source=raw.get("source", ""), data=raw.get("data") or {},
+                    raw_line=raw.get("raw_line", ""), remediation=raw.get("remediation", ""),
+                    impact=raw.get("impact", ""), cvss=raw.get("cvss"), cwe=raw.get("cwe", ""),
+                    references=tuple(raw.get("references") or ()), lookup_hint=raw.get("lookup_hint", ""),
+                    request_context=raw.get("request_context") or {},
+                ))
+            integrity, expected_version = _load_integrity_for_update(assessment_id, body)
+            result = integrity.ingest_findings(models)
+            saved = _integrity_store().save(
+                assessment_id, integrity, actor=request_actor(),
+                expected_version=expected_version,
+            )
+            return jsonify({**saved, "result": result.to_dict()}), 201
+        except Exception as exc:
+            return _integrity_write_error(exc)
+
+    @app.get("/api/v2/assessments/<assessment_id>/retests")
+    def api_v2_assessment_retests_get(assessment_id: str):
+        try:
+            snapshot = _integrity_store().snapshot(assessment_id)
+            return jsonify({
+                "assessment_id": assessment_id,
+                "version": snapshot["version"],
+                "attempts": snapshot["snapshot"]["retests"]["attempts"],
+            })
+        except (TypeError, ValueError, RuntimeError) as exc:
+            return jsonify({"error": str(exc)}), 400
+
+    @app.post("/api/v2/assessments/<assessment_id>/reviews")
+    def api_v2_assessment_review_transition(assessment_id: str):
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify({"error": "JSON object is required"}), 400
+        if not isinstance(body.get("finding_id"), str) or not isinstance(body.get("status"), str) or not isinstance(body.get("reason"), str):
+            return jsonify({"error": "finding_id, status, and reason are required"}), 400
+        try:
+            integrity, expected_version = _load_integrity_for_update(assessment_id, body)
+            entry = integrity.reviews.transition(
+                body["finding_id"], status=body["status"],
+                reviewer=request_actor(), reason=body["reason"],
+            )
+            saved = _integrity_store().save(
+                assessment_id, integrity, actor=request_actor(),
+                expected_version=expected_version,
+            )
+            return jsonify({**saved, "review": entry.__dict__}), 201
+        except Exception as exc:
+            return _integrity_write_error(exc)
+
+    @app.get("/api/v2/assessments/<assessment_id>/coverage")
+    def api_v2_assessment_coverage_get(assessment_id: str):
+        try:
+            snapshot = _integrity_store().snapshot(assessment_id)
+            integrity = _integrity_store().load(assessment_id)
+            snapshot["coverage_summary"] = integrity.coverage_summary()
+            snapshot["asset_breakdown"] = integrity.coverage.asset_breakdown()
+            return jsonify(snapshot)
+        except (TypeError, ValueError, RuntimeError) as exc:
+            return jsonify({"error": str(exc)}), 400
 
     @app.get("/api/v2/knowledge/crosswalk")
     def api_v2_knowledge_crosswalk():
