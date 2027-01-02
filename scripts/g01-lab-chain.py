@@ -16,7 +16,7 @@ from whaxon.core.provider_authorization_ipc import CoreAuthorizationIPCServer
 from whaxon.core.workflow import ApprovalBinding, WorkflowPlan, WorkflowTask
 
 MISSION_ID = "g01-controlled-lab"
-SQLI_URL = "http://172.28.0.10:8080/search?id=1"
+SQLI_URL = "http://172.28.0.10:8080/search"
 
 
 def _task(core: Core, *, task_id: str, capability: str, target: str,
@@ -267,7 +267,7 @@ async def run(data_dir: Path, artifact: Path) -> dict:
             "-q -t 1 --no-error --timeout 3s"
         ),
         "sqlmap": (
-            f"-u {{target}} --batch --flush-session --technique=B --level=1 --risk=1 "
+            f"-u {{target}}?id=1 --batch --flush-session --technique=B --level=1 --risk=1 "
             f"--threads=1 --timeout=2 --retries=0 --disable-coloring "
             f"--output-dir={data_dir / 'sqlmap-output'}"
         ),
