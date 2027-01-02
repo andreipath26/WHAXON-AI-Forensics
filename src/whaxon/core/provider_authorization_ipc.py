@@ -9,7 +9,6 @@ import stat
 import struct
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
 from urllib.request import Request
 
 from .provider_authorization import ProviderCapabilityClaims, _write_trusted_uid_file
