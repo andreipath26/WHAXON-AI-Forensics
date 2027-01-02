@@ -18,9 +18,7 @@ The canonical roadmap for the WHAXON platform is documented in **[WHAXON ROAD MA
 
 The repository is now governed by [`docs/PHASE_CONTROL.json`](docs/PHASE_CONTROL.json)
 and [`docs/PHASE_LOCK.md`](docs/PHASE_LOCK.md). Exactly one delivery phase may be
-active. The current phase is P0. No P1–P8 implementation, branch, PR or agent
-task may begin until P0 has passed its complete acceptance and deployment-
-readiness closeout and has been advanced by `scripts/phase_guard.py`. This
+active. P0 has now passed its complete acceptance and deployment-readiness closeout. P1 is the only active delivery phase; no P2–P8 implementation, branch, PR or agent task may begin until P1 closes through `scripts/phase_guard.py`. This
 supersedes older wording in this roadmap and in the engineering execution model
 that permitted cross-phase parallelism.
 
