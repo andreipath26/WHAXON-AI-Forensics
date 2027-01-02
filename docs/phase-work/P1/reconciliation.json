@@ -55,7 +55,8 @@
     "tests/phase/P1/",
     "src/whaxon/core/report_readiness.py",
     "src/whaxon/core/retest_history.py",
-    "src/whaxon/core/provider_authorization_ipc.py"
+    "src/whaxon/core/provider_authorization_ipc.py",
+    "tests/test_runner.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -246,6 +247,14 @@
       "regression_test": "tests/phase/P1/test_evidence_binding_and_readiness_boundaries.py",
       "local_result": "Focused boundary tests and remote serial phase guard passed.",
       "qualification": "Merged from PR #453; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 phase-scope correction",
+      "change": "Registered tests/test_runner.py as P1-owned because the P1 runner process-tree regression patch is part of execution correctness.",
+      "regression_test": "tests/test_runner.py::test_timeout_kills_descendant_processes; tests/test_runner.py::test_cancel_kills_descendants_after_tool_leader_exits",
+      "local_result": "GitHub Actions phase guard initially rejected the test-only fix; ownership declaration updated before rerun.",
+      "qualification": "Exact candidate remains under CI/E1/phase-guard qualification."
     }
   ]
 }
