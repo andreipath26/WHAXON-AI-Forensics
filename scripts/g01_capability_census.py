@@ -13,7 +13,11 @@ from pathlib import Path
 from typing import Any
 
 from generate_p0_inventory import (
-    adapter_inventory, api_inventory, cli_inventory, deployment_inventory, ui_inventory,
+    adapter_inventory,
+    api_inventory,
+    cli_inventory,
+    deployment_inventory,
+    ui_inventory,
 )
 
 ROOT = Path(__file__).resolve().parents[1]

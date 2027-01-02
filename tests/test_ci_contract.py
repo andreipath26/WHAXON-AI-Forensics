@@ -17,6 +17,7 @@ ALLOWED_WORKFLOWS = {
     "g06-ui-qualification.yml",
     "g08-exact-candidate.yml",
     "production-qualification.yml",
+    "phase-guard.yml",
     "release.yml",
 }
 ALLOWED_CI_JOBS = {

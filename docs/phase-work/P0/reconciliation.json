@@ -2,7 +2,10 @@
   "schema_version": "whaxon.phase-work-manifest.v1",
   "phase": "P0",
   "status": "ACTIVE",
-  "requirement_ids": ["P0", "G01"],
+  "requirement_ids": [
+    "P0",
+    "G01"
+  ],
   "owned_paths": [
     "AGENTS.md",
     "ROADMAP.md",
@@ -18,7 +21,10 @@
     "docs/phase-work/P0/reconciliation.json",
     "scripts/phase_guard.py",
     "tests/test_phase_guard.py",
-    ".github/workflows/phase-guard.yml"
+    ".github/workflows/phase-guard.yml",
+    "scripts/g01_capability_census.py",
+    "docs/phase-evidence/",
+    "tests/test_ci_contract.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -32,6 +38,7 @@
     "command results",
     "deployment-readiness decision",
     "limitations",
-    "reviewer signoff"
+    "reviewer signoff",
+    "ledger delivery-phase status"
   ]
 }

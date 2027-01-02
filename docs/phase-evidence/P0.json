@@ -1,0 +1,40 @@
+{
+  "schema_version": "whaxon.phase-evidence.v1",
+  "phase": "P0",
+  "status": "HOLD",
+  "candidate_sha": "8ae69b50103b31cad2532a3458c93cfc5c27ee70",
+  "checks": [
+    {
+      "id": "ledger-row-schema",
+      "status": "PASS",
+      "result": "282 ordered ledger rows retain explicit implementation, acceptance, dependency, criteria and evidence metadata."
+    },
+    {
+      "id": "baseline-identity",
+      "status": "PASS",
+      "result": "Baseline inventory and ledger point to the same candidate parent revision."
+    },
+    {
+      "id": "phase-controller",
+      "status": "OPEN",
+      "result": "Ledger synchronization and guard tests must pass on the exact PR candidate."
+    },
+    {
+      "id": "static-and-compile",
+      "status": "OPEN",
+      "result": "Ruff, compile and focused tests must pass on the exact PR candidate."
+    }
+  ],
+  "deployment_readiness": "HOLD",
+  "limitations": [
+    "This record is not a phase closeout.",
+    "No reviewer signoff has been recorded.",
+    "Full exact-candidate CI and deployment qualification remain required."
+  ],
+  "reviewer": "Automated reconciliation record; operator signoff pending.",
+  "blockers": [
+    "Run exact-candidate checks.",
+    "Record reviewer signoff.",
+    "Set deployment_readiness=PASS only after deployment-readiness evidence exists."
+  ]
+}
