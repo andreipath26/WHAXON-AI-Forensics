@@ -20,7 +20,8 @@ from pathlib import Path
 from typing import Any
 
 from .network_policy import network_policy_digest, validate_network_policy
-from .provider_authorization_ipc import CoreAuthorizationIPCClient, _write_uid
+from .provider_authorization import _write_trusted_uid_file
+from .provider_authorization_ipc import CoreAuthorizationIPCClient
 
 RUNTIME_DIR = Path("/run/whaxon-net")
 SOCKET_PATH = str(RUNTIME_DIR / "confinement.sock")
@@ -700,7 +701,7 @@ def main() -> int:
     except FileNotFoundError:
         pass
     allowed = {pwd.getpwnam("whaxon").pw_uid}
-    _write_uid(SERVICE_UID_PATH, os.geteuid())
+    _write_trusted_uid_file(SERVICE_UID_PATH, os.geteuid())
     server = ConfinementServer(
         SOCKET_PATH, CoreAuthorizationIPCClient(), allowed,
     )
