@@ -287,6 +287,19 @@ def _json_object(value: object, label: str) -> dict:
     return value
 
 
+def _required_text(value: object, label: str, *, max_length: int = 256) -> str:
+    """Validate a persisted text identity before opening a transaction."""
+    if (
+        not isinstance(value, str)
+        or not value
+        or value != value.strip()
+        or len(value) > max_length
+        or any(ord(char) < 32 or ord(char) == 127 for char in value)
+    ):
+        raise ValueError(f"{label} must be a stable, non-empty text value")
+    return value
+
+
 class AssessmentStore:
     """Organization-isolated assessment, asset, evidence and learning service."""
 
@@ -743,13 +756,18 @@ class AssessmentStore:
         supersedes_id: str | None = None,
     ) -> None:
         """Persist a typed graph node (goal, hypothesis, fact, evidence, lesson, or knowledge)."""
-        if record_type not in {"goal", "hypothesis", "fact", "evidence", "lesson",
+        record_id = _required_text(record_id, "record id")
+        label = _required_text(label, "record label", max_length=1024)
+        schema_version = _required_text(schema_version, "record schema version")
+        if not isinstance(record_type, str) or record_type not in {"goal", "hypothesis", "fact", "evidence", "lesson",
                                "knowledge", "observation", "finding", "context"}:
             raise ValueError("unsupported assessment record type")
-        if not record_id or not label.strip() or not schema_version:
-            raise ValueError("record id, label, and schema version are required")
         if status not in {"active", "pending", "accepted", "rejected", "stale", "withdrawn", "inconclusive"}:
             raise ValueError("unsupported graph record status")
+        _required_text(assessment_id, "assessment id")
+        _required_text(principal_id, "principal id")
+        if supersedes_id is not None:
+            supersedes_id = _required_text(supersedes_id, "supersedes id")
         confidence = _unit_interval(confidence, "confidence")
         relevance = _unit_interval(relevance, "relevance")
         data = _json_object(data, "record data")
