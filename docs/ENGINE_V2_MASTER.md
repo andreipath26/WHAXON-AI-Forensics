@@ -1016,13 +1016,11 @@ health coverage passes 60 tests; exact-head CI remains pending.
 
 ## Dormant legacy Qt dispatch boundary — 2026-11-20
 
-The shipped `whaxon-gui` entry point already uses the V2 web-view client, but
-the older import-compatible Qt module remained in the wheel with direct
-`Core.runner` calls. Those calls now fail closed unless
-`WHAXON_LEGACY_GUI_EXECUTION_ENABLED=true` is explicitly configured. The
-execution-path inventory identifies this compatibility path, and focused gate,
-callsite-inventory, and GUI-entrypoint tests pass; the current change still
-requires exact-head CI.
+The shipped `whaxon-gui` entry point uses the V2 web-view client. The older
+import-compatible Qt module described by this historical baseline was removed
+in the later V2-only UI retirement batch; current source contains no legacy UI
+module, route, or shell asset. The execution-path inventory and focused
+callsite/GUI-entrypoint tests remain historical evidence only.
 
 ## Persisted plan coverage dispositions — 2026-11-21
 
