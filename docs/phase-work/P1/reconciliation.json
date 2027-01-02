@@ -97,7 +97,9 @@
     "docs/ENGINE_V2_PHASE6_CLIENT_PARITY_VERIFICATION_2026-11-29.md",
     "docs/ENGINE_V2_MASTER.md",
     "scripts/g01-lab-chain.py",
-    "tests/test_engine_v2_g01_lab_compose.py"
+    "tests/test_engine_v2_g01_lab_compose.py",
+    ".github/workflows/current-main-qualification.yml",
+    ".github/workflows/g06-ui-qualification.yml"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -376,6 +378,14 @@
       "regression_test": "python scripts/phase_guard.py check --phase P1",
       "local_result": "Ownership declaration added after the exact candidate phase guard identified the test-only path as unowned.",
       "qualification": "Serial phase guard rerun required; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 qualification reference reconciliation",
+      "change": "Removed retired legacy web-navigation test references from the current-main and G06 qualification workflows, changed the CLI inventory and P4-06 ledger row to V2/current scope tests, and fixed the P1 approval-boundary fixture to create its required mission before saving a plan.",
+      "regression_test": "tests/phase/P1/test_approval_provenance_boundaries.py; tests/test_current_main_qualification_contract.py; tests/test_engine_v2_cli_mode_inventory.py; tests/test_documentation_integrity.py; serial phase guard",
+      "local_result": "Candidate simulation identified the stale paths and missing mission setup deterministically; all replacements point to existing V2/current tests.",
+      "qualification": "Exact-candidate CI, E1, production and serial phase guard rerun required; P1 remains ACTIVE/HOLD."
     }
   ]
 }
