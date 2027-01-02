@@ -55,6 +55,14 @@ def register_v2_services_routes(app: Flask, core) -> None:
             raise ValueError("expected_version must be a non-negative integer")
         return value
 
+    def _load_integrity_for_update(assessment_id: str, body: dict):
+        store = _integrity_store()
+        snapshot = store.snapshot(assessment_id)
+        expected = _expected_version(body)
+        if expected is None:
+            expected = snapshot["version"]
+        return store.load(assessment_id), expected
+
     def _integrity_write_error(exc: Exception):
         if isinstance(exc, AssessmentIntegrityConflict):
             return jsonify({"error": str(exc), "code": "version_conflict"}), 409
@@ -77,7 +85,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
         if not isinstance(body, dict):
             return jsonify({"error": "JSON object is required"}), 400
         try:
-            integrity = _integrity_store().load(assessment_id)
+            integrity, expected_version = _load_integrity_for_update(assessment_id, body)
             integrity.record_coverage(CoverageEntry(
                 asset_id=body.get("asset_id"),
                 capability_id=body.get("capability_id"),
@@ -87,7 +95,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
             ))
             saved = _integrity_store().save(
                 assessment_id, integrity, actor=request_actor(),
-                expected_version=_expected_version(body),
+                expected_version=expected_version
             )
             return jsonify(saved), 201
         except Exception as exc:
@@ -102,7 +110,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
         if any(key not in body for key in required):
             return jsonify({"error": "attempt_id, finding_id, outcome, reason, and evidence_ref are required"}), 400
         try:
-            integrity = _integrity_store().load(assessment_id)
+            integrity, expected_version = _load_integrity_for_update(assessment_id, body)
             integrity.record_retest(
                 attempt_id=body["attempt_id"], finding_id=body["finding_id"],
                 outcome=body["outcome"], reason=body["reason"],
@@ -138,7 +146,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
                     references=tuple(raw.get("references") or ()), lookup_hint=raw.get("lookup_hint", ""),
                     request_context=raw.get("request_context") or {},
                 ))
-            integrity = _integrity_store().load(assessment_id)
+            integrity, expected_version = _load_integrity_for_update(assessment_id, body)
             result = integrity.ingest_findings(models)
             saved = _integrity_store().save(
                 assessment_id, integrity, actor=request_actor(),
@@ -156,7 +164,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
         if not isinstance(body.get("finding_id"), str) or not isinstance(body.get("status"), str) or not isinstance(body.get("reason"), str):
             return jsonify({"error": "finding_id, status, and reason are required"}), 400
         try:
-            integrity = _integrity_store().load(assessment_id)
+            integrity, expected_version = _load_integrity_for_update(assessment_id, body)
             entry = integrity.reviews.transition(
                 body["finding_id"], status=body["status"],
                 reviewer=request_actor(), reason=body["reason"],
@@ -173,7 +181,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
     def api_v2_assessment_coverage_get(assessment_id: str):
         try:
             snapshot = _integrity_store().snapshot(assessment_id)
-            integrity = AssessmentIntegrityStore.load(_integrity_store(), assessment_id)
+            integrity = _integrity_store().load(assessment_id)
             snapshot["coverage_summary"] = integrity.coverage_summary()
             snapshot["asset_breakdown"] = integrity.coverage.asset_breakdown()
             return jsonify(snapshot)
