@@ -101,7 +101,8 @@
     ".github/workflows/current-main-qualification.yml",
     ".github/workflows/g06-ui-qualification.yml",
     ".github/workflows/g08-exact-candidate.yml",
-    "src/whaxon/core/assessment_integrity_store.py"
+    "src/whaxon/core/assessment_integrity_store.py",
+    "src/whaxon/interfaces/web/v2_services_api.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
