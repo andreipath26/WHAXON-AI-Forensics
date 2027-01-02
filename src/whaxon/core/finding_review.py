@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field\nfrom itertools import pairwise
 
 REVIEW_STATES = frozenset({
     "candidate",
@@ -140,7 +140,7 @@ class FindingReviewWorkflow:
             if not isinstance(key, str) or not isinstance(raw_entries, list) or not raw_entries:
                 raise FindingReviewError("finding review history is malformed")
             entries = [decode(raw, key) for raw in raw_entries]
-            for previous, current in zip(entries, entries[1:]):
+            for previous, current in pairwise(entries):
                 if current.status not in REVIEW_TRANSITIONS[previous.status] or current.updated_at < previous.updated_at:
                     raise FindingReviewError("finding review history transition is invalid")
             restored._history[key.strip()] = entries
