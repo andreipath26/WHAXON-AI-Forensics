@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 import time
 import uuid
@@ -13,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-_SENSITIVE_HEADER_RE = re.compile(r"(?i)^(authorization|cookie|set-cookie|x-api-key|proxy-authorization)$")
+from .sensitive_redaction import is_sensitive_name, redact_text, redact_url
 
 
 @dataclass(frozen=True)
@@ -33,9 +32,22 @@ class TrafficRecord:
 
 def _redact_headers(headers: dict[str, str] | None) -> dict[str, str]:
     return {
-        k: ("[REDACTED]" if _SENSITIVE_HEADER_RE.match(k) else v)
+        k: ("[REDACTED]" if is_sensitive_name(k) else v)
         for k, v in (headers or {}).items()
     }
+
+
+def _redact_body(body: bytes) -> bytes:
+    """Redact textual credentials before traffic reaches durable storage."""
+    if not isinstance(body, bytes):
+        raise TypeError("traffic bodies must be bytes")
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        # Binary captures are preserved byte-for-byte; their metadata and
+        # textual previews remain bounded by the inspection layer.
+        return body
+    return redact_text(text).encode("utf-8")
 
 
 class TrafficStore:
@@ -90,8 +102,11 @@ class TrafficStore:
     ) -> TrafficRecord:
         parsed = urlsplit(url)
         host = (parsed.hostname or "").lower()
+        clean_url = redact_url(url)
         clean_req_h = _redact_headers(req_headers)
         clean_resp_h = _redact_headers(resp_headers)
+        clean_req_body = _redact_body(req_body)
+        clean_resp_body = _redact_body(resp_body)
         rid = uuid.uuid4().hex
         now = time.time()
 
@@ -107,13 +122,13 @@ class TrafficStore:
                     rid,
                     assessment_id,
                     method.upper(),
-                    url,
+                    clean_url,
                     host,
                     int(status_code),
                     json.dumps(clean_req_h, sort_keys=True),
                     json.dumps(clean_resp_h, sort_keys=True),
-                    zlib.compress(req_body, level=6),
-                    zlib.compress(resp_body, level=6),
+                    zlib.compress(clean_req_body, level=6),
+                    zlib.compress(clean_resp_body, level=6),
                     now,
                 ),
             )
@@ -121,13 +136,13 @@ class TrafficStore:
             record_id=rid,
             assessment_id=assessment_id,
             method=method.upper(),
-            url=url,
+            url=clean_url,
             host=host,
             status_code=int(status_code),
             req_headers=clean_req_h,
             resp_headers=clean_resp_h,
-            req_body=req_body,
-            resp_body=resp_body,
+            req_body=clean_req_body,
+            resp_body=clean_resp_body,
             captured_at=now,
         )
         for fn in self._listeners:
