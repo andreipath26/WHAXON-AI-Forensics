@@ -2,7 +2,7 @@
   "schema_version": "whaxon.phase-evidence.v1",
   "phase": "P1",
   "status": "HOLD",
-  "candidate_sha": "b3c0b003561d27643b59d590c4c3f31dfd0d3fd9",
+  "candidate_sha": "868cee55e15498801ce3c2e75e5fd3811e8264d0",
   "checks": [],
   "row_matrix": {
     "total": 76,
@@ -12,9 +12,9 @@
   },
   "deployment_readiness": "HOLD",
   "limitations": [
-    "P1 implementation is still in progress; source presence and isolated local tests are not acceptance.",
-    "Local sandbox cannot qualify Unix-socket/systemd host behavior; those checks must run in GitHub CI/controlled lab.",
-    "The current candidate contains provider socket lifecycle, coverage input-boundary, and sensitive-redaction hardening, but the remaining S6-S9 crosswalk and adversarial qualification are open."
+    "P1 implementation remains incomplete; merged batches are not phase acceptance.",
+    "Local sandbox cannot qualify Unix-socket/systemd host behavior or the full web integration path; those checks must run in GitHub CI/controlled lab.",
+    "Provider call-site crosswalk, remaining S6–S9 rows, exact-candidate adversarial qualification, clean install/rollback, independent review, and deployment signoff remain open."
   ],
   "reviewer": "Automated P1 start record; operator signoff pending.",
   "blockers": [
