@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ..security_governor import SecurityGovernor
 from .catalog import ToolCatalog
 from .events import (
     CoverageSkipped,
@@ -45,9 +46,14 @@ class Core:
         # present. See docs/report-redesign.md section 1e.
         from .vulndb import VulnDB
         self.vulndb = VulnDB(self.data_dir / "vulndb.db")
+        # Every execution entry point shares one admission facade.  Providers
+        # may add capability-specific checks, but they cannot bypass the
+        # command, session, output, and filesystem primitives below.
+        self.security_governor = SecurityGovernor(self.data_dir / "sandbox")
         self.runner = ToolRunner(self.bus, self.catalog, self.scope,
                                  route_resolver=_route_resolver,
-                                 vulndb=self.vulndb)
+                                 vulndb=self.vulndb,
+                                 security_governor=self.security_governor)
         # SQLite-backed persistence for all UIs
         state_path = self.data_dir / "whaxon.db"
         self.store = JobStore(state_path)

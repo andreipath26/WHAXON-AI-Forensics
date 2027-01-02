@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Sequence
 from pathlib import Path
 
+from ..security_governor import SecurityGovernor
 from .events import (
     EventBus,
     JobFailed,
@@ -31,8 +32,6 @@ class _PinnedScopeDenied(RuntimeError):
         self.matched_rule = matched_rule
 
 
-
-
 class _SessionProcessResult(str):
     """String-compatible output carrying the local transport process status."""
 
@@ -47,6 +46,7 @@ class _SessionProcessResult(str):
         value.output_truncated = bool(output_truncated)
         return value
 
+
 class _NullVulnDB:
     """A vulndb that has no records. Used when no vulndb is configured,
     so resolve() still annotates every finding with severity_source."""
@@ -56,12 +56,14 @@ class _NullVulnDB:
 
 
 class ToolRunner:
-    def __init__(self, bus: EventBus, catalog=None, scope=None, route_resolver=None, vulndb=None) -> None:
+    def __init__(self, bus: EventBus, catalog=None, scope=None, route_resolver=None, vulndb=None, security_governor=None) -> None:
         self._bus = bus
         self._catalog = catalog
         self._scope = scope  # required by every network execution entry point
         self._route_resolver = route_resolver  # optional callable(target_host) -> Route | None
         self._vulndb = vulndb  # optional VulnDB, used to resolve severity from CVSS
+        # All local and session execution paths share the same admission facade.
+        self._security_governor = security_governor or SecurityGovernor(Path.cwd())
         self._session_lookup = None
         self._procs: dict[str, asyncio.subprocess.Process] = {}
         self._proc_loops: dict[str, asyncio.AbstractEventLoop] = {}
@@ -548,6 +550,10 @@ class ToolRunner:
                 )
 
         argv = self.build_argv(tool_id, effective_target, extra_args=extra_args, outfile=outfile)
+        # Validate the exact argv before any sandbox wrapper is added. This
+        # covers every catalog subprocess and keeps shell control syntax out of
+        # the process boundary even when a caller bypasses a provider helper.
+        self._security_governor.validate_argv(argv)
         if pivot_binding is not None:
             # Route and session state can change while scope and argv checks
             # run. Re-read both immediately before process creation; a
@@ -718,6 +724,7 @@ class ToolRunner:
             single_spec = dict(spec)
             single_spec["packet_count"] = 1
             single_argv = build_nemesis_argv(target=target, packet_spec=single_spec)
+            self._security_governor.validate_argv(single_argv)
             for packet_index in range(spec["packet_count"]):
                 if job_id in self._cancelled_jobs:
                     raise asyncio.CancelledError
@@ -810,6 +817,9 @@ class ToolRunner:
         secretsdump modes.
         """
         if transport == "msf":
+            # MSF providers call this seam directly, so enforce the fixed
+            # operation allowlist here instead of relying on run_in_session.
+            self._validate_session_command(operation, transport="msf")
             return await asyncio.to_thread(
                 self._run_msf_session,
                 session_id,
@@ -891,6 +901,7 @@ class ToolRunner:
             or any(ch in command for ch in "\r\n\0")
         ):
             return _SessionProcessResult("[error] invalid SMB session identity or command", 2)
+        self._validate_session_command(command, transport="smb")
         match = self._check_execution_scope(host)
         if match.allowed is not True:
             raise OutOfScopeError(host, match.reason, match.matched_rule)
@@ -907,6 +918,7 @@ class ToolRunner:
         argv.append(prefix + user + "@" + host)
         if port:
             argv += ["-port", port]
+        self._security_governor.validate_argv(argv)
         stdin_bytes = (password + "\n" + command + "\nexit\n").encode()
         try:
             proc = await _asyncio.create_subprocess_exec(
@@ -990,6 +1002,7 @@ class ToolRunner:
         if mode == "ntds_ntlm":
             argv.append("-just-dc-ntlm")
         argv.extend(["-port", "445", domain_prefix + user + "@" + host])
+        self._security_governor.validate_argv(argv)
         argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="impacket")
         child_env = self._sanitize_tool_environment(None)
         proc = None
@@ -1149,6 +1162,7 @@ class ToolRunner:
             return _SessionProcessResult("[error] invalid WMI session identity", 2)
         target_port = int(port or 445)
         target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
+        self._validate_session_command(command, transport="wmi")
         match = self._check_execution_scope(target_for_scope)
         if match.allowed is not True:
             raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
@@ -1163,6 +1177,7 @@ class ToolRunner:
         argv.append(prefix + user + "@" + host)
         argv.append(command)
         argv += ["-port", str(target_port)]
+        self._security_governor.validate_argv(argv)
         # V2 WMI must run in the scheduler-authorized task slice. The
         # per-task nft/BPF boundary enforces 445, endpoint mapper 135, and the
         # exact approved dynamic RPC range from the immutable plan.
@@ -1238,6 +1253,7 @@ class ToolRunner:
         host = user_host.split("@", 1)[-1]
         target_port = int(port or 22)
         target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
+        self._validate_session_command(command, transport="ssh")
         match = self._check_execution_scope(target_for_scope)
         if match.allowed is not True:
             raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
@@ -1247,6 +1263,7 @@ class ToolRunner:
             "-o", "ClearAllForwardings=yes", "-p", str(target_port),
             user_host, command,
         ]
+        self._security_governor.validate_argv(argv)
         # SSH session commands use the same pinned systemd egress boundary as
         # catalog scanners; the per-task unit can reach only this approved host.
         argv = self._sandbox_tool_argv(argv, target_for_scope, tool_id="ssh_cmd")
@@ -1275,6 +1292,36 @@ class ToolRunner:
             text = "[error] ssh exit " + str(proc.returncode)
         return _SessionProcessResult(text, int(proc.returncode or 0))
 
+    def _sanitize_output_line(self, tool_id: str, text: str) -> str:
+        """Neutralize prompt-injection-looking output before it reaches consumers."""
+        envelope = self._security_governor.sanitize_tool_output(
+            tool_id, text, max_chars=16_384,
+        )
+        # Preserve ordinary scanner output for parsers/UI, but replace lines
+        # that contain role/tool/instruction spoofing with the data-only frame.
+        return envelope.sanitized_text if envelope.injection_signals else text
+
+    def _validate_session_command(
+        self,
+        command: str,
+        *,
+        transport: str,
+        approved_command: str | None = None,
+        fixed_command: str | None = None,
+    ) -> None:
+        """Apply the shared session policy immediately before transport dispatch."""
+        if fixed_command is not None and command != fixed_command:
+            raise ValueError("session command differs from the fixed approved operation")
+        if approved_command is not None and command != approved_command:
+            raise ValueError("session command differs from the approved workflow input")
+        if transport == "msf":
+            allowed = ("sysinfo", "getuid", "hashdump")
+        else:
+            head = command.strip().split(maxsplit=1)[0] if command.strip() else ""
+            allowed = (head,) if head else ()
+        self._security_governor.validate_session(
+            command, transport=transport, allowed_prefixes=allowed,
+        )
 
     async def run_in_session(
         self,
@@ -1337,6 +1384,28 @@ class ToolRunner:
         self._scheduler_attempt_ids(
             task_context,
             "session transport execution requires an active workflow attempt",
+        )
+        approved_command = None
+        if isinstance(task_context.inputs, dict):
+            candidate = task_context.inputs.get("command")
+            if isinstance(candidate, str):
+                approved_command = candidate
+        fixed_command = {
+            "msf_sysinfo": "sysinfo",
+            "msf_getuid": "getuid",
+            "msf_hashdump": "hashdump",
+            "session.ssh.identity": "id",
+            "session.ssh.system_info": "uname -a",
+            "session.ssh.hostname": "hostname",
+            "session.wmi.identity": "whoami",
+            "session.wmi.system_info": "systeminfo",
+            "session.wmi.hostname": "hostname",
+        }.get(capability_id)
+        self._validate_session_command(
+            command,
+            transport={"msf_session": "msf"}.get(transport, transport),
+            approved_command=approved_command,
+            fixed_command=fixed_command,
         )
 
         if job_id is None:
@@ -1406,7 +1475,7 @@ class ToolRunner:
             if len(_capped) >= _MAX_LINES or _bytes >= _MAX_BYTES:
                 _capped.append("[runner] output truncated at " + str(len(_capped)) + " lines (" + str(_bytes) + " bytes)")
                 break
-            _capped.append(_ln)
+            _capped.append(self._sanitize_output_line(tool_id, _ln))
             _bytes += len(_ln) + 1
 
         self._lines_by_job.setdefault(job_id, [])
@@ -1832,6 +1901,7 @@ class ToolRunner:
                 # before JobOutput or the durable line store sees the output.
                 from ..adapters.hydra import redact_success_line
                 text = redact_success_line(text)
+            text = self._sanitize_output_line(tool_id, text)
             self._lines_by_job[job_id].append((name, text))
             self._bus.publish(JobOutput(job_id=job_id, stream=name, line=text, lease_token=lease_token))
 
