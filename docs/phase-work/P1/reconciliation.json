@@ -351,6 +351,14 @@
       "regression_test": "tests/test_workflow_client_parity.py; tests/test_legacy_ui_retirement.py",
       "local_result": "Pending exact-candidate CI.",
       "qualification": "P1 remains ACTIVE/HOLD until exact-candidate CI and release qualification evidence."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "G01 qualification harness approval binding",
+      "change": "The G01 lab probe now removes persisted approval rationale metadata before constructing the digest-bound ApprovalBinding, matching the runtime validator and preventing false qualification failure.",
+      "regression_test": "scripts/g01-lab-chain.py; G01 controlled-lab workflow",
+      "local_result": "Root cause confirmed from retained G01 evidence artifact; exact-candidate rerun pending.",
+      "qualification": "P1 remains ACTIVE/HOLD until G01, CI, E1 and production qualification are green."
     }
   ]
 }
