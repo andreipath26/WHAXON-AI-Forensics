@@ -157,6 +157,14 @@
       "regression_test": "tests/phase/P1/test_review_and_retest_history_boundaries.py",
       "local_result": "9 targeted tests passed including existing finding/retest and P1 integrity suites",
       "qualification": "Merged from PR #442; exact-candidate CI remains pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 CI repair",
+      "change": "Restored the complete network_policy.py body after the canonicalization batch was truncated by an API write, and fixed the P1 assessment-boundary import formatting reported by Ruff.",
+      "regression_test": "python -m py_compile src/whaxon/core/network_policy.py; exact-candidate CI rerun",
+      "local_result": "Python compilation passed; Ruff and full CI qualification pending on the new candidate",
+      "qualification": "P1 remains ACTIVE/HOLD until the rerun completes."
     }
   ]
 }
