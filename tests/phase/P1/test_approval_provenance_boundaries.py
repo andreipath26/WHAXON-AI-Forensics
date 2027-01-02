@@ -11,6 +11,7 @@ from whaxon.core.workflow import WorkflowPlan, WorkflowTask
 
 def _store_and_plan(tmp_path):
     store = JobStore(tmp_path / "workflow.db")
+    assert store.create_mission("mission-1", "P1 approval provenance test")
     plan = WorkflowPlan(
         mission_id="mission-1",
         tasks=(WorkflowTask(
