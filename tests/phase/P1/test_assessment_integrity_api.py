@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-
 from whaxon.core import Core
 from whaxon.core.assessment_integrity import AssessmentIntegrity
 from whaxon.core.assessment_integrity_store import (
