@@ -152,6 +152,9 @@ def _authorization_diagnostics(core: Core, plan_id: str, task: WorkflowTask) -> 
         if rows:
             value = json.loads(rows[0]["binding_json"])
             value["permissions"] = tuple(value.get("permissions", ()))
+            # Rationale is persisted approval metadata, not part of the
+            # digest-bound authorization tuple accepted by ApprovalBinding.
+            value.pop("rationale", None)
             binding = ApprovalBinding(**value)
             now = time.time()
             report["approval_field_checks"] = {
