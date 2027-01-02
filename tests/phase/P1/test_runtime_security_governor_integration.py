@@ -52,7 +52,7 @@ async def test_direct_msf_dispatch_rejects_non_typed_command(tmp_path) -> None:
         EventBus(), _Catalog(), _Scope(),
         security_governor=SecurityGovernor(tmp_path),
     )
-    with pytest.raises(ValueError, match="not in allowlist|separator"):
+    with pytest.raises(ValueError, match=r"not in allowlist|separator"):
         await runner.execute_session_transport(
             "msf", "1", "sessions", 1.0,
         )
