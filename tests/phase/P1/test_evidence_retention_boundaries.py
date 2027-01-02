@@ -108,4 +108,4 @@ def test_attachment_digest_is_descriptor_bound_and_reports_size(tmp_path: Path):
 
     assert digest == hashlib.sha256(payload).hexdigest()
     assert size == len(payload)
-\n
+
