@@ -1,5 +1,5 @@
 /* Report stylesheet — shared tokens, print variant.
-   Source: src/whaxon/interfaces/web/static/style.css :root
+   Source: the canonical report token definitions below.
    Print values match docs/report-visual-design.md §3. */
 
 body { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
