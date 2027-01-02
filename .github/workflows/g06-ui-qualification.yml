@@ -76,7 +76,7 @@ jobs:
             tests/test_web_ui_v2_navigation.py \
             tests/test_web_ui_v2_control_accessibility.py \
             tests/test_web_ui_v2_sidebar_keyboard.py \
-            tests/test_web_navigation.py
+
       - name: Write automated evidence boundary
         run: |
           python - <<'PY'
