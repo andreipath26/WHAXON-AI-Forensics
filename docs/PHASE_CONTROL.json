@@ -35,7 +35,8 @@
     "docs/phase-work/",
     "scripts/phase_guard.py",
     "tests/test_phase_guard.py",
-    ".github/workflows/phase-guard.yml"
+    ".github/workflows/phase-guard.yml",
+    "docs/roadmap/"
   ],
   "phases": {
     "P0": {
