@@ -100,7 +100,8 @@
     "tests/test_engine_v2_g01_lab_compose.py",
     ".github/workflows/current-main-qualification.yml",
     ".github/workflows/g06-ui-qualification.yml",
-    ".github/workflows/g08-exact-candidate.yml"
+    ".github/workflows/g08-exact-candidate.yml",
+    "pyproject.toml"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -419,6 +420,14 @@
       "regression_test": ".github/workflows/g08-exact-candidate.yml Python matrix",
       "local_result": "JUnit reports showed all three non-Chromium lanes failed only because the shallow checkout omitted the baseline commit; Chromium lanes passed except one transient 3.12 timeout.",
       "qualification": "P1 remains ACTIVE/HOLD pending G08 rerun; transient 3.12 Chromium timeout will be retried before any test change."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "A085/A090 shared rate-limit backend boundary",
+      "change": "Added WHAXON_RATE_LIMIT_STORAGE_URI configuration. memory:// remains process-local and is exposed as a limitation; shared redis:// and rediss:// backends are supported through the optional web-redis extra. Added P1 regression tests and operator documentation.",
+      "regression_test": "tests/phase/P1/test_rate_limit_storage.py",
+      "local_result": "Configuration boundary tests added; exact-candidate qualification pending.",
+      "qualification": "P1 remains ACTIVE/HOLD pending exact evidence and independent review."
     }
   ]
 }
