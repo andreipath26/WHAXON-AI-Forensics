@@ -185,6 +185,7 @@ class ToolRunner:
         host = self._session_host(value)
         if not host:
             raise ValueError(f"cannot authorize Metasploit session: {source} host is missing")
+        self._validate_session_command(command, transport="smb")
         match = self._check_execution_scope(host)
         if match.allowed is not True:
             raise OutOfScopeError(host, match.reason, match.matched_rule)
@@ -1162,6 +1163,7 @@ class ToolRunner:
             return _SessionProcessResult("[error] invalid WMI session identity", 2)
         target_port = int(port or 445)
         target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
+        self._validate_session_command(command, transport="wmi")
         match = self._check_execution_scope(target_for_scope)
         if match.allowed is not True:
             raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
@@ -1252,6 +1254,7 @@ class ToolRunner:
         host = user_host.split("@", 1)[-1]
         target_port = int(port or 22)
         target_for_scope = ("[" + host + "]:" + str(target_port)) if ":" in host else host + ":" + str(target_port)
+        self._validate_session_command(command, transport="ssh")
         match = self._check_execution_scope(target_for_scope)
         if match.allowed is not True:
             raise OutOfScopeError(target_for_scope, match.reason, match.matched_rule)
