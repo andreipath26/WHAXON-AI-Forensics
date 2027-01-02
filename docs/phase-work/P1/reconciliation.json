@@ -403,6 +403,14 @@
       "regression_test": "Current-main E1/recovery/lab qualification workflows; G08 exact-candidate workflow; phase guard",
       "local_result": "Workflow/API configuration corrected from retained job metadata; exact-candidate rerun required.",
       "qualification": "P1 remains ACTIVE/HOLD pending exact-candidate rerun and acceptance evidence."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "G08 cross-version pytest isolation",
+      "change": "Split the full G08 Python matrix pytest invocation into separate non-Chromium and Chromium processes, matching the CI isolation required by pytest-playwright synchronous tests and retaining both JUnit reports.",
+      "regression_test": ".github/workflows/g08-exact-candidate.yml",
+      "local_result": "Exact-candidate G08 artifacts identified asyncio.run/pytest-playwright loop conflicts from the single-process full suite; split process invocation is the corrective change.",
+      "qualification": "P1 remains ACTIVE/HOLD pending G08 rerun and acceptance evidence."
     }
   ]
 }
