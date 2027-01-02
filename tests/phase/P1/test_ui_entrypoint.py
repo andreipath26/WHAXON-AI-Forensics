@@ -1,6 +1,5 @@
 """P1 regression for the installed launcher selecting the canonical V2 UI."""
 from __future__ import annotations
-
 from pathlib import Path
 
 
