@@ -15,7 +15,6 @@ from flask import Flask, jsonify, render_template, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from pydantic import ValidationError
-
 from whaxon.core import Core
 from whaxon.core.async_compat import run_sync
 from whaxon.core.events import (
@@ -2415,7 +2414,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.get("/api/jobs/<job_id>/evidence/<int:seq>/download")
     def download_evidence(job_id: str, seq: int):
         from flask import send_file
-
         from whaxon.core.evidence_attachments import attachment_digest
         if not registry.core.store.get(job_id):
             return {"error": "job not found"}, 404
@@ -3254,7 +3252,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.get("/api/jobs/<job_id>/report")
     def get_report(job_id: str):
         from flask import Response
-
         from whaxon.core.report import render_html, render_markdown
         job = registry.get(job_id)
         if job is None:
