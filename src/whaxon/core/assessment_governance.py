@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import math
 import json
 import os
 import signal
 import time
 from dataclasses import dataclass
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .bbot_adapter import parse_bbot_jsonl
 from .target_identity import normalize_target
@@ -48,9 +50,9 @@ def _required_text(value: object, label: str, *, max_length: int = 256) -> str:
 
 def _finite_timestamp(value: object, label: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{label} must be a timestamp")
+        raise TypeError(f"{label} must be a timestamp")
     result = float(value)
-    if result < 0 or result != result or result in {float("inf"), float("-inf")}:
+    if result < 0 or not math.isfinite(result):
         raise ValueError(f"{label} must be a finite non-negative timestamp")
     return result
 
@@ -105,7 +107,7 @@ class ExternalIdentityAssertion:
         claims: dict[str, Any],
         issued_at: float,
         expires_at: float | None = None,
-    ) -> "ExternalIdentityAssertion":
+    ) -> ExternalIdentityAssertion:
         if not isinstance(claims, dict) or not claims:
             raise ValueError("claims must be a non-empty object")
         return cls(
@@ -301,7 +303,7 @@ class BbotExecutionBoundary:
         )
         try:
             stdout, _ = await asyncio.wait_for(process.communicate(), timeout=self.timeout_s)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             if os.name == "posix" and process.pid:
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
