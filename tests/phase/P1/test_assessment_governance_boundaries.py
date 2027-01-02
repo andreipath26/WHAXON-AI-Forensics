@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-
 from whaxon.core.assessment_governance import (
     AssessmentExecutionRequest,
     BbotExecutionBoundary,
@@ -121,8 +120,10 @@ class _FakeProcess:
 
     async def communicate(self):
         return (
-            b'{"type":"DNS_NAME","data":"WWW.Example.TEST."}\n'
-            b'{"type":"OPEN_PORT","data":{"host":"example.test","port":443}}\n',
+            (
+                b'{"type":"DNS_NAME","data":"WWW.Example.TEST."}\n'
+                b'{"type":"OPEN_PORT","data":{"host":"example.test","port":443}}\n'
+            ),
             None,
         )
 
