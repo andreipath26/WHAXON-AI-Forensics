@@ -51,7 +51,7 @@ def _write_uid(path: str, uid: int) -> None:
         os.fchmod(fd, 0o444)
         with os.fdopen(fd, "w", encoding="ascii") as stream:
             fd = -1
-            stream.write(f"{uid}\\n")
+            stream.write(f"{uid}\n")
             stream.flush()
             os.fsync(stream.fileno())
     finally:
