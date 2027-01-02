@@ -310,7 +310,7 @@ class BbotExecutionBoundary:
             else:
                 process.kill()
             await process.wait()
-            raise TimeoutError("BBOT execution timed out")
+            raise TimeoutError("BBOT execution timed out") from None
         if len(stdout) > self.max_output_bytes:
             raise ValueError("BBOT output exceeded the configured bound")
         raw = stdout.decode("utf-8", errors="replace")
