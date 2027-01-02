@@ -53,6 +53,16 @@ def test_report_readiness_rejects_duplicate_and_traversal_references():
                                   coverage_omissions_disclosed=True)
 
 
+def test_report_readiness_blocks_only_on_normalized_missing_references():
+    result = evaluate_report_readiness(
+        unresolved_uncertain_attempts=0,
+        missing_evidence_refs=[" evidence-1 "],
+        coverage_omissions_disclosed=True,
+    )
+    assert result["ready"] is False
+    assert result["blockers"] == ["1 missing evidence reference(s)"]
+
+
 def test_snapshot_verification_requires_shape_and_digest():
     document = {"schema_version": "whaxon.assessment-snapshot.v1",
         "assessment": {"id": "assessment-1", "organization_id": "org-1",
