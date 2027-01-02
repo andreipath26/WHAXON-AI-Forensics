@@ -435,12 +435,10 @@ def test_settings_get(tmp_path, monkeypatch):
 
 # ---------------------------------------------------------------- UI routes
 
-def test_ui_renders(tmp_path, monkeypatch):
+def test_legacy_ui_route_is_removed(tmp_path, monkeypatch):
     app, _ = _make_app(tmp_path, monkeypatch)
     client = app.test_client()
-    r = client.get("/ui")
-    assert r.status_code == 200
-    assert b"WHAXON" in r.get_data()
+    assert client.get("/ui").status_code == 404
 
 
 def test_root_redirects_to_canonical_ui_v2(tmp_path, monkeypatch):
@@ -449,14 +447,6 @@ def test_root_redirects_to_canonical_ui_v2(tmp_path, monkeypatch):
     r = client.get("/")
     assert r.status_code in (301, 302)
     assert r.headers["Location"].endswith("/ui-v2")
-
-
-def test_legacy_ui_route_remains_available(tmp_path, monkeypatch):
-    app, _ = _make_app(tmp_path, monkeypatch)
-    client = app.test_client()
-    r = client.get("/ui")
-    assert r.status_code == 200
-    assert b"page-findings" in r.data
 
 
 def test_canonical_ui_v2_route_is_available(tmp_path, monkeypatch):
@@ -470,38 +460,7 @@ def test_canonical_ui_v2_route_is_available(tmp_path, monkeypatch):
 # ---------------------------------------------------------------- scope wiring
 
 
-def test_scope_page_has_wiring_hooks(tmp_path, monkeypatch):
-    app, _ = _make_app(tmp_path, monkeypatch)
-    client = app.test_client()
-    r = client.get("/ui")
-    assert r.status_code == 200
-    body = r.get_data(as_text=True)
-    assert 'id="scope-rules"' in body
-    assert 'id="scope-count"' in body
-    assert 'id="scope-check-input"' in body
-    assert 'id="scope-check-btn"' in body
-    assert 'id="scope-check-result"' in body
-
-
 # ---------------------------------------------------------------- findings wiring
-
-
-def test_findings_page_has_wiring_hooks(tmp_path, monkeypatch):
-    app, _ = _make_app(tmp_path, monkeypatch)
-    client = app.test_client()
-    r = client.get("/ui")
-    assert r.status_code == 200
-    body = r.get_data(as_text=True)
-    assert 'id="findings-tbody"' in body
-    assert 'id="findings-summary"' in body
-    assert 'id="kpi-critical"' in body
-    assert 'id="kpi-high"' in body
-    assert 'id="kpi-medium"' in body
-    assert 'id="kpi-low"' in body
-    assert 'id="donut-critical"' in body
-    assert 'id="donut-summary"' in body
-    assert 'id="legend-critical"' in body
-    assert 'id="legend-low"' in body
 
 
 # ---------------------------------------------------------------- auth path
