@@ -218,7 +218,9 @@ class FindingDeduplicationPool:
             raise ValueError("deduplication counters must be non-negative integers")
         if not isinstance(order, list) or not isinstance(representatives, Mapping) or not isinstance(sources, Mapping):
             raise ValueError("deduplication representatives, sources and order are malformed")
-        if len(order) != len(set(order)) or any(not isinstance(fp, str) or not fp for fp in order):
+        if any(not isinstance(fp, str) or not fp for fp in order):
+            raise ValueError("deduplication order must contain unique fingerprints")
+        if len(order) != len(set(order)):
             raise ValueError("deduplication order must contain unique fingerprints")
         if set(representatives) != set(order) or set(sources) != set(order):
             raise ValueError("deduplication snapshot keys do not match order")
