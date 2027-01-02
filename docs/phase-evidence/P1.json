@@ -2,7 +2,7 @@
   "schema_version": "whaxon.phase-evidence.v1",
   "phase": "P1",
   "status": "HOLD",
-  "candidate_sha": "79e2d416a0b535732005c67830f46d04b55241b9",
+  "candidate_sha": "6bf89e541a214bbd71f587920b5c5c332c141c2e",
   "checks": [],
   "row_matrix": {
     "total": 76,
@@ -13,6 +13,7 @@
   "deployment_readiness": "HOLD",
   "limitations": [
     "P1 implementation remains incomplete; merged batches are not phase acceptance.",
+    "The previous exact candidate failed Ruff due a malformed network-policy write and an import-formatting issue; both were corrected on this candidate.",
     "Local sandbox cannot qualify Unix-socket/systemd host behavior or the full web integration path; those checks must run in GitHub CI/controlled lab.",
     "Provider call-site crosswalk, remaining S6–S9 rows, exact-candidate adversarial qualification, clean install/rollback, independent review, and deployment signoff remain open."
   ],
