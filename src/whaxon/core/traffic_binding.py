@@ -95,7 +95,7 @@ def verify_traffic_binding(record: TrafficRecord, binding: Mapping[str, object] 
                 status_code=status_code,
                 assessment_id=assessment_id,
             )
-        except (KeyError, TypeError, ValueError): 
+        except (KeyError, TypeError, ValueError):
             return False
     else:
         return False
