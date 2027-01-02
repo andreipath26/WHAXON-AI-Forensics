@@ -73,9 +73,9 @@
     "reviewer signoff"
   ],
   "blockers": [
-    "Provider/transport call-site crosswalk is not yet complete.",
-    "Run exact-candidate G02/G03/G04/E1/E4 qualification after the latest merged batch.",
-    "Complete the P1 row acceptance matrix, clean install/rollback evidence, independent review, and deployment signoff."
+    "Exact-candidate CI, E1, G02/G03/G04, and controlled-lab qualification are still running or pending.",
+    "P1 row acceptance matrix remains 0 accepted until each row has explicit evidence.",
+    "Clean install/rollback evidence, independent review, and deployment signoff remain open."
   ],
   "completed_work": [
     {
@@ -181,6 +181,14 @@
       "regression_test": "tests/phase/P1/test_s8_s9_durable_persistence.py",
       "local_result": "9 focused tests passed; Ruff, compile, and serial phase guard passed.",
       "qualification": "Merged from PR #446; exact-candidate CI and end-to-end deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6 trusted IPC UID publication",
+      "change": "Core, provider-broker, and network-confinement UID publication now rejects symlinked/non-regular files and invalid UIDs, enforces restrictive permissions, and fsyncs the published identity.",
+      "regression_test": "tests/phase/P1/test_trusted_uid_files.py",
+      "local_result": "Trusted-UID boundary checks, syntax compilation, and serial phase guard passed.",
+      "qualification": "Merged from PR #444; exact-candidate CI and host qualification remain pending."
     }
   ]
 }
