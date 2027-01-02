@@ -2,7 +2,7 @@
   "schema_version": "whaxon.phase-evidence.v1",
   "phase": "P1",
   "status": "HOLD",
-  "candidate_sha": "868cee55e15498801ce3c2e75e5fd3811e8264d0",
+  "candidate_sha": "79e2d416a0b535732005c67830f46d04b55241b9",
   "checks": [],
   "row_matrix": {
     "total": 76,
