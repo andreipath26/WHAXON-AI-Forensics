@@ -57,7 +57,8 @@
     "src/whaxon/core/retest_history.py",
     "src/whaxon/core/provider_authorization_ipc.py",
     "tests/test_runner.py",
-    "src/whaxon/core/__init__.py"
+    "src/whaxon/core/__init__.py",
+    "src/whaxon/interfaces/cli/up_cmd.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -272,6 +273,14 @@
       "regression_test": "tests/phase/P1/test_approval_provenance_boundaries.py",
       "local_result": "Remote Serial phase Guard passed on the active candidate; full merge verification was canceled/failure because the long qualification jobs were superseded, so exact CI remains pending.",
       "qualification": "P1 remains ACTIVE/HOLD; no row was marked accepted."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 deployment entrypoint correction",
+      "change": "whaxon up now prints the canonical /ui-v2 URL instead of directing operators to the legacy /ui route; root / already redirects to /ui-v2.",
+      "regression_test": "up launcher output and server root redirect require exact-candidate CI/browser qualification.",
+      "local_result": "Root cause confirmed: up_cmd.py was the only startup path still advertising /ui while server.py exposes /ui-v2 as canonical.",
+      "qualification": "Exact-candidate CI and browser qualification pending; P1 remains ACTIVE/HOLD."
     }
   ]
 }
