@@ -74,7 +74,7 @@
     "reviewer signoff"
   ],
   "blockers": [
-    "Exact-candidate CI and controlled-lab qualification must pass after the latest S6-S9 integrations.",
+    "Exact-candidate CI is still being repaired after integrated S6-S9 changes.",
     "The 76-row acceptance matrix remains 0 accepted until each row has explicit evidence and review.",
     "Clean install/rollback evidence, independent security review, and deployment signoff remain open."
   ],
@@ -238,6 +238,14 @@
       "regression_test": "tests/phase/P1/test_provider_callsite_crosswalk.py",
       "local_result": "Focused AST/source crosswalk tests passed; remote phase guard passed.",
       "qualification": "Merged from PR #451; exact-candidate CI and provider-host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/S9 evidence binding and readiness verification",
+      "change": "Traffic evidence bindings now carry assessment identity, host, capture timestamp, and full-record verification; report readiness rejects duplicate/absolute/traversal references; assessment snapshot verification validates structure before digest acceptance.",
+      "regression_test": "tests/phase/P1/test_evidence_binding_and_readiness_boundaries.py",
+      "local_result": "Focused boundary tests and remote serial phase guard passed.",
+      "qualification": "Merged from PR #453; exact-candidate CI and deployment qualification remain pending."
     }
   ]
 }
