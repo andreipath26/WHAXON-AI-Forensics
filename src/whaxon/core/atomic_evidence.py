@@ -90,4 +90,4 @@ def find_missing_evidence_refs(
         if not stat.S_ISREG(info.st_mode):
             missing.append(name)
     return missing
-\n
+
