@@ -1292,14 +1292,6 @@ class ToolRunner:
             text = "[error] ssh exit " + str(proc.returncode)
         return _SessionProcessResult(text, int(proc.returncode or 0))
 
-    _FIXED_SESSION_COMMANDS = {
-        "msf_sysinfo": "sysinfo",
-        "msf_getuid": "getuid",
-        "msf_hashdump": "hashdump",
-        "ssh_cmd": None,
-        "wmi_exec": None,
-    }
-
     def _sanitize_output_line(self, tool_id: str, text: str) -> str:
         """Neutralize prompt-injection-looking output before it reaches consumers."""
         envelope = self._security_governor.sanitize_tool_output(
