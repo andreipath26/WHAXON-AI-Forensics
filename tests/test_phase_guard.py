@@ -4,8 +4,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-import pytest
-
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("phase_guard", ROOT / "scripts" / "phase_guard.py")
@@ -37,3 +35,4 @@ def test_invalid_control_with_two_active_phases_is_rejected() -> None:
     control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
     control["phases"]["P1"]["status"] = "ACTIVE"
     assert any("exactly one phase" in error for error in phase_guard.validate_control(control))
+}
