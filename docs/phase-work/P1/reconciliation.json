@@ -91,6 +91,14 @@
       "regression_test": "tests/phase/P1/test_coverage_input_boundaries.py",
       "local_result": "9 passed including coverage-ledger and assessment-integrity suites",
       "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6/A082 sensitive credential redaction",
+      "change": "Sensitive-name normalization now covers compact and camel-case credential names such as sessionid, accessToken, refreshToken, clientSecret, and privateKey before evidence/header redaction.",
+      "regression_test": "tests/phase/P1/test_sensitive_redaction_boundaries.py",
+      "local_result": "23 passed including HAR and legacy-store redaction regressions",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
     }
   ]
 }
