@@ -182,7 +182,8 @@
         "tests/test_legacy_ui_retirement.py",
         "src/whaxon/interfaces/legacy_execution.py",
         "tests/test_workflow_client_parity.py",
-        "docs/ENGINE_V2_PHASE6_CLIENT_PARITY_VERIFICATION_2026-11-29.md"
+        "docs/ENGINE_V2_PHASE6_CLIENT_PARITY_VERIFICATION_2026-11-29.md",
+        "docs/ENGINE_V2_MASTER.md"
       ],
       "exit_requirements": [
         "All P1 ledger rows are accepted with exact evidence.",
