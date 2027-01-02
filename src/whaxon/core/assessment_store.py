@@ -2721,9 +2721,27 @@ class AssessmentStore:
 
     @staticmethod
     def verify_snapshot(document: dict, digest: str) -> bool:
+        """Verify digest and the minimum assessment snapshot shape before restore."""
         if not isinstance(document, dict) or not isinstance(digest, str):
             return False
+        if document.get("schema_version") != "whaxon.assessment-snapshot.v1":
+            return False
+        assessment = document.get("assessment")
+        if not isinstance(assessment, dict):
+            return False
+        for key in ("id", "organization_id", "name", "owner_id"):
+            value = assessment.get(key)
+            if not isinstance(value, str) or not value.strip():
+                return False
+        for key in (
+            "assets", "asset_events", "records", "relations", "evidence_refs",
+            "outcomes", "outcome_events", "events", "lessons", "lesson_events",
+            "lesson_evaluations", "inventory_syncs", "inventory_asset_sources",
+        ):
+            if not isinstance(document.get(key), list):
+                return False
         try:
-            return hashlib.sha256(_json(document).encode("utf-8")).hexdigest() == digest
+            expected = hashlib.sha256(_json(document).encode("utf-8")).hexdigest()
         except (TypeError, ValueError):
             return False
+        return hmac.compare_digest(expected, digest)
