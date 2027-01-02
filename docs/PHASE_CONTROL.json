@@ -145,7 +145,8 @@
         "src/whaxon/core/retest_history.py",
         "src/whaxon/core/provider_authorization_ipc.py",
         "tests/test_runner.py",
-        "src/whaxon/core/__init__.py"
+        "src/whaxon/core/__init__.py",
+        "src/whaxon/interfaces/cli/up_cmd.py"
       ],
       "exit_requirements": [
         "All P1 ledger rows are accepted with exact evidence.",
