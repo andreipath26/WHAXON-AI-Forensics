@@ -161,7 +161,11 @@ class RetestHistoryLedger:
                     reason=raw["reason"].strip(),
                     evidence_ref=raw["evidence_ref"].strip(),
                     recorded_at=float(recorded_at),
-                    remediation_id=(raw.get("remediation_id").strip() if raw.get("remediation_id") else None),
+                    remediation_id=(
+                        raw["remediation_id"].strip()
+                        if isinstance(raw.get("remediation_id"), str) and raw.get("remediation_id")
+                        else None
+                    ),
                     state_before=raw.get("state_before"),
                     state_after=raw.get("state_after"),
                 )
