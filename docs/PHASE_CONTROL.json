@@ -1,7 +1,7 @@
 {
   "schema_version": "whaxon.serial-phase-control.v1",
   "mode": "strict_serial_delivery",
-  "active_phase": "P0",
+  "active_phase": "P1",
   "phase_order": [
     "P0",
     "P1",
@@ -35,12 +35,13 @@
     "docs/phase-work/",
     "scripts/phase_guard.py",
     "tests/test_phase_guard.py",
-    ".github/workflows/phase-guard.yml"
+    ".github/workflows/phase-guard.yml",
+    "docs/roadmap/"
   ],
   "phases": {
     "P0": {
       "title": "Baseline reconciliation and phase-control installation",
-      "status": "ACTIVE",
+      "status": "CLOSED",
       "roadmap_scope": "Reconcile source, roadmap, ledgers, dependencies, tests, release evidence and documentation; install the serial phase lock.",
       "workstreams": [],
       "acceptance_workstreams": [],
@@ -80,7 +81,7 @@
     },
     "P1": {
       "title": "Authorization, scope, execution correctness and evidence boundaries",
-      "status": "BLOCKED",
+      "status": "ACTIVE",
       "roadmap_scope": "Finish fail-closed authorization, scope, destination, approval, cancellation, evidence and independent-verification foundations.",
       "workstreams": [
         "S6",
@@ -356,5 +357,11 @@
   "authority": {
     "source": "docs/roadmap/implementation-ledger.json",
     "enforcement_mirror": true
+  },
+  "last_transition": {
+    "from": "P0",
+    "to": "P1",
+    "evidence": "docs/phase-evidence/P0.json",
+    "candidate_sha": "aa7b129df632552efba89e46f54ee9b75eea8db9"
   }
 }

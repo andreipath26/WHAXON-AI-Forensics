@@ -14,25 +14,26 @@ SPEC.loader.exec_module(phase_guard)
 def test_control_has_one_active_phase_and_future_phases_are_blocked() -> None:
     control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
     assert phase_guard.validate_control(control) == []
-    assert control["active_phase"] == "P0"
-    assert control["phases"]["P1"]["status"] == "BLOCKED"
+    assert control["active_phase"] == "P1"
+    assert control["phases"]["P0"]["status"] == "CLOSED"
+    assert control["phases"]["P2"]["status"] == "BLOCKED"
 
 
 def test_future_phase_path_is_rejected() -> None:
     control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
-    errors = phase_guard.check_paths(control, "P0", ["src/whaxon/core/scope.py"])
+    errors = phase_guard.check_paths(control, "P1", ["src/whaxon/core/scope.py"])
     assert errors
-    assert "P0" in errors[0]
+    assert "P1" in errors[0]
 
 
 def test_current_phase_paths_are_allowed() -> None:
     control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
-    assert phase_guard.check_paths(control, "P0", ["docs/BASELINE_INVENTORY_CURRENT.md"]) == []
+    assert phase_guard.check_paths(control, "P1", ["docs/roadmap/implementation-ledger.json"]) == []
 
 
 def test_invalid_control_with_two_active_phases_is_rejected() -> None:
     control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
-    control["phases"]["P1"]["status"] = "ACTIVE"
+    control["phases"]["P2"]["status"] = "ACTIVE"
     assert any("exactly one phase" in error for error in phase_guard.validate_control(control))
 
 
@@ -40,5 +41,5 @@ def test_ledger_is_authoritative_and_synchronized() -> None:
     control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
     ledger = json.loads((ROOT / "docs/roadmap/implementation-ledger.json").read_text())
     assert phase_guard.validate_ledger_sync(control, ledger) == []
-    assert ledger["ledger_authority"]["active_phase"] == "P0"
-    assert ledger["delivery_phases"]["phases"]["P1"]["status"] == "BLOCKED"
+    assert ledger["ledger_authority"]["active_phase"] == "P1"
+    assert ledger["delivery_phases"]["phases"]["P0"]["status"] == "CLOSED"

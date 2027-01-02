@@ -19,10 +19,10 @@ they do not authorize a delivery-phase transition.
 
 ## How the lock works
 
-1. The repository has one `active_phase`; the current value is `P0`.
+1. The repository has one `active_phase`; the current value is `P1`; P0 is closed with exact-candidate evidence.
 2. A change must declare exactly one delivery phase in its branch/PR name, for
-   example `phase/P0-baseline-reconciliation` and `[P0] ...`.
-3. `python scripts/phase_guard.py check --phase P0` rejects changes for a
+   example `phase/P1-authorization` and `[P1] ...`.
+3. `python scripts/phase_guard.py check --phase P1` rejects changes for a
    different phase, unknown paths, multiple phase declarations, or future
    phases.
 4. Phase-specific work must be listed in a manifest under
@@ -32,7 +32,7 @@ they do not authorize a delivery-phase transition.
 5. Closing a phase requires a JSON evidence record under
    `docs/phase-evidence/` with an exact commit SHA, all required checks, a
    deployment-readiness result, limitations, and reviewer signoff.
-6. Only `python scripts/phase_guard.py advance --from P0 --to P1 ...` may
+6. Only `python scripts/phase_guard.py advance --from P1 --to P2 ...` may
    advance the control file. It refuses to advance unless the evidence record
    passes validation and the previous phase is marked deployable.
 7. The GitHub phase-guard workflow runs this validation on pull requests and
@@ -40,9 +40,7 @@ they do not authorize a delivery-phase transition.
 
 ## Current phase
 
-`P0 — Baseline reconciliation and phase-control installation` is active. No
-P1–P8 implementation work may be started until P0 has its evidence record,
-passes its checks, and is advanced by the guarded transition command.
+`P0 — Baseline reconciliation and phase-control installation` is closed. `P1 — Authorization, scope, execution correctness and evidence boundaries` is now active. No P2–P8 implementation work may be started until P1 has its complete evidence record, passes its checks, and is advanced by the guarded transition command.
 
 ## What “100% complete” means
 
