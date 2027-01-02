@@ -213,7 +213,7 @@ This is a dated implementation and acceptance audit, not a declaration that the 
 
 The checked-in design package contained 32 HTML files and 32 PNG files at the inspected baseline, plus `obsidian_kinetic/DESIGN.md`. The HTML/PNG set includes distinct versioned alternatives and ten byte-identical loose copies. Counts therefore do not mean 32 accepted workflows. The [due-diligence register](PROJECT_GOVERNANCE_MASTER.md) separates safe duplicate-removal candidates from distinct supplied designs requiring canonical mapping; the cleanup removes the ten exact loose copies while retaining named originals and distinct alternatives. The production implementation consists of 22 `ui_v2_*.html` templates and 22 corresponding web routes.
 
-The new templates use the supplied Obsidian Kinetic visual system. The original `base.html`, `index.html`, `app.js`, `style.css`, and historical `docs/WEB_UI_INTERACTION_AUDIT.md` remain the deprecated interface/reference. They must not be redesigned, repurposed as the new UI, or overwritten as part of this work.
+The canonical `ui_v2_*.html` templates are the sole production UI. The former legacy shell (`base.html`, `index.html`, `app.js`, and `style.css`) has been removed from the runtime package; historical audit documentation is retained only as non-executable record.
 
 ## 2. Entry points
 
