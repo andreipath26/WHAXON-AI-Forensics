@@ -4113,11 +4113,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
             return {"error": "unknown job"}, 404
         return jsonify(job)
 
-    @app.get("/settings")
-    def settings_page():
-        from flask import render_template as _rt
-        return _rt("settings.html")
-
     @app.get("/ui-v2/run")
     def ui_v2_run():
         """Canonical run and orchestration page backed by the live job API."""
@@ -4221,10 +4216,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.get("/ui-v2/approvals")
     def ui_v2_approvals():
         return _render_canonical_ui_v2("/ui-v2/approvals")
-
-    @app.get("/ui")
-    def ui():
-        return render_template("index.html")
 
     @app.post("/api/jobs/<job_id>/cancel")
     def cancel_job(job_id: str):
