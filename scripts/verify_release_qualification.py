@@ -20,6 +20,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from scripts.validate_production_qualification import load_manifest, required_checks
 
+
 class _StripAuthRedirect(HTTPRedirectHandler):
     """Do not forward the Actions API bearer token to artifact CDN hosts."""
 
