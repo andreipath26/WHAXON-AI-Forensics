@@ -1,7 +1,7 @@
 """P1 regression for the installed launcher selecting the canonical V2 UI."""
 from __future__ import annotations
-from pathlib import Path
 
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 
