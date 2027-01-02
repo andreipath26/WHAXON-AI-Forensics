@@ -55,6 +55,8 @@ def _binding_digest(record: TrafficRecord) -> str:
 
 def bind_traffic_to_evidence(record: TrafficRecord) -> TrafficEvidenceBinding:
     """Compute a deterministic SHA-256 binding for a captured TrafficRecord."""
+    if not isinstance(record, TrafficRecord):
+        raise TypeError("record must be a TrafficRecord")
     return TrafficEvidenceBinding(
         record_id=record.record_id,
         evidence_sha256=_binding_digest(record),
