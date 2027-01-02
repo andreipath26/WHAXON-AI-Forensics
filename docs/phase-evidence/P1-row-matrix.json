@@ -1,7 +1,7 @@
 {
   "schema_version": "whaxon.p1-row-matrix.v1",
   "phase": "P1",
-  "candidate_sha": "bc37364307496fac51f2458ea88612ce89e64545",
+  "candidate_sha": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
   "generated_at": "2027-01-02",
   "authority": "docs/roadmap/implementation-ledger.json",
   "status": "HOLD",
@@ -35,9 +35,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -64,9 +65,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -92,9 +94,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -119,9 +122,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -147,9 +151,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`src/whaxon/core/workflow.py` binds approvals to plan/task/input digests; workflow authorization is persisted in `store.py`. Tests include `tests/test_approvals.py`, `test_workflow_network_approval.py` and Engine V2 authorization tests. Verify every consequential provider and legacy caller uses the same approval service and fails closed on malformed, stale or unavailable approval state.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -174,9 +179,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "Persisted workflow state, auth epochs, leases and revocation handling are in `store.py` and Engine V2 services. Tests include `test_engine_v2_g02_lifecycle.py`, `test_engine_v2_g02_concurrent_dispatch_fence.py` and `test_engine_v2_g02_authorization_boundaries.py`. Complete the call-site crosswalk and provider-specific lifecycle/restart cases; tests cover selected paths, not all operations.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -201,9 +207,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`provider_authorization.py` and `provider_egress_broker.py` bind requests to approved origin/target and revalidate before connect and before sending request bytes. `test_engine_v2_provider_egress_broker.py` and `test_engine_v2_g02_redirect_storage.py` exercise revocation/recheck cases. Verify every network-capable provider uses this broker or an equivalently reviewed boundary, including non-HTTP tools and secondary requests.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -228,9 +235,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "Scope resolution pins addresses; the egress broker resolves and pins public addresses. Tests include `test_scope_failclosed.py`, `test_engine_v2_scanner_scope_sandbox.py`, `test_engine_v2_provider_egress_broker.py` and `test_engine_v2_provider_core_grant.py`. Retain target-host evidence and test all supported resolver/proxy/redirect paths. Do not treat one resolver-path test as proof for every external scanner.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -255,9 +263,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`validator.py` disables redirects during validation/replay and checks origin. The broker performs one authorized request rather than following redirects. Tests include `test_engine_v2_g02_authorization_boundaries.py` and `test_engine_v2_g02_redirect_storage.py`. Trace each provider’s redirect behavior; require authorization for every secondary destination and document tools that do not expose redirect control.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -282,9 +291,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`network_policy.py`, `network_confinement.py` and `network_confinement_service.py` derive per-attempt policy and apply Linux nftables/BPF/systemd confinement. `runner.py` also applies scanner sandboxing. Tests include `test_engine_v2_scanner_scope_sandbox.py`, `test_engine_v2_provider_standalone_sandbox.py` and systemd boundary tests. Enforcement depends on supported host/runtime conditions. Complete target-host qualification and per-provider mapping, including WMI negotiated ports, Hydra proxy effects, Nemesis L2/L3 and tool-generated secondary traffic.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -309,9 +319,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -336,9 +347,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -363,9 +375,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -390,9 +403,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`runner.py` sanitizes tool environments; provider environment construction strips ambient proxy and secret/config variables. `test_engine_v2_provider_proxy_isolation.py` and `test_engine_v2_scanner_scope_sandbox.py` test this. Verify every subprocess/provider launch uses the sanitized environment, with explicit exceptions documented.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -417,9 +431,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`sensitive_vault.py`, provider authorization and environment scrubbing protect selected credentials and sensitive evidence. Complete credential-source and per-tool handling coverage, particularly session and imported-traffic paths; audit logging must not expose values.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -444,9 +459,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`sensitive_vault.py` uses authenticated encryption for sensitive artifacts and columns; `store.py` integrates protected columns and rekey state. Rotation code exists in `sensitive_rekey.py` and `sensitive_artifact_rekey.py`. Finish key lifecycle/rotation and safe query-shape acceptance; verify backups, exports and every sensitive field are included.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -471,9 +487,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -500,9 +517,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`interfaces/web/server.py` configures Flask-Limiter and tracks authentication failures; `tests/test_web_rate_limit_configuration.py` and `tests/test_server.py` cover auth/rate-limit behavior. Check multi-process deployments: limiter storage is in-memory, so limits may not be shared across workers. Define supported behavior and add shared storage if needed.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -526,9 +544,10 @@
         "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -553,9 +572,10 @@
         "Run the MCP client/security suites against the exact candidate and retain live compatible-server evidence before closing acceptance."
       ],
       "gap": "Live server compatibility, browser-MCP integration, external endpoint qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -580,9 +600,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`workflow.py` defines digest-bound `ApprovalBinding`; `store.py` persists approvals and workflow events. Approval APIs/history are in `interfaces/web/server.py`. Ensure approval records retain actor, scope, expiry, impact and decision rationale for all legacy and V2 operations.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -607,9 +628,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "Workflow tasks, attempts, events, audit and evidence seals link execution state to plan/approval state. Tests include `test_engine_v2_e3_run_request_audit_events.py`, `test_engine_v2_e3_completion_identity.py` and semantic evidence identity tests. Complete tracing across every supported provider and UI/API/CLI entry point; retain evidence through recovery and uncertain external effects.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -634,9 +656,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "Web requests use Flask-Limiter; the V2 store has mission/workflow rate and concurrency limits, with worker leases and budgets. See `store.py`, `server.py` and Engine V2 worker/concurrency tests. Demonstrate combined limits across multiple workers/processes and provider-specific request effects; current web limiter is memory-backed.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -660,9 +683,10 @@
         "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -687,9 +711,10 @@
         "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -715,9 +740,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -742,9 +768,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -769,9 +796,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -796,9 +824,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -823,9 +852,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -850,9 +880,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -877,9 +908,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -904,9 +936,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -931,9 +964,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -958,9 +992,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -985,9 +1020,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1012,9 +1048,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1039,9 +1076,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1066,9 +1104,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1093,9 +1132,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "Sensitive vault verifies envelope/ciphertext digests; V2 provider results have evidence seals and audit integrity checks. See `sensitive_vault.py`, `store.py`, `/api/v2/.../verify-evidence`; tests include `test_engine_v2_semantic_evidence_identity.py` and audit-integrity tests. The integrity mechanisms cover selected artifact classes. Extend the crosswalk to all evidence formats and clarify the trust anchor: a local digest alone is not independent tamper evidence.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1125,9 +1165,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1152,9 +1193,10 @@
         "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
       ],
       "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1178,9 +1220,10 @@
         "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
       ],
       "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1220,9 +1263,10 @@
         "Verify the Stage 1 behavior for Structured asset inventory on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Typed organization/assessment asset inventory, filters, lifecycle, context and history exist; product-level acceptance remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1262,9 +1306,10 @@
         "Verify the Stage 1 behavior for Organization-level asset ownership on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Organizations own assessments and asset records through membership-scoped storage; external identity-provider integration remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1304,9 +1349,10 @@
         "Verify the Stage 1 behavior for Organization-level scope management on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Organization scope is versioned and audited; enforcement at every execution call site is outside this batch.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1346,9 +1392,10 @@
         "Verify the Stage 1 behavior for Assessment-specific asset inventories on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Assets are linked to individual assessments and historical inventory snapshots; portfolio migration remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1388,9 +1435,10 @@
         "Verify the Stage 1 behavior for Asset context summaries on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Asset context includes linked graph records and evidence references; traffic and all workflow history are not yet assembled.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1430,9 +1478,10 @@
         "Verify the Stage 1 behavior for Advanced asset filtering on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Inventory queries support type/status/text filters with bounded result limits; workload tuning remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1479,9 +1528,10 @@
         "Verify direct Core.run_workflow_plan callers cannot dispatch assessment-linked plans without a matching running durable request and current writable membership."
       ],
       "gap": "Finding/evidence references link to stable assessment asset nodes after an explicit import or a verified Engine V2 assessment execution binding. Direct execution of assessment-linked plans is rejected. External target ownership remains unauthenticated.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1521,9 +1571,10 @@
         "Verify the Stage 1 behavior for Asset change history on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Asset updates, complete-snapshot removals and relinking are recorded in event history; long-term retention policy remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1565,9 +1616,10 @@
         "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1609,9 +1661,10 @@
         "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1641,9 +1694,10 @@
         "Verify the Stage 1 behavior for Structured scanner-result ingestion on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Scanner-to-Engine-V2 execution, UI/API SARIF import, cross-import deduplication and arbitrary external schemas remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1683,9 +1737,10 @@
         "Verify the Stage 1 behavior for BBOT data ingestion on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "BBOT JSONL output is parsed and registered with strict bounds; BBOT process execution and its separate sandbox/network qualification remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1725,9 +1780,10 @@
         "Verify the Stage 1 behavior for Reusable assessment templates on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Versioned assessment templates instantiate assets, records and relations with template provenance; lifecycle/catalog governance remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1769,9 +1825,10 @@
         "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1811,9 +1868,10 @@
         "Verify the Stage 1 behavior for Assessment metadata management on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Assessment name, category, objective, scope and metadata have audited update paths; organization portfolio administration remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1853,9 +1911,10 @@
         "Verify the Stage 1 behavior for Assessment outcome tracking on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Assessment outcomes support source links, unresolved state, resolution and events; full roadmap coverage reconciliation remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1880,9 +1939,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1907,9 +1967,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1934,9 +1995,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "`CoverageSkipped`, per-job coverage rows and the CLI `coverage` report exist; `test_coverage.py` covers them. This does not calculate full assessment completeness.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1961,9 +2023,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -1988,9 +2051,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2015,9 +2079,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2042,9 +2107,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2069,9 +2135,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2096,9 +2163,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2123,9 +2191,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2150,9 +2219,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2177,9 +2247,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2204,9 +2275,10 @@
         "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
       ],
       "gap": "Findings schema stores `verification_status`, `verified_by` and `verification_reason`; `JobStore.update_verification` and V2 verifier/retest tests exist. Legacy/V2 coverage still needs to be mapped.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2231,9 +2303,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2258,9 +2331,10 @@
         "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
       ],
       "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2300,9 +2374,10 @@
         "Verify the Stage 1 behavior for Goal-to-evidence relationships on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Goals and evidence records share the persisted graph and can be related; automated goal coverage derivation remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2342,9 +2417,10 @@
         "Verify the Stage 1 behavior for Unresolved assessment outcome tracking on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
       ],
       "gap": "Unresolved assessment outcomes and resolutions persist with source references and history; end-to-end reconciliation acceptance remains open.",
-      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
       "qualification_status": "open",
       "missing_proof": [
+        "Per-row exact-candidate evidence artifact",
         "Exact-candidate qualification result for this row",
         "Explicit limitation/unsupported behavior record where applicable",
         "Independent review and deployment-readiness signoff"
@@ -2456,22 +2532,21 @@
   "limitations": [
     "P1 implementation batches are integrated, but phase acceptance is not yet proven.",
     "Local sandbox cannot qualify Unix-socket/systemd host behavior or the full web integration path; those checks must run in GitHub CI/controlled lab.",
-    "The exact candidate must pass CI, E1, G02/G03/G04/E4 and production qualification after the latest merged S6-S9 work.",
+    "The exact candidate passed the recorded CI, E1, serial phase guard, and production qualification runs; row-level evidence mapping remains required.",
     "The 76-row acceptance matrix, clean install/rollback evidence, independent review, and deployment signoff are still open."
   ],
   "blockers": [
-    "Exact-candidate CI is pending after the latest S6-S9 integrations.",
-    "Record a per-row acceptance matrix with evidence for all 76 P1 rows.",
-    "Complete clean install/rollback proof, independent review, and deployment readiness decision."
+    "Record row-specific evidence for all 76 P1 rows against exact candidate 59dbcf12d6ff15a466a521a2262e239a471a1cef.",
+    "Complete clean install/rollback proof, independent security review, and deployment readiness decision."
   ],
   "audit": {
     "audited_at": "2027-01-02",
-    "exact_candidate": "bc37364307496fac51f2458ea88612ce89e64545",
+    "exact_candidate": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
     "qualification": {
       "serial_phase_guard": "passed",
       "production_qualification": "passed",
-      "e1_adversarial": "queued",
-      "ci": "queued"
+      "e1_adversarial": "passed",
+      "ci": "passed"
     },
     "accepted_rows": 0,
     "decision": "No row can be promoted to accepted: final-candidate CI and E1 are not complete, and clean install/rollback plus independent security/deployment signoff are absent.",
