@@ -52,7 +52,9 @@
     "src/whaxon/core/finding_",
     "src/whaxon/core/traffic_binding.py",
     "src/whaxon/core/finding_traffic_links.py",
-    "tests/phase/P1/"
+    "tests/phase/P1/",
+    "src/whaxon/core/report_readiness.py",
+    "src/whaxon/core/retest_history.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
