@@ -70,8 +70,12 @@ class FindingLifecycleHistory:
     ) -> FindingLifecycleEvent:
         if from_state not in FINDING_STATES or to_state not in FINDING_STATES:
             raise ValueError("invalid finding lifecycle state")
-        if not finding_id.strip():
+        if not isinstance(finding_id, str) or not finding_id.strip():
             raise ValueError("finding_id is required")
+        if not isinstance(actor, str) or not isinstance(reason, str):
+            raise ValueError("actor and reason must be strings")
+        if not reason.strip():
+            raise ValueError("reason is required")
         if to_state not in FINDING_TRANSITIONS[from_state]:
             raise ValueError(f"invalid finding lifecycle transition: {from_state} -> {to_state}")
         current = self.current_state(finding_id, default=from_state)
