@@ -185,7 +185,6 @@ class ToolRunner:
         host = self._session_host(value)
         if not host:
             raise ValueError(f"cannot authorize Metasploit session: {source} host is missing")
-        self._validate_session_command(command, transport="smb")
         match = self._check_execution_scope(host)
         if match.allowed is not True:
             raise OutOfScopeError(host, match.reason, match.matched_rule)
@@ -903,6 +902,7 @@ class ToolRunner:
             or any(ch in command for ch in "\r\n\0")
         ):
             return _SessionProcessResult("[error] invalid SMB session identity or command", 2)
+        self._validate_session_command(command, transport="smb")
         match = self._check_execution_scope(host)
         if match.allowed is not True:
             raise OutOfScopeError(host, match.reason, match.matched_rule)
