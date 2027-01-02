@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import time
 import uuid
@@ -13,6 +14,56 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .sensitive_redaction import is_sensitive_name, redact_text, redact_url
+
+_METHOD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9-]{0,15}$")
+
+
+def _validate_assessment_id(value: object) -> str:
+    if (
+        not isinstance(value, str)
+        or not value
+        or value != value.strip()
+        or len(value) > 256
+        or any(ord(char) < 33 or ord(char) == 127 for char in value)
+    ):
+        raise ValueError("assessment_id must be a stable, non-empty identifier")
+    return value
+
+
+def _validate_headers(value: object, label: str) -> dict[str, str]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise TypeError(f"{label} must be an object")
+    if len(value) > 512:
+        raise ValueError(f"{label} has too many entries")
+    result: dict[str, str] = {}
+    for key, item in value.items():
+        if (
+            not isinstance(key, str)
+            or not key.strip()
+            or any(ord(char) < 33 or ord(char) == 127 for char in key)
+            or not isinstance(item, str)
+            or any(ord(char) in {10, 13} for char in item)
+        ):
+            raise ValueError(f"{label} contains an invalid header")
+        result[key] = item
+    return result
+
+
+def _validate_url(value: object) -> str:
+    if not isinstance(value, str) or not value or value != value.strip() or len(value) > 8192:
+        raise ValueError("url must be a non-empty URL")
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+    except ValueError as exc:
+        raise ValueError("url is malformed") from exc
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc or not hostname:
+        raise ValueError("url must be an absolute HTTP(S) URL")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("url must not contain embedded credentials")
+    return value
 
 
 @dataclass(frozen=True)
@@ -100,6 +151,15 @@ class TrafficStore:
         req_body: bytes = b"",
         resp_body: bytes = b"",
     ) -> TrafficRecord:
+        assessment_id = _validate_assessment_id(assessment_id)
+        if not isinstance(method, str) or not _METHOD_RE.fullmatch(method):
+            raise ValueError("method must be a valid HTTP method token")
+        method = method.upper()
+        url = _validate_url(url)
+        if isinstance(status_code, bool) or not isinstance(status_code, int) or not 100 <= status_code <= 599:
+            raise ValueError("status_code must be an integer from 100 to 599")
+        req_headers = _validate_headers(req_headers, "request headers")
+        resp_headers = _validate_headers(resp_headers, "response headers")
         parsed = urlsplit(url)
         host = (parsed.hostname or "").lower()
         clean_url = redact_url(url)
@@ -121,7 +181,7 @@ class TrafficStore:
                 (
                     rid,
                     assessment_id,
-                    method.upper(),
+                    method,
                     clean_url,
                     host,
                     int(status_code),
@@ -135,7 +195,7 @@ class TrafficStore:
         rec = TrafficRecord(
             record_id=rid,
             assessment_id=assessment_id,
-            method=method.upper(),
+            method=method,
             url=clean_url,
             host=host,
             status_code=int(status_code),
@@ -177,6 +237,7 @@ class TrafficStore:
     def search(
         self,
         *,
+        assessment_id: str | None = None,
         host: str | None = None,
         method: str | None = None,
         status_code: int | None = None,
@@ -185,16 +246,27 @@ class TrafficStore:
     ) -> list[TrafficRecord]:
         clauses: list[str] = []
         params: list[Any] = []
+        if assessment_id is not None:
+            clauses.append("assessment_id = ?")
+            params.append(_validate_assessment_id(assessment_id))
         if host:
+            if not isinstance(host, str) or any(ord(char) < 33 for char in host):
+                raise ValueError("host must be printable text")
             clauses.append("host = ?")
             params.append(host.strip().lower())
         if method:
+            if not isinstance(method, str) or not _METHOD_RE.fullmatch(method):
+                raise ValueError("method must be a valid HTTP method token")
             clauses.append("method = ?")
             params.append(method.strip().upper())
         if status_code is not None:
+            if isinstance(status_code, bool) or not isinstance(status_code, int) or not 100 <= status_code <= 599:
+                raise ValueError("status_code must be an integer from 100 to 599")
             clauses.append("status_code = ?")
             params.append(int(status_code))
         if url_contains:
+            if not isinstance(url_contains, str) or any(ord(char) < 32 for char in url_contains):
+                raise ValueError("url_contains must be printable text")
             clauses.append("url LIKE ?")
             params.append(f"%{url_contains}%")
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
