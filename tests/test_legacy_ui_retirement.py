@@ -7,7 +7,6 @@ from whaxon.core import Core
 from whaxon.interfaces.gui import embed
 from whaxon.interfaces.web.server import AsyncRunner, JobRegistry, create_app
 
-
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY_PATHS = (
     "src/whaxon/interfaces/web/templates/base.html",
