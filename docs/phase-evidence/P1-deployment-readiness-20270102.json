@@ -1,0 +1,82 @@
+{
+  "schema_version": "whaxon.p1-deployment-readiness.v1",
+  "phase": "P1",
+  "status": "HOLD",
+  "candidate_sha": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
+  "recorded_at": "2027-01-02",
+  "authority": "docs/PHASE_CONTROL.json and docs/phase-work/P1/reconciliation.json",
+  "objective_evidence": {
+    "current_main_qualification": {
+      "workflow_run": 53304140975,
+      "rerun_observed": true,
+      "conclusion": "failure",
+      "jobs": {
+        "exact_candidate_identity": "success",
+        "deployment": "success",
+        "production_evidence": "success",
+        "g06_browser": "success",
+        "g08_packaging": "success",
+        "e1_authorization": "failure",
+        "recovery_rollback": "failure",
+        "controlled_lab": "failure"
+      }
+    },
+    "g08_exact_candidate": {
+      "workflow_run": 53304140919,
+      "conclusion": "in_progress",
+      "jobs": {
+        "exact_candidate_identity": "success",
+        "build_and_verify_distributions": "success",
+        "browser_web": "success",
+        "ubuntu_setup": "success",
+        "windows_setup": "success",
+        "python_3_11": "failure",
+        "python_3_12": "failure",
+        "python_3_13": "failure",
+        "qualification_gate": "failure_on_initial_attempt"
+      }
+    },
+    "serial_phase_guard": {
+      "workflow_run": 53304141015,
+      "conclusion": "success"
+    },
+    "e1_adversarial_workflow": {
+      "workflow_run": 53304140978,
+      "conclusion": "success"
+    },
+    "production_qualification": {
+      "workflow_run": 53304140901,
+      "conclusion": "success"
+    },
+    "ci": {
+      "workflow_run": 53304140939,
+      "conclusion": "success"
+    }
+  },
+  "deployment_readiness": {
+    "clean_install": "partially evidenced: G08 build/clean-wheel smoke and deployment qualification succeeded; full P1 acceptance remains blocked",
+    "rollback": "not accepted: recovery and rollback qualification failed on the exact candidate",
+    "recovery": "not accepted: current-main recovery job failed",
+    "package_identity": "exact candidate SHA is recorded above",
+    "independent_security_review": "OPEN — no independent reviewer signoff is recorded",
+    "deployment_signoff": "OPEN — operator/deployment-readiness signoff is not recorded"
+  },
+  "blockers": [
+    "Current-main E1 authorization, recovery/rollback, and controlled-lab jobs fail on the exact merged candidate.",
+    "G08 full Python 3.11/3.12/3.13 matrix failed; its rerun was still in progress when this packet was recorded.",
+    "The 76-row P1 acceptance matrix is not accepted.",
+    "No independent security review or deployment-readiness signoff exists."
+  ],
+  "next_actions": [
+    "Diagnose and fix the exact-candidate E1, recovery/rollback, controlled-lab, and G08 matrix failures.",
+    "Rerun all qualification workflows on one exact candidate without superseding or cancellation.",
+    "Execute and retain clean install, upgrade/rollback, recovery, and artifact checksum evidence.",
+    "Obtain independent security review and explicit deployment-readiness signoff.",
+    "Only then update P1 status to PASS and use phase_guard advance."
+  ],
+  "reviewer": {
+    "name": "Automated evidence capture",
+    "signoff": false,
+    "note": "This packet deliberately does not fabricate external review or operator approval."
+  }
+}
