@@ -257,8 +257,16 @@ def _target_host(target: str) -> tuple[str, int | None, str]:
         port = parsed.port
     except ValueError as exc:
         raise NetworkPolicyError("task target URL is invalid") from exc
-    if not host:
-        raise NetworkPolicyError("task target has no host")
+    if (
+        not host
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.fragment
+        or parsed.query
+        or parsed.netloc.endswith(":")
+        or port == 0
+    ):
+        raise NetworkPolicyError("task target authority is not canonical")
     scheme = parsed.scheme.lower()
     if port is None and scheme in {"http", "https"}:
         port = 443 if scheme == "https" else 80
@@ -510,18 +518,3 @@ def derive_approved_task_network_policy(
         "capability_id": capability_id,
         "target_ips": sorted(set(target_ips)),
         "tcp_ports": tcp_ports,
-        "tcp_port_ranges": tcp_port_ranges,
-        "udp_ports": udp_ports,
-        "remote_effect_targets": remote_effect_targets,
-        "icmp_types": icmp_types,
-        "ip_protocols": ip_protocols,
-        "packet_budget": 10000,
-        "interval_s": 0.0,
-        "timeout_s": min(float(task.timeout_s), float(manifest.timeout_s)),
-    }
-    return validate_network_policy(raw_policy)
-
-
-def network_policy_digest(policy: dict[str, Any]) -> str:
-    canonical = json.dumps(policy, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    return hashlib.sha256(canonical).hexdigest()
