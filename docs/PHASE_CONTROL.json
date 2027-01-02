@@ -190,7 +190,8 @@
         ".github/workflows/g06-ui-qualification.yml",
         ".github/workflows/g08-exact-candidate.yml",
         "pyproject.toml",
-        ".github/workflows/ci.yml"
+        ".github/workflows/ci.yml",
+        "src/whaxon/data/dependencies.json"
       ],
       "exit_requirements": [
         "All P1 ledger rows are accepted with exact evidence.",
