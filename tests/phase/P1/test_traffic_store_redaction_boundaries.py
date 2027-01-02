@@ -69,7 +69,7 @@ def test_traffic_store_rejects_malformed_capture_boundaries(tmp_path):
     with pytest.raises(ValueError, match="status_code"):
         store.capture(**{**base, "status_code": 700})
     with pytest.raises(ValueError, match="header"):
-        store.capture(**{**base, "req_headers": {"X-Test": "line\\nbreak"}})
+        store.capture(**{**base, "req_headers": {"X-Test": "line\nbreak"}})
     with pytest.raises(TypeError, match="bytes"):
         store.capture(**{**base, "req_body": "not-bytes"})
 
