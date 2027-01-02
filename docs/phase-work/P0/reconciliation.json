@@ -1,7 +1,7 @@
 {
   "schema_version": "whaxon.phase-work-manifest.v1",
   "phase": "P0",
-  "status": "ACTIVE",
+  "status": "CLOSED",
   "requirement_ids": [
     "P0",
     "G01"
@@ -40,5 +40,6 @@
     "limitations",
     "reviewer signoff",
     "ledger delivery-phase status"
-  ]
+  ],
+  "closeout_evidence": "docs/phase-evidence/P0.json"
 }
