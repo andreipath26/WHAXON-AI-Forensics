@@ -120,7 +120,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
             )
             saved = _integrity_store().save(
                 assessment_id, integrity, actor=request_actor(),
-                expected_version=_expected_version(body),
+                expected_version=expected_version,
             )
             return jsonify(saved), 201
         except Exception as exc:
@@ -165,7 +165,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
             result = integrity.ingest_findings(models)
             saved = _integrity_store().save(
                 assessment_id, integrity, actor=request_actor(),
-                expected_version=_expected_version(body),
+                expected_version=expected_version,
             )
             return jsonify({**saved, "result": result.to_dict()}), 201
         except Exception as exc:
@@ -198,7 +198,7 @@ def register_v2_services_routes(app: Flask, core) -> None:
             )
             saved = _integrity_store().save(
                 assessment_id, integrity, actor=request_actor(),
-                expected_version=_expected_version(body),
+                expected_version=expected_version,
             )
             return jsonify({**saved, "review": entry.__dict__}), 201
         except Exception as exc:
