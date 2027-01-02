@@ -1,0 +1,37 @@
+{
+  "schema_version": "whaxon.phase-work-manifest.v1",
+  "phase": "P0",
+  "status": "ACTIVE",
+  "requirement_ids": ["P0", "G01"],
+  "owned_paths": [
+    "AGENTS.md",
+    "ROADMAP.md",
+    "docs/ENGINEERING_EXECUTION_MODEL.md",
+    "docs/PROJECT_GOVERNANCE_MASTER.md",
+    "docs/BASELINE_",
+    "docs/BASELINE_RECONCILIATION_",
+    "docs/roadmap/",
+    "docs/roadmap/implementation-ledger.json",
+    "docs/PHASE_CONTROL.json",
+    "docs/PHASE_LOCK.md",
+    "docs/PHASE_PLAN.md",
+    "docs/phase-work/P0/reconciliation.json",
+    "scripts/phase_guard.py",
+    "tests/test_phase_guard.py",
+    ".github/workflows/phase-guard.yml"
+  ],
+  "tests": [
+    "python scripts/phase_guard.py validate",
+    "python scripts/phase_guard.py check --phase P0",
+    "python -m scripts.reconcile_p0_baseline",
+    "python -m scripts.roadmap_ledger",
+    "python -m py_compile scripts/phase_guard.py tests/test_phase_guard.py"
+  ],
+  "evidence_required": [
+    "exact candidate SHA",
+    "command results",
+    "deployment-readiness decision",
+    "limitations",
+    "reviewer signoff"
+  ]
+}

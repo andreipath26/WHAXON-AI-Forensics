@@ -8,6 +8,19 @@ Agents must execute the complete requested batch at the agreed scope before repo
 
 Work in large, outcome-oriented batches. Keep going through implementation, integration, tests, qualification, and merge readiness in the same run. Report only after verifying the resulting tree and current checks. If a genuine external blocker remains, state it precisely and continue all non-blocked work; never describe partial work as complete.
 
+## Strict serial delivery phase lock
+
+Before doing any implementation work, run `python scripts/phase_guard.py status`
+and `python scripts/phase_guard.py check --phase <active-phase>`. The active
+delivery phase is authoritative in `docs/PHASE_CONTROL.json`. Do not create,
+modify or review work for another delivery phase while the current phase is
+open. Runtime AI phases are not delivery phases. Every phase-specific task must
+have a manifest under `docs/phase-work/<active-phase>/`, and every changed path
+must be owned by that active phase. A phase cannot be closed by code presence,
+passing isolated tests, or a status edit; it requires the complete closeout
+packet and deployment-readiness evidence described in `docs/PHASE_LOCK.md`.
+Only `python scripts/phase_guard.py advance` may activate the next phase.
+
 ## Delivery order
 
 Complete the agreed V2 engine, V2 UI, and remaining v1.0 implementation scope before starting final external validation. Run unit, integration, static, and browser tests continuously during implementation; these are internal development checks and must not be postponed.
