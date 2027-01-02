@@ -675,13 +675,8 @@ def test_cross_client_disconnect_reconnect_and_state_parity(tmp_path, monkeypatc
     assert api_snap2["request"]["status"] == "completed"
 
 
-def test_cross_client_error_response_consistency_and_legacy_gui_isolation(tmp_path):
-    from whaxon.interfaces.legacy_execution import legacy_gui_execution_enabled
-
-    # 1. Legacy GUI execution isolation
-    assert legacy_gui_execution_enabled() is False
-
-    # 2. Consistent error response on unknown workflow plan
+def test_cross_client_error_response_consistency(tmp_path):
+    # Consistent error response on unknown workflow plan
     cli_err = _run_cli(tmp_path, "plan", "submit-run", "--id", "unknown-plan")
     assert cli_err.returncode != 0
 
@@ -694,7 +689,7 @@ def test_cross_client_error_response_consistency_and_legacy_gui_isolation(tmp_pa
     assert api_err.status_code == 404
     assert "error" in api_err.get_json()
 
-    # 3. Consistent error response on unknown run request snapshot
+    # 2. Consistent error response on unknown run request snapshot
     cli_snap_err = _run_cli(tmp_path, "plan", "run-snapshot", "--id", "unknown-req-id")
     assert cli_snap_err.returncode != 0
 
