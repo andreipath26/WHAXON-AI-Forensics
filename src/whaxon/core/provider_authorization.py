@@ -350,6 +350,31 @@ def create_provider_capability_nonce() -> str:
     return _b64encode(secrets.token_bytes(32))
 
 
+def _write_trusted_uid_file(path: str | os.PathLike[str], uid: int) -> None:
+    """Publish a trusted peer UID without following a pre-existing symlink."""
+    if isinstance(uid, bool) or not isinstance(uid, int) or uid < 0:
+        raise ValueError("trusted IPC peer UID is invalid")
+    target = Path(path)
+    parent = target.parent
+    if parent.is_symlink() or not parent.is_dir():
+        raise RuntimeError("trusted IPC UID directory is not a real directory")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(target, flags, 0o444)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise RuntimeError("trusted IPC UID file must be a regular file")
+        os.fchmod(fd, 0o444)
+        with os.fdopen(fd, "w", encoding="ascii") as stream:
+            fd = -1
+            stream.write(f"{uid}\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
 # Backward-compatible spelling used by early capability callers.
 ProviderAuthorizationClaims = ProviderCapabilityClaims
 
