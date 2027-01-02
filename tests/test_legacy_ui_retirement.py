@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from whaxon.core import Core
 from whaxon.interfaces.gui import embed
-from whaxon.interfaces.web.server import create_app
+from whaxon.interfaces.web.server import AsyncRunner, JobRegistry, create_app
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +31,8 @@ def test_only_v2_is_the_desktop_destination():
 
 def test_legacy_ui_route_is_not_registered(tmp_path, monkeypatch):
     monkeypatch.setenv("WHAXON_DATA", str(tmp_path))
-    app = create_app()
+    core = Core(tmp_path)
+    app = create_app(core, JobRegistry(core), AsyncRunner(core))
     routes = {(rule.rule, method) for rule in app.url_map.iter_rules() for method in rule.methods}
     assert not any(path == "/ui" for path, _method in routes)
     assert any(path == "/ui-v2" and method == "GET" for path, method in routes)
