@@ -81,7 +81,7 @@
       "area": "S6/G02/G04 provider egress revocation",
       "change": "Provider HTTPS egress now tracks and closes both the raw TCP descriptor and the wrapped SSLSocket; revocation cleanup unregisters both descriptors.",
       "regression_test": "tests/phase/P1/test_provider_egress_socket_lifecycle.py",
-      "local_result": "1 passed",
+      "local_result": "3 passed (new TLS lifecycle regression plus two existing egress revocation unit tests)",
       "qualification": "Awaiting CI on the exact PR candidate; P1 remains ACTIVE and evidence HOLD."
     }
   ]
