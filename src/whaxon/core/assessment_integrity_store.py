@@ -90,7 +90,7 @@ class AssessmentIntegrityStore:
         try:
             raw = json.loads(row["snapshot_json"])
             integrity = AssessmentIntegrity.from_dict(raw)
-        except (TypeError, ValueError, json.JSONDecodeError) as exc:
+        except (TypeError, ValueError) as exc:
             raise RuntimeError("persisted assessment integrity snapshot is invalid") from exc
         return {
             "assessment_id": assessment_id,
