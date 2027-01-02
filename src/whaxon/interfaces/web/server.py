@@ -442,13 +442,28 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         in {"1", "true", "yes"},
     )
     app.config["WHAXON_DEFAULT_RATE_LIMITS"] = tuple(default_rate_limits)
+    # Memory storage is safe for a single-process development server only.
+    # Operators running multiple web workers must set a shared Flask-Limiter
+    # backend (for example redis:// or rediss://) explicitly; silently using
+    # memory-backed limits across workers would create a false security boundary.
+    rate_limit_storage = _os.environ.get(
+        "WHAXON_RATE_LIMIT_STORAGE_URI", "memory://"
+    ).strip() or "memory://"
+    rate_limit_shared = not rate_limit_storage.startswith("memory://")
     limiter = Limiter(
         key_func=get_remote_address,
         app=app,
         default_limits=default_rate_limits,
-        storage_uri="memory://",
+        storage_uri=rate_limit_storage,
     )
-    app.config["RATELIMIT_STORAGE_URI"] = "memory://"
+    app.config["RATELIMIT_STORAGE_URI"] = rate_limit_storage
+    app.config["WHAXON_RATE_LIMIT_STORAGE_URI"] = rate_limit_storage
+    app.config["WHAXON_RATE_LIMIT_SHARED_STORAGE"] = rate_limit_shared
+    app.config["WHAXON_RATE_LIMIT_LIMITATION"] = (
+        "shared across workers"
+        if rate_limit_shared
+        else "process-local; configure WHAXON_RATE_LIMIT_STORAGE_URI for multi-worker deployments"
+    )
 
     # Bounded supervised bounty campaigns are isolated in their own adapter;
     # they record lifecycle state only and never dispatch external actions.
