@@ -130,7 +130,7 @@ class FindingLifecycleHistory:
         }
 
     @classmethod
-    def from_dict(cls, payload: Mapping[str, Any]) -> "FindingLifecycleHistory":
+    def from_dict(cls, payload: Mapping[str, Any]) -> FindingLifecycleHistory:
         """Restore lifecycle history and enforce transition continuity."""
         if not isinstance(payload, Mapping):
             raise ValueError("finding lifecycle snapshot must be an object")
