@@ -23,7 +23,8 @@
     "tests/test_phase_guard.py",
     ".github/workflows/phase-guard.yml",
     "scripts/g01_capability_census.py",
-    "docs/phase-evidence/"
+    "docs/phase-evidence/",
+    "tests/test_ci_contract.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
