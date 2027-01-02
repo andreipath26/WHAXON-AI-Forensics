@@ -26,6 +26,10 @@ workstream. The phase controller enforces the order.
   artifact, CI, manual UI/security, deployment-host and independent witness
   checks remain unexecuted.
 
+## Current transition state
+
+P0 is closed on the exact merged candidate `aa7b129df632552efba89e46f54ee9b75eea8db9`. Its ledger, phase guard, CI, E1, production qualification, G01 and systemd evidence passed. P1 is now the sole active delivery phase; no P2–P8 work may begin.
+
 ## Ordered phases
 
 | Phase | Scope | Main exit condition |
