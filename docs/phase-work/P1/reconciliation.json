@@ -133,6 +133,30 @@
       "regression_test": "tests/phase/P1/test_assessment_integrity_boundaries.py",
       "local_result": "9 targeted tests passed including existing finding/retest, export/readiness, and assessment-integrity suites",
       "qualification": "Merged from PR #440; exact-candidate CI and remaining S8/S9 qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6/A074 destination authority canonicalization",
+      "change": "Network policy target parsing now rejects userinfo, query strings, fragments, invalid ports, and noncanonical authorities before policy evaluation.",
+      "regression_test": "tests/phase/P1/test_network_policy_target_canonicalization.py",
+      "local_result": "22 tests passed across network policy, WMI, and Hydra parity suites",
+      "qualification": "Merged from PR #441; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/A110 browser-generated evidence",
+      "change": "Browser evidence validates session IDs, DOM input, screenshot type, and DOM-size bounds; URL query values and DOM/console text receive hardened redaction including JWTs.",
+      "regression_test": "tests/phase/P1/test_browser_evidence_boundaries.py",
+      "local_result": "8 tests passed including browser-evidence and goal/ledger regressions",
+      "qualification": "Merged from PR #443; exact-candidate CI remains pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S9/A135/A138 review and retest history",
+      "change": "Finding-review history is append-only across transitions/reopens, and retest history normalizes finding IDs and rejects empty identities deterministically.",
+      "regression_test": "tests/phase/P1/test_review_and_retest_history_boundaries.py",
+      "local_result": "9 targeted tests passed including existing finding/retest and P1 integrity suites",
+      "qualification": "Merged from PR #442; exact-candidate CI remains pending."
     }
   ]
 }
