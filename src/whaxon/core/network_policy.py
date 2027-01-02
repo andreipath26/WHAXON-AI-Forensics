@@ -518,3 +518,18 @@ def derive_approved_task_network_policy(
         "capability_id": capability_id,
         "target_ips": sorted(set(target_ips)),
         "tcp_ports": tcp_ports,
+        "tcp_port_ranges": tcp_port_ranges,
+        "udp_ports": udp_ports,
+        "remote_effect_targets": remote_effect_targets,
+        "icmp_types": icmp_types,
+        "ip_protocols": ip_protocols,
+        "packet_budget": 10000,
+        "interval_s": 0.0,
+        "timeout_s": min(float(task.timeout_s), float(manifest.timeout_s)),
+    }
+    return validate_network_policy(raw_policy)
+
+
+def network_policy_digest(policy: dict[str, Any]) -> str:
+    canonical = json.dumps(policy, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    return hashlib.sha256(canonical).hexdigest()
