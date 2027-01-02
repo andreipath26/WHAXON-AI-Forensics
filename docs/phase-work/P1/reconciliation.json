@@ -100,7 +100,8 @@
     "tests/test_engine_v2_g01_lab_compose.py",
     ".github/workflows/current-main-qualification.yml",
     ".github/workflows/g06-ui-qualification.yml",
-    ".github/workflows/g08-exact-candidate.yml"
+    ".github/workflows/g08-exact-candidate.yml",
+    "src/whaxon/core/assessment_governance.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -121,7 +122,8 @@
   "blockers": [
     "Full exact-candidate CI must rerun without superseding/canceling qualification jobs.",
     "The 76-row acceptance matrix remains 0 accepted until exact evidence and review exist.",
-    "Clean install/rollback evidence, independent security review, and deployment signoff remain open."
+    "Clean install/rollback evidence, independent security review, and deployment signoff remain open.",
+    "BBOT provider-host sandbox/network qualification and external identity-provider integration remain open; this batch supplies the fail-closed software boundary only."
   ],
   "completed_work": [
     {
@@ -419,6 +421,14 @@
       "regression_test": ".github/workflows/g08-exact-candidate.yml Python matrix",
       "local_result": "JUnit reports showed all three non-Chromium lanes failed only because the shallow checkout omitted the baseline commit; Chromium lanes passed except one transient 3.12 timeout.",
       "qualification": "P1 remains ACTIVE/HOLD pending G08 rerun; transient 3.12 Chromium timeout will be retried before any test change."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S8/A111-A126 assessment governance and BBOT execution boundary",
+      "change": "Added a fail-closed assessment governance seam: external identity assertions bind issuer/audience/subject to an organization, assessment lifecycle transitions reject skipped/reopened states, assessment execution requests require active status, non-viewer membership, explicit approval, freshness and current scope, and BBOT execution validates the exact argv before spawning, bounds output, kills timed-out process groups and parses JSONL findings.",
+      "regression_test": "tests/phase/P1/test_assessment_governance_boundaries.py",
+      "local_result": "Added focused lifecycle, external identity, scope/approval, BBOT argv, output-bound and timeout/process-group regression coverage.",
+      "qualification": "P1 remains ACTIVE/HOLD; host-specific BBOT sandbox/network qualification, exact-candidate CI, independent review and deployment signoff remain open."
     }
   ]
 }
