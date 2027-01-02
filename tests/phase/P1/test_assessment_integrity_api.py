@@ -109,6 +109,13 @@ def test_integrity_api_persists_findings_coverage_review_and_retest(tmp_path, mo
     assert body["snapshot"]["reviews"]["reviews"]["finding-1"]["status"] == "triaged"
     assert body["snapshot"]["retests"]["attempts"][0]["attempt_id"] == "attempt-1"
 
+    findings_view = client.get("/api/v2/assessments/assessment-1/findings")
+    assert findings_view.status_code == 200
+    assert findings_view.get_json()["dedup"]["total_seen"] == 1
+    retests_view = client.get("/api/v2/assessments/assessment-1/retests")
+    assert retests_view.status_code == 200
+    assert retests_view.get_json()["attempts"][0]["outcome"] == "inconclusive"
+
 
 def test_integrity_api_returns_conflict_for_stale_version(tmp_path, monkeypatch):
     app = _app(tmp_path, monkeypatch)
