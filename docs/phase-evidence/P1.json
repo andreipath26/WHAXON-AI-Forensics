@@ -2,7 +2,7 @@
   "schema_version": "whaxon.phase-evidence.v1",
   "phase": "P1",
   "status": "HOLD",
-  "candidate_sha": "4e6083efbef648e1d70f47880d59b5554528d6dd",
+  "candidate_sha": "0a0d1ae79c0fb241d83741156621f6cae109c58d",
   "checks": [],
   "row_matrix": {
     "total": 76,
@@ -19,8 +19,7 @@
   ],
   "reviewer": "Automated P1 start record; operator signoff pending.",
   "blockers": [
-    "S7/S8 integration batch is still in progress.",
-    "Exact-candidate CI and adversarial/controlled-lab qualification are pending on the latest candidate.",
+    "Exact-candidate CI and controlled-lab qualification are pending after PR #449.",
     "Record a per-row acceptance matrix with evidence for all 76 P1 rows.",
     "Complete clean install/rollback proof, independent review, and deployment readiness decision."
   ]
