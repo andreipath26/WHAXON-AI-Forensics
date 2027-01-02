@@ -90,7 +90,8 @@
     "docs/ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md",
     "docs/ENGINE_V2_P0_COMPLETE_INVENTORY.md",
     "docs/ENGINE_V2_G01_CLI_MODE_INVENTORY.csv",
-    "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
+    "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+    "tests/test_legacy_ui_retirement.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
