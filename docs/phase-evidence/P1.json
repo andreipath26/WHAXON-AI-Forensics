@@ -2,27 +2,47 @@
   "schema_version": "whaxon.phase-evidence.v1",
   "phase": "P1",
   "status": "HOLD",
-  "candidate_sha": "97d3fcba742af282540c1b2698d1122ce865ae2f",
+  "candidate_sha": "59dbcf12d6ff15a466a521a2262e239a471a1cef",
   "checks": [
     {
       "name": "serial_phase_guard",
-      "status": "passed_recently",
-      "workflow_id": 477298170
+      "status": "passed",
+      "workflow_id": 53304141015
     },
     {
       "name": "production_qualification",
-      "status": "passed_recently",
-      "workflow_id": 464125611
+      "status": "passed",
+      "workflow_id": 53304140901
     },
     {
       "name": "e1_adversarial",
-      "status": "passed_recently",
-      "workflow_id": 469329306
+      "status": "passed",
+      "workflow_id": 53304140978
     },
     {
       "name": "ci",
-      "status": "pending_after_latest_lint_repairs",
-      "workflow_id": 395855154
+      "status": "passed",
+      "workflow_id": 53304140939
+    },
+    {
+      "name": "current_main_qualification",
+      "status": "failed",
+      "workflow_id": 53304140975,
+      "failed_jobs": [
+        "e1_authorization",
+        "recovery_rollback",
+        "controlled_lab"
+      ]
+    },
+    {
+      "name": "g08_exact_candidate",
+      "status": "failed_initial_rerun_in_progress",
+      "workflow_id": 53304140919,
+      "failed_jobs": [
+        "python_3_11",
+        "python_3_12",
+        "python_3_13"
+      ]
     }
   ],
   "row_matrix": {
@@ -33,15 +53,17 @@
   },
   "deployment_readiness": "HOLD",
   "limitations": [
-    "P1 implementation slices are integrated, but phase acceptance is not yet proven.",
-    "CI must pass after the latest lint repairs; E1, serial guard and production qualification have passed on recent candidates but must be repeated for the final candidate.",
-    "The 76-row matrix is explicit and conservative; it contains no fabricated accepted rows.",
-    "Clean install/rollback evidence and independent security/deployment review are not yet recorded."
+    "The exact merged candidate has green CI, serial phase guard, standalone E1, production-evidence and G06 qualification, but current-main E1, recovery/rollback and controlled-lab jobs fail.",
+    "G08 build, clean-wheel, browser and platform setup succeeded, while all three full Python matrix pytest jobs failed on the initial attempt.",
+    "The 76-row matrix remains conservative and has no fabricated accepted rows.",
+    "Clean rollback/recovery evidence and independent security/deployment review are not recorded."
   ],
-  "reviewer": "Automated P1 start record; operator signoff pending.",
+  "reviewer": "Automated evidence capture; independent security review and operator signoff pending.",
   "blockers": [
-    "Exact-candidate CI must pass on the final integration head.",
-    "Review every row in docs/phase-evidence/P1-row-matrix.json and collect acceptance evidence.",
-    "Complete clean install/rollback proof and independent deployment signoff."
-  ]
+    "Fix current-main E1 authorization, recovery/rollback and controlled-lab failures.",
+    "Fix or explain G08 Python 3.11/3.12/3.13 matrix failures, then rerun the complete exact-candidate matrix.",
+    "Review and accept all 76 P1 rows with exact evidence.",
+    "Complete clean install/rollback/recovery proof and obtain independent security/deployment signoff."
+  ],
+  "evidence_packet": "docs/phase-evidence/P1-deployment-readiness-20270102.json"
 }
