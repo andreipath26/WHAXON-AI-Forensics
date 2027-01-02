@@ -1684,7 +1684,7 @@ This document is a **selected route guide**, not a generated exhaustive OpenAPI 
 
 Default local address: `http://127.0.0.1:5001`.
 
-The request gate first applies Host and browser cross-origin/Fetch Metadata protections. Requests whose peer is loopback (`127.0.0.1` or `::1`) then use the local-peer authentication shortcut. Non-loopback requests require HTTP Basic authentication using `WHAXON_AUTH_USER` and either `WHAXON_AUTH_PASS` or `WHAXON_AUTH_PASS_HASH`; repeated failures are rate-limited.
+The request gate first applies Host and browser cross-origin/Fetch Metadata protections. Requests whose peer is loopback (`127.0.0.1` or `::1`) then use the local-peer authentication shortcut. Non-loopback requests require HTTP Basic authentication using `WHAXON_AUTH_USER` and either `WHAXON_AUTH_PASS` or `WHAXON_AUTH_PASS_HASH`; repeated failures are rate-limited. The default limiter backend is `memory://` and is therefore process-local; multi-worker deployments must set `WHAXON_RATE_LIMIT_STORAGE_URI` to a shared backend such as `redis://` or `rediss://` (install the optional `web-redis` extra). The runtime exposes this limitation as `WHAXON_RATE_LIMIT_LIMITATION` and never implies cross-worker enforcement when memory storage is active.
 
 The local default identity is `whaxon` / `whaxon`. It is for loopback development only. Remote listeners require explicit non-default credentials; configure them before exposing the service. Do not interpret the loopback shortcut as safe for arbitrary Host headers or cross-origin browser requests.
 
