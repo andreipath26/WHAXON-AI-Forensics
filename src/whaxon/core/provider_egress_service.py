@@ -16,6 +16,7 @@ BROKER_UID_PATH = "/run/whaxon-egress/broker.uid"
 NONCE_DATABASE = "/var/lib/whaxon-egress/nonces.sqlite"
 BROKER_ISSUER = "whaxon-provider-egress-broker"
 BROKER_AUDIENCE = "whaxon-provider-egress-v1"
+_MAX_CAPABILITY_KEY_BYTES = 4096
 
 
 def _read_credential_bytes(path: Path) -> bytes:
@@ -26,9 +27,14 @@ def _read_credential_bytes(path: Path) -> bytes:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode):
             raise RuntimeError("broker capability credential must be a regular file")
+        if info.st_size > _MAX_CAPABILITY_KEY_BYTES:
+            raise RuntimeError("broker capability credential is too large")
         with os.fdopen(fd, "rb") as stream:
             fd = -1
-            return stream.read()
+            value = stream.read(_MAX_CAPABILITY_KEY_BYTES + 1)
+            if len(value) > _MAX_CAPABILITY_KEY_BYTES:
+                raise RuntimeError("broker capability credential is too large")
+            return value
     finally:
         if fd >= 0:
             os.close(fd)
@@ -36,6 +42,8 @@ def _read_credential_bytes(path: Path) -> bytes:
 
 def _write_runtime_key(path: Path, key_bytes: bytes) -> None:
     """Materialize the broker key with no symlink traversal and mode 0600."""
+    if not isinstance(key_bytes, bytes) or not 32 <= len(key_bytes) <= _MAX_CAPABILITY_KEY_BYTES:
+        raise ValueError("broker capability key must be between 32 and 4096 bytes")
     parent = path.parent
     if parent.is_symlink() or not parent.is_dir():
         raise RuntimeError("broker runtime key directory is not a real directory")
