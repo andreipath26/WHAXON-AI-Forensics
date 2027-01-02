@@ -339,9 +339,27 @@ jobs:
         if: matrix.python-version != '3.11'
         env:
           WHAXON_SENSITIVE_VAULT_KEY_FILE: ${{ runner.temp }}/whaxon-test-vault.key
+          NONCHROMIUM_JUNIT: ${{ runner.temp }}/whaxon-${{ matrix.python-version }}-nonchromium.xml
+          CHROMIUM_JUNIT: ${{ runner.temp }}/whaxon-${{ matrix.python-version }}-chromium.xml
         run: |
-          python -m pytest tests/ -k "not chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
-          python -m pytest tests/ -k "chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0
+          set +e
+          python -m pytest tests/ -k "not chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml="$NONCHROMIUM_JUNIT"
+          nonchromium_status=$?
+          python -m pytest tests/ -k "chromium" -vv -ra --durations=30 --timeout=180 --timeout-method=thread --max-worker-restart=0 --junitxml="$CHROMIUM_JUNIT"
+          chromium_status=$?
+          if [ "$nonchromium_status" -ne 0 ] || [ "$chromium_status" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Upload Python matrix JUnit evidence
+        if: always() && matrix.python-version != '3.11'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-${{ github.sha }}-python-${{ matrix.python-version }}-junit
+          path: |
+            ${{ runner.temp }}/whaxon-${{ matrix.python-version }}-nonchromium.xml
+            ${{ runner.temp }}/whaxon-${{ matrix.python-version }}-chromium.xml
+          if-no-files-found: warn
 
       - name: Write machine-readable G02 verification summary
         if: always() && matrix.python-version == '3.11'
