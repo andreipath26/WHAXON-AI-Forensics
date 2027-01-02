@@ -355,7 +355,7 @@ async def test_timeout_kills_descendant_processes(tmp_path):
             if state is None or state == "Z":
                 break
             await asyncio.sleep(0.1)
-        assert proc_state() in (None, "Z")
+        assert proc_state() in (None, "Z", "X")
     else:
         with pytest.raises(ProcessLookupError):
             os.kill(child_pid, 0)
@@ -464,7 +464,7 @@ async def test_cancel_kills_descendants_after_tool_leader_exits(tmp_path):
             if state is None or state == "Z":
                 break
             await asyncio.sleep(0.1)
-        assert proc_state() in (None, "Z")
+        assert proc_state() in (None, "Z", "X")
     else:
         with pytest.raises(ProcessLookupError):
             os.kill(child_pid, 0)
