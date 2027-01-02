@@ -75,7 +75,7 @@ class AssessmentIntegrity:
         }
 
     @classmethod
-    def from_dict(cls, payload: Mapping[str, object]) -> "AssessmentIntegrity":
+    def from_dict(cls, payload: Mapping[str, object]) -> AssessmentIntegrity:
         """Restore all S8/S9 governance components atomically and fail closed."""
         if not isinstance(payload, Mapping):
             raise ValueError("assessment integrity snapshot must be an object")
