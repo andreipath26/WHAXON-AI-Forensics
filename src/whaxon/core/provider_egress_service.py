@@ -7,8 +7,11 @@ import signal
 import stat
 from pathlib import Path
 
-from .provider_authorization import (ProviderCapabilityAuthority, SqliteCapabilityNonceStore,
-                                    _write_trusted_uid_file)
+from .provider_authorization import (
+    ProviderCapabilityAuthority,
+    SqliteCapabilityNonceStore,
+    _write_trusted_uid_file,
+)
 from .provider_authorization_ipc import CORE_AUTH_SOCKET, CoreAuthorizationIPCClient
 from .provider_egress_broker import ProviderEgressBroker
 
