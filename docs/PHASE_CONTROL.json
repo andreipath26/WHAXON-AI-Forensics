@@ -169,7 +169,16 @@
         "docs/V2_UI_MANDATORY_CROSSWALK.md",
         "docs/V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md",
         "docs/ENGINE_V2_ROADMAP_REQUIREMENTS.csv",
-        "WHAXON ROAD MAP - WHATS NEXT - FULL SCOPE.md"
+        "WHAXON ROAD MAP - WHATS NEXT - FULL SCOPE.md",
+        "src/whaxon/interfaces/web/templates/report.html",
+        "src/whaxon/interfaces/gui/main_window.py",
+        "tests/test_legacy_gui_execution_gate.py",
+        "tests/test_ssh_typed_client_parity.py",
+        "tests/test_smb_readonly_parity.py",
+        "docs/ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md",
+        "docs/ENGINE_V2_P0_COMPLETE_INVENTORY.md",
+        "docs/ENGINE_V2_G01_CLI_MODE_INVENTORY.csv",
+        "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
       ],
       "exit_requirements": [
         "All P1 ledger rows are accepted with exact evidence.",
