@@ -1,0 +1,25 @@
+{
+  "schema_version": "whaxon.phase-evidence.v1",
+  "phase": "P1",
+  "status": "HOLD",
+  "candidate_sha": "0754e860b3955d58f44b01577ab6a4c02c357cfa",
+  "checks": [],
+  "row_matrix": {
+    "total": 76,
+    "accepted": 0,
+    "in_progress": 19,
+    "open": 57
+  },
+  "deployment_readiness": "HOLD",
+  "limitations": [
+    "P1 work has just started.",
+    "Existing source presence is not treated as acceptance.",
+    "Local sandbox cannot qualify Unix-socket/systemd host behavior; those checks must run in GitHub CI/controlled lab."
+  ],
+  "reviewer": "Automated P1 start record; operator signoff pending.",
+  "blockers": [
+    "Complete S6–S9 implementation and call-site crosswalk.",
+    "Run exact-candidate G02/G03/G04/E1/E4 qualification.",
+    "Record independent review and deployment readiness."
+  ]
+}
