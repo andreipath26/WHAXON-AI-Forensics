@@ -74,9 +74,9 @@
     "reviewer signoff"
   ],
   "blockers": [
-    "S7/S8 integration batch is still in progress.",
-    "Exact-candidate CI and controlled-lab qualification must pass after the latest merged changes.",
-    "P1 row acceptance matrix, clean install/rollback evidence, independent review, and deployment signoff remain open."
+    "Exact-candidate CI and controlled-lab qualification must pass after PR #449.",
+    "P1 row acceptance matrix remains 0 accepted until each row has explicit evidence.",
+    "Clean install/rollback evidence, independent review, and deployment signoff remain open."
   ],
   "completed_work": [
     {
@@ -206,6 +206,14 @@
       "regression_test": "tests/phase/P1/test_s9_history_durable_boundaries.py",
       "local_result": "14 focused tests passed across S8/S9 integrity suites; compile and diff checks passed.",
       "qualification": "Merged from PR #447; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/S8 durable traffic and assessment boundaries",
+      "change": "Traffic capture now rejects malformed IDs, methods, URLs, embedded credentials, invalid statuses, and malformed headers; traffic search supports assessment scoping; persisted assessment records validate identity and label fields before transactions.",
+      "regression_test": "tests/phase/P1/test_traffic_store_redaction_boundaries.py; tests/phase/P1/test_assessment_integrity_boundaries.py",
+      "local_result": "19 focused tests passed; Ruff, compileall, diff, and remote Serial phase Guard passed.",
+      "qualification": "Merged from PR #449; exact-candidate CI and deployment qualification remain pending."
     }
   ]
 }
