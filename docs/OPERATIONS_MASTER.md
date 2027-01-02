@@ -90,7 +90,7 @@ Start the local development server in the foreground:
 whaxon web
 ```
 
-Open [http://127.0.0.1:5001/](http://127.0.0.1:5001/). The root route redirects to the current Obsidian Kinetic interface at `/ui-v2`; `/ui` is retained as the legacy interface.
+Open [http://127.0.0.1:5001/](http://127.0.0.1:5001/). The root route redirects to the current Obsidian Kinetic interface at `/ui-v2`; the retired `/ui` route is removed and returns `404`.
 
 Loopback requests use the local-peer authentication shortcut, subject to Host and cross-origin protections. Remote requests require explicit non-default authentication credentials. Never expose the default local configuration to an untrusted network. See [Deployment](#part-3--deploymentmd).
 
