@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-
 from whaxon.core.catalog import Tool
 from whaxon.core.events import EventBus
 from whaxon.core.runner import ToolRunner
