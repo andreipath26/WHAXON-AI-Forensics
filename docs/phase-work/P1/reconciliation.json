@@ -74,8 +74,8 @@
   ],
   "blockers": [
     "Provider/transport call-site crosswalk is not yet complete.",
-    "Evidence/traffic redaction and export qualification is not yet complete.",
-    "Assessment and coverage end-to-end qualification is not yet complete."
+    "Run exact-candidate G02/G03/G04/E1/E4 qualification after the latest merged batch.",
+    "Complete the P1 row acceptance matrix, clean install/rollback evidence, independent review, and deployment signoff."
   ],
   "completed_work": [
     {
@@ -165,6 +165,22 @@
       "regression_test": "python -m py_compile src/whaxon/core/network_policy.py; exact-candidate CI rerun",
       "local_result": "Python compilation passed; Ruff and full CI qualification pending on the new candidate",
       "qualification": "P1 remains ACTIVE/HOLD until the rerun completes."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/A111-A116 durable evidence retention",
+      "change": "Attachment imports reject symlink sources and clean partial files; atomic evidence writes reject symlink targets/parents, fsync the containing directory, and evidence references reject traversal, symlinks, directories, malformed names, and missing files.",
+      "regression_test": "tests/phase/P1/test_evidence_retention_boundaries.py",
+      "local_result": "6 retention tests passed; full tests/phase/P1 reported 43 passed; compile and diff checks passed.",
+      "qualification": "Merged from PR #445; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S8/S9 durable coverage and finding state",
+      "change": "Coverage history and finding-dedup pools now support versioned persistence/rehydration with append-only/current-state consistency, fingerprint, and counter tamper validation.",
+      "regression_test": "tests/phase/P1/test_s8_s9_durable_persistence.py",
+      "local_result": "9 focused tests passed; Ruff, compile, and serial phase guard passed.",
+      "qualification": "Merged from PR #446; exact-candidate CI and end-to-end deployment qualification remain pending."
     }
   ]
 }
