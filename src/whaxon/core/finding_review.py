@@ -4,7 +4,8 @@ from __future__ import annotations
 import math
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass, field\nfrom itertools import pairwise
+from dataclasses import dataclass, field
+from itertools import pairwise
 
 REVIEW_STATES = frozenset({
     "candidate",
