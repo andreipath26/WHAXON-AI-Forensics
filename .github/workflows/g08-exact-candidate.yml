@@ -94,7 +94,14 @@ jobs:
           chmod 0400 "$key"
           echo "WHAXON_SENSITIVE_VAULT_KEY_FILE=$key" >> "$GITHUB_ENV"
       - name: Pytest
-        run: python -m pytest tests/ -q
+        run: python -m pytest tests/ -q --junitxml="$RUNNER_TEMP/g08-python-${{ matrix.python-version }}.xml"
+      - name: Upload Python matrix JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g08-${{ needs.identity.outputs.sha }}-python-${{ matrix.python-version }}-junit
+          path: ${{ runner.temp }}/g08-python-${{ matrix.python-version }}.xml
+          if-no-files-found: warn
 
   packaging:
     name: Build and verify distributions
