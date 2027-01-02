@@ -24,13 +24,25 @@ _FORM_SECRET = re.compile(
 )
 _BEARER = re.compile(r"(?i)(\bBearer\s+)[A-Za-z0-9._~+/-]+=*")
 _JWT = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")
+_SENSITIVE_COMPACT = (
+    "authorization", "cookie", "password", "passwd", "secret", "token",
+    "credential", "session", "csrf", "xsrf", "signature", "code", "privatekey",
+)
 
 
 def is_sensitive_name(name: object) -> bool:
     if not isinstance(name, str):
         return False
-    normalized = re.sub(r"[^a-z0-9._-]+", "-", name.strip().lower())
-    return bool(_SENSITIVE_NAME.search(normalized))
+    # Normalize separators and camel-case before matching. Imported traffic
+    # commonly uses ``accessToken``/``sessionid`` rather than HTTP-style
+    # hyphenated names; those forms must receive the same conservative
+    # treatment as ``Access-Token``.
+    camel_normalized = re.sub(r"([a-z0-9])([A-Z])", r"\1-\2", name.strip())
+    normalized = re.sub(r"[^a-z0-9._-]+", "-", camel_normalized.lower())
+    if _SENSITIVE_NAME.search(normalized):
+        return True
+    compact = re.sub(r"[^a-z0-9]", "", normalized)
+    return any(compact == marker or compact.startswith(marker) for marker in _SENSITIVE_COMPACT)
 
 
 def redact_headers(headers: object) -> dict[str, str]:
