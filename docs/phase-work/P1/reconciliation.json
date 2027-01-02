@@ -256,6 +256,14 @@
       "regression_test": "tests/test_runner.py::test_timeout_kills_descendant_processes; tests/test_runner.py::test_cancel_kills_descendants_after_tool_leader_exits",
       "local_result": "GitHub Actions phase guard initially rejected the test-only fix; ownership declaration updated before rerun.",
       "qualification": "Exact candidate remains under CI/E1/phase-guard qualification."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 phase-scope correction",
+      "change": "Registered src/whaxon/core/__init__.py as P1-owned because the P1 implementation batch updates core exports.",
+      "regression_test": "tests/phase/P1/test_approval_provenance_boundaries.py; tests/phase/P1/test_assessment_integrity_snapshot.py",
+      "local_result": "Serial phase guard identified the unregistered P1 export path; ownership declaration updated before rerun.",
+      "qualification": "Exact candidate remains under CI/E1/phase-guard qualification."
     }
   ]
 }
