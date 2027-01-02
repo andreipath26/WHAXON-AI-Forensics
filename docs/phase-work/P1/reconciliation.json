@@ -96,7 +96,8 @@
     "tests/test_workflow_client_parity.py",
     "docs/ENGINE_V2_PHASE6_CLIENT_PARITY_VERIFICATION_2026-11-29.md",
     "docs/ENGINE_V2_MASTER.md",
-    "scripts/g01-lab-chain.py"
+    "scripts/g01-lab-chain.py",
+    "tests/test_engine_v2_g01_lab_compose.py"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -367,6 +368,14 @@
       "regression_test": "tests/test_engine_v2_g01_lab_compose.py; G01 controlled-lab workflow",
       "local_result": "Updated the G01 runner and compose regression assertion; no network-policy weakening was introduced.",
       "qualification": "Exact-candidate G01, CI, E1 and production qualification rerun required; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 phase-scope correction",
+      "change": "Registered tests/test_engine_v2_g01_lab_compose.py as P1-owned because the canonical G01 SQLmap target regression is part of the active controlled-lab acceptance chain.",
+      "regression_test": "python scripts/phase_guard.py check --phase P1",
+      "local_result": "Ownership declaration added after the exact candidate phase guard identified the test-only path as unowned.",
+      "qualification": "Serial phase guard rerun required; P1 remains ACTIVE/HOLD."
     }
   ]
 }
