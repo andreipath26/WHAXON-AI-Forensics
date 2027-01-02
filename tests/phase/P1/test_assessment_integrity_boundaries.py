@@ -1,7 +1,13 @@
 """P1 regression coverage for review, retest, lifecycle, and report boundaries."""
 from __future__ import annotations
 
+import hmac
+import sqlite3
+
 import pytest
+
+from whaxon.core.assessment_records import Assessment, Organization
+from whaxon.core.assessment_store import AssessmentStore
 
 from whaxon.core.finding_lifecycle import FindingLifecycleHistory
 from whaxon.core.finding_review import FindingReviewError, FindingReviewWorkflow
@@ -58,3 +64,25 @@ def test_lifecycle_and_readiness_reject_malformed_audit_inputs():
             coverage_omissions_disclosed=True,
         )
 
+
+
+def test_assessment_record_persistence_rejects_untrusted_identity_values(tmp_path):
+    store = AssessmentStore(_AssessmentJobStore(tmp_path / "assessment.db"))
+    store.create_organization(Organization("org-1", "Org"), "owner")
+    store.create_assessment(Assessment("assessment-1", "org-1", "Assessment"), "owner")
+
+    with pytest.raises(ValueError, match="record id"):
+        store.add_assessment_record(
+            "assessment-1", "owner", record_id=" bad", record_type="finding",
+            label="Finding",
+        )
+    with pytest.raises(ValueError, match="record label"):
+        store.add_assessment_record(
+            "assessment-1", "owner", record_id="finding-1", record_type="finding",
+            label="\n",
+        )
+    with pytest.raises(ValueError, match="supersedes id"):
+        store.add_assessment_record(
+            "assessment-1", "owner", record_id="finding-1", record_type="finding",
+            label="Finding", supersedes_id="\t",
+        )
