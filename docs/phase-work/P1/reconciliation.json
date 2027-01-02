@@ -81,7 +81,16 @@
     "docs/V2_UI_MANDATORY_CROSSWALK.md",
     "docs/V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md",
     "docs/ENGINE_V2_ROADMAP_REQUIREMENTS.csv",
-    "WHAXON ROAD MAP - WHATS NEXT - FULL SCOPE.md"
+    "WHAXON ROAD MAP - WHATS NEXT - FULL SCOPE.md",
+    "src/whaxon/interfaces/web/templates/report.html",
+    "src/whaxon/interfaces/gui/main_window.py",
+    "tests/test_legacy_gui_execution_gate.py",
+    "tests/test_ssh_typed_client_parity.py",
+    "tests/test_smb_readonly_parity.py",
+    "docs/ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md",
+    "docs/ENGINE_V2_P0_COMPLETE_INVENTORY.md",
+    "docs/ENGINE_V2_G01_CLI_MODE_INVENTORY.csv",
+    "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md"
   ],
   "tests": [
     "python scripts/phase_guard.py validate",
@@ -308,9 +317,17 @@
     {
       "date": "2027-01-02",
       "area": "P1 canonical UI retirement",
-      "change": "Removed the dead legacy /ui and /settings HTML routes, deleted base.html/index.html/app.js/style.css, removed legacy browser suites, and reconciled launch/docs/tests to the V2-only frontend. Backend compatibility APIs remain untouched.",
+      "change": "Removed the dead legacy /ui and /settings HTML routes, deleted base.html/index.html/app.js/style.css, orphan report.html, and dormant gui/main_window.py, removed legacy browser/Qt suites, and reconciled launch/docs/tests to the V2-only frontend. Backend compatibility APIs remain untouched.",
       "regression_test": "tests/test_web_smoke.py; tests/test_server.py; tests/test_gui_entrypoint.py; existing tests/test_web_ui_v2_*.py suites",
       "local_result": "Legacy route/assets were inventory-confirmed before deletion; V2 routes and shared APIs were preserved.",
+      "qualification": "Exact-candidate CI, browser, E1, install and rollback qualification pending; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 canonical UI retirement follow-through",
+      "change": "Removed the orphan web report template and dormant native Qt legacy module; removed tests that depended on those dead surfaces and retained V2/TUI parity coverage.",
+      "regression_test": "tests/test_gui_entrypoint.py; tests/test_ssh_typed_client_parity.py; tests/test_smb_readonly_parity.py; existing V2 browser suites",
+      "local_result": "No active imports or renderers referenced the deleted modules according to source inventory; active desktop entry remains gui/app.py embedding /ui-v2.",
       "qualification": "Exact-candidate CI, browser, E1, install and rollback qualification pending; P1 remains ACTIVE/HOLD."
     }
   ]
