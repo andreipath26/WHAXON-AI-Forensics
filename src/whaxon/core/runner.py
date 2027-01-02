@@ -1386,7 +1386,7 @@ class ToolRunner:
             "session transport execution requires an active workflow attempt",
         )
         approved_command = None
-        if isinstance(getattr(task_context, "inputs", None), dict):
+        if isinstance(task_context.inputs, dict):
             candidate = task_context.inputs.get("command")
             if isinstance(candidate, str):
                 approved_command = candidate
