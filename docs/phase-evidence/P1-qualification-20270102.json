@@ -1,0 +1,53 @@
+{
+  "schema_version": "whaxon.p1-qualification-record.v1",
+  "phase": "P1",
+  "status": "IN_PROGRESS",
+  "qualification_target_sha": "9af9a37f36f584f11b6d286e04f708c04dd7fddd",
+  "branch": "codex/p1-foundations-batch-20270102",
+  "recorded_at": "2027-01-02T10:50:00Z",
+  "workflows": [
+    {
+      "name": "Serial phase guard",
+      "run_id": 53286671330,
+      "status": "in_progress",
+      "conclusion": null,
+      "scope": "phase control validation and changed-path ownership"
+    },
+    {
+      "name": "E1 adversarial correctness and security qualification",
+      "run_id": 53286671409,
+      "status": "in_progress",
+      "conclusion": null,
+      "scope": "exact candidate identity and adversarial boundary suites"
+    },
+    {
+      "name": "CI",
+      "run_id": 53286671341,
+      "status": "in_progress",
+      "conclusion": null,
+      "scope": "Python 3.12 lint/type/test/package qualification plus systemd and controlled-lab jobs"
+    },
+    {
+      "name": "Production qualification evidence",
+      "run_id": 53286671419,
+      "status": "success",
+      "conclusion": "success",
+      "scope": "qualification manifest and candidate-artifact validation"
+    }
+  ],
+  "command_scope": [
+    "python scripts/phase_guard.py validate",
+    "python scripts/phase_guard.py check --base <main>",
+    "repository CI workflow: ruff, mypy, focused G02, full pytest, package build/install smoke",
+    "repository E1 workflow: exact candidate identity and adversarial boundary suites",
+    "repository production qualification workflow: qualification manifest and artifact validation"
+  ],
+  "deployment_readiness": "HOLD",
+  "limitations": [
+    "CI and E1 were still running when this record was captured.",
+    "Production qualification manifest validation succeeded but is not a deployment signoff.",
+    "This record does not prove clean install/rollback, independent security review, or acceptance of all 76 P1 rows.",
+    "The qualification target predates this evidence-record commit; the final branch head must be re-qualified after all remaining P1 changes."
+  ],
+  "reviewer": "Automated evidence capture; independent reviewer signoff pending."
+}
