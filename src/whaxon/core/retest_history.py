@@ -103,4 +103,6 @@ class RetestHistoryLedger:
         return entry
 
     def history_for(self, finding_id: str) -> list[RetestAttempt]:
-        return list(self._attempts.get(finding_id, ()))
+        if not isinstance(finding_id, str) or not finding_id.strip():
+            raise ValueError("finding_id is required")
+        return list(self._attempts.get(finding_id.strip(), ()))

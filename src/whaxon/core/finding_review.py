@@ -43,6 +43,7 @@ class FindingReviewWorkflow:
     """Manages audited operator review transitions for findings."""
 
     _reviews: dict[str, FindingReviewEntry] = field(default_factory=dict)
+    _history: dict[str, list[FindingReviewEntry]] = field(default_factory=dict)
 
     def current_status(self, finding_id: str) -> str:
         if not isinstance(finding_id, str) or not finding_id.strip():
@@ -79,4 +80,11 @@ class FindingReviewWorkflow:
             updated_at=time.time(),
         )
         self._reviews[finding_key] = entry
+        self._history.setdefault(finding_key, []).append(entry)
         return entry
+
+    def history_for(self, finding_id: str) -> list[FindingReviewEntry]:
+        """Return the append-only review decisions for one finding."""
+        if not isinstance(finding_id, str) or not finding_id.strip():
+            raise FindingReviewError("finding_id is required")
+        return list(self._history.get(finding_id.strip(), ()))
