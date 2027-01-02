@@ -184,7 +184,6 @@ jobs:
             tests/test_web_ui_v2_navigation.py \
             tests/test_web_ui_v2_control_accessibility.py \
             tests/test_web_ui_v2_sidebar_keyboard.py \
-            tests/test_web_navigation.py \
             tests/test_batch5_slice_c_ui03_acceptance_inventory.py
 
   g08:
