@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from whaxon.core.provider_authorization_ipc import _write_uid
+from whaxon.core.provider_authorization import _write_trusted_uid_file as _write_uid
 
 
 def test_write_uid_uses_regular_file_and_restrictive_mode(tmp_path: Path):
