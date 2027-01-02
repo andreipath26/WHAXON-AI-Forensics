@@ -76,8 +76,8 @@
     "reviewer signoff"
   ],
   "blockers": [
-    "Exact-candidate CI is still being repaired after integrated S6-S9 changes.",
-    "The 76-row acceptance matrix remains 0 accepted until each row has explicit evidence and review.",
+    "Full exact-candidate CI must rerun without superseding/canceling qualification jobs.",
+    "The 76-row acceptance matrix remains 0 accepted until exact evidence and review exist.",
     "Clean install/rollback evidence, independent security review, and deployment signoff remain open."
   ],
   "completed_work": [
@@ -264,6 +264,14 @@
       "regression_test": "tests/phase/P1/test_approval_provenance_boundaries.py; tests/phase/P1/test_assessment_integrity_snapshot.py",
       "local_result": "Serial phase guard identified the unregistered P1 export path; ownership declaration updated before rerun.",
       "qualification": "Exact candidate remains under CI/E1/phase-guard qualification."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6 approval decision provenance",
+      "change": "Workflow approval persistence now accepts, validates, binds, and lists a bounded decision rationale alongside actor, expiry, policy, permissions, and impact; authorization revalidation ignores the non-binding rationale field while preserving exact binding checks.",
+      "regression_test": "tests/phase/P1/test_approval_provenance_boundaries.py",
+      "local_result": "Remote Serial phase Guard passed on the active candidate; full merge verification was canceled/failure because the long qualification jobs were superseded, so exact CI remains pending.",
+      "qualification": "P1 remains ACTIVE/HOLD; no row was marked accepted."
     }
   ]
 }
