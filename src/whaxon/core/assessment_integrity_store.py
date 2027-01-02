@@ -11,7 +11,6 @@ import json
 import re
 import sqlite3
 import time
-from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
