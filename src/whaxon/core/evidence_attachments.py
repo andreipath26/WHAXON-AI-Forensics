@@ -73,7 +73,16 @@ def store_evidence_attachment(
     # Non-blocking mode prevents a FIFO supplied as the source from blocking
     # before the regular-file check.  O_BINARY avoids newline conversion on
     # Windows, where it exists.
-    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    # O_NOFOLLOW closes the final-component symlink race between the path
+    # supplied by the operator and the regular-file check below.  The source
+    # is otherwise opened by descriptor, so edits or renames cannot redirect
+    # the copy after this point.
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+    )
     src_fd = os.open(source, flags)
     destination: Path | None = None
     try:
@@ -137,3 +146,4 @@ def remove_evidence_attachment(data_dir: Path, relative_path: str) -> bool:
         return True
     os.unlink(candidate)
     return True
+

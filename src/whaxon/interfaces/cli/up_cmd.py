@@ -248,7 +248,7 @@ def main(args=None):
         print(f"    check {data / 'whaxon.log'}")
         sys.exit(1)
 
-    print(f"[+] WHAXON running at http://127.0.0.1:{port}/ui")
+    print(f"[+] WHAXON running at http://127.0.0.1:{port}/ui-v2")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@
 ### Cross-Client Architecture & Shared Services
 - All client modes (**CLI**, **TUI**, **REST API**, **Web UI**, and **Headless Worker**) interact strictly through shared V2 services in `Core`, `JobStore`, and `WorkflowRunQueue`.
 - No client interface drains provider work inline; all executions are queued as durable run intents and claimed by supervised workers.
-- The dormant legacy Qt GUI (`whaxon.interfaces.gui`) has been fully isolated and retired; `legacy_gui_execution_enabled()` returns `False` unconditionally.
+- The dormant legacy Qt GUI and its execution gate helper have been removed; the shipped desktop client is the V2 web-view entry point.
 
 ### Core Operations Coverage
 1. **Mission Management:**

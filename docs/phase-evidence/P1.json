@@ -1,0 +1,47 @@
+{
+  "schema_version": "whaxon.phase-evidence.v1",
+  "phase": "P1",
+  "status": "HOLD",
+  "candidate_sha": "97d3fcba742af282540c1b2698d1122ce865ae2f",
+  "checks": [
+    {
+      "name": "serial_phase_guard",
+      "status": "passed_recently",
+      "workflow_id": 477298170
+    },
+    {
+      "name": "production_qualification",
+      "status": "passed_recently",
+      "workflow_id": 464125611
+    },
+    {
+      "name": "e1_adversarial",
+      "status": "passed_recently",
+      "workflow_id": 469329306
+    },
+    {
+      "name": "ci",
+      "status": "pending_after_latest_lint_repairs",
+      "workflow_id": 395855154
+    }
+  ],
+  "row_matrix": {
+    "total": 76,
+    "accepted": 0,
+    "in_progress": 19,
+    "open": 57
+  },
+  "deployment_readiness": "HOLD",
+  "limitations": [
+    "P1 implementation slices are integrated, but phase acceptance is not yet proven.",
+    "CI must pass after the latest lint repairs; E1, serial guard and production qualification have passed on recent candidates but must be repeated for the final candidate.",
+    "The 76-row matrix is explicit and conservative; it contains no fabricated accepted rows.",
+    "Clean install/rollback evidence and independent security/deployment review are not yet recorded."
+  ],
+  "reviewer": "Automated P1 start record; operator signoff pending.",
+  "blockers": [
+    "Exact-candidate CI must pass on the final integration head.",
+    "Review every row in docs/phase-evidence/P1-row-matrix.json and collect acceptance evidence.",
+    "Complete clean install/rollback proof and independent deployment signoff."
+  ]
+}

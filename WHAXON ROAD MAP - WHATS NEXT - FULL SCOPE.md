@@ -890,7 +890,7 @@ The old `Route.session_host` collection failure is fixed in current source and c
 - Reconnaissance, normalized findings, request-context handling, deterministic supported validation/observation/blind checks, retest and coverage/report paths. POST/state-changing context replay is refused; do not imply arbitrary authenticated replay support.
 - Engine v2 immutable contracts/digests/manifests, persisted missions/tasks/attempts, scheduler leases/retries/deadlines/fencing, bounded per-run concurrency/task limits and an initial constrained provider bridge.
 - Doctor/setup profiles, deterministic plans, explicit approval-bound Python installation, curated apt/Homebrew tools and diagnostics/operation/history UI/API paths. Native Windows external-tool installation remains manual.
-- Supplied UI with 22 production page templates/destinations and 23 UI-v2 test modules. Web root redirects to `/ui-v2`; desktop `gui/embed.py` still loads legacy `/ui` and needs migration. Legacy design source remains preserved unchanged.
+- Supplied UI with 22 production page templates/destinations and 23 UI-v2 test modules. Web root, desktop, and `whaxon up` all use `/ui-v2`; the legacy `/ui` route and dead runtime shell have been removed. The V2 UI remains the sole supported frontend.
 
 Code and tests demonstrate substantial implementation. Registered/installed/verified/authorized are separate states; component presence does not equal full product acceptance.
 

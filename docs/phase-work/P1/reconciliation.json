@@ -1,0 +1,399 @@
+{
+  "schema_version": "whaxon.phase-work-manifest.v1",
+  "phase": "P1",
+  "status": "ACTIVE",
+  "requirement_ids": [
+    "P1",
+    "G02",
+    "G03",
+    "G04",
+    "E1",
+    "E4",
+    "S6",
+    "S7",
+    "S8",
+    "S9"
+  ],
+  "owned_paths": [
+    "src/whaxon/ai/",
+    "src/whaxon/adapters/",
+    "src/whaxon/core/scope.py",
+    "src/whaxon/core/policy.py",
+    "src/whaxon/core/provenance.py",
+    "src/whaxon/core/evidence.py",
+    "src/whaxon/core/validation.py",
+    "src/whaxon/core/provider_authorization.py",
+    "src/whaxon/core/provider_egress_broker.py",
+    "src/whaxon/core/provider_egress_service.py",
+    "src/whaxon/core/network_policy.py",
+    "src/whaxon/core/network_confinement.py",
+    "src/whaxon/core/network_confinement_service.py",
+    "src/whaxon/core/workflow.py",
+    "src/whaxon/core/workflow_requests.py",
+    "src/whaxon/core/store.py",
+    "src/whaxon/core/evidence_governor.py",
+    "src/whaxon/core/evidence_attachments.py",
+    "src/whaxon/core/evidence_export.py",
+    "src/whaxon/core/atomic_evidence.py",
+    "src/whaxon/core/traffic_store.py",
+    "src/whaxon/core/traffic_inspector.py",
+    "src/whaxon/core/browser_evidence.py",
+    "src/whaxon/core/sensitive_vault.py",
+    "src/whaxon/core/sensitive_redaction.py",
+    "src/whaxon/core/sensitive_rekey.py",
+    "src/whaxon/core/sensitive_artifact_rekey.py",
+    "src/whaxon/core/assessment_store.py",
+    "src/whaxon/core/assessment_records.py",
+    "src/whaxon/core/assessment_integrity.py",
+    "src/whaxon/core/assessment_context.py",
+    "src/whaxon/core/authorized_assessment.py",
+    "src/whaxon/core/coverage_ledger.py",
+    "src/whaxon/core/findings.py",
+    "src/whaxon/core/finding_",
+    "src/whaxon/core/traffic_binding.py",
+    "src/whaxon/core/finding_traffic_links.py",
+    "tests/phase/P1/",
+    "src/whaxon/core/report_readiness.py",
+    "src/whaxon/core/retest_history.py",
+    "src/whaxon/core/provider_authorization_ipc.py",
+    "tests/test_runner.py",
+    "src/whaxon/core/__init__.py",
+    "src/whaxon/interfaces/cli/up_cmd.py",
+    "src/whaxon/interfaces/web/server.py",
+    "src/whaxon/interfaces/web/templates/base.html",
+    "src/whaxon/interfaces/web/templates/index.html",
+    "src/whaxon/interfaces/web/static/app.js",
+    "src/whaxon/interfaces/web/static/style.css",
+    "src/whaxon/core/report_print.css",
+    "tests/test_server.py",
+    "tests/test_gui_entrypoint.py",
+    "tests/test_web_smoke.py",
+    "tests/test_web_console.py",
+    "tests/test_web_navigation.py",
+    "tests/test_web_pages_unwired.py",
+    "tests/test_web_approvals.py",
+    "tests/test_web_scope.py",
+    "tests/test_web_run.py",
+    "tests/test_web_findings.py",
+    "docs/OPERATIONS_MASTER.md",
+    "docs/APPLICATION_ARCHITECTURE_MASTER.md",
+    "docs/PROJECT_GOVERNANCE_MASTER.md",
+    "docs/V2_UI_MANDATORY_CROSSWALK.md",
+    "docs/V1_0_BASELINE_AND_ACCEPTANCE_REGISTER.md",
+    "docs/ENGINE_V2_ROADMAP_REQUIREMENTS.csv",
+    "WHAXON ROAD MAP - WHATS NEXT - FULL SCOPE.md",
+    "src/whaxon/interfaces/web/templates/report.html",
+    "src/whaxon/interfaces/gui/main_window.py",
+    "tests/test_legacy_gui_execution_gate.py",
+    "tests/test_ssh_typed_client_parity.py",
+    "tests/test_smb_readonly_parity.py",
+    "docs/ENGINE_V2_MIGRATION_SLICE_COMPLETION_MATRIX.md",
+    "docs/ENGINE_V2_P0_COMPLETE_INVENTORY.md",
+    "docs/ENGINE_V2_G01_CLI_MODE_INVENTORY.csv",
+    "docs/ENGINE_V2_LEGACY_EXECUTION_INVENTORY.md",
+    "tests/test_legacy_ui_retirement.py",
+    "src/whaxon/interfaces/legacy_execution.py",
+    "tests/test_workflow_client_parity.py",
+    "docs/ENGINE_V2_PHASE6_CLIENT_PARITY_VERIFICATION_2026-11-29.md",
+    "docs/ENGINE_V2_MASTER.md",
+    "scripts/g01-lab-chain.py",
+    "tests/test_engine_v2_g01_lab_compose.py",
+    ".github/workflows/current-main-qualification.yml",
+    ".github/workflows/g06-ui-qualification.yml"
+  ],
+  "tests": [
+    "python scripts/phase_guard.py validate",
+    "python scripts/phase_guard.py check --phase P1",
+    "python -m pytest tests/phase/P1",
+    "python -m pytest tests/test_security_governor.py tests/test_command_injection.py tests/test_engine_v2_g02_authorization_boundaries.py tests/test_engine_v2_provider_egress_broker.py",
+    "python -m pytest tests/test_evidence_governor.py tests/test_traffic_store.py tests/test_engine_v2_semantic_evidence_identity.py",
+    "python -m pytest tests/test_assessment_integrity.py tests/test_assessment_execution_bindings.py tests/test_coverage.py tests/test_finding_dedup.py"
+  ],
+  "evidence_required": [
+    "exact candidate SHA",
+    "command results",
+    "per-row acceptance matrix",
+    "deployment-readiness decision",
+    "limitations",
+    "reviewer signoff"
+  ],
+  "blockers": [
+    "Full exact-candidate CI must rerun without superseding/canceling qualification jobs.",
+    "The 76-row acceptance matrix remains 0 accepted until exact evidence and review exist.",
+    "Clean install/rollback evidence, independent security review, and deployment signoff remain open."
+  ],
+  "completed_work": [
+    {
+      "date": "2027-01-02",
+      "area": "S6/G02/G04 provider egress revocation",
+      "change": "Provider HTTPS egress now tracks and closes both the raw TCP descriptor and the wrapped SSLSocket; revocation cleanup unregisters both descriptors.",
+      "regression_test": "tests/phase/P1/test_provider_egress_socket_lifecycle.py",
+      "local_result": "3 passed (new TLS lifecycle regression plus two existing egress revocation unit tests)",
+      "qualification": "Awaiting CI on the exact PR candidate; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S9/A127-A130 coverage ledger input boundary",
+      "change": "CoverageEntry now validates all identifier, evidence-reference, and reason fields as strings before calling string methods; malformed API/assessment payloads raise CoverageLedgerError deterministically.",
+      "regression_test": "tests/phase/P1/test_coverage_input_boundaries.py",
+      "local_result": "9 passed including coverage-ledger and assessment-integrity suites",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6/A082 sensitive credential redaction",
+      "change": "Sensitive-name normalization now covers compact and camel-case credential names such as sessionid, accessToken, refreshToken, clientSecret, and privateKey before evidence/header redaction.",
+      "regression_test": "tests/phase/P1/test_sensitive_redaction_boundaries.py",
+      "local_result": "23 passed including HAR and legacy-store redaction regressions",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/A103-A108 evidence export redaction",
+      "change": "Evidence exports now apply the hardened sensitive-redaction rules recursively after the legacy redactor, covering standard JWT text and compact/camel-case credential keys.",
+      "regression_test": "tests/phase/P1/test_evidence_export_redaction_boundaries.py",
+      "local_result": "3 passed including existing export and HAR redaction suites",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6/A082 broker capability-key materialization",
+      "change": "Broker credential reads and runtime-key writes reject symlinks/non-regular files, enforce 0600 permissions, fsync the key, and bound key material to 32–4096 bytes.",
+      "regression_test": "tests/phase/P1/test_provider_egress_credentials.py",
+      "local_result": "4 focused tests passed plus compile validation",
+      "qualification": "Merged from PR #439; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/A093/A098-A109 durable traffic evidence",
+      "change": "TrafficStore redacts URLs/query values, sensitive headers, and textual request/response bodies before persistence and streaming; binary bodies remain byte-preserving.",
+      "regression_test": "tests/phase/P1/test_traffic_store_redaction_boundaries.py",
+      "local_result": "4 targeted tests passed including traffic-store and inspector regressions",
+      "qualification": "Merged from PR #438; exact-candidate CI and web integration qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S8/S9 assessment-integrity boundaries",
+      "change": "Finding-review transitions are constrained, duplicate retest IDs are rejected, and malformed evidence-quality, report-readiness, and lifecycle inputs fail with domain errors.",
+      "regression_test": "tests/phase/P1/test_assessment_integrity_boundaries.py",
+      "local_result": "9 targeted tests passed including existing finding/retest, export/readiness, and assessment-integrity suites",
+      "qualification": "Merged from PR #440; exact-candidate CI and remaining S8/S9 qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6/A074 destination authority canonicalization",
+      "change": "Network policy target parsing now rejects userinfo, query strings, fragments, invalid ports, and noncanonical authorities before policy evaluation.",
+      "regression_test": "tests/phase/P1/test_network_policy_target_canonicalization.py",
+      "local_result": "22 tests passed across network policy, WMI, and Hydra parity suites",
+      "qualification": "Merged from PR #441; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/A110 browser-generated evidence",
+      "change": "Browser evidence validates session IDs, DOM input, screenshot type, and DOM-size bounds; URL query values and DOM/console text receive hardened redaction including JWTs.",
+      "regression_test": "tests/phase/P1/test_browser_evidence_boundaries.py",
+      "local_result": "8 tests passed including browser-evidence and goal/ledger regressions",
+      "qualification": "Merged from PR #443; exact-candidate CI remains pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S9/A135/A138 review and retest history",
+      "change": "Finding-review history is append-only across transitions/reopens, and retest history normalizes finding IDs and rejects empty identities deterministically.",
+      "regression_test": "tests/phase/P1/test_review_and_retest_history_boundaries.py",
+      "local_result": "9 targeted tests passed including existing finding/retest and P1 integrity suites",
+      "qualification": "Merged from PR #442; exact-candidate CI remains pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 CI repair",
+      "change": "Restored the complete network_policy.py body after the canonicalization batch was truncated by an API write, and fixed the P1 assessment-boundary import formatting reported by Ruff.",
+      "regression_test": "python -m py_compile src/whaxon/core/network_policy.py; exact-candidate CI rerun",
+      "local_result": "Python compilation passed; Ruff and full CI qualification pending on the new candidate",
+      "qualification": "P1 remains ACTIVE/HOLD until the rerun completes."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/A111-A116 durable evidence retention",
+      "change": "Attachment imports reject symlink sources and clean partial files; atomic evidence writes reject symlink targets/parents, fsync the containing directory, and evidence references reject traversal, symlinks, directories, malformed names, and missing files.",
+      "regression_test": "tests/phase/P1/test_evidence_retention_boundaries.py",
+      "local_result": "6 retention tests passed; full tests/phase/P1 reported 43 passed; compile and diff checks passed.",
+      "qualification": "Merged from PR #445; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S8/S9 durable coverage and finding state",
+      "change": "Coverage history and finding-dedup pools now support versioned persistence/rehydration with append-only/current-state consistency, fingerprint, and counter tamper validation.",
+      "regression_test": "tests/phase/P1/test_s8_s9_durable_persistence.py",
+      "local_result": "9 focused tests passed; Ruff, compile, and serial phase guard passed.",
+      "qualification": "Merged from PR #446; exact-candidate CI and end-to-end deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6 trusted IPC UID publication",
+      "change": "Core, provider-broker, and network-confinement UID publication now rejects symlinked/non-regular files and invalid UIDs, enforces restrictive permissions, and fsyncs the published identity.",
+      "regression_test": "tests/phase/P1/test_trusted_uid_files.py",
+      "local_result": "Trusted-UID boundary checks, syntax compilation, and serial phase guard passed.",
+      "qualification": "Merged from PR #444; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6 Core authorization IPC UID verification",
+      "change": "Core authorization IPC now opens peer-UID files with O_NOFOLLOW, requires regular non-writable files, bounds ASCII parsing, and uses the shared atomic trusted-UID publisher.",
+      "regression_test": "tests/phase/P1/test_provider_authorization_ipc_uid.py",
+      "local_result": "3 focused tests and compilation passed.",
+      "qualification": "Merged from PR #448; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S9 durable finding lifecycle and retest histories",
+      "change": "Finding lifecycle and retest history now use versioned restart-safe snapshots and reject duplicate attempts, invalid timestamps, malformed state, and discontinuous lifecycle transitions.",
+      "regression_test": "tests/phase/P1/test_s9_history_durable_boundaries.py",
+      "local_result": "14 focused tests passed across S8/S9 integrity suites; compile and diff checks passed.",
+      "qualification": "Merged from PR #447; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/S8 durable traffic and assessment boundaries",
+      "change": "Traffic capture now rejects malformed IDs, methods, URLs, embedded credentials, invalid statuses, and malformed headers; traffic search supports assessment scoping; persisted assessment records validate identity and label fields before transactions.",
+      "regression_test": "tests/phase/P1/test_traffic_store_redaction_boundaries.py; tests/phase/P1/test_assessment_integrity_boundaries.py",
+      "local_result": "19 focused tests passed; Ruff, compileall, diff, and remote Serial phase Guard passed.",
+      "qualification": "Merged from PR #449; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7 traffic archival and query hardening",
+      "change": "Traffic records now support durable archived_at migration/indexing, assessment-scoped archive(before=...), include_archived search, and strict validation for limits, hosts, URL filters, booleans, and record IDs.",
+      "regression_test": "tests/phase/P1/test_traffic_archive_and_query_boundaries.py",
+      "local_result": "14 focused tests passed; compilation and remote phase guard passed.",
+      "qualification": "Integrated directly on the P1 branch; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S8/S9 integrated assessment integrity snapshots",
+      "change": "AssessmentIntegrity now persists versioned atomic snapshots spanning deduplication, coverage, review, and retest state; restore validates tampering, missing components, append-only transitions, and current/history consistency.",
+      "regression_test": "tests/phase/P1/test_assessment_integrity_boundaries.py; tests/phase/P1/test_s8_s9_durable_persistence.py",
+      "local_result": "Agent-reported focused round-trip/tamper tests passed; remote serial phase guard passed via PR #450.",
+      "qualification": "Merged from PR #450; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6 executable provider call-site crosswalk",
+      "change": "Added executable crosswalk regressions for privileged UID publication, catalog dispatch, network execution, and session execution, verifying scheduler-owned task context and shared fail-closed UID publication at real runner seams.",
+      "regression_test": "tests/phase/P1/test_provider_callsite_crosswalk.py",
+      "local_result": "Focused AST/source crosswalk tests passed; remote phase guard passed.",
+      "qualification": "Merged from PR #451; exact-candidate CI and provider-host qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S7/S9 evidence binding and readiness verification",
+      "change": "Traffic evidence bindings now carry assessment identity, host, capture timestamp, and full-record verification; report readiness rejects duplicate/absolute/traversal references; assessment snapshot verification validates structure before digest acceptance.",
+      "regression_test": "tests/phase/P1/test_evidence_binding_and_readiness_boundaries.py",
+      "local_result": "Focused boundary tests and remote serial phase guard passed.",
+      "qualification": "Merged from PR #453; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 phase-scope correction",
+      "change": "Registered tests/test_runner.py as P1-owned because the P1 runner process-tree regression patch is part of execution correctness.",
+      "regression_test": "tests/test_runner.py::test_timeout_kills_descendant_processes; tests/test_runner.py::test_cancel_kills_descendants_after_tool_leader_exits",
+      "local_result": "GitHub Actions phase guard initially rejected the test-only fix; ownership declaration updated before rerun.",
+      "qualification": "Exact candidate remains under CI/E1/phase-guard qualification."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 phase-scope correction",
+      "change": "Registered src/whaxon/core/__init__.py as P1-owned because the P1 implementation batch updates core exports.",
+      "regression_test": "tests/phase/P1/test_approval_provenance_boundaries.py; tests/phase/P1/test_assessment_integrity_snapshot.py",
+      "local_result": "Serial phase guard identified the unregistered P1 export path; ownership declaration updated before rerun.",
+      "qualification": "Exact candidate remains under CI/E1/phase-guard qualification."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6 approval decision provenance",
+      "change": "Workflow approval persistence now accepts, validates, binds, and lists a bounded decision rationale alongside actor, expiry, policy, permissions, and impact; authorization revalidation ignores the non-binding rationale field while preserving exact binding checks.",
+      "regression_test": "tests/phase/P1/test_approval_provenance_boundaries.py",
+      "local_result": "Remote Serial phase Guard passed on the active candidate; full merge verification was canceled/failure because the long qualification jobs were superseded, so exact CI remains pending.",
+      "qualification": "P1 remains ACTIVE/HOLD; no row was marked accepted."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 deployment entrypoint correction",
+      "change": "whaxon up now prints the canonical /ui-v2 URL instead of directing operators to the legacy /ui route; root / already redirects to /ui-v2.",
+      "regression_test": "tests/phase/P1/test_ui_entrypoint.py; server root redirect and installed smoke routes",
+      "local_result": "Root cause confirmed: up_cmd.py was the only startup path still advertising /ui while server.py exposes /ui-v2 as canonical; regression test added.",
+      "qualification": "Exact-candidate CI and browser qualification pending; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 canonical UI retirement",
+      "change": "Removed the dead legacy /ui and /settings HTML routes, deleted base.html/index.html/app.js/style.css, orphan report.html, and dormant gui/main_window.py, removed legacy browser/Qt suites, and reconciled launch/docs/tests to the V2-only frontend. Backend compatibility APIs remain untouched.",
+      "regression_test": "tests/test_web_smoke.py; tests/test_server.py; tests/test_gui_entrypoint.py; existing tests/test_web_ui_v2_*.py suites",
+      "local_result": "Legacy route/assets were inventory-confirmed before deletion; V2 routes and shared APIs were preserved.",
+      "qualification": "Exact-candidate CI, browser, E1, install and rollback qualification pending; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 canonical UI retirement follow-through",
+      "change": "Removed the orphan web report template and dormant native Qt legacy module; removed tests that depended on those dead surfaces and retained V2/TUI parity coverage.",
+      "regression_test": "tests/test_gui_entrypoint.py; tests/test_ssh_typed_client_parity.py; tests/test_smb_readonly_parity.py; existing V2 browser suites",
+      "local_result": "No active imports or renderers referenced the deleted modules according to source inventory; active desktop entry remains gui/app.py embedding /ui-v2.",
+      "qualification": "Exact-candidate CI, browser, E1, install and rollback qualification pending; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 canonical V2-only UI retirement guard",
+      "change": "Added a repository regression guard asserting the retired /ui route, legacy web shell/assets, dormant Qt module and orphan report template remain absent while the desktop destination and registered route remain /ui-v2.",
+      "regression_test": "tests/test_legacy_ui_retirement.py",
+      "local_result": "Pending exact-candidate CI; phase guard ownership registered before validation.",
+      "qualification": "P1 remains ACTIVE/HOLD until exact-candidate CI, clean install/rollback evidence and reviewer signoff."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 legacy UI dead-code removal",
+      "change": "Removed the now-unused legacy_gui_execution_enabled helper and its UI-isolation-only assertion; retained LegacyExecutionRetired for non-UI backend compatibility paths.",
+      "regression_test": "tests/test_workflow_client_parity.py; tests/test_legacy_ui_retirement.py",
+      "local_result": "Pending exact-candidate CI.",
+      "qualification": "P1 remains ACTIVE/HOLD until exact-candidate CI and release qualification evidence."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "G01 qualification harness approval binding",
+      "change": "The G01 lab probe now removes persisted approval rationale metadata before constructing the digest-bound ApprovalBinding, matching the runtime validator and preventing false qualification failure.",
+      "regression_test": "scripts/g01-lab-chain.py; G01 controlled-lab workflow",
+      "local_result": "Root cause confirmed from retained G01 evidence artifact; exact-candidate rerun pending.",
+      "qualification": "P1 remains ACTIVE/HOLD until G01, CI, E1 and production qualification are green."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "G01 canonical SQLmap task target",
+      "change": "Kept the persisted SQLmap task target at the canonical /search authority accepted by network policy, while the controlled-lab catalog override supplies the fixed id=1 probe URL to SQLmap. Verification and retest now bind to the same canonical task target and derive their bounded parameter probes from the sealed finding.",
+      "regression_test": "tests/test_engine_v2_g01_lab_compose.py; G01 controlled-lab workflow",
+      "local_result": "Updated the G01 runner and compose regression assertion; no network-policy weakening was introduced.",
+      "qualification": "Exact-candidate G01, CI, E1 and production qualification rerun required; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 phase-scope correction",
+      "change": "Registered tests/test_engine_v2_g01_lab_compose.py as P1-owned because the canonical G01 SQLmap target regression is part of the active controlled-lab acceptance chain.",
+      "regression_test": "python scripts/phase_guard.py check --phase P1",
+      "local_result": "Ownership declaration added after the exact candidate phase guard identified the test-only path as unowned.",
+      "qualification": "Serial phase guard rerun required; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 qualification reference reconciliation",
+      "change": "Removed retired legacy web-navigation test references from the current-main and G06 qualification workflows, changed the CLI inventory and P4-06 ledger row to V2/current scope tests, and fixed the P1 approval-boundary fixture to create its required mission before saving a plan.",
+      "regression_test": "tests/phase/P1/test_approval_provenance_boundaries.py; tests/test_current_main_qualification_contract.py; tests/test_engine_v2_cli_mode_inventory.py; tests/test_documentation_integrity.py; serial phase guard",
+      "local_result": "Candidate simulation identified the stale paths and missing mission setup deterministically; all replacements point to existing V2/current tests.",
+      "qualification": "Exact-candidate CI, E1, production and serial phase guard rerun required; P1 remains ACTIVE/HOLD."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 qualification reference follow-through",
+      "change": "Removed the final legacy tests/test_web_navigation.py invocation from g06-ui-qualification.yml after the first cleanup left the last-line invocation intact.",
+      "regression_test": "tests/test_current_main_qualification_contract.py::test_qualification_workflows_reference_files_in_the_candidate_source",
+      "local_result": "Candidate simulation now leaves no workflow reference to the retired navigation test.",
+      "qualification": "Exact-candidate CI rerun required; P1 remains ACTIVE/HOLD."
+    }
+  ]
+}

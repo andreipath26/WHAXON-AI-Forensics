@@ -3501,9 +3501,9 @@ class JobStore:
 
     def grant_workflow_approval(
         self, plan_id, task_key, approval_id, actor, *, expires_at,
-        policy_version="policy.v1",
+        policy_version="policy.v1", rationale="",
     ):
-        """Persist attributable consent bound to the immutable task and plan.
+        """Persist attributable consent and rationale bound to the immutable task and plan.
 
         Recording consent does not grant execution permission. Scope and provider
         policy are independently checked at each dispatch boundary.
@@ -3519,6 +3519,8 @@ class JobStore:
         ):
             if not isinstance(item, str) or not item.strip():
                 raise ValueError(f"{name} must be a nonempty string")
+        if not isinstance(rationale, str) or len(rationale) > 2000 or any(ord(char) < 32 for char in rationale):
+            raise ValueError("approval rationale must be text up to 2000 characters")
         if (
             isinstance(expires_at, bool) or not isinstance(expires_at, (int, float))
             or not math.isfinite(expires_at) or expires_at <= time.time()
@@ -3560,7 +3562,9 @@ class JobStore:
                     policy_version=policy_version, expires_at=float(expires_at),
                     permissions=task.permissions, impact=task.impact,
                 )
-                encoded = json.dumps(asdict(binding), sort_keys=True)
+                binding_payload = asdict(binding)
+                binding_payload["rationale"] = rationale.strip()
+                encoded = json.dumps(binding_payload, sort_keys=True)
                 existing = c.execute(
                     "SELECT plan_id, task_key, actor, policy_version, binding_json, revoked_at "
                     "FROM workflow_approvals WHERE approval_id=?", (approval_id,),
@@ -3589,7 +3593,7 @@ class JobStore:
                     "VALUES (?, (SELECT id FROM workflow_tasks WHERE plan_id=? AND task_key=?), "
                     "'approval_granted', ?, ?)",
                     (plan_id, plan_id, task_key,
-                     json.dumps({"approval_id": approval_id, "actor": actor}), now),
+                     json.dumps({"approval_id": approval_id, "actor": actor, "rationale": rationale.strip()}), now),
                 )
                 c.execute("COMMIT")
                 return True
@@ -3805,6 +3809,7 @@ class JobStore:
                 "actor": row["actor"], "policy_version": row["policy_version"],
                 "created_at": row["created_at"], "revoked_at": row["revoked_at"],
                 "expires_at": json.loads(row["binding_json"])["expires_at"],
+                "rationale": json.loads(row["binding_json"]).get("rationale", ""),
             } for row in rows]
         finally:
             c.close()
@@ -4007,6 +4012,7 @@ class JobStore:
                     ):
                         continue
                     value["permissions"] = tuple(permissions)
+                    value.pop("rationale", None)
                     binding = ApprovalBinding(**value)
                     if binding.is_valid(
                         plan_digest=row["digest"], task=task,

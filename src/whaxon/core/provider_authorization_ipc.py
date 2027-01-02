@@ -5,13 +5,13 @@ import http.client
 import json
 import os
 import socket
+import stat
 import struct
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
 from urllib.request import Request
 
-from .provider_authorization import ProviderCapabilityClaims
+from .provider_authorization import ProviderCapabilityClaims, _write_trusted_uid_file
 
 CORE_AUTH_SOCKET = "/run/whaxon-core/provider-auth.sock"
 BROKER_UID_FILE = "/run/whaxon-egress/broker.uid"
@@ -27,10 +27,26 @@ def _peer_uid(sock: socket.socket) -> int:
 
 
 def _read_uid(path: str) -> int:
-    value = Path(path).read_text(encoding="ascii").strip()
+    """Read a protected UID file without following a replacement symlink."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) & 0o222:
+            raise RuntimeError("trusted IPC peer UID file is not a protected regular file")
+        with os.fdopen(fd, "rb") as stream:
+            fd = -1
+            raw = stream.read(64)
+        value = raw.decode("ascii").strip()
+    finally:
+        if fd >= 0:
+            os.close(fd)
     if not value.isdecimal():
         raise RuntimeError("trusted IPC peer UID file is malformed")
-    return int(value)
+    uid = int(value)
+    if uid < 0:
+        raise RuntimeError("trusted IPC peer UID file is malformed")
+    return uid
 
 
 def _ipc_error_reason(raw: bytes) -> str:
@@ -147,8 +163,7 @@ class CoreAuthorizationIPCServer:
             def log_message(self, _format, *_args):
                 return
 
-        Path(CORE_UID_FILE).write_text(f"{os.geteuid()}\n", encoding="ascii")
-        os.chmod(CORE_UID_FILE, 0o444)
+        _write_trusted_uid_file(CORE_UID_FILE, os.geteuid())
         self._server = _UnixServer(
             self.socket_path, Handler, self.core, self.allowed_client_uids,
         )

@@ -111,6 +111,11 @@ def _pinned_request(
             raise ProviderEgressDenied("provider authorization changed before connect")
         sock = socket.socket(family, socket.SOCK_STREAM)
         sock.settimeout(max(0.1, rem_time))
+        # Keep every descriptor participating in the request in the
+        # revocation registry.  HTTPS replaces the connected socket with an
+        # SSLSocket; tracking only the replacement leaves the raw descriptor
+        # orphaned in the registry and makes approval revocation incomplete.
+        tracked_sockets = [sock]
         if on_socket_created is not None:
             on_socket_created(sock)
         request_started = False
@@ -121,6 +126,9 @@ def _pinned_request(
             if claims.protocol == "https":
                 context = ssl.create_default_context()
                 sock = context.wrap_socket(sock, server_hostname=host)
+                tracked_sockets.append(sock)
+                if on_socket_created is not None:
+                    on_socket_created(sock)
             conn = http.client.HTTPConnection(host, claims.port, timeout=max(0.1, total_deadline - time.monotonic()))
             conn.sock = sock
             path = claims.path
@@ -170,27 +178,23 @@ def _pinned_request(
             status = response.status
             if before_connect is not None and before_connect() is not True:
                 raise ProviderEgressDenied("provider authorization changed before response delivery")
-            conn.close()
             return status, result_headers, data
         except ProviderEgressDenied:
-            try:
-                sock.close()
-            except OSError:
-                pass
             raise
         except (OSError, ssl.SSLError, http.client.HTTPException) as exc:
             last_error = exc
-            try:
-                sock.close()
-            except OSError:
-                pass
             if request_started:
                 raise ProviderEgressDenied(
                     "provider request failed after transmission began; retry denied"
                 ) from exc
         finally:
-            if on_socket_closed is not None:
-                on_socket_closed(sock)
+            for tracked_socket in reversed(tracked_sockets):
+                if on_socket_closed is not None:
+                    on_socket_closed(tracked_socket)
+                try:
+                    tracked_socket.close()
+                except OSError:
+                    pass
     raise ProviderEgressDenied("provider connection failed") from last_error
 
 

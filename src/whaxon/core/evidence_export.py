@@ -7,6 +7,21 @@ from pathlib import Path
 from typing import Any
 
 from .redactor import redact_mapping
+from .sensitive_redaction import is_sensitive_name, redact_text
+
+
+def _redact_export_value(value: Any) -> Any:
+    """Apply the current conservative redactor to every exported value."""
+    if isinstance(value, dict):
+        return {
+            str(key): ("[REDACTED]" if is_sensitive_name(key) else _redact_export_value(item))
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_export_value(item) for item in value]
+    if isinstance(value, str):
+        return redact_text(value)
+    return value
 
 
 def export_redacted_evidence_bundle(
@@ -16,7 +31,7 @@ def export_redacted_evidence_bundle(
     output_path: str | Path,
 ) -> dict[str, Any]:
     """Write a redacted, SHA-256-sealed JSON evidence export bundle."""
-    safe_records = [redact_mapping(r) for r in records]
+    safe_records = [_redact_export_value(redact_mapping(r)) for r in records]
     payload = {
         "schema_version": "whaxon.evidence-export.v1",
         "assessment_id": assessment_id,

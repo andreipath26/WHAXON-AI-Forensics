@@ -78,13 +78,3 @@ def test_smb_readonly_cli_and_api_reject_sensitive_operation(tmp_path, monkeypat
     assert blocked.get_json()["status"] == "blocked"
 
 
-def test_smb_readonly_clients_identify_the_legacy_boundary():
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[1]
-    gui = (root / "src/whaxon/interfaces/gui/main_window.py").read_text(encoding="utf-8")
-    tui = (root / "src/whaxon/interfaces/tui/screens/workflows.py").read_text(encoding="utf-8")
-    assert "shared provider inventory" in gui
-    assert "proposed, approved, and queued" in gui
-    assert "drain_workflow_run_requests" not in gui
-    assert "proposal only; approval and queue are separate" in tui

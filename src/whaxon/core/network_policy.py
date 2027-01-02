@@ -257,8 +257,16 @@ def _target_host(target: str) -> tuple[str, int | None, str]:
         port = parsed.port
     except ValueError as exc:
         raise NetworkPolicyError("task target URL is invalid") from exc
-    if not host:
-        raise NetworkPolicyError("task target has no host")
+    if (
+        not host
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.fragment
+        or parsed.query
+        or parsed.netloc.endswith(":")
+        or port == 0
+    ):
+        raise NetworkPolicyError("task target authority is not canonical")
     scheme = parsed.scheme.lower()
     if port is None and scheme in {"http", "https"}:
         port = 443 if scheme == "https" else 80

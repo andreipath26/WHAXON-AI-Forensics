@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 FINDING_STATES = frozenset({
     # Evidence-state vocabulary.  The legacy values remain accepted so older
@@ -70,8 +72,12 @@ class FindingLifecycleHistory:
     ) -> FindingLifecycleEvent:
         if from_state not in FINDING_STATES or to_state not in FINDING_STATES:
             raise ValueError("invalid finding lifecycle state")
-        if not finding_id.strip():
+        if not isinstance(finding_id, str) or not finding_id.strip():
             raise ValueError("finding_id is required")
+        if not isinstance(actor, str) or not isinstance(reason, str):
+            raise ValueError("actor and reason must be strings")
+        if not reason.strip():
+            raise ValueError("reason is required")
         if to_state not in FINDING_TRANSITIONS[from_state]:
             raise ValueError(f"invalid finding lifecycle transition: {from_state} -> {to_state}")
         current = self.current_state(finding_id, default=from_state)
@@ -104,3 +110,63 @@ class FindingLifecycleHistory:
 
     def history_for(self, finding_id: str) -> list[FindingLifecycleEvent]:
         return list(self._events.get(finding_id, ()))
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a versioned append-only lifecycle snapshot."""
+        return {
+            "schema_version": "whaxon.finding-lifecycle.v1",
+            "events": [
+                {
+                    "finding_id": event.finding_id,
+                    "from_state": event.from_state,
+                    "to_state": event.to_state,
+                    "actor": event.actor,
+                    "reason": event.reason,
+                    "recorded_at": event.recorded_at,
+                }
+                for events in self._events.values()
+                for event in events
+            ],
+        }
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> FindingLifecycleHistory:
+        """Restore lifecycle history and enforce transition continuity."""
+        if not isinstance(payload, Mapping):
+            raise ValueError("finding lifecycle snapshot must be an object")
+        if payload.get("schema_version") != "whaxon.finding-lifecycle.v1":
+            raise ValueError("unsupported finding lifecycle schema version")
+        raw_events = payload.get("events")
+        if not isinstance(raw_events, list):
+            raise ValueError("finding lifecycle events must be a list")
+        restored = cls()
+        for raw in raw_events:
+            if not isinstance(raw, Mapping):
+                raise ValueError("finding lifecycle event must be an object")
+            recorded_at = raw.get("recorded_at")
+            if isinstance(recorded_at, bool) or not isinstance(recorded_at, (int, float)):
+                raise ValueError("recorded_at must be numeric")
+            try:
+                finding_id = raw["finding_id"]
+                from_state = raw["from_state"]
+                to_state = raw["to_state"]
+                actor = raw["actor"]
+                reason = raw["reason"]
+            except KeyError as exc:
+                raise ValueError("finding lifecycle event is malformed") from exc
+            if not all(isinstance(value, str) for value in (finding_id, from_state, to_state, actor, reason)):
+                raise ValueError("finding lifecycle event fields must be strings")
+            if not finding_id.strip() or not actor.strip() or not reason.strip():
+                raise ValueError("finding lifecycle event identity and reason are required")
+            current = restored.current_state(finding_id.strip(), default=from_state)
+            if current != from_state:
+                raise ValueError("finding lifecycle history has a discontinuous transition")
+            if from_state not in FINDING_STATES or to_state not in FINDING_STATES or to_state not in FINDING_TRANSITIONS[from_state]:
+                raise ValueError("invalid finding lifecycle transition")
+            event = FindingLifecycleEvent(
+                finding_id=finding_id.strip(), from_state=from_state,
+                to_state=to_state, actor=actor.strip(), reason=reason.strip(),
+                recorded_at=float(recorded_at),
+            )
+            restored._events.setdefault(event.finding_id, []).append(event)
+        return restored

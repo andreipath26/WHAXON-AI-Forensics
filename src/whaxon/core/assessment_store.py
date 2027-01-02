@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 import math
 import sqlite3
@@ -284,6 +285,19 @@ def _json_object(value: object, label: str) -> dict:
         raise TypeError(f"{label} must be an object")
     # Validate serializability before any transaction writes begin.
     _json(value)
+    return value
+
+
+def _required_text(value: object, label: str, *, max_length: int = 256) -> str:
+    """Validate a persisted text identity before opening a transaction."""
+    if (
+        not isinstance(value, str)
+        or not value
+        or value != value.strip()
+        or len(value) > max_length
+        or any(ord(char) < 32 or ord(char) == 127 for char in value)
+    ):
+        raise ValueError(f"{label} must be a stable, non-empty text value")
     return value
 
 
@@ -743,13 +757,18 @@ class AssessmentStore:
         supersedes_id: str | None = None,
     ) -> None:
         """Persist a typed graph node (goal, hypothesis, fact, evidence, lesson, or knowledge)."""
-        if record_type not in {"goal", "hypothesis", "fact", "evidence", "lesson",
+        record_id = _required_text(record_id, "record id")
+        label = _required_text(label, "record label", max_length=1024)
+        schema_version = _required_text(schema_version, "record schema version")
+        if not isinstance(record_type, str) or record_type not in {"goal", "hypothesis", "fact", "evidence", "lesson",
                                "knowledge", "observation", "finding", "context"}:
             raise ValueError("unsupported assessment record type")
-        if not record_id or not label.strip() or not schema_version:
-            raise ValueError("record id, label, and schema version are required")
         if status not in {"active", "pending", "accepted", "rejected", "stale", "withdrawn", "inconclusive"}:
             raise ValueError("unsupported graph record status")
+        _required_text(assessment_id, "assessment id")
+        _required_text(principal_id, "principal id")
+        if supersedes_id is not None:
+            supersedes_id = _required_text(supersedes_id, "supersedes id")
         confidence = _unit_interval(confidence, "confidence")
         relevance = _unit_interval(relevance, "relevance")
         data = _json_object(data, "record data")
@@ -2703,9 +2722,27 @@ class AssessmentStore:
 
     @staticmethod
     def verify_snapshot(document: dict, digest: str) -> bool:
+        """Verify digest and the minimum assessment snapshot shape before restore."""
         if not isinstance(document, dict) or not isinstance(digest, str):
             return False
+        if document.get("schema_version") != "whaxon.assessment-snapshot.v1":
+            return False
+        assessment = document.get("assessment")
+        if not isinstance(assessment, dict):
+            return False
+        for key in ("id", "organization_id", "name", "owner_id"):
+            value = assessment.get(key)
+            if not isinstance(value, str) or not value.strip():
+                return False
+        for key in (
+            "assets", "asset_events", "records", "relations", "evidence_refs",
+            "outcomes", "outcome_events", "events", "lessons", "lesson_events",
+            "lesson_evaluations", "inventory_syncs", "inventory_asset_sources",
+        ):
+            if not isinstance(document.get(key), list):
+                return False
         try:
-            return hashlib.sha256(_json(document).encode("utf-8")).hexdigest() == digest
+            expected = hashlib.sha256(_json(document).encode("utf-8")).hexdigest()
         except (TypeError, ValueError):
             return False
+        return hmac.compare_digest(expected, digest)

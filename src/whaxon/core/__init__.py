@@ -456,11 +456,11 @@ class Core:
 
     def grant_workflow_approval(
         self, plan_id: str, task_key: str, approval_id: str, actor: str,
-        *, expires_at: float, policy_version: str = "policy.v1",
+        *, expires_at: float, policy_version: str = "policy.v1", rationale: str = "",
     ):
         return self.store.grant_workflow_approval(
             plan_id, task_key, approval_id, actor,
-            expires_at=expires_at, policy_version=policy_version,
+            expires_at=expires_at, policy_version=policy_version, rationale=rationale,
         )
 
     def revoke_workflow_approval(

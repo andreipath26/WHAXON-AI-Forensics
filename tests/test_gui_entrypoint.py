@@ -22,8 +22,7 @@ def test_desktop_destination_matches_default_and_renders_supplied_ui(tmp_path, m
     response = client.get(destination.path)
     assert response.status_code == 200
     assert b'data-path="dashboard-zero-state"' in response.data
-    # Existing users of the reference route keep compatibility.
-    assert client.get("/ui").status_code == 200
+    assert client.get("/ui").status_code == 404
 
 
 def test_desktop_restarts_are_idempotent_for_owned_child(tmp_path, monkeypatch):

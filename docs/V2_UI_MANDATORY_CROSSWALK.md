@@ -213,7 +213,7 @@ This is a dated implementation and acceptance audit, not a declaration that the 
 
 The checked-in design package contained 32 HTML files and 32 PNG files at the inspected baseline, plus `obsidian_kinetic/DESIGN.md`. The HTML/PNG set includes distinct versioned alternatives and ten byte-identical loose copies. Counts therefore do not mean 32 accepted workflows. The [due-diligence register](PROJECT_GOVERNANCE_MASTER.md) separates safe duplicate-removal candidates from distinct supplied designs requiring canonical mapping; the cleanup removes the ten exact loose copies while retaining named originals and distinct alternatives. The production implementation consists of 22 `ui_v2_*.html` templates and 22 corresponding web routes.
 
-The new templates use the supplied Obsidian Kinetic visual system. The original `base.html`, `index.html`, `app.js`, `style.css`, and historical `docs/WEB_UI_INTERACTION_AUDIT.md` remain the deprecated interface/reference. They must not be redesigned, repurposed as the new UI, or overwritten as part of this work.
+The canonical `ui_v2_*.html` templates are the sole production UI. The former legacy shell (`base.html`, `index.html`, `app.js`, and `style.css`) has been removed from the runtime package; historical audit documentation is retained only as non-executable record.
 
 ## 2. Entry points
 
@@ -222,7 +222,7 @@ The new templates use the supplied Obsidian Kinetic visual system. The original 
 | `/` | Default web entry point | Redirects to `/ui-v2`; exact-baseline CI above passed; future candidates need their own CI evidence |
 | `/ui-v2` | Canonical Obsidian Kinetic dashboard | Implemented |
 | `/ui-v2/dashboard` | Dashboard alias | Implemented |
-| `/ui` | Previous web interface | Preserved compatibility/reference route; the shipped desktop launcher does not use it |
+| `/ui` | Retired legacy web interface | Removed; requests return `404` |
 | Desktop launcher | `gui/app.py` → `embed.URL` | Opens `/ui-v2`; regression coverage verifies the launcher destination matches the root redirect and renders the supplied V2 UI |
 
 ## 3. Canonical screen-to-route map
@@ -289,7 +289,7 @@ These controls must remain disabled/hidden until a real backend implementation, 
 3. **Accessibility:** browser tests exist, but a full keyboard/focus-management/screen-reader/WCAG 1.4.1 acceptance pass is not evidenced by the current test names or contents reviewed. Add automated checks where practical and record manual checks separately.
 4. **All-control inventory:** the 22 pages have dedicated or shared browser tests, but a complete per-control inventory proving every visible control is wired, disabled or hidden has not yet been recorded. Continue page-by-page and extend tests for any uncovered controls.
 5. **Deployment dependencies:** the supplied pages load Tailwind, fonts/icons and images from external hosts. Decide and test whether the supported deployment requires network-independent bundled assets; do not silently claim air-gapped readiness while external runtime assets remain.
-6. **Desktop/default entry points:** the shipped `whaxon-gui` entry point opens `/ui-v2`; `tests/test_gui_entrypoint.py` checks that destination against the root redirect and verifies the page renders. The separate, unreferenced `interfaces/gui/main_window.py` still contains direct legacy runner calls and remains packaged pending downstream-import review and clean-wheel qualification. Web-route CI does not prove native desktop parity.
+6. **Desktop/default entry points:** the shipped `whaxon-gui` entry point opens `/ui-v2`; `tests/test_gui_entrypoint.py` checks that destination against the root redirect and verifies the page renders. The separate dormant Qt legacy module `interfaces/gui/main_window.py` has been removed; the shipped `interfaces/gui/app.py` web-view entry point is the only desktop UI. Web-route CI does not prove native desktop parity.
 7. **Exact candidate:** the inspected baseline is CI-green. Repeat required browser/E2E and acceptance checks for the final release candidate rather than relying on earlier commits.
 
 ## 7. Branch and PR reconciliation

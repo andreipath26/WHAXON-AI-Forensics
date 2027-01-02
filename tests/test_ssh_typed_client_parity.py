@@ -1,7 +1,6 @@
 """Cross-client parity checks for the typed SSH provider boundary."""
 from __future__ import annotations
 
-import ast
 import json
 from pathlib import Path
 
@@ -125,22 +124,6 @@ async def test_tui_ssh_capability_uses_shared_proposal_then_review_lifecycle(tmp
         assert screen.run_request_id is None
 
 
-def test_qt_and_tui_keep_ssh_proposal_approval_queue_separate():
-    roots = [
-        Path(__file__).resolve().parents[1] / "src/whaxon/interfaces/gui/main_window.py",
-        Path(__file__).resolve().parents[1] / "src/whaxon/interfaces/tui/screens/workflows.py",
-    ]
-    for path in roots:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        source = ast.unparse(tree)
-        assert "capability_id" in source
-        assert "session." in source
-        assert "save_workflow_plan" in source
-        assert "grant_workflow_approval" in source
-        assert "enqueue_workflow_run" in source
-        assert "drain_workflow_run_requests" not in source
-
-
 def test_typed_transport_listings_follow_shared_inventory_and_not_stale_batches(tmp_path, monkeypatch):
     core = _core(tmp_path, monkeypatch)
     expected = {
@@ -153,8 +136,5 @@ def test_typed_transport_listings_follow_shared_inventory_and_not_stale_batches(
     } <= expected
 
     root = Path(__file__).resolve().parents[1]
-    gui = (root / "src/whaxon/interfaces/gui/main_window.py").read_text(encoding="utf-8")
     tui = (root / "src/whaxon/interfaces/tui/screens/workflows.py").read_text(encoding="utf-8")
-    assert 'capability_id.startswith("session.")' in gui
-    assert "wanted =" not in gui
     assert "proposal only; approval and queue are separate" in tui

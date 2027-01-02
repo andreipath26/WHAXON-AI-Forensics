@@ -21,7 +21,7 @@ def test_control_has_one_active_phase_and_future_phases_are_blocked() -> None:
 
 def test_future_phase_path_is_rejected() -> None:
     control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
-    errors = phase_guard.check_paths(control, "P1", ["src/whaxon/core/scope.py"])
+    errors = phase_guard.check_paths(control, "P1", ["src/whaxon/core/session_v2.py"])
     assert errors
     assert "P1" in errors[0]
 

@@ -1651,7 +1651,7 @@ Launch with `whaxon gui`. The desktop interface uses PySide6 and embeds the web 
 
 For development, run `whaxon web` in the foreground. For the service-oriented WSGI daemon, use `whaxon serve --help` and `whaxon serve --daemon`; see [Deployment](OPERATIONS_MASTER.md) for PID, logging and shutdown behavior.
 
-The server's startup output reports the effective address and browser URL. The default root route redirects to the **canonical Obsidian Kinetic interface at `/ui-v2`**. The previous `/ui` interface is retained as a legacy/reference route; it is not the default frontend.
+The server's startup output reports the effective address and browser URL. The default root route redirects to the **canonical Obsidian Kinetic interface at `/ui-v2`**. The previous `/ui` interface and its legacy assets have been removed; `/ui-v2` is the only supported frontend.
 
 The new UI has 22 page routes/templates and page-specific browser tests. Implementation does not equal final acceptance: the current audit and roadmap §38 still record open visual-regression, control-inventory, accessibility, service-parity and deployment-asset checks. Unsupported capabilities must remain hidden or disabled. See [New UI interaction and acceptance audit](V2_UI_MANDATORY_CROSSWALK.md).
 
@@ -1783,7 +1783,7 @@ Their availability depends on the optional Metasploit integration and its config
 - `GET /` — redirects to `/ui-v2`.
 - `GET /ui-v2` — canonical Obsidian Kinetic dashboard.
 - `GET /ui-v2/<page>` — implemented page routes; see [New UI interaction and acceptance audit](V2_UI_MANDATORY_CROSSWALK.md).
-- `GET /ui` — retained legacy/reference interface.
+- `GET /ui` — removed legacy route; returns `404`.
 - `GET /settings` — legacy settings route.
 
 ## Example requests

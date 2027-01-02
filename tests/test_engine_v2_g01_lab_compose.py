@@ -42,7 +42,7 @@ def test_g01_compose_is_fixed_private_lab_without_published_ports():
         "Validate isolated fixed-address lab topology"
     )
     assert "sha256sum -c g01-mission-report.json.sha256" in workflow
-    assert 'SQLI_URL = "http://172.28.0.10:8080/search?id=1"' in (
+    assert 'SQLI_URL = "http://172.28.0.10:8080/search"' in (
         root / "scripts/g01-lab-chain.py"
     ).read_text(encoding="utf-8")
 
