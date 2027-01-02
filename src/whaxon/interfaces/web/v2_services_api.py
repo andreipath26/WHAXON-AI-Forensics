@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from flask import Flask, jsonify, request
-
 from whaxon.core.isolation_selftest import run_startup_isolation_selftest
 
 
