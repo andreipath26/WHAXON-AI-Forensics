@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 RETEST_OUTCOMES = frozenset({"fixed", "still_vulnerable", "inconclusive"})
 
@@ -106,3 +108,69 @@ class RetestHistoryLedger:
         if not isinstance(finding_id, str) or not finding_id.strip():
             raise ValueError("finding_id is required")
         return list(self._attempts.get(finding_id.strip(), ()))
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a versioned append-only snapshot for restart/recovery."""
+        return {
+            "schema_version": "whaxon.retest-history.v1",
+            "attempts": [
+                {
+                    "attempt_id": attempt.attempt_id,
+                    "finding_id": attempt.finding_id,
+                    "outcome": attempt.outcome,
+                    "reason": attempt.reason,
+                    "evidence_ref": attempt.evidence_ref,
+                    "recorded_at": attempt.recorded_at,
+                    "remediation_id": attempt.remediation_id,
+                    "state_before": attempt.state_before,
+                    "state_after": attempt.state_after,
+                }
+                for attempts in self._attempts.values()
+                for attempt in attempts
+            ],
+        }
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> "RetestHistoryLedger":
+        """Restore history and reject duplicate or tampered attempt records."""
+        if not isinstance(payload, Mapping):
+            raise ValueError("retest history snapshot must be an object")
+        if payload.get("schema_version") != "whaxon.retest-history.v1":
+            raise ValueError("unsupported retest history schema version")
+        raw_attempts = payload.get("attempts")
+        if not isinstance(raw_attempts, list):
+            raise ValueError("retest history attempts must be a list")
+        restored = cls()
+        seen: set[str] = set()
+        for raw in raw_attempts:
+            if not isinstance(raw, Mapping):
+                raise ValueError("retest history attempt must be an object")
+            attempt_id = raw.get("attempt_id")
+            if not isinstance(attempt_id, str) or not attempt_id.strip():
+                raise ValueError("attempt_id is required")
+            if attempt_id.strip() in seen:
+                raise ValueError(f"duplicate retest attempt_id: {attempt_id.strip()}")
+            recorded_at = raw.get("recorded_at")
+            if isinstance(recorded_at, bool) or not isinstance(recorded_at, (int, float)):
+                raise ValueError("recorded_at must be numeric")
+            try:
+                entry = RetestAttempt(
+                    attempt_id=attempt_id.strip(),
+                    finding_id=raw["finding_id"].strip(),
+                    outcome=raw["outcome"],
+                    reason=raw["reason"].strip(),
+                    evidence_ref=raw["evidence_ref"].strip(),
+                    recorded_at=float(recorded_at),
+                    remediation_id=(raw.get("remediation_id").strip() if raw.get("remediation_id") else None),
+                    state_before=raw.get("state_before"),
+                    state_after=raw.get("state_after"),
+                )
+            except (KeyError, AttributeError, TypeError, ValueError) as exc:
+                raise ValueError("retest history attempt is malformed") from exc
+            if not entry.finding_id or entry.outcome not in RETEST_OUTCOMES or not entry.reason or not entry.evidence_ref:
+                raise ValueError("retest history attempt is malformed")
+            if (entry.state_before is None) != (entry.state_after is None):
+                raise ValueError("state_before and state_after must be supplied together")
+            restored._attempts.setdefault(entry.finding_id, []).append(entry)
+            seen.add(entry.attempt_id)
+        return restored
