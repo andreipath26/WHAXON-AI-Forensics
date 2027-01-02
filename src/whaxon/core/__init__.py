@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ..security_governor import SecurityGovernor
 from .catalog import ToolCatalog
 from .events import (
     CoverageSkipped,
@@ -22,7 +23,6 @@ from .msf import MSFClient
 from .msf_tracker import MSFTracker
 from .runner import ToolRunner
 from .scope import ScopeManager
-from whaxon.security_governor import SecurityGovernor
 from .store import JobStore
 
 
