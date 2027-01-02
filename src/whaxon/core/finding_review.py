@@ -106,7 +106,7 @@ class FindingReviewWorkflow:
         }
 
     @classmethod
-    def from_dict(cls, payload: Mapping[str, object]) -> "FindingReviewWorkflow":
+    def from_dict(cls, payload: Mapping[str, object]) -> FindingReviewWorkflow:
         """Restore review state and reject inconsistent or tampered snapshots."""
         if not isinstance(payload, Mapping):
             raise FindingReviewError("finding review snapshot must be an object")
