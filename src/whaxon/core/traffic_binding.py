@@ -71,15 +71,31 @@ def verify_traffic_binding(record: TrafficRecord, binding: Mapping[str, object] 
         payload = binding
     elif isinstance(binding, Mapping):
         try:
+            record_id = binding["record_id"]
+            evidence_sha256 = binding["evidence_sha256"]
+            method = binding["method"]
+            url = binding["url"]
+            status_code = binding["status_code"]
+            assessment_id = binding.get("assessment_id", "")
+            if (
+                not isinstance(record_id, str)
+                or not isinstance(evidence_sha256, str)
+                or not isinstance(method, str)
+                or not isinstance(url, str)
+                or not isinstance(status_code, int)
+                or isinstance(status_code, bool)
+                or not isinstance(assessment_id, str)
+            ):
+                return False
             payload = TrafficEvidenceBinding(
-                record_id=binding["record_id"],
-                evidence_sha256=binding["evidence_sha256"],
-                method=binding["method"],
-                url=binding["url"],
-                status_code=binding["status_code"],
-                assessment_id=str(binding.get("assessment_id", "")),
+                record_id=record_id,
+                evidence_sha256=evidence_sha256,
+                method=method,
+                url=url,
+                status_code=status_code,
+                assessment_id=assessment_id,
             )
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError): 
             return False
     else:
         return False
