@@ -1,0 +1,2467 @@
+{
+  "schema_version": "whaxon.p1-row-matrix.v1",
+  "phase": "P1",
+  "candidate_sha": "481333f15febe28576c70eb0629071288ca36a7f",
+  "generated_at": "2027-01-02",
+  "authority": "docs/roadmap/implementation-ledger.json",
+  "status": "HOLD",
+  "summary": {
+    "total": 76,
+    "accepted": 0,
+    "in_progress": 19,
+    "open": 57,
+    "qualification_blocked": true
+  },
+  "acceptance_rule": "A row is accepted only when its exact-candidate behavior, required tests, limitations, and review evidence are recorded. Source presence or focused local tests alone do not qualify acceptance.",
+  "rows": [
+    {
+      "id": "A068",
+      "label": "Untrusted AI input isolation",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/ai/scope_policy.py",
+        "src/whaxon/ai/executor.py",
+        "tests/test_ai_boundary.py",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A069",
+      "label": "Untrusted tool-output boundaries",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/report.py",
+        "tests/test_report.py",
+        "src/whaxon/ai/executor.py",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A070",
+      "label": "Structured command-policy validation",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/catalog.py",
+        "src/whaxon/core/runner.py",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A071",
+      "label": "Compound-command policy enforcement",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "tests/test_command_injection.py",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A072",
+      "label": "Fail-closed approval decisions",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/workflow.py",
+        "tests/test_approvals.py"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Fail-closed approval decisions with current source or test evidence.",
+        "Run exact-candidate verification covering Fail-closed approval decisions and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`src/whaxon/core/workflow.py` binds approvals to plan/task/input digests; workflow authorization is persisted in `store.py`. Tests include `tests/test_approvals.py`, `test_workflow_network_approval.py` and Engine V2 authorization tests. Verify every consequential provider and legacy caller uses the same approval service and fails closed on malformed, stale or unavailable approval state.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A073",
+      "label": "Stateful security guards",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Stateful security guards with current source or test evidence.",
+        "Run exact-candidate verification covering Stateful security guards and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "Persisted workflow state, auth epochs, leases and revocation handling are in `store.py` and Engine V2 services. Tests include `test_engine_v2_g02_lifecycle.py`, `test_engine_v2_g02_concurrent_dispatch_fence.py` and `test_engine_v2_g02_authorization_boundaries.py`. Complete the call-site crosswalk and provider-specific lifecycle/restart cases; tests cover selected paths, not all operations.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A074",
+      "label": "Destination authorization rechecks",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Destination authorization rechecks with current source or test evidence.",
+        "Run exact-candidate verification covering Destination authorization rechecks and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`provider_authorization.py` and `provider_egress_broker.py` bind requests to approved origin/target and revalidate before connect and before sending request bytes. `test_engine_v2_provider_egress_broker.py` and `test_engine_v2_g02_redirect_storage.py` exercise revocation/recheck cases. Verify every network-capable provider uses this broker or an equivalently reviewed boundary, including non-HTTP tools and secondary requests.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A075",
+      "label": "DNS rebinding protection",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for DNS rebinding protection with current source or test evidence.",
+        "Run exact-candidate verification covering DNS rebinding protection and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "Scope resolution pins addresses; the egress broker resolves and pins public addresses. Tests include `test_scope_failclosed.py`, `test_engine_v2_scanner_scope_sandbox.py`, `test_engine_v2_provider_egress_broker.py` and `test_engine_v2_provider_core_grant.py`. Retain target-host evidence and test all supported resolver/proxy/redirect paths. Do not treat one resolver-path test as proof for every external scanner.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A076",
+      "label": "Redirect authorization",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded for reviewed request paths",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Redirect authorization with current source or test evidence.",
+        "Run exact-candidate verification covering Redirect authorization and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`validator.py` disables redirects during validation/replay and checks origin. The broker performs one authorized request rather than following redirects. Tests include `test_engine_v2_g02_authorization_boundaries.py` and `test_engine_v2_g02_redirect_storage.py`. Trace each provider’s redirect behavior; require authorization for every secondary destination and document tools that do not expose redirect control.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A077",
+      "label": "Network egress enforcement",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Network egress enforcement with current source or test evidence.",
+        "Run exact-candidate verification covering Network egress enforcement and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`network_policy.py`, `network_confinement.py` and `network_confinement_service.py` derive per-attempt policy and apply Linux nftables/BPF/systemd confinement. `runner.py` also applies scanner sandboxing. Tests include `test_engine_v2_scanner_scope_sandbox.py`, `test_engine_v2_provider_standalone_sandbox.py` and systemd boundary tests. Enforcement depends on supported host/runtime conditions. Complete target-host qualification and per-provider mapping, including WMI negotiated ports, Hydra proxy effects, Nemesis L2/L3 and tool-generated secondary traffic.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A078",
+      "label": "Filesystem confinement",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A079",
+      "label": "Agent process isolation",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A080",
+      "label": "Execution privilege separation",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A081",
+      "label": "Environment-variable sanitization",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Environment-variable sanitization with current source or test evidence.",
+        "Run exact-candidate verification covering Environment-variable sanitization and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`runner.py` sanitizes tool environments; provider environment construction strips ambient proxy and secret/config variables. `test_engine_v2_provider_proxy_isolation.py` and `test_engine_v2_scanner_scope_sandbox.py` test this. Verify every subprocess/provider launch uses the sanitized environment, with explicit exceptions documented.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A082",
+      "label": "Protected credential handling",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Protected credential handling with current source or test evidence.",
+        "Run exact-candidate verification covering Protected credential handling and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`sensitive_vault.py`, provider authorization and environment scrubbing protect selected credentials and sensitive evidence. Complete credential-source and per-tool handling coverage, particularly session and imported-traffic paths; audit logging must not expose values.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A083",
+      "label": "Encryption of secrets at rest",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Encryption of secrets at rest with current source or test evidence.",
+        "Run exact-candidate verification covering Encryption of secrets at rest and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`sensitive_vault.py` uses authenticated encryption for sensitive artifacts and columns; `store.py` integrates protected columns and rekey state. Rotation code exists in `sensitive_rekey.py` and `sensitive_artifact_rekey.py`. Finish key lifecycle/rotation and safe query-shape acceptance; verify backups, exports and every sensitive field are included.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A084",
+      "label": "Startup isolation self-tests",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A085",
+      "label": "Login rate limiting",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/interfaces/web/server.py",
+        "tests/test_web_rate_limit_configuration.py",
+        "tests/test_server.py"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Login rate limiting with current source or test evidence.",
+        "Run exact-candidate verification covering Login rate limiting and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`interfaces/web/server.py` configures Flask-Limiter and tracks authentication failures; `tests/test_web_rate_limit_configuration.py` and `tests/test_server.py` cover auth/rate-limit behavior. Check multi-process deployments: limiter storage is in-memory, so limits may not be shared across workers. Define supported behavior and add shared storage if needed.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A086",
+      "label": "HTTP security headers",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/interfaces/web/server.py",
+        "tests/test_web_security_headers.py"
+      ],
+      "acceptance_criteria": [
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
+      ],
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A087",
+      "label": "MCP endpoint security",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/mcp_client.py",
+        "tests/test_mcp_client.py"
+      ],
+      "acceptance_criteria": [
+        "Run the MCP client/security suites against the exact candidate and retain live compatible-server evidence before closing acceptance."
+      ],
+      "gap": "Live server compatibility, browser-MCP integration, external endpoint qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A088",
+      "label": "Approval decision provenance",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/interfaces/web/server.py"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Approval decision provenance with current source or test evidence.",
+        "Run exact-candidate verification covering Approval decision provenance and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`workflow.py` defines digest-bound `ApprovalBinding`; `store.py` persists approvals and workflow events. Approval APIs/history are in `interfaces/web/server.py`. Ensure approval records retain actor, scope, expiry, impact and decision rationale for all legacy and V2 operations.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A089",
+      "label": "Approval execution traceability",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Approval execution traceability with current source or test evidence.",
+        "Run exact-candidate verification covering Approval execution traceability and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "Workflow tasks, attempts, events, audit and evidence seals link execution state to plan/approval state. Tests include `test_engine_v2_e3_run_request_audit_events.py`, `test_engine_v2_e3_completion_identity.py` and semantic evidence identity tests. Complete tracing across every supported provider and UI/API/CLI entry point; retain evidence through recovery and uncertain external effects.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A090",
+      "label": "Request rate and concurrency controls",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Request rate and concurrency controls with current source or test evidence.",
+        "Run exact-candidate verification covering Request rate and concurrency controls and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "Web requests use Flask-Limiter; the V2 store has mission/workflow rate and concurrency limits, with worker leases and budgets. See `store.py`, `server.py` and Engine V2 worker/concurrency tests. Demonstrate combined limits across multiple workers/processes and provider-specific request effects; current web limiter is memory-backed.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A091",
+      "label": "Adaptive backoff on server overload",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/ai/providers/llm.py",
+        "tests/test_llm_overload_backoff.py"
+      ],
+      "acceptance_criteria": [
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
+      ],
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A092",
+      "label": "Secure file upload validation",
+      "workstreams": [
+        "S6"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/security_governor.py",
+        "tests/test_security_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the security governor, command-injection, upload, filesystem, prompt-boundary and isolation suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full runtime integration across every execution/client path, host-specific qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A093",
+      "label": "Integrated HTTP traffic capture",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/recon.py",
+        "src/whaxon/adapters/har.py",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A094",
+      "label": "Request and response inspection",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/adapters/har.py",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A095",
+      "label": "Traffic evidence binding",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A096",
+      "label": "HAR import and export",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/adapters/har.py",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A097",
+      "label": "External traffic ingestion",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A098",
+      "label": "Traffic streaming",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A099",
+      "label": "Searchable traffic index",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A100",
+      "label": "Traffic body compression",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A101",
+      "label": "Traffic archival",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A102",
+      "label": "Persistent finding-to-traffic relationships",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A103",
+      "label": "Evidence export",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/interfaces/web/server.py",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A104",
+      "label": "Evidence retention during archival",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A105",
+      "label": "Host-controlled atomic evidence recording",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A106",
+      "label": "Evidence reference existence checks",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A107",
+      "label": "Evidence integrity validation",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Evidence integrity validation with current source or test evidence.",
+        "Run exact-candidate verification covering Evidence integrity validation and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "Sensitive vault verifies envelope/ciphertext digests; V2 provider results have evidence seals and audit integrity checks. See `sensitive_vault.py`, `store.py`, `/api/v2/.../verify-evidence`; tests include `test_engine_v2_semantic_evidence_identity.py` and audit-integrity tests. The integrity mechanisms cover selected artifact classes. Extend the crosswalk to all evidence formats and clarify the trust anchor: a local digest alone is not independent tamper evidence.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A108",
+      "label": "Credential and sensitive-data redaction",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/adapters/har.py",
+        "src/whaxon/core/sensitive_redaction.py",
+        "src/whaxon/core/store.py",
+        "tests/test_adapter_har.py",
+        "tests/test_store.py",
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A109",
+      "label": "Traffic evidence inspection interface",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/evidence_governor.py",
+        "tests/test_evidence_governor.py"
+      ],
+      "acceptance_criteria": [
+        "Run the evidence-governor, traffic-store, HAR, redaction, and export suites on the exact candidate and retain the resulting evidence before closing acceptance."
+      ],
+      "gap": "Full browser-origin evidence, cross-client integration, retention/remote archive qualification, exact-candidate tests, and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A110",
+      "label": "Browser-generated assessment evidence",
+      "workstreams": [
+        "S7"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A068-A110.md",
+        "src/whaxon/core/browser_evidence.py"
+      ],
+      "acceptance_criteria": [
+        "Run the cited exact-candidate source and regression suites and retain evidence before closing acceptance."
+      ],
+      "gap": "Full cross-client integration, external/manual qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A111",
+      "label": "Structured asset inventory",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Structured asset inventory on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Typed organization/assessment asset inventory, filters, lifecycle, context and history exist; product-level acceptance remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A112",
+      "label": "Organization-level asset ownership",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Organization-level asset ownership on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Organizations own assessments and asset records through membership-scoped storage; external identity-provider integration remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A113",
+      "label": "Organization-level scope management",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Organization-level scope management on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Organization scope is versioned and audited; enforcement at every execution call site is outside this batch.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A114",
+      "label": "Assessment-specific asset inventories",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Assessment-specific asset inventories on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Assets are linked to individual assessments and historical inventory snapshots; portfolio migration remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A115",
+      "label": "Asset context summaries",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Asset context summaries on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Asset context includes linked graph records and evidence references; traffic and all workflow history are not yet assembled.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A116",
+      "label": "Advanced asset filtering",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Advanced asset filtering on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Inventory queries support type/status/text filters with bounded result limits; workload tuning remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A117",
+      "label": "Finding-to-asset relationships",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py",
+        "src/whaxon/interfaces/cli/workflow_cmd.py",
+        "src/whaxon/core/sensitive_vault.py",
+        "src/whaxon/core/sensitive_rekey.py",
+        "tests/test_assessment_execution_bindings.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Finding-to-asset relationships on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes.",
+        "Verify the synchronous JobStarted preflight on Engine V2 provider runs rechecks current assessment membership and mission mapping and atomically persists the job, assessment-execution binding, and audit event before ordinary event handlers or external dispatch.",
+        "Verify assessment execution bindings and queued attribution context are encrypted at rest, keyed blind indexes support exact lookups without exposing identifiers, and raw SQLite reads disclose no job, principal, assessment, organization, or mission identifiers.",
+        "Verify direct Core.run_workflow_plan callers cannot dispatch assessment-linked plans without a matching running durable request and current writable membership."
+      ],
+      "gap": "Finding/evidence references link to stable assessment asset nodes after an explicit import or a verified Engine V2 assessment execution binding. Direct execution of assessment-linked plans is rejected. External target ownership remains unauthenticated.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A118",
+      "label": "Asset change history",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Asset change history on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Asset updates, complete-snapshot removals and relinking are recorded in event history; long-term retention policy remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A119",
+      "label": "Target identity fingerprinting",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py",
+        "src/whaxon/core/assessment_store.py",
+        "tests/test_assessment_store.py"
+      ],
+      "acceptance_criteria": [
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A120",
+      "label": "External asset inventory synchronization",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py",
+        "src/whaxon/core/assessment_store.py",
+        "tests/test_assessment_store.py"
+      ],
+      "acceptance_criteria": [
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A121",
+      "label": "Structured scanner-result ingestion",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/adapters/bbot.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/sarif.py",
+        "src/whaxon/core/sarif.py",
+        "src/whaxon/interfaces/cli/sarif_cmd.py",
+        "tests/test_adapter_bbot.py",
+        "tests/test_sarif_adapter.py",
+        "tests/test_sarif_cmd.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Structured scanner-result ingestion on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Scanner-to-Engine-V2 execution, UI/API SARIF import, cross-import deduplication and arbitrary external schemas remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A122",
+      "label": "BBOT data ingestion",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for BBOT data ingestion on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "BBOT JSONL output is parsed and registered with strict bounds; BBOT process execution and its separate sandbox/network qualification remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A123",
+      "label": "Reusable assessment templates",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Reusable assessment templates on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Versioned assessment templates instantiate assets, records and relations with template provenance; lifecycle/catalog governance remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A124",
+      "label": "Assessment categorization",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py",
+        "src/whaxon/core/assessment_store.py",
+        "tests/test_assessment_store.py"
+      ],
+      "acceptance_criteria": [
+        "Run the persistence, assessment-store, schema migration and graph/lesson suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Full client integration, external identity synchronization, production-scale migration/benchmark qualification and formal acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A125",
+      "label": "Assessment metadata management",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Assessment metadata management on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Assessment name, category, objective, scope and metadata have audited update paths; organization portfolio administration remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A126",
+      "label": "Assessment outcome tracking",
+      "workstreams": [
+        "S8"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Assessment outcome tracking on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Assessment outcomes support source links, unresolved state, resolution and events; full roadmap coverage reconciliation remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A127",
+      "label": "Structured coverage ledger",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A128",
+      "label": "Evidence-backed negative results",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A129",
+      "label": "Coverage gap identification",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "PRESENT (bounded)",
+      "evidence_paths": [
+        "part_A111-A159.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Coverage gap identification with current source or test evidence.",
+        "Run exact-candidate verification covering Coverage gap identification and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "`CoverageSkipped`, per-job coverage rows and the CLI `coverage` report exist; `test_coverage.py` covers them. This does not calculate full assessment completeness.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A130",
+      "label": "Assessment completeness tracking",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A131",
+      "label": "Asset coverage visualization",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A132",
+      "label": "Stable finding fingerprints",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A133",
+      "label": "Finding deduplication pools",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A134",
+      "label": "Structured finding reasoning",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A135",
+      "label": "Finding review workflows",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A136",
+      "label": "Finding grouping",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A137",
+      "label": "Evidence quality checks",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A138",
+      "label": "Structured retest histories",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A139",
+      "label": "Finding verification state",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "PRESENT (bounded)",
+      "evidence_paths": [
+        "part_A111-A159.md"
+      ],
+      "acceptance_criteria": [
+        "Demonstrate the implementation described for Finding verification state with current source or test evidence.",
+        "Run exact-candidate verification covering Finding verification state and retain the result with its limitations.",
+        "Do not mark accepted from source presence alone; record unsupported, skipped and unverified portions explicitly."
+      ],
+      "gap": "Findings schema stores `verification_status`, `verified_by` and `verification_reason`; `JobStore.update_verification` and V2 verifier/retest tests exist. Legacy/V2 coverage still needs to be mapped.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A140",
+      "label": "Finding lifecycle history",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A141",
+      "label": "Report readiness state",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "open",
+      "matrix_status": "open",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "part_A111-A159.md",
+        "src/whaxon/core/assessment_integrity.py",
+        "tests/test_assessment_integrity.py"
+      ],
+      "acceptance_criteria": [
+        "Run the assessment-integrity, finding, coverage, retest and report suites on the exact candidate and retain the evidence before closing acceptance."
+      ],
+      "gap": "Durable cross-client persistence, complete UI/API wiring, exact-candidate qualification, and formal release acceptance remain open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A142",
+      "label": "Goal-to-evidence relationships",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Goal-to-evidence relationships on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Goals and evidence records share the persisted graph and can be related; automated goal coverage derivation remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    },
+    {
+      "id": "A143",
+      "label": "Unresolved assessment outcome tracking",
+      "workstreams": [
+        "S9"
+      ],
+      "implementation_status": "present_bounded",
+      "ledger_acceptance_status": "in_progress",
+      "matrix_status": "in_progress",
+      "crosswalk_status": "Present, bounded",
+      "evidence_paths": [
+        "src/whaxon/core/assessment_records.py",
+        "src/whaxon/core/assessment_store.py",
+        "src/whaxon/core/lesson_records.py",
+        "src/whaxon/core/provenance.py",
+        "src/whaxon/core/schema_migrations.py",
+        "src/whaxon/core/store.py",
+        "src/whaxon/core/bbot_adapter.py",
+        "src/whaxon/adapters/bbot.py",
+        "tests/test_assessment_records.py",
+        "tests/test_assessment_store.py",
+        "tests/test_assessment_source_bindings.py",
+        "tests/test_assessment_store_stage1_fixes.py",
+        "tests/test_assessment_store_jobstore.py",
+        "tests/test_lesson_records.py",
+        "tests/test_provenance.py",
+        "tests/test_schema_migrations.py",
+        "tests/test_bbot_adapter.py",
+        "tests/test_adapter_bbot.py"
+      ],
+      "acceptance_criteria": [
+        "Verify the Stage 1 behavior for Unresolved assessment outcome tracking on the exact candidate SHA; preserve the listed limitation and keep acceptance open until full CI passes."
+      ],
+      "gap": "Unresolved assessment outcomes and resolutions persist with source references and history; end-to-end reconciliation acceptance remains open.",
+      "exact_candidate": "481333f15febe28576c70eb0629071288ca36a7f",
+      "qualification_status": "open",
+      "missing_proof": [
+        "Exact-candidate qualification result for this row",
+        "Explicit limitation/unsupported behavior record where applicable",
+        "Independent review and deployment-readiness signoff"
+      ]
+    }
+  ],
+  "completed_batches": [
+    {
+      "area": "S6/G02/G04 provider egress revocation",
+      "regression_test": "tests/phase/P1/test_provider_egress_socket_lifecycle.py",
+      "qualification": "Awaiting CI on the exact PR candidate; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "area": "S9/A127-A130 coverage ledger input boundary",
+      "regression_test": "tests/phase/P1/test_coverage_input_boundaries.py",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "area": "S6/A082 sensitive credential redaction",
+      "regression_test": "tests/phase/P1/test_sensitive_redaction_boundaries.py",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "area": "S7/A103-A108 evidence export redaction",
+      "regression_test": "tests/phase/P1/test_evidence_export_redaction_boundaries.py",
+      "qualification": "Awaiting exact-candidate CI; P1 remains ACTIVE and evidence HOLD."
+    },
+    {
+      "area": "S6/A082 broker capability-key materialization",
+      "regression_test": "tests/phase/P1/test_provider_egress_credentials.py",
+      "qualification": "Merged from PR #439; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "area": "S7/A093/A098-A109 durable traffic evidence",
+      "regression_test": "tests/phase/P1/test_traffic_store_redaction_boundaries.py",
+      "qualification": "Merged from PR #438; exact-candidate CI and web integration qualification remain pending."
+    },
+    {
+      "area": "S8/S9 assessment-integrity boundaries",
+      "regression_test": "tests/phase/P1/test_assessment_integrity_boundaries.py",
+      "qualification": "Merged from PR #440; exact-candidate CI and remaining S8/S9 qualification remain pending."
+    },
+    {
+      "area": "S6/A074 destination authority canonicalization",
+      "regression_test": "tests/phase/P1/test_network_policy_target_canonicalization.py",
+      "qualification": "Merged from PR #441; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "area": "S7/A110 browser-generated evidence",
+      "regression_test": "tests/phase/P1/test_browser_evidence_boundaries.py",
+      "qualification": "Merged from PR #443; exact-candidate CI remains pending."
+    },
+    {
+      "area": "S9/A135/A138 review and retest history",
+      "regression_test": "tests/phase/P1/test_review_and_retest_history_boundaries.py",
+      "qualification": "Merged from PR #442; exact-candidate CI remains pending."
+    },
+    {
+      "area": "P1 CI repair",
+      "regression_test": "python -m py_compile src/whaxon/core/network_policy.py; exact-candidate CI rerun",
+      "qualification": "P1 remains ACTIVE/HOLD until the rerun completes."
+    },
+    {
+      "area": "S7/A111-A116 durable evidence retention",
+      "regression_test": "tests/phase/P1/test_evidence_retention_boundaries.py",
+      "qualification": "Merged from PR #445; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "area": "S8/S9 durable coverage and finding state",
+      "regression_test": "tests/phase/P1/test_s8_s9_durable_persistence.py",
+      "qualification": "Merged from PR #446; exact-candidate CI and end-to-end deployment qualification remain pending."
+    },
+    {
+      "area": "S6 trusted IPC UID publication",
+      "regression_test": "tests/phase/P1/test_trusted_uid_files.py",
+      "qualification": "Merged from PR #444; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "area": "S6 Core authorization IPC UID verification",
+      "regression_test": "tests/phase/P1/test_provider_authorization_ipc_uid.py",
+      "qualification": "Merged from PR #448; exact-candidate CI and host qualification remain pending."
+    },
+    {
+      "area": "S9 durable finding lifecycle and retest histories",
+      "regression_test": "tests/phase/P1/test_s9_history_durable_boundaries.py",
+      "qualification": "Merged from PR #447; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "area": "S7/S8 durable traffic and assessment boundaries",
+      "regression_test": "tests/phase/P1/test_traffic_store_redaction_boundaries.py; tests/phase/P1/test_assessment_integrity_boundaries.py",
+      "qualification": "Merged from PR #449; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "area": "S7 traffic archival and query hardening",
+      "regression_test": "tests/phase/P1/test_traffic_archive_and_query_boundaries.py",
+      "qualification": "Integrated directly on the P1 branch; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "area": "S8/S9 integrated assessment integrity snapshots",
+      "regression_test": "tests/phase/P1/test_assessment_integrity_boundaries.py; tests/phase/P1/test_s8_s9_durable_persistence.py",
+      "qualification": "Merged from PR #450; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "area": "S6 executable provider call-site crosswalk",
+      "regression_test": "tests/phase/P1/test_provider_callsite_crosswalk.py",
+      "qualification": "Merged from PR #451; exact-candidate CI and provider-host qualification remain pending."
+    }
+  ],
+  "limitations": [
+    "P1 implementation batches are integrated, but phase acceptance is not yet proven.",
+    "Local sandbox cannot qualify Unix-socket/systemd host behavior or the full web integration path; those checks must run in GitHub CI/controlled lab.",
+    "The exact candidate must pass CI, E1, G02/G03/G04/E4 and production qualification after the latest merged S6-S9 work.",
+    "The 76-row acceptance matrix, clean install/rollback evidence, independent review, and deployment signoff are still open."
+  ],
+  "blockers": [
+    "Exact-candidate CI is pending after the latest S6-S9 integrations.",
+    "Record a per-row acceptance matrix with evidence for all 76 P1 rows.",
+    "Complete clean install/rollback proof, independent review, and deployment readiness decision."
+  ]
+}
