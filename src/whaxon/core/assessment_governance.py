@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import math
 import json
+import math
 import os
 import signal
 import time
-from dataclasses import dataclass
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from .bbot_adapter import parse_bbot_jsonl
@@ -153,7 +153,7 @@ class ExternalIdentityAssertion:
         }
 
     @classmethod
-    def from_dict(cls, value: dict[str, Any]) -> "ExternalIdentityAssertion":
+    def from_dict(cls, value: dict[str, Any]) -> ExternalIdentityAssertion:
         if not isinstance(value, dict) or value.get("schema_version") != IDENTITY_SCHEMA_VERSION:
             raise ValueError("unsupported external identity assertion schema")
         allowed = {
