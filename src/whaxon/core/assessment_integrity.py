@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 from .coverage_ledger import CoverageEntry, CoverageLedger
 from .finding_dedup import DeduplicationResult, FindingDeduplicationPool
@@ -86,10 +86,18 @@ class AssessmentIntegrity:
         if unknown or any(key not in payload for key in expected - {"schema_version"}):
             raise ValueError("assessment integrity snapshot components are incomplete")
         try:
-            dedup = FindingDeduplicationPool.from_dict(payload["dedup"])
-            coverage = CoverageLedger.from_dict(payload["coverage"])
-            reviews = FindingReviewWorkflow.from_dict(payload["reviews"])
-            retests = RetestHistoryLedger.from_dict(payload["retests"])
+            dedup = FindingDeduplicationPool.from_dict(
+                cast(Mapping[str, Any], payload["dedup"])
+            )
+            coverage = CoverageLedger.from_dict(
+                cast(Mapping[str, Any], payload["coverage"])
+            )
+            reviews = FindingReviewWorkflow.from_dict(
+                cast(Mapping[str, object], payload["reviews"])
+            )
+            retests = RetestHistoryLedger.from_dict(
+                cast(Mapping[str, Any], payload["retests"])
+            )
         except (TypeError, ValueError, KeyError) as exc:
             raise ValueError("assessment integrity snapshot is malformed") from exc
         restored = cls()
