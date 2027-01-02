@@ -1783,7 +1783,7 @@ Their availability depends on the optional Metasploit integration and its config
 - `GET /` — redirects to `/ui-v2`.
 - `GET /ui-v2` — canonical Obsidian Kinetic dashboard.
 - `GET /ui-v2/<page>` — implemented page routes; see [New UI interaction and acceptance audit](V2_UI_MANDATORY_CROSSWALK.md).
-- `GET /ui` — retained legacy/reference interface.
+- `GET /ui` — removed legacy route; returns `404`.
 - `GET /settings` — legacy settings route.
 
 ## Example requests
