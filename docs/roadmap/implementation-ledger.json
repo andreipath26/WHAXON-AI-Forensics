@@ -1,11 +1,11 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "ledger_id": "whaxon-a001-a282-implementation-ledger",
   "repository": "andreipath26/WHAXON-AI-Forensics",
   "reviewed_at": "2027-01-02",
   "baseline": {
     "branch": "main",
-    "commit": "3dbf9c93cc901a235223814e8a0f0cc8d8c1166a",
+    "commit": "8ae69b50103b31cad2532a3458c93cfc5c27ee70",
     "ci_run": null
   },
   "status_definitions": {
@@ -15151,6 +15151,156 @@
     "qualification_status": "open",
     "release_publication_status": "no_qualifying_final_publication_recorded",
     "historical_claims_are_not_current_status": true,
-    "row_dates_are_not_implicitly_refreshed": true
+    "row_dates_are_not_implicitly_refreshed": true,
+    "active_delivery_phase": "P0",
+    "ledger_authority": "docs/roadmap/implementation-ledger.json"
+  },
+  "ledger_authority": {
+    "type": "single_source_of_truth",
+    "status": "ACTIVE",
+    "active_phase": "P0",
+    "phase_order": [
+      "P0",
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "policy": {
+      "one_active_phase": true,
+      "future_phases_blocked": true,
+      "every_delivery_change_updates_ledger": true,
+      "no_phase_close_without_exact_candidate_evidence": true,
+      "reviewer_signoff_required": true,
+      "deployment_readiness_required": true
+    },
+    "enforcement_mirror": "docs/PHASE_CONTROL.json",
+    "evidence_root": "docs/phase-evidence/"
+  },
+  "delivery_phases": {
+    "schema_version": "whaxon.ledger-delivery-phases.v1",
+    "active_phase": "P0",
+    "phase_order": [
+      "P0",
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5",
+      "P6",
+      "P7",
+      "P8"
+    ],
+    "last_transition": null,
+    "phases": {
+      "P0": {
+        "title": "Baseline reconciliation and phase-control installation",
+        "status": "ACTIVE"
+      },
+      "P1": {
+        "title": "Authorization, scope, execution correctness and evidence boundaries",
+        "status": "BLOCKED"
+      },
+      "P2": {
+        "title": "Durable lifecycle, persistence and client compatibility",
+        "status": "BLOCKED"
+      },
+      "P3": {
+        "title": "Installation, deployment and operational readiness",
+        "status": "BLOCKED"
+      },
+      "P4": {
+        "title": "Operator UI and service integration",
+        "status": "BLOCKED"
+      },
+      "P5": {
+        "title": "Solo end-to-end integration and release qualification",
+        "status": "BLOCKED"
+      },
+      "P6": {
+        "title": "Supervised autonomy, knowledge and bug-bounty platform",
+        "status": "BLOCKED"
+      },
+      "P7": {
+        "title": "Multi-target orchestration and measurement",
+        "status": "BLOCKED"
+      },
+      "P8": {
+        "title": "Selective expansion and business platform",
+        "status": "BLOCKED"
+      }
+    }
+  },
+  "phase_requirements": [
+    {
+      "id": "P0-01",
+      "title": "Baseline identity and package reconciliation",
+      "status": "PASS",
+      "evidence": [
+        "docs/BASELINE_INVENTORY_CURRENT.json",
+        "docs/BASELINE_INVENTORY_CURRENT.md"
+      ]
+    },
+    {
+      "id": "P0-02",
+      "title": "Complete roadmap metadata",
+      "status": "PASS",
+      "evidence": [
+        "docs/roadmap/implementation-ledger.json"
+      ]
+    },
+    {
+      "id": "P0-03",
+      "title": "Historical reconciliation",
+      "status": "PASS",
+      "evidence": [
+        "docs/roadmap/implementation-ledger.json"
+      ]
+    },
+    {
+      "id": "P0-04",
+      "title": "Ledger-authoritative serial phase controller",
+      "status": "OPEN",
+      "evidence": [
+        "scripts/phase_guard.py",
+        "docs/PHASE_CONTROL.json"
+      ]
+    },
+    {
+      "id": "P0-05",
+      "title": "Focused phase-controller and static checks",
+      "status": "OPEN",
+      "evidence": [
+        "tests/test_phase_guard.py",
+        "scripts/g01_capability_census.py"
+      ]
+    },
+    {
+      "id": "P0-06",
+      "title": "Exact candidate evidence record",
+      "status": "HOLD",
+      "evidence": [
+        "docs/phase-evidence/P0.json"
+      ]
+    },
+    {
+      "id": "P0-07",
+      "title": "Governance artifact merged and transition-ready",
+      "status": "OPEN",
+      "evidence": [
+        "docs/phase-evidence/P0.json"
+      ]
+    }
+  ],
+  "phase_status": {
+    "active_phase": "P0",
+    "overall_status": "OPEN",
+    "blockers": [
+      "Exact-candidate checks, reviewer signoff, deployment-readiness PASS, and merge remain required before P0 can close."
+    ]
   }
 }

@@ -34,3 +34,11 @@ def test_invalid_control_with_two_active_phases_is_rejected() -> None:
     control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
     control["phases"]["P1"]["status"] = "ACTIVE"
     assert any("exactly one phase" in error for error in phase_guard.validate_control(control))
+
+
+def test_ledger_is_authoritative_and_synchronized() -> None:
+    control = json.loads((ROOT / "docs/PHASE_CONTROL.json").read_text())
+    ledger = json.loads((ROOT / "docs/roadmap/implementation-ledger.json").read_text())
+    assert phase_guard.validate_ledger_sync(control, ledger) == []
+    assert ledger["ledger_authority"]["active_phase"] == "P0"
+    assert ledger["delivery_phases"]["phases"]["P1"]["status"] == "BLOCKED"

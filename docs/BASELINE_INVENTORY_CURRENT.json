@@ -12057,7 +12057,9 @@
   "interpretation": {
     "existence_is_not_acceptance": true,
     "historical_documents_are_not_current_evidence": true,
-    "missing_evidence_paths_require_ledger_repair": true
+    "missing_evidence_paths_require_ledger_repair": true,
+    "ledger_is_authoritative": true,
+    "delivery_phase_state_path": "docs/roadmap/implementation-ledger.json"
   },
   "known_unimplemented_markers": [
     {
@@ -12138,7 +12140,7 @@
   },
   "repository": "andreipath26/WHAXON-AI-Forensics",
   "schema_version": "whaxon.p0-baseline.v1",
-  "source_revision": "3dbf9c93cc901a235223814e8a0f0cc8d8c1166a",
+  "source_revision": "8ae69b50103b31cad2532a3458c93cfc5c27ee70",
   "tests": {
     "test_modules": 421,
     "tests": [
@@ -12777,20 +12779,7 @@
     }
   ],
   "working_tree": {
-    "clean_at_generation": false,
-    "uncommitted_paths": [
-      "AGENTS.md",
-      "ROADMAP.md",
-      "docs/ENGINEERING_EXECUTION_MODEL.md",
-      "docs/PROJECT_GOVERNANCE_MASTER.md",
-      "docs/roadmap/implementation-ledger.json",
-      ".github/workflows/phase-guard.yml",
-      "docs/PHASE_CONTROL.json",
-      "docs/PHASE_LOCK.md",
-      "docs/PHASE_PLAN.md",
-      "docs/phase-work/",
-      "scripts/phase_guard.py",
-      "tests/test_phase_guard.py"
-    ]
+    "clean_at_generation": true,
+    "uncommitted_paths": []
   }
 }

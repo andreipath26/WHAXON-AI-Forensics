@@ -13,11 +13,37 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTROL = ROOT / "docs" / "PHASE_CONTROL.json"
+LEDGER = ROOT / "docs" / "roadmap" / "implementation-ledger.json"
 PHASE_RE = re.compile(r"(?<![A-Z0-9])P([0-8])(?![A-Z0-9])", re.IGNORECASE)
 
 
+def load_ledger() -> dict[str, Any]:
+    return json.loads(LEDGER.read_text(encoding="utf-8"))
+
+
+def validate_ledger_sync(control: dict[str, Any], ledger: dict[str, Any] | None = None) -> list[str]:
+    ledger = ledger or load_ledger()
+    errors: list[str] = []
+    authority = ledger.get("ledger_authority", {})
+    delivery = ledger.get("delivery_phases", {})
+    if authority.get("active_phase") != control.get("active_phase"):
+        errors.append("ledger authority active_phase disagrees with phase control")
+    if authority.get("phase_order") != control.get("phase_order"):
+        errors.append("ledger authority phase_order disagrees with phase control")
+    if delivery.get("active_phase") != control.get("active_phase"):
+        errors.append("ledger delivery_phases active_phase disagrees with phase control")
+    for phase in control.get("phase_order", []):
+        if control.get("phases", {}).get(phase, {}).get("status") != delivery.get("phases", {}).get(phase, {}).get("status"):
+            errors.append(f"ledger phase {phase} status disagrees with phase control")
+    return errors
+
+
 def load_control() -> dict[str, Any]:
-    return json.loads(CONTROL.read_text(encoding="utf-8"))
+    control = json.loads(CONTROL.read_text(encoding="utf-8"))
+    errors = validate_ledger_sync(control)
+    if errors:
+        raise ValueError("; ".join(errors))
+    return control
 
 
 def phase_id(value: str) -> str:
@@ -191,7 +217,16 @@ def advance(args: argparse.Namespace) -> int:
     control["phases"][target]["status"] = "ACTIVE"
     control["active_phase"] = target
     control["last_transition"] = {"from": source, "to": target, "evidence": args.evidence, "candidate_sha": evidence["candidate_sha"]}
+    ledger = load_ledger()
+    ledger.setdefault("ledger_authority", {})["active_phase"] = target
+    delivery = ledger.setdefault("delivery_phases", {})
+    delivery["active_phase"] = target
+    delivery["last_transition"] = control["last_transition"]
+    for phase in order:
+        delivery.setdefault("phases", {}).setdefault(phase, {})["status"] = control["phases"][phase]["status"]
+    ledger.setdefault("current_status", {})["active_delivery_phase"] = target
     CONTROL.write_text(json.dumps(control, indent=2) + "\n", encoding="utf-8")
+    LEDGER.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
     print(f"PHASE ADVANCE: {source} closed; {target} active")
     return 0
 
