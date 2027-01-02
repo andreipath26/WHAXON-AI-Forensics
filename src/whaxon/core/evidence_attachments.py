@@ -146,4 +146,4 @@ def remove_evidence_attachment(data_dir: Path, relative_path: str) -> bool:
         return True
     os.unlink(candidate)
     return True
-\n
+
