@@ -188,7 +188,10 @@
         "tests/test_engine_v2_g01_lab_compose.py",
         ".github/workflows/current-main-qualification.yml",
         ".github/workflows/g06-ui-qualification.yml",
-        ".github/workflows/g08-exact-candidate.yml"
+        ".github/workflows/g08-exact-candidate.yml",
+        "pyproject.toml",
+        ".github/workflows/ci.yml",
+        "src/whaxon/data/dependencies.json"
       ],
       "exit_requirements": [
         "All P1 ledger rows are accepted with exact evidence.",

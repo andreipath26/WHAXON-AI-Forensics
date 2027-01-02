@@ -15,7 +15,6 @@ from flask import Flask, jsonify, render_template, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from pydantic import ValidationError
-
 from whaxon.core import Core
 from whaxon.core.async_compat import run_sync
 from whaxon.core.events import (
@@ -410,6 +409,25 @@ def _default_rate_limits(*, host: str, auth_disabled: bool, test_override: bool)
     return ["200 per minute"]
 
 
+
+def _rate_limit_storage_config(uri: str | None = None) -> tuple[str, bool, str]:
+    """Return the configured limiter backend and its deployment boundary.
+
+    The memory backend is intentionally process-local. A shared URI is
+    required when more than one web worker serves the application.
+    """
+    storage = (uri if uri is not None else os.environ.get(
+        "WHAXON_RATE_LIMIT_STORAGE_URI", "memory://"
+    )).strip() or "memory://"
+    shared = not storage.startswith("memory://")
+    limitation = (
+        "shared across workers"
+        if shared
+        else "process-local; configure WHAXON_RATE_LIMIT_STORAGE_URI for multi-worker deployments"
+    )
+    return storage, shared, limitation
+
+
 def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     import os as _os
     _host = _os.environ.get("WHAXON_HOST", "127.0.0.1")
@@ -442,13 +460,23 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
         in {"1", "true", "yes"},
     )
     app.config["WHAXON_DEFAULT_RATE_LIMITS"] = tuple(default_rate_limits)
+    # Memory storage is safe for a single-process development server only.
+    # Operators running multiple web workers must set a shared Flask-Limiter
+    # backend (for example redis:// or rediss://) explicitly; silently using
+    # memory-backed limits across workers would create a false security boundary.
+    rate_limit_storage, rate_limit_shared, rate_limit_limitation = _rate_limit_storage_config()
     limiter = Limiter(
         key_func=get_remote_address,
         app=app,
         default_limits=default_rate_limits,
-        storage_uri="memory://",
+        storage_uri=rate_limit_storage,
     )
-    app.config["RATELIMIT_STORAGE_URI"] = "memory://"
+    app.config["RATELIMIT_STORAGE_URI"] = rate_limit_storage
+    app.config["WHAXON_RATE_LIMIT_STORAGE_URI"] = rate_limit_storage
+    app.config["WHAXON_RATE_LIMIT_SHARED_STORAGE"] = rate_limit_shared
+    app.config["WHAXON_RATE_LIMIT_LIMITATION"] = (
+        rate_limit_limitation
+    )
 
     # Bounded supervised bounty campaigns are isolated in their own adapter;
     # they record lifecycle state only and never dispatch external actions.
@@ -2386,7 +2414,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.get("/api/jobs/<job_id>/evidence/<int:seq>/download")
     def download_evidence(job_id: str, seq: int):
         from flask import send_file
-
         from whaxon.core.evidence_attachments import attachment_digest
         if not registry.core.store.get(job_id):
             return {"error": "job not found"}, 404
@@ -3225,7 +3252,6 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     @app.get("/api/jobs/<job_id>/report")
     def get_report(job_id: str):
         from flask import Response
-
         from whaxon.core.report import render_html, render_markdown
         job = registry.get(job_id)
         if job is None:
