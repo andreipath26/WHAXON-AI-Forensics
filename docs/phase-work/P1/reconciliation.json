@@ -359,6 +359,14 @@
       "regression_test": "scripts/g01-lab-chain.py; G01 controlled-lab workflow",
       "local_result": "Root cause confirmed from retained G01 evidence artifact; exact-candidate rerun pending.",
       "qualification": "P1 remains ACTIVE/HOLD until G01, CI, E1 and production qualification are green."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "G01 canonical SQLmap task target",
+      "change": "Kept the persisted SQLmap task target at the canonical /search authority accepted by network policy, while the controlled-lab catalog override supplies the fixed id=1 probe URL to SQLmap. Verification and retest now bind to the same canonical task target and derive their bounded parameter probes from the sealed finding.",
+      "regression_test": "tests/test_engine_v2_g01_lab_compose.py; G01 controlled-lab workflow",
+      "local_result": "Updated the G01 runner and compose regression assertion; no network-policy weakening was introduced.",
+      "qualification": "Exact-candidate G01, CI, E1 and production qualification rerun required; P1 remains ACTIVE/HOLD."
     }
   ]
 }
