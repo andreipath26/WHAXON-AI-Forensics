@@ -410,6 +410,25 @@ def _default_rate_limits(*, host: str, auth_disabled: bool, test_override: bool)
     return ["200 per minute"]
 
 
+
+def _rate_limit_storage_config(uri: str | None = None) -> tuple[str, bool, str]:
+    """Return the configured limiter backend and its deployment boundary.
+
+    The memory backend is intentionally process-local. A shared URI is
+    required when more than one web worker serves the application.
+    """
+    storage = (uri if uri is not None else os.environ.get(
+        "WHAXON_RATE_LIMIT_STORAGE_URI", "memory://"
+    )).strip() or "memory://"
+    shared = not storage.startswith("memory://")
+    limitation = (
+        "shared across workers"
+        if shared
+        else "process-local; configure WHAXON_RATE_LIMIT_STORAGE_URI for multi-worker deployments"
+    )
+    return storage, shared, limitation
+
+
 def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     import os as _os
     _host = _os.environ.get("WHAXON_HOST", "127.0.0.1")
@@ -446,10 +465,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     # Operators running multiple web workers must set a shared Flask-Limiter
     # backend (for example redis:// or rediss://) explicitly; silently using
     # memory-backed limits across workers would create a false security boundary.
-    rate_limit_storage = _os.environ.get(
-        "WHAXON_RATE_LIMIT_STORAGE_URI", "memory://"
-    ).strip() or "memory://"
-    rate_limit_shared = not rate_limit_storage.startswith("memory://")
+    rate_limit_storage, rate_limit_shared, rate_limit_limitation = _rate_limit_storage_config()
     limiter = Limiter(
         key_func=get_remote_address,
         app=app,
@@ -460,9 +476,7 @@ def create_app(core: Core, registry: JobRegistry, runner: AsyncRunner) -> Flask:
     app.config["WHAXON_RATE_LIMIT_STORAGE_URI"] = rate_limit_storage
     app.config["WHAXON_RATE_LIMIT_SHARED_STORAGE"] = rate_limit_shared
     app.config["WHAXON_RATE_LIMIT_LIMITATION"] = (
-        "shared across workers"
-        if rate_limit_shared
-        else "process-local; configure WHAXON_RATE_LIMIT_STORAGE_URI for multi-worker deployments"
+        rate_limit_limitation
     )
 
     # Bounded supervised bounty campaigns are isolated in their own adapter;
