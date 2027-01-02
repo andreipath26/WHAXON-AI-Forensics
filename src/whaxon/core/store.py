@@ -4012,6 +4012,7 @@ class JobStore:
                     ):
                         continue
                     value["permissions"] = tuple(permissions)
+                    value.pop("rationale", None)
                     binding = ApprovalBinding(**value)
                     if binding.is_valid(
                         plan_digest=row["digest"], task=task,
