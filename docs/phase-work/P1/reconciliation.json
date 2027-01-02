@@ -74,7 +74,7 @@
     "reviewer signoff"
   ],
   "blockers": [
-    "Exact-candidate CI is still required after the latest S7/S8/S9 integrations.",
+    "Exact-candidate CI and controlled-lab qualification must pass after the latest S6-S9 integrations.",
     "The 76-row acceptance matrix remains 0 accepted until each row has explicit evidence and review.",
     "Clean install/rollback evidence, independent security review, and deployment signoff remain open."
   ],
@@ -230,6 +230,14 @@
       "regression_test": "tests/phase/P1/test_assessment_integrity_boundaries.py; tests/phase/P1/test_s8_s9_durable_persistence.py",
       "local_result": "Agent-reported focused round-trip/tamper tests passed; remote serial phase guard passed via PR #450.",
       "qualification": "Merged from PR #450; exact-candidate CI and deployment qualification remain pending."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "S6 executable provider call-site crosswalk",
+      "change": "Added executable crosswalk regressions for privileged UID publication, catalog dispatch, network execution, and session execution, verifying scheduler-owned task context and shared fail-closed UID publication at real runner seams.",
+      "regression_test": "tests/phase/P1/test_provider_callsite_crosswalk.py",
+      "local_result": "Focused AST/source crosswalk tests passed; remote phase guard passed.",
+      "qualification": "Merged from PR #451; exact-candidate CI and provider-host qualification remain pending."
     }
   ]
 }
