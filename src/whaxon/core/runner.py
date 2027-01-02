@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Sequence
 from pathlib import Path
 
+from ..security_governor import SecurityGovernor
 from .events import (
     EventBus,
     JobFailed,
@@ -20,7 +21,6 @@ from .events import (
     JobStarted,
 )
 from .scope import OutOfScopeError, ScopeMatch
-from whaxon.security_governor import SecurityGovernor
 
 
 class _PinnedScopeDenied(RuntimeError):
@@ -1292,7 +1292,6 @@ class ToolRunner:
         if not text and proc.returncode:
             text = "[error] ssh exit " + str(proc.returncode)
         return _SessionProcessResult(text, int(proc.returncode or 0))
-
 
     _FIXED_SESSION_COMMANDS = {
         "msf_sysinfo": "sysinfo",
