@@ -126,6 +126,21 @@ def register_v2_services_routes(app: Flask, core) -> None:
         except Exception as exc:
             return _integrity_write_error(exc)
 
+    @app.get("/api/v2/assessments/<assessment_id>/findings")
+    def api_v2_assessment_findings_get(assessment_id: str):
+        try:
+            snapshot = _integrity_store().snapshot(assessment_id)
+            document = snapshot["snapshot"]
+            return jsonify({
+                "assessment_id": assessment_id,
+                "version": snapshot["version"],
+                "dedup": document["dedup"],
+                "reviews": document["reviews"],
+                "retests": document["retests"],
+            })
+        except (TypeError, ValueError, RuntimeError) as exc:
+            return jsonify({"error": str(exc)}), 400
+
     @app.post("/api/v2/assessments/<assessment_id>/findings")
     def api_v2_assessment_findings_ingest(assessment_id: str):
         from whaxon.core.findings import Finding
@@ -155,6 +170,18 @@ def register_v2_services_routes(app: Flask, core) -> None:
             return jsonify({**saved, "result": result.to_dict()}), 201
         except Exception as exc:
             return _integrity_write_error(exc)
+
+    @app.get("/api/v2/assessments/<assessment_id>/retests")
+    def api_v2_assessment_retests_get(assessment_id: str):
+        try:
+            snapshot = _integrity_store().snapshot(assessment_id)
+            return jsonify({
+                "assessment_id": assessment_id,
+                "version": snapshot["version"],
+                "attempts": snapshot["snapshot"]["retests"]["attempts"],
+            })
+        except (TypeError, ValueError, RuntimeError) as exc:
+            return jsonify({"error": str(exc)}), 400
 
     @app.post("/api/v2/assessments/<assessment_id>/reviews")
     def api_v2_assessment_review_transition(assessment_id: str):
