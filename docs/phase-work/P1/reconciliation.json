@@ -341,6 +341,14 @@
       "regression_test": "tests/test_legacy_ui_retirement.py",
       "local_result": "Pending exact-candidate CI; phase guard ownership registered before validation.",
       "qualification": "P1 remains ACTIVE/HOLD until exact-candidate CI, clean install/rollback evidence and reviewer signoff."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "P1 legacy UI dead-code removal",
+      "change": "Removed the now-unused legacy_gui_execution_enabled helper and its UI-isolation-only assertion; retained LegacyExecutionRetired for non-UI backend compatibility paths.",
+      "regression_test": "tests/test_workflow_client_parity.py; tests/test_legacy_ui_retirement.py",
+      "local_result": "Pending exact-candidate CI.",
+      "qualification": "P1 remains ACTIVE/HOLD until exact-candidate CI and release qualification evidence."
     }
   ]
 }
