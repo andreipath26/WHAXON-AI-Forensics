@@ -79,6 +79,7 @@ class TrafficRecord:
     req_body: bytes
     resp_body: bytes
     captured_at: float
+    archived_at: float | None = None
 
 
 def _redact_headers(headers: dict[str, str] | None) -> dict[str, str]:
@@ -128,6 +129,13 @@ class TrafficStore:
             )
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_traffic_host_status ON http_traffic (host, status_code)"
+            )
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(http_traffic)")}
+            if "archived_at" not in columns:
+                conn.execute("ALTER TABLE http_traffic ADD COLUMN archived_at REAL")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_traffic_assessment_archived "
+                "ON http_traffic (assessment_id, archived_at, captured_at)"
             )
 
     def _connect(self) -> sqlite3.Connection:
@@ -181,7 +189,7 @@ class TrafficStore:
                 (
                     rid,
                     assessment_id,
-                    method,
+            method,
                     clean_url,
                     host,
                     int(status_code),
@@ -211,7 +219,10 @@ class TrafficStore:
 
     def get(self, record_id: str) -> TrafficRecord | None:
         """Return one traffic record by durable identifier."""
-        if not isinstance(record_id, str) or not record_id.strip():
+        if (
+            not isinstance(record_id, str)
+            or not re.fullmatch(r"[0-9a-f]{32}", record_id.strip(), re.IGNORECASE)
+        ):
             return None
         with self._connect() as conn:
             row = conn.execute(
@@ -232,6 +243,7 @@ class TrafficStore:
             req_body=zlib.decompress(row["req_body_zlib"]),
             resp_body=zlib.decompress(row["resp_body_zlib"]),
             captured_at=float(row["captured_at"]),
+            archived_at=float(row["archived_at"]) if row["archived_at"] is not None else None,
         )
 
     def search(
@@ -243,14 +255,24 @@ class TrafficStore:
         status_code: int | None = None,
         url_contains: str | None = None,
         limit: int = 100,
+        include_archived: bool = False,
     ) -> list[TrafficRecord]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer from 1 to 1000")
+        if not isinstance(include_archived, bool):
+            raise TypeError("include_archived must be a boolean")
         clauses: list[str] = []
         params: list[Any] = []
         if assessment_id is not None:
             clauses.append("assessment_id = ?")
             params.append(_validate_assessment_id(assessment_id))
         if host:
-            if not isinstance(host, str) or any(ord(char) < 33 for char in host):
+            if (
+                not isinstance(host, str)
+                or not host.strip()
+                or len(host) > 253
+                or any(ord(char) < 33 or ord(char) == 127 for char in host)
+            ):
                 raise ValueError("host must be printable text")
             clauses.append("host = ?")
             params.append(host.strip().lower())
@@ -265,12 +287,18 @@ class TrafficStore:
             clauses.append("status_code = ?")
             params.append(int(status_code))
         if url_contains:
-            if not isinstance(url_contains, str) or any(ord(char) < 32 for char in url_contains):
+            if (
+                not isinstance(url_contains, str)
+                or len(url_contains) > 1024
+                or any(ord(char) < 32 or ord(char) == 127 for char in url_contains)
+            ):
                 raise ValueError("url_contains must be printable text")
             clauses.append("url LIKE ?")
             params.append(f"%{url_contains}%")
+        if not include_archived:
+            clauses.append("archived_at IS NULL")
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-        params.append(max(1, min(limit, 1000)))
+        params.append(limit)
         with self._connect() as conn:
             rows = conn.execute(
                 f"SELECT * FROM http_traffic {where} ORDER BY captured_at DESC LIMIT ?",
@@ -289,6 +317,35 @@ class TrafficStore:
                 req_body=zlib.decompress(r["req_body_zlib"]),
                 resp_body=zlib.decompress(r["resp_body_zlib"]),
                 captured_at=float(r["captured_at"]),
+                archived_at=float(r["archived_at"]) if r["archived_at"] is not None else None,
             )
             for r in rows
         ]
+
+    def archive(
+        self,
+        *,
+        assessment_id: str,
+        before: float | None = None,
+    ) -> int:
+        """Mark captured traffic archived without deleting its evidence (A101/A104)."""
+        assessment_id = _validate_assessment_id(assessment_id)
+        if before is not None and (
+            isinstance(before, bool) or not isinstance(before, (int, float)) or before < 0
+        ):
+            raise ValueError("before must be a non-negative timestamp")
+        archived_at = time.time()
+        with self._connect() as conn:
+            if before is None:
+                cursor = conn.execute(
+                    "UPDATE http_traffic SET archived_at = ? "
+                    "WHERE assessment_id = ? AND archived_at IS NULL",
+                    (archived_at, assessment_id),
+                )
+            else:
+                cursor = conn.execute(
+                    "UPDATE http_traffic SET archived_at = ? "
+                    "WHERE assessment_id = ? AND archived_at IS NULL AND captured_at < ?",
+                    (archived_at, assessment_id, float(before)),
+                )
+            return int(cursor.rowcount)
