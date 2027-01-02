@@ -120,6 +120,18 @@ class DeduplicationResult:
     total_seen: int
     sources_by_fingerprint: dict[str, tuple[str, ...]]
 
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-compatible result snapshot."""
+        return {
+            "schema_version": "whaxon.finding-dedup-result.v1",
+            "unique_findings": [finding.to_dict() for finding in self.unique_findings],
+            "duplicate_count": self.duplicate_count,
+            "total_seen": self.total_seen,
+            "sources_by_fingerprint": {
+                key: list(value) for key, value in self.sources_by_fingerprint.items()
+            },
+        }
+
 
 @dataclass
 class FindingDeduplicationPool:
@@ -168,6 +180,81 @@ class FindingDeduplicationPool:
                 fp: tuple(self._sources[fp]) for fp in self._order
             },
         )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a strict, versioned snapshot suitable for durable storage."""
+        return {
+            "schema_version": "whaxon.finding-dedup-pool.v1",
+            "include_source": self.include_source,
+            "total_seen": self.total_seen,
+            "duplicate_count": self.duplicate_count,
+            "order": list(self._order),
+            "representatives": {
+                fp: self._representatives[fp].to_dict() for fp in self._order
+            },
+            "sources": {fp: list(self._sources[fp]) for fp in self._order},
+        }
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> FindingDeduplicationPool:
+        """Restore a pool while checking every fingerprint and counter."""
+        if not isinstance(payload, Mapping):
+            raise ValueError("finding deduplication snapshot must be an object")
+        if payload.get("schema_version") != "whaxon.finding-dedup-pool.v1":
+            raise ValueError("unsupported finding deduplication schema version")
+        include_source = payload.get("include_source")
+        total_seen = payload.get("total_seen")
+        duplicate_count = payload.get("duplicate_count")
+        order = payload.get("order")
+        representatives = payload.get("representatives")
+        sources = payload.get("sources")
+        if not isinstance(include_source, bool):
+            raise ValueError("include_source must be a boolean")
+        if (
+            isinstance(total_seen, bool) or not isinstance(total_seen, int) or total_seen < 0
+            or isinstance(duplicate_count, bool) or not isinstance(duplicate_count, int)
+            or duplicate_count < 0
+        ):
+            raise ValueError("deduplication counters must be non-negative integers")
+        if not isinstance(order, list) or not isinstance(representatives, Mapping) or not isinstance(sources, Mapping):
+            raise ValueError("deduplication representatives, sources and order are malformed")
+        if len(order) != len(set(order)) or any(not isinstance(fp, str) or not fp for fp in order):
+            raise ValueError("deduplication order must contain unique fingerprints")
+        if set(representatives) != set(order) or set(sources) != set(order):
+            raise ValueError("deduplication snapshot keys do not match order")
+        if total_seen < len(order) or duplicate_count != total_seen - len(order):
+            raise ValueError("deduplication counters do not match representatives")
+
+        restored = cls(include_source=include_source)
+        for fp in order:
+            raw_finding = representatives[fp]
+            if not isinstance(raw_finding, Mapping):
+                raise ValueError("deduplication representative must be an object")
+            try:
+                finding = Finding(
+                    kind=raw_finding["kind"], severity=raw_finding["severity"],
+                    source=raw_finding["source"], data=dict(raw_finding["data"]),
+                    raw_line=raw_finding.get("raw_line", ""),
+                    remediation=raw_finding.get("remediation", ""),
+                    impact=raw_finding.get("impact", ""), cvss=raw_finding.get("cvss"),
+                    cwe=raw_finding.get("cwe", ""),
+                    references=tuple(raw_finding.get("references", ())),
+                    lookup_hint=raw_finding.get("lookup_hint", ""),
+                    request_context=dict(raw_finding.get("request_context", {})),
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError("deduplication representative is malformed") from exc
+            if finding_fingerprint(finding, include_source=include_source) != fp:
+                raise ValueError("deduplication representative fingerprint mismatch")
+            raw_sources = sources[fp]
+            if not isinstance(raw_sources, list) or any(not isinstance(src, str) for src in raw_sources):
+                raise ValueError("deduplication sources must be string lists")
+            restored._representatives[fp] = finding
+            restored._sources[fp] = list(raw_sources)
+            restored._order.append(fp)
+        restored.total_seen = total_seen
+        restored.duplicate_count = duplicate_count
+        return restored
 
 
 def deduplicate_findings(
