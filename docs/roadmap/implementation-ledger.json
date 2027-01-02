@@ -5,7 +5,7 @@
   "reviewed_at": "2027-01-02",
   "baseline": {
     "branch": "main",
-    "commit": "8ae69b50103b31cad2532a3458c93cfc5c27ee70",
+    "commit": "aa7b129df632552efba89e46f54ee9b75eea8db9",
     "ci_run": null
   },
   "status_definitions": {
@@ -15152,13 +15152,14 @@
     "release_publication_status": "no_qualifying_final_publication_recorded",
     "historical_claims_are_not_current_status": true,
     "row_dates_are_not_implicitly_refreshed": true,
-    "active_delivery_phase": "P0",
-    "ledger_authority": "docs/roadmap/implementation-ledger.json"
+    "active_delivery_phase": "P1",
+    "ledger_authority": "docs/roadmap/implementation-ledger.json",
+    "last_closed_delivery_phase": "P0"
   },
   "ledger_authority": {
     "type": "single_source_of_truth",
     "status": "ACTIVE",
-    "active_phase": "P0",
+    "active_phase": "P1",
     "phase_order": [
       "P0",
       "P1",
@@ -15183,7 +15184,7 @@
   },
   "delivery_phases": {
     "schema_version": "whaxon.ledger-delivery-phases.v1",
-    "active_phase": "P0",
+    "active_phase": "P1",
     "phase_order": [
       "P0",
       "P1",
@@ -15195,15 +15196,20 @@
       "P7",
       "P8"
     ],
-    "last_transition": null,
+    "last_transition": {
+      "from": "P0",
+      "to": "P1",
+      "evidence": "docs/phase-evidence/P0.json",
+      "candidate_sha": "aa7b129df632552efba89e46f54ee9b75eea8db9"
+    },
     "phases": {
       "P0": {
         "title": "Baseline reconciliation and phase-control installation",
-        "status": "ACTIVE"
+        "status": "CLOSED"
       },
       "P1": {
         "title": "Authorization, scope, execution correctness and evidence boundaries",
-        "status": "BLOCKED"
+        "status": "ACTIVE"
       },
       "P2": {
         "title": "Durable lifecycle, persistence and client compatibility",
@@ -15264,7 +15270,7 @@
     {
       "id": "P0-04",
       "title": "Ledger-authoritative serial phase controller",
-      "status": "OPEN",
+      "status": "PASS",
       "evidence": [
         "scripts/phase_guard.py",
         "docs/PHASE_CONTROL.json"
@@ -15273,7 +15279,7 @@
     {
       "id": "P0-05",
       "title": "Focused phase-controller and static checks",
-      "status": "OPEN",
+      "status": "PASS",
       "evidence": [
         "tests/test_phase_guard.py",
         "scripts/g01_capability_census.py"
@@ -15282,7 +15288,7 @@
     {
       "id": "P0-06",
       "title": "Exact candidate evidence record",
-      "status": "HOLD",
+      "status": "PASS",
       "evidence": [
         "docs/phase-evidence/P0.json"
       ]
@@ -15290,17 +15296,18 @@
     {
       "id": "P0-07",
       "title": "Governance artifact merged and transition-ready",
-      "status": "OPEN",
+      "status": "PASS",
       "evidence": [
         "docs/phase-evidence/P0.json"
       ]
     }
   ],
   "phase_status": {
-    "active_phase": "P0",
-    "overall_status": "OPEN",
+    "active_phase": "P1",
+    "last_closed_phase": "P0",
+    "overall_status": "P1_ACTIVE",
     "blockers": [
-      "Exact-candidate checks, reviewer signoff, deployment-readiness PASS, and merge remain required before P0 can close."
+      "P1 is now the only active delivery phase; no later phase may start until P1 closeout."
     ]
   }
 }
