@@ -8,7 +8,6 @@ import pytest
 
 from whaxon.core.assessment_records import Assessment, Organization
 from whaxon.core.assessment_store import AssessmentStore
-
 from whaxon.core.finding_lifecycle import FindingLifecycleHistory
 from whaxon.core.finding_review import FindingReviewError, FindingReviewWorkflow
 from whaxon.core.report_readiness import evaluate_report_readiness
@@ -17,6 +16,36 @@ from whaxon.core.retest_history import (
     RetestHistoryLedger,
     validate_evidence_quality,
 )
+
+
+class _AssessmentJobStore:
+    def __init__(self, path):
+        self.path = str(path)
+        connection = sqlite3.connect(self.path)
+        connection.executescript(
+            "CREATE TABLE jobs (id TEXT PRIMARY KEY, target TEXT);"
+            "CREATE TABLE findings (job_id TEXT, seq INTEGER, kind TEXT, severity TEXT, "
+            "source TEXT, data_json TEXT, raw_line TEXT, enrichment_json TEXT, "
+            "verification_status TEXT, verified_by TEXT, verification_reason TEXT, "
+            "PRIMARY KEY(job_id,seq));"
+            "CREATE TABLE evidence (job_id TEXT, seq INTEGER, kind TEXT, name TEXT, path TEXT, "
+            "note TEXT, added_at REAL, PRIMARY KEY(job_id,seq));"
+            "CREATE TABLE missions (id TEXT PRIMARY KEY);"
+        )
+        connection.commit()
+        connection.close()
+
+    def sensitive_lookup_token(self, namespace, value):
+        return hmac.digest(
+            b"unit-test-only-lookup-key",
+            f"{namespace}\0{value}".encode(),
+            "sha256",
+        ).hex()
+
+    def _conn(self):
+        connection = sqlite3.connect(self.path, isolation_level=None)
+        connection.row_factory = sqlite3.Row
+        return connection
 
 
 def test_review_workflow_rejects_illegal_transition_and_supports_explicit_reopen():
